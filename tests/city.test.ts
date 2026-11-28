@@ -332,10 +332,36 @@ describe('architecture from biology (E13)', () => {
   });
 });
 
-import { FASHION_YEARS, OLDEST_STANDING, borrowFashion, builtTech, builtYear, fashionDistance, fashionOf } from '../src/render/gfx/architecture';
+import { FASHION_YEARS, OLDEST_STANDING, ROOF_SHAPES, borrowFashion, builtTech, builtYear, fashionDistance, fashionOf, roofCode, roofHip, roofPitch } from '../src/render/gfx/architecture';
 import { turnHue } from '../src/render/gfx/buildings';
 
 describe('architectural styles over time (E14)', () => {
+  it('roofs have shapes as well as pitches: gabled, half-hipped or hipped, by the fashion of the people and the age', () => {
+    // every fashion has one of the three shapes; across many peoples all three are in use; one people changes its roofs over the millennia, slowly
+    const seen = new Set<number>();
+    for (let c = 1; c <= 60; c++) { const f = fashionOf(7919 * c + 17, 3000); expect(ROOF_SHAPES).toContain(f.roof); seen.add(f.roof); }
+    expect(seen.size).toBe(3);
+    const a = 7919 * 3 + 17;
+    let changes = 0, last = fashionOf(a, 0).roof;
+    for (let y = 25; y <= 20000; y += 25) { const r = fashionOf(a, y).roof; if (r !== last) { changes++; last = r; } }
+    expect(changes).toBeGreaterThan(3);
+    // (far fewer changes than there are generations: a roof's shape outlasts the people who chose it)
+    expect(changes).toBeLessThan(80);
+    // the shape travels to the renderer in one number with the pitch, and comes apart again exactly
+    for (const pitch of [0.5, 1, 1.73, 2.4]) for (const roof of ROOF_SHAPES) {
+      const code = roofCode(pitch, roof);
+      expect(roofPitch(code)).toBeCloseTo(pitch, 6);
+      expect(roofHip(code)).toBe(roof);
+    }
+    // a pitch with no shape given is a gable, as every building was before
+    expect(roofHip(1.3)).toBe(0);
+    expect(roofPitch(1.3)).toBeCloseTo(1.3, 9);
+    // a people that borrows most of its neighbour's fashions takes the roof with them
+    const own = { ...fashionOf(a, 900), roof: 0 }, other = { ...fashionOf(a + 7919, 900), roof: 1 };
+    expect(borrowFashion(own, other, 0.3).roof).toBe(0);
+    expect(borrowFashion(own, other, 0.7).roof).toBe(1);
+  });
+
   it('a culture\'s fashion drifts with the centuries, and no two cultures keep step', () => {
     const a = 7919 * 3 + 17, b = 7919 * 4 + 17;
     // the same culture in the same year is always the same; a generation changes little, a few centuries a lot

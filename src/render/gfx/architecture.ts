@@ -120,7 +120,25 @@ export interface Fashion {
   /** Turn of the roof colour round the wheel (-0.12 .. 0.12 of a full turn), and how light or dark roofs are (0.75 .. 1.2). */
   hue: number;
   tone: number;
+  /**
+   * The shape of the roof over a house or a hall: 0 a gable (the ridge runs the whole length, and the end walls rise
+   * to it), 0.5 a half-hip (the ridge stops short and the ends lean in), 1 a hip (the roof slopes on all four sides).
+   */
+  roof: number;
 }
+
+/** The roof shapes, as the numbers a fashion carries. */
+export const ROOF_SHAPES = [0, 0.5, 1] as const;
+
+/**
+ * How a building's roof is handed to the renderer in one number with its pitch: the pitch (always well under ten)
+ * plus ten for each step of hipping. `roofPitch` and `roofHip` take it apart again, as the shader does.
+ */
+export function roofCode(pitch: number, roof: number): number {
+  return Math.max(0, Math.min(9.5, pitch)) + 10 * Math.round(Math.max(0, Math.min(1, roof)) * 2);
+}
+export function roofPitch(code: number): number { return code - 10 * Math.floor(code / 10); }
+export function roofHip(code: number): number { return Math.floor(code / 10) * 0.5; }
 
 function knot(seed: number, k: number, salt: number): number {
   let h = Math.imul(seed | 0, 0x9e3779b1) ^ Math.imul(k | 0, 0x85ebca6b) ^ Math.imul(salt, 0xc2b2ae35);
@@ -148,13 +166,16 @@ export function fashionOf(culture: number, year: number): Fashion {
     ornament: -0.35 + 0.7 * wander(culture, year, FASHION_YEARS, 3),
     hue: -0.12 + 0.24 * wander(culture, year, FASHION_YEARS * 1.7, 4),
     tone: 0.75 + 0.45 * wander(culture, year, FASHION_YEARS * 1.1, 5),
+    // (roofs change shape more slowly than anything else about a house: over six or seven centuries)
+    roof: ((w: number): number => (w < 0.42 ? 0 : w < 0.62 ? 0.5 : 1))(wander(culture, year, FASHION_YEARS * 2.1, 6)),
   };
 }
 
 /** A fashion that has taken something from another: `share` of the way toward it (cultures borrow from those they trade with). */
 export function borrowFashion(own: Fashion, other: Fashion, share: number): Fashion {
   const m = (a: number, b: number) => a + (b - a) * share;
-  return { pitch: m(own.pitch, other.pitch), windows: m(own.windows, other.windows), ornament: m(own.ornament, other.ornament), hue: m(own.hue, other.hue), tone: m(own.tone, other.tone) };
+  // (a roof is one shape or another: a people that borrows most of its fashions borrows the roof with them)
+  return { pitch: m(own.pitch, other.pitch), windows: m(own.windows, other.windows), ornament: m(own.ornament, other.ornament), hue: m(own.hue, other.hue), tone: m(own.tone, other.tone), roof: share > 0.5 ? other.roof : own.roof };
 }
 
 /** How unlike two fashions look: 0 the same, about 1 unmistakably different periods. */

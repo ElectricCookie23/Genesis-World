@@ -22,7 +22,7 @@ import type { PlanetData } from './planetdata';
 import type { GroundSampler } from './ground';
 import { standing } from '../../sim/history/decay';
 import { CALAMITIES, REBUILDS, plotFate, rebuildYears, type Scar } from '../../sim/history/calamity';
-import { architectureOf, borrowFashion, builtTech, builtYear, fashionOf, materialOf, type Architecture, type Fashion } from './architecture';
+import { architectureOf, borrowFashion, builtTech, builtYear, fashionOf, materialOf, roofCode, type Architecture, type Fashion } from './architecture';
 import type { SpeciesInfo, WonderInfo } from '../../shared/protocol';
 import { groundRadiusNode } from './terrain';
 import { eclipseLight } from './eclipse';
@@ -30,7 +30,8 @@ import { eclipseLight } from './eclipse';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
 
-const PART = { wall: 0, roof: 1, windows: 2, flame: 3, sail: 4, hull: 5, road: 6, water: 7 } as const;
+// (gable: the wall under the end of a ridge. It is wall on a gabled house and roof on a hipped one: system E14.)
+const PART = { wall: 0, roof: 1, windows: 2, flame: 3, sail: 4, hull: 5, road: 6, water: 7, gable: 8 } as const;
 export const BUILDINGS = ['hut', 'house', 'hall', 'tower', 'dome', 'spire', 'boat', 'road', 'wall', 'gate', 'scaffold', 'hoist', 'crane', 'cart', 'rail', 'canal', 'arch', 'pole', 'pipe', 'pylon', 'lake',
   // the wonders (system E19)
   'observatory', 'sungate', 'stepmound', 'greatspire', 'pyramid', 'column', 'beacon', 'obelisk', 'greatbell', 'greatdome'] as const;
@@ -136,8 +137,8 @@ class Shape {
     const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2;
     this.quad([x0, y0, z1], [x1, y0, z1], [x1, y0 + h, cz], [x0, y0 + h, cz], PART.roof);
     this.quad([x1, y0, z0], [x0, y0, z0], [x0, y0 + h, cz], [x1, y0 + h, cz], PART.roof);
-    this.tri([x1, y0, z1], [x1, y0, z0], [x1, y0 + h, cz], PART.wall);
-    this.tri([x0, y0, z0], [x0, y0, z1], [x0, y0 + h, cz], PART.wall);
+    this.tri([x1, y0, z1], [x1, y0, z0], [x1, y0 + h, cz], PART.gable);
+    this.tri([x0, y0, z0], [x0, y0, z1], [x0, y0 + h, cz], PART.gable);
   }
   /** A round wall or a cone: rings of points around the y axis. */
   ring(cx: number, cz: number, y0: number, r0: number, y1: number, r1: number, sides: number, part: number, turn = 0): void {
@@ -530,7 +531,13 @@ export class Towns {
           // the roof first, as steep as its builders like it: everything above the eaves is stretched
           const eave = EAVES[kind] ?? HEIGHT[kind]!;
           const aStyle: N = attribute('iStyle', 'vec3');
-          geo = (vec3 as any)(geo.x, (min as any)(geo.y, eave).add((max as any)(geo.y.sub(eave), 0).mul(aStyle.x)), geo.z);
+          // (the roof's pitch and its shape come in one number: see `roofCode`)
+          const hipSteps: N = floor(aStyle.x.mul(0.1));
+          const pitch: N = aStyle.x.sub(hipSteps.mul(10));
+          // (system E14) a hipped roof: the ridge stops short of the ends of the house, so the roof slopes down at both
+          // ends as well; half-hipped, it stops half as short
+          const ridgeIn: N = kind === 'house' || kind === 'hall' ? hipSteps.mul(0.31).mul(step(eave + 0.01, geo.y)) : float(0);
+          geo = (vec3 as any)(geo.x.mul(float(1).sub(ridgeIn)), (min as any)(geo.y, eave).add((max as any)(geo.y.sub(eave), 0).mul(pitch)), geo.z);
           // then its builders' proportions (system E13): as tall and as wide as they build
           geo = geo.mul((vec3 as any)(aForm.y, aForm.x, aForm.y));
           const built: N = aData.z.negate().mul(HEIGHT[kind]! * 1.02).mul(aForm.x);
@@ -583,7 +590,9 @@ export class Towns {
       const sunH = dot(up, L);
       const day = smoothstep(-0.12, 0.22, sunH);
       const night = float(1).sub(day);
-      let albedo: N = wall.mul(is(PART.wall).add(is(PART.windows))).add(roof.mul(is(PART.roof))).add(vec3(0.86, 0.82, 0.7).mul(is(PART.sail))).add(vec3(0.2, 0.14, 0.1).mul(is(PART.hull)))
+      // (the end under a ridge is wall on a gabled house; on a hipped one it has become part of the roof)
+      const hipped: N = step(0.5, floor(vStyle.x.mul(0.1)));
+      let albedo: N = wall.mul(is(PART.wall).add(is(PART.windows))).add(roof.mul(is(PART.roof))).add(mix(wall, roof, hipped).mul(is(PART.gable))).add(vec3(0.86, 0.82, 0.7).mul(is(PART.sail))).add(vec3(0.2, 0.14, 0.1).mul(is(PART.hull)))
         // streets go from trodden earth to paving as a people learns to build
         .add(mix(vec3(0.4, 0.32, 0.22), vec3(0.47, 0.46, 0.44), smoothstep(0.4, 0.75, tech)).mul(is(PART.road)))
         // water in a canal or an aqueduct's channel
@@ -1040,7 +1049,7 @@ export class Towns {
           if (!f) {
             let fashion: Fashion = fashionOf(culture, span * 40);
             if (lender >= 0 && lent > 0) fashion = borrowFashion(fashion, fashionOf(lender, span * 40), lent);
-            f = { style: [Math.max(0.5, Math.min(2.4, ownStyle[0]! * fashion.pitch)), Math.max(0.5, Math.min(2, ownStyle[1]! * fashion.windows)), Math.max(0, Math.min(1, ownStyle[2]! + fashion.ornament))], tint: turnHue(tint, fashion.hue, fashion.tone) };
+            f = { style: [roofCode(Math.max(0.5, Math.min(2.4, ownStyle[0]! * fashion.pitch)), fashion.roof), Math.max(0.5, Math.min(2, ownStyle[1]! * fashion.windows)), Math.max(0, Math.min(1, ownStyle[2]! + fashion.ornament))], tint: turnHue(tint, fashion.hue, fashion.tone) };
             fashions.set(span, f);
           }
           return f;
