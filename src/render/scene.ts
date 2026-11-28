@@ -481,6 +481,8 @@ export class GenesisScene {
   onNations?: (nations: Nation[]) => void;
   /** Species whose nests copy the ruins they live among (E87). */
   setMimics(ids: number[]): void { if (this.creatures) this.creatures.mimics = ids; }
+  /** How far the magnetic field is through turning over, as its weakness: 0 steady, 1 at the height of a pole flip. */
+  private fieldTurning = 0;
   /** Trade routes drawn on the globe while the map's trade view is being looked at (system E31); `null` hides them. */
   private tradeRoutes?: TradeRoutes;
   setTradeRoutes(routes: readonly Route[] | null): void {
@@ -905,6 +907,7 @@ export class GenesisScene {
     // the magnetic pole: steady at one end of the world, and wandering across it while the field turns over (E82)
     {
       const sign = stats.poleSign ?? 1, t = stats.poleFlip ?? 0;
+      this.fieldTurning = Math.sin(Math.max(0, Math.min(1, t)) * Math.PI);
       const a = t * Math.PI, w = this.time * 0.05;
       (uMagneticPole.value as Vector3).set(0.14 * sign * Math.cos(a) + Math.sin(a) * Math.cos(w), 0.985 * sign * Math.cos(a), 0.1 * sign * Math.cos(a) + Math.sin(a) * Math.sin(w)).normalize();
     }
@@ -1096,7 +1099,9 @@ export class GenesisScene {
     this.aurora?.setCameraRadius(this.cam.camera.position.length(), CLOUD_TOP);
     // the aurora breathes with the star's activity, and needs air to glow in
     // mostly quiet, now and then a strong display; storms on the star make it much stronger
-    uAurora.value = Math.max(0.08, 0.38 + 0.3 * Math.sin(this.time * 0.037) + 0.22 * Math.sin(this.time * 0.011 + 1.3)) * this.solar * uAtmo.value;
+    // (and while the magnetic field is turning over it is weak, and lets far more of the star's wind in: the lights
+    // are brightest at the height of a pole flip, as well as wandering with the pole)
+    uAurora.value = Math.max(0.08, 0.38 + 0.3 * Math.sin(this.time * 0.037) + 0.22 * Math.sin(this.time * 0.011 + 1.3)) * this.solar * uAtmo.value * auroraBoost(this.fieldTurning);
     // The aurora shows only on the night side. Seen from well out over the day side there is none in view, and it
     // cost 2.3 ms a frame there for nothing (measured on a real GPU): it is not drawn at all then, nor when there is
     // no air for it to glow in.
@@ -1126,4 +1131,9 @@ export class GenesisScene {
     this.post.render(dt);
     if (dt > 0) this.fpsAvg += (1 / dt - this.fpsAvg) * 0.05;
   }
+}
+
+/** How much brighter the auroras burn for a weak magnetic field: as usual while it is steady, two and a half times at the height of a pole flip. */
+export function auroraBoost(fieldTurning: number): number {
+  return 1 + 1.5 * Math.max(0, Math.min(1, fieldTurning));
 }
