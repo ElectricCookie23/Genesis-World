@@ -33,6 +33,7 @@ import { planFilm, shotAt, type Shot } from './game/film';
 import { vision } from './sim/senses';
 import { loadModel } from './render/gfx/models';
 import { plantFromModel, type Form } from './render/gfx/plantmesh';
+import { rewindPoints } from './game/limits';
 import { actions, state, togglePanel, update } from './ui/store';
 import { signPath, wearAt } from './ui/glyphs';
 
@@ -1572,8 +1573,9 @@ async function boot(): Promise<void> {
     worker.onmessage = onMessage;
     worker.onerror = (e) => { console.error('worker error', e.message); recover(); };
     send({ type: 'init', seed, neighbor: params.get('neighbor') || undefined });
-    // each rewind point is a whole copy of the world: keep fewer where memory is short
-    send({ type: 'rewindLimit', count: mobile ? 5 : 12 });
+    // each rewind point is a copy of the world (about twelve megabytes, measured, now that copies share what has not
+    // changed): fewer where memory is short, more where the browser says there is plenty
+    send({ type: 'rewindLimit', count: rewindPoints(mobile, (navigator as Navigator & { deviceMemory?: number }).deviceMemory) });
   };
   // if the simulation crashes, restart it from the last autosave rather than leave a frozen planet
   const recover = () => {

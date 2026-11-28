@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PG, PLANT_GENES } from '../src/sim/genetics';
 import { POOR_SOIL, eatsMeat } from '../src/sim/plants';
 import { Simulation } from '../src/sim/simulation';
+import { rewindPoints } from '../src/game/limits';
 
 describe('meat-eating plants (feature 129)', () => {
   const genes = (over: Partial<Record<number, number>>): Float32Array => { const g = new Float32Array(PLANT_GENES).fill(0.3); for (const [k, v] of Object.entries(over)) g[Number(k)] = v!; return g; };
@@ -48,4 +49,15 @@ describe('eclipses (feature 96)', () => {
     expect(run(0)).toBe(0);
     expect(run(1)).toBeGreaterThan(0);
   }, 300000);
+});
+
+describe('points to go back to (feature 86)', () => {
+  it('a phone keeps five, a computer twelve, and one with memory to spare twenty', () => {
+    expect(rewindPoints(true)).toBe(5);
+    expect(rewindPoints(true, 16)).toBe(5);
+    expect(rewindPoints(false)).toBe(12);
+    expect(rewindPoints(false, 4)).toBe(12);
+    expect(rewindPoints(false, 8)).toBe(20);
+    expect(rewindPoints(false, 32)).toBe(20);
+  });
 });
