@@ -85,6 +85,17 @@ export const BURN_SECONDS = 7;
 const FIRE_LIGHT: readonly number[] = [1.0, 0.42, 0.08];
 /** How wide the lake behind a dam is drawn, as a radius in plan units (system E16). */
 export const LAKE_RADIUS = 3;
+/** How far to either side of its middle line the two halves of a broad street are laid, in plan units (system E20). */
+export const BROAD_STREET = 0.16;
+
+/**
+ * Is this street one of the broad ones (system E20)? A country that has made a law about building after a great
+ * fire lays out every street from then on wide enough that a fire cannot cross it; the streets that were there
+ * before stay as narrow as they were, and the roads out of town are roads. `fireLaw` is the year of the law (-1: none).
+ */
+export function streetBroad(rank: number, order: number, plots: number, founded: number, now: number, fireLaw: number): boolean {
+  return rank === 1 && fireLaw >= 0 && builtYear(order, plots, founded, now) >= fireLaw;
+}
 export type Building = (typeof BUILDINGS)[number];
 
 type V3 = [number, number, number];
@@ -1071,13 +1082,21 @@ export class Towns {
         for (const street of plan.streets) {
           if (street.order > count || street.rank > 1 || (left && left.share < 0.75)) continue;
           const pts = street.points;
+          const broad = !left && streetBroad(street.rank, street.order, count, st.founded, nowYear, st.codes ? st.codes[0]! : -1);
           // a road out of town is only made as far as the town has grown along it
           const made = street.rank === 0 ? Math.min(pts.length - 1, 2 + Math.ceil(Math.sqrt(count) * 1.25)) : pts.length - 1;
           for (let i = 1; i <= made; i++) {
             const [x0, y0] = pts[i - 1]!, [x1, y1] = pts[i]!;
             at((x0 + x1) / 2, (y0 + y1) / 2);
             if (wet() || taken(px, py)) continue;
-            this.put('road', up, 0, U, 0.5, 0, era, tint, light, toward(Math.atan2(y1 - y0, x1 - x0)));
+            const along = Math.atan2(y1 - y0, x1 - x0);
+            if (broad) {
+              // (system E20) laid out after the law that followed the great fire: twice as broad, so that a fire cannot cross
+              for (const side of [-BROAD_STREET, BROAD_STREET]) {
+                at((x0 + x1) / 2 + Math.cos(along + Math.PI / 2) * side, (y0 + y1) / 2 + Math.sin(along + Math.PI / 2) * side);
+                if (!wet()) this.put('road', up, 0, U, 0.5, 0, era, tint, light, toward(along));
+              }
+            } else this.put('road', up, 0, U, 0.5, 0, era, tint, light, toward(along));
           }
         }
         // walls: each as it was built, round the town of its day, with gates where the roads go through

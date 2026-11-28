@@ -1,7 +1,7 @@
 // Cities (expansion section 2): the plan of a town, and what is built on it.
 import { describe, expect, it } from 'vitest';
 import { MAX_PLOTS, planCity, planShape, type CitySite } from '../src/render/gfx/cityplan';
-import { buildingFor, feastLit, townPlots } from '../src/render/gfx/buildings';
+import { BROAD_STREET, buildingFor, feastLit, streetBroad, townPlots } from '../src/render/gfx/buildings';
 import { feastOf } from '../src/sim/history/festival';
 
 const crossroads: CitySite = { seed: 11, roads: [0.3, 2.2, 3.9, 5.2], coast: 0, shore: Infinity, uphill: 1.2, slope: 0.05, school: false, port: false, capital: true, walls: [] };
@@ -63,6 +63,27 @@ describe('festival lights in a town seen from close by (E30)', () => {
     // each kind of festival has a light of its own colour, and the dark one has none
     expect(feastOf('bonfires', 0.3).colour).not.toEqual(feastOf('floating', 0.3).colour);
     expect(feastOf('lights-out', 0.3).colour).toBeNull();
+  });
+});
+
+describe('broad streets after a fire law (E20)', () => {
+  it('a street laid out after the law is broad; older streets, roads out of town and towns with no law are as they were', () => {
+    const founded = 1000, now = 2000, plots = 200;
+    // (the town's later streets: those its last plots stand on)
+    expect(streetBroad(1, 190, plots, founded, now, 1500)).toBe(true);
+    // a street of the old centre was there long before the law
+    expect(streetBroad(1, 5, plots, founded, now, 1500)).toBe(false);
+    // no law, no broad streets; and a law made this year changes nothing that stands
+    expect(streetBroad(1, 190, plots, founded, now, -1)).toBe(false);
+    expect(streetBroad(1, 100, plots, founded, now, now)).toBe(false);
+    // the roads out of town and the lanes are not streets
+    expect(streetBroad(0, 190, plots, founded, now, 1500)).toBe(false);
+    expect(streetBroad(2, 190, plots, founded, now, 1500)).toBe(false);
+    // the older the law, the more of the town is broad
+    const broadWith = (law: number): number => { let n = 0; for (let order = 0; order < plots; order += 5) if (streetBroad(1, order, plots, founded, now, law)) n++; return n; };
+    expect(broadWith(1200)).toBeGreaterThan(broadWith(1800));
+    expect(BROAD_STREET).toBeGreaterThan(0.1);
+    expect(BROAD_STREET).toBeLessThan(0.3);
   });
 });
 
