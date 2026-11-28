@@ -158,7 +158,7 @@ Rules for this phase (owner's direction): full techniques on WebGL2, not simplif
 | 116 | Acid rain after eruptions. | done | large eruptions bring acid rain that thins plant cover downwind |
 | 117 | Valley fog, rainbows and heat shimmer. | done (rainbow not yet seen in a test frame) | ground mist thickens the lowest air over damp, cool ground when the star is low; a rainbow stands 42 degrees from the point opposite the star when rain falls in sunshine; hot ground makes the lower part of the picture waver |
 | 118 | The ozone layer, and what happens when it's stripped. | done | a supernova strips the ozone layer; land plants suffer until it heals |
-| 119 | A snowball-planet event. | done | snowball event when ice covers more than 55% of the planet |
+| 119 | A snowball-planet event. | done | snowball event when ice covers more than 55% of the planet **Measured 2026-11-28:** not reached by any of eight worlds left alone (their most ice was 27 to 40 in a hundred of the globe; the event asks for 55). Left as it is (DECISIONS 223). |
 | 120 | Permafrost thaw speeding up warming. | done | thawing at the end of an ice age adds greenhouse forcing |
 | 121 | Civilizations burning ancient swamp coal and warming the planet. | done | cities past a technology level add greenhouse forcing in proportion to their number |
 | 122 | Plagues traveling along trade routes. | done | plagues strike large towns and spread to neighbouring settlements |
@@ -174,7 +174,7 @@ Rules for this phase (owner's direction): full techniques on WebGL2, not simplif
 | 132 | Gas-bladder creatures drifting like blimps. | done | slow, large winged species carry a great pale float (a smooth translucent bladder above the body) **Audit fix:** the designer now has the metabolism slider this form needs. |
 | 133 | Living islands: sea giants with forests on their backs. | done | armoured sea giants carry a grove on their backs |
 | 134 | Walking forests. | done | colour-shifting land giants carry a grove on their backs **Audit fix:** the designer now has the colour-change slider this form needs; the gene passed 0.6 in one measured history. |
-| 135 | Mass hatchings that light up the ocean. | done | glowing, prolific sea species hatch all at once (event), and the sea around the place lights up from below in a glow that spreads and fades **Audit fix:** thresholds lowered (glow 0.3, broods 0.55) and glow now pays for sea animals; not yet seen to fire in a measured history. |
+| 135 | Mass hatchings that light up the ocean. | done | glowing, prolific sea species hatch all at once (event), and the sea around the place lights up from below in a glow that spreads and fades **Audit fix:** thresholds lowered (glow 0.3, broods 0.55) and glow now pays for sea animals; not yet seen to fire in a measured history. **Measured 2026-11-28:** it does fire in worlds left alone: over eight seeds to the dawn of history, in three worlds (four hatchings in all). |
 | 136 | Bone graveyards. | done | ribcage skeletons (spine, arched ribs, skull) lie where species died out |
 | 137 | A rare golden mutant. | done | about 1 in 700 individuals is drawn golden and noted on its card |
 | 138 | An eternal storm sitting over one spot. | done | one storm per world never ends |
