@@ -31,7 +31,7 @@ import { eclipseLight } from './eclipse';
 type N = any;
 
 const PART = { wall: 0, roof: 1, windows: 2, flame: 3, sail: 4, hull: 5, road: 6, water: 7 } as const;
-export const BUILDINGS = ['hut', 'house', 'hall', 'tower', 'dome', 'spire', 'boat', 'road', 'wall', 'gate', 'scaffold', 'hoist', 'crane', 'cart', 'rail', 'canal', 'arch', 'pole', 'pipe', 'pylon',
+export const BUILDINGS = ['hut', 'house', 'hall', 'tower', 'dome', 'spire', 'boat', 'road', 'wall', 'gate', 'scaffold', 'hoist', 'crane', 'cart', 'rail', 'canal', 'arch', 'pole', 'pipe', 'pylon', 'lake',
   // the wonders (system E19)
   'observatory', 'sungate', 'stepmound', 'greatspire', 'pyramid', 'column', 'beacon', 'obelisk', 'greatbell', 'greatdome'] as const;
 /** The models that lie along the ground corner by corner (streets, walls and everything built between towns). */
@@ -83,6 +83,8 @@ export function feastLit(usual: number, feast?: { glow: number; dark: number }):
 /** For how many seconds of the visitor's time a town's burnt quarter is drawn in flames after word of the fire arrives (system E20), and the light it throws. */
 export const BURN_SECONDS = 7;
 const FIRE_LIGHT: readonly number[] = [1.0, 0.42, 0.08];
+/** How wide the lake behind a dam is drawn, as a radius in plan units (system E16). */
+export const LAKE_RADIUS = 3;
 export type Building = (typeof BUILDINGS)[number];
 
 type V3 = [number, number, number];
@@ -266,6 +268,13 @@ export function buildBuilding(kind: Building): BufferGeometry {
       // a stretch of pipeline on its cradles
       s.box(0, 0.07, 0, 1.1, 0.1, 0.1, PART.wall, PART.wall);
       for (const x of [-0.35, 0.35]) s.box(x, 0, 0, 0.06, 0.07, 0.16, PART.hull, PART.hull);
+      break;
+    case 'lake':
+      // the water behind a dam (system E16): a level sheet a little above the ground at its middle, so that the
+      // higher ground round it is its shore
+      // (drawn facing both ways: which way a flat fan faces depends on the order its corners are given in)
+      s.ring(0, 0, 0.09, 1, 0.09, 0, 28, PART.water);
+      s.ring(0, 0, 0.075, 0.001, 0.075, 1, 28, PART.water);
       break;
     case 'pylon':
       // a power pylon: a tapering tower, two cross-arms, and the lines to the next (two plan units on)
@@ -458,7 +467,7 @@ export class Towns {
     const rotate = (v: N, q: N): N => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2));
     for (const kind of BUILDINGS) {
       const boat = kind === 'boat';
-      const slotCap = boat ? 96 : kind === 'house' || kind === 'road' ? cap : kind === 'hut' || kind === 'wall' ? Math.ceil(cap / 2) : kind === 'rail' || kind === 'canal' || kind === 'arch' || kind === 'pole' || kind === 'pipe' || kind === 'pylon' ? Math.ceil(cap / 8) : WONDER_MODELS.has(kind) ? 24 : kind === 'gate' ? 64 : kind === 'scaffold' || kind === 'hoist' || kind === 'crane' ? 48 : kind === 'cart' ? 160 : Math.ceil(cap / 4);
+      const slotCap = boat ? 96 : kind === 'house' || kind === 'road' ? cap : kind === 'hut' || kind === 'wall' ? Math.ceil(cap / 2) : kind === 'rail' || kind === 'canal' || kind === 'arch' || kind === 'pole' || kind === 'pipe' || kind === 'pylon' ? Math.ceil(cap / 8) : WONDER_MODELS.has(kind) ? 24 : kind === 'gate' || kind === 'lake' ? 64 : kind === 'scaffold' || kind === 'hoist' || kind === 'crane' ? 48 : kind === 'cart' ? 160 : Math.ceil(cap / 4);
       const g = buildBuilding(kind);
       // per-building data in one shared buffer (WebGPU allows 8 vertex buffers per draw; separately these made 9)
       const { iDir, iQuat, iData, iTint, iLight, iForm, iWall, iStyle } = packAttributes(g, [
@@ -1090,6 +1099,24 @@ export class Towns {
             }
           }
           for (const g of wall.gates) { at(g[0], g[1]); if (!wet()) this.put('gate', up, 0, U * 1.25, 0.7, 0, era, tint, light, toward(Math.atan2(g[1], g[0]))); }
+        }
+        // ---- (system E16) the lake behind its dam: level water on the side of town the dammed river comes from, a little
+        // way out past the last houses, and the dam itself across the valley on the town's side of it
+        if (!left && lapse >= 1 && st.damAt !== undefined && st.damAt >= 0) {
+          const gp = this.grid.pos, dc = st.damAt * 3;
+          const de = gp[dc]! * east.x + gp[dc + 1]! * east.y + gp[dc + 2]! * east.z, dn = gp[dc]! * north.x + gp[dc + 1]! * north.y + gp[dc + 2]! * north.z;
+          const bearing = Math.atan2(dn, de);
+          let edge = 4;
+          for (let k = 0; k < count; k += 7) edge = Math.max(edge, Math.hypot(plan.plots[k]!.x, plan.plots[k]!.y));
+          const out = edge + LAKE_RADIUS + 1.5;
+          at(Math.cos(bearing) * out, Math.sin(bearing) * out);
+          if (!wet() && !taken(px, py)) {
+            this.put('lake', up, 0, U * LAKE_RADIUS, hash(st.id * 71), 0, Math.max(era, 0.5), tint, light);
+            for (const k of [-2.2, -1.1, 0, 1.1, 2.2]) {
+              at(Math.cos(bearing) * (out - LAKE_RADIUS * 0.92) + Math.cos(bearing + Math.PI / 2) * k, Math.sin(bearing) * (out - LAKE_RADIUS * 0.92) + Math.sin(bearing + Math.PI / 2) * k);
+              if (!wet()) this.put('wall', up, 0, U * 1.15, 0.3, 0, Math.max(era, 0.5), tint, light, toward(bearing + Math.PI / 2));
+            }
+          }
         }
         // ---- (system E37) a town that has shut its gates against a sickness, while the sickness is about: a barrier
         // of rough timber across every road where the made road ends, a watch hut beside it with its lamp burning

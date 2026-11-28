@@ -338,6 +338,8 @@ export interface SettlementInfo {
   layers?: number;
   /** Has dammed a river; works a mine (system E16). */
   dam?: boolean;
+  /** The place its dam stands (a cell): the river it holds back comes from that side (system E16). */
+  damAt?: number;
   mine?: boolean;
   /** Has it terraced its hillsides, led its river out over dry fields, drained the marsh at its door (system E16)? */
   terraced?: boolean;
