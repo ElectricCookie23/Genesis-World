@@ -1124,6 +1124,39 @@ describe('infrastructure networks (E15)', () => {
 import { updateMoisture } from '../src/sim/climate';
 import { clearedCover } from '../src/sim/plants';
 
+describe('trodden paths (E11)', () => {
+  it('people wear a path between two towns before anyone makes a road, and the first is on record', () => {
+    const runs = fiveHistories();
+    let firsts = 0, onPath = 0, towns = 0;
+    for (const { sim } of runs) {
+      const h = sim.civ.h, ev = sim.events.events, w = sim.world;
+      for (const st of sim.civ.settlements) { if (st.ruined >= 0) continue; towns++; if (w.trail[st.cell]! > 0.5) onPath++; }
+      // worn ground is ground: no path runs through the sea, and the layer stays a share of one
+      for (let i = 0; i < w.trail.length; i++) { expect(w.trail[i]!).toBeGreaterThanOrEqual(0); expect(w.trail[i]!).toBeLessThanOrEqual(1.0001); }
+      if (h.firstPath !== undefined && h.firstPath >= 0) {
+        firsts++;
+        const e = ev[h.firstPath]!;
+        expect(e.type).toBe('trail');
+        expect(e.importance).toBe(2);
+        expect(e.title).toBe('The first path between two towns');
+        const a = sim.civ.settlements[Number(e.data!.from)]!, b = sim.civ.settlements[Number(e.data!.to)]!;
+        expect(a).toBeDefined(); expect(b).toBeDefined();
+        expect(a.id).not.toBe(b.id);
+        // (towns change their names over the centuries: the path is told with the names they had then)
+        expect([...(a.names ?? []).map((x) => x.name), a.name].some((nm) => e.description.includes(nm))).toBe(true);
+        // it was trodden before anything was built between those two towns
+        const lo = Math.min(a.id, b.id), hi = Math.max(a.id, b.id);
+        for (const l of h.links ?? []) if (l.a === lo && l.b === hi) expect(l.year).toBeGreaterThanOrEqual(e.simYear);
+      }
+    }
+    console.log('E11 paths', { firsts, onPath, towns });
+    expect(firsts).toBeGreaterThanOrEqual(3);
+    // a good share of the towns of a history six thousand years old stand on worn ground (the older ones: a country
+    // that paves and sails wears no new paths, so its later towns are joined by what it builds)
+    expect(onPath).toBeGreaterThan(towns * 0.2);
+  });
+});
+
 describe('farmland and landscape change (E16)', () => {
   it('cutting a forest measurably lowers the rainfall where it stood', () => {
     const sim = atDawn(0)!;

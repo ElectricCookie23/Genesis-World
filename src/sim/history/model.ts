@@ -270,6 +270,8 @@ export interface HistoryState {
   /** Colonies planted overseas (system E36), and the events of the first colony and the first independence. */
   colonies?: Colony[];
   firstColony?: number;
+  /** The event of the first path trodden between two towns (system E11), or -1 if it was worn in years nobody watched. */
+  firstPath?: number;
   firstFree?: number;
   /** The ideas of the world (system E35), and the events of the first idea and the first revolution. */
   ideologies?: Ideology[];

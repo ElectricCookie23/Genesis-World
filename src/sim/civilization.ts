@@ -142,6 +142,10 @@ export function grown(pop: number, room: number, rate: number): number {
 }
 /** At most this many history ticks in one call: under a fast-forward each tick covers more years. */
 const MAX_TICKS = 300;
+/** How many places a path between two towns may cross: further than that, people do not walk it often enough to wear one. */
+const PATH_STEPS = 14;
+/** The craft at which a country stops wearing new paths (the Age of Sails: it has made roads by then). */
+const PATH_UNTIL = 0.6;
 /**
  * How much higher than the town the ground beside it must be (in the world's units of height, about a kilometre) for
  * it to be worth terracing. Measured on full-size and small planets alike: about one farming town in five has two
@@ -401,6 +405,8 @@ export class Civilization {
       if (this.fate(sim, rng, n, towns, y, year)) continue;
       // ---- what it does to the land (system E16)
       this.works(sim, rng, n, towns, y, year);
+      // ---- the paths its people tread between its towns, before any road is made (system E11)
+      this.tread(sim, n, towns, y, year);
       // ---- what is built between its towns (system E15)
       this.network(sim, rng, n, towns, y, year);
       // ---- golden ages begin, raise their monuments and end (system E10)
@@ -1734,6 +1740,57 @@ export class Civilization {
   /** Is the world crowded (see `crowdedAbove`)? */
   get crowded(): boolean {
     return this.livingNations > this.crowdedAbove;
+  }
+
+  /**
+   * Trodden paths (system E11, second pass). Before anyone lays a road, people walk: from one of a country's
+   * towns to the nearest other, by the way that keeps to dry land and gets nearer with every step, and the
+   * ground along it is worn a little more each time, in the same layer the herds wear on their yearly treks
+   * (`world.trail`), so a path shows between two towns generations before a made road does. One town of each
+   * country sets out each year. The first such path in the world is on record.
+   * (Which town walks comes from the country and the year, not from the stream that decides other things.)
+   */
+  private tread(sim: Simulation, n: Nation, towns: Settlement[], y: number, year: number): void {
+    // (a country that sails and paves goes by road and by water: its people no longer wear new paths across open
+    // country. Measured on a full-size world before this limit: by the age of engines 44 in a hundred of all land was path.)
+    if (towns.length < 2 || n.tech >= PATH_UNTIL) return;
+    const g = sim.grid, w = sim.world, p = g.pos;
+    const from = towns[hash32(this.seedNum, n.id, Math.floor(year), 0x7ead) % towns.length]!;
+    let to: Settlement | undefined, near = -2;
+    for (const st of towns) {
+      if (st.id === from.id) continue;
+      const d = p[from.cell * 3]! * p[st.cell * 3]! + p[from.cell * 3 + 1]! * p[st.cell * 3 + 1]! + p[from.cell * 3 + 2]! * p[st.cell * 3 + 2]!;
+      if (d > near) { near = d; to = st; }
+    }
+    if (!to) return;
+    // (where something has been built between the two, people go by that, and no new ground is worn)
+    const lo = Math.min(from.id, to.id), hi = Math.max(from.id, to.id);
+    if ((this.h.links ?? []).some((l) => l.a === lo && l.b === hi)) return;
+    const tx = p[to.cell * 3]!, ty = p[to.cell * 3 + 1]!, tz = p[to.cell * 3 + 2]!;
+    // (more feet from a larger town; more years in one go wear more, up to a point)
+    const add = Math.min(0.5, (0.08 + 0.04 * Math.log10(1 + Math.max(0, from.pop))) * Math.min(6, Math.max(1, y)));
+    let cur = from.cell, steps = 0;
+    for (; steps < PATH_STEPS && cur !== to.cell; steps++) {
+      w.trail[cur] = Math.min(1, w.trail[cur]! + add * (1 - 0.85 * w.trail[cur]!));
+      let best = cur, bd = p[cur * 3]! * tx + p[cur * 3 + 1]! * ty + p[cur * 3 + 2]! * tz;
+      for (let k = 0; k < g.ncount[cur]!; k++) {
+        const nb = g.neighbors[cur * 6 + k]!;
+        const d = p[nb * 3]! * tx + p[nb * 3 + 1]! * ty + p[nb * 3 + 2]! * tz;
+        if (d > bd && w.elevation[nb]! > w.seaLevel) { bd = d; best = nb; }
+      }
+      // (the sea, or a bay in the way: they go by boat from here, and no path is worn)
+      if (best === cur) break;
+      cur = best;
+    }
+    const h = this.h;
+    if (h.firstPath === undefined && cur === to.cell && steps >= 2 && w.trail[from.cell]! > 0.5) {
+      const ev = sim.emit({
+        type: 'trail', year, cellId: from.cell, title: 'The first path between two towns',
+        description: `Nobody made the path from ${from.name} to ${to.name}. People going between them took the same way each time, round the wet ground and over the low place in the hills, until the grass stopped growing on it. It will be a long time before anyone thinks of laying stone there.`,
+        causes: [from.eventId, to.eventId].filter((x) => x >= 0), importance: 2, speciesIds: [n.species], data: { nation: n.id, from: from.id, to: to.id },
+      });
+      h.firstPath = ev.id >= 0 ? ev.id : -1;
+    }
   }
 
   /** Is a war (or a war of alliances), or a sickness, still running its course? */
