@@ -195,6 +195,8 @@ export function SpeciesCard() {
       )}
       <div style={{ marginTop: '12px' }}>
         {sp.extinctYear < 0 && <button class={css.link} onClick={() => actions.flyToCell(sp.homeCell, 0.5)}>fly there</button>}
+        {/* (from where "fly there" stops the animals themselves cannot be seen: they are drawn from close to the ground) */}
+        {sp.extinctYear < 0 && <button class={css.link} title="Go down to the ground where most of them live" onClick={() => actions.flyToCell(sp.homeCell, 0.03)}>go down to it</button>}
         {sp.eventId >= 0 && <button class={css.link} onClick={() => update({ whyEvent: sp.eventId })}>why did it appear?</button>}
       </div>
     </div>
