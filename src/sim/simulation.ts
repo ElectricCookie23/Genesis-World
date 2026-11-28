@@ -838,10 +838,12 @@ export class Simulation {
       const list = cr.species.filter((s) => s.extinctYear < 0 && s.ref[G.Sociality]! > 0.45 && s.pop > 5000);
       if (list.length) this.plague(r.pick(list).home, false);
     }
-    if (r.chance(Math.min(0.2, 0.0025 * tau))) {
+    // (a world with no moon has nothing to cross its sun: the chronicle used to record eclipses there all the same.
+    // The chance is still drawn, so that everything after it falls as it did.)
+    if (r.chance(Math.min(0.2, 0.0025 * tau)) && this.moons > 0) {
       const ev = this.emit({
         type: 'eclipse', title: 'A total eclipse',
-        description: this.say('eclipse', ['The moon slides across the sun. For a few minutes the day goes dark and every animal falls silent.', 'A black disc eats the sun at noon. Stars come out, and the birds stop.']),
+        description: this.say('eclipse', [`${this.moons > 1 ? 'One of the moons' : 'The moon'} slides across the sun. For a few minutes the day goes dark and every animal falls silent.`, 'A black disc eats the sun at noon. Stars come out, and the birds stop.']),
         importance: this.civ.living > 0 ? 1 : 0,
       });
       this.civ.sighting(this, ev.id, this.civRng);

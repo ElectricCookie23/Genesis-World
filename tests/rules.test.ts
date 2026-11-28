@@ -36,3 +36,16 @@ describe('meat-eating plants (feature 129)', () => {
     expect(pl.soilUnder(99, fertility)).toBe(-1);
   });
 });
+
+describe('eclipses (feature 96)', () => {
+  it('a world with no moon records no eclipse, and a world with one does', () => {
+    const run = (moons: number): number => {
+      const sim = new Simulation('amber-reef-101', 9);
+      sim.moons = moons; sim.bornMoons = moons;
+      for (let t = 0; t < 40e6; t += 15000) { sim.step(15000); if (moons === 0) sim.moons = 0; }
+      return sim.events.events.filter((e) => e.type === 'eclipse').length;
+    };
+    expect(run(0)).toBe(0);
+    expect(run(1)).toBeGreaterThan(0);
+  }, 300000);
+});
