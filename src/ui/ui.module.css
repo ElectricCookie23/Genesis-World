@@ -158,7 +158,9 @@
   .top { padding: 8px 12px; min-width: 0; }
   /* seventeen buttons do not fit across a phone held upright: the speeds take one row and the panels wrap under them */
   .bar { width: calc(100vw - 16px); flex-wrap: wrap; justify-content: center; row-gap: 2px; }
-  .bar button { min-width: 44px; height: 40px; padding: 0 8px; flex: 1 0 auto; }
+  /* (44 pixels high as well as wide: the size a finger needs) */
+  /* (and little room to either side of its label: with more, the seven speeds are a few pixels wider than a phone and their labels ran into each other) */
+  .bar button { min-width: 44px; height: 44px; padding: 0 4px; flex: 1 0 auto; }
   .bar .sep { flex-basis: 100%; width: auto; height: 0; margin: 0; background: none; }
   .side, .sideLeft, .card {
     left: 0; right: 0; top: auto; bottom: 0; width: 100%; max-height: 62vh; height: 62vh; border-radius: 16px 16px 0 0; animation-name: sheet; z-index: 5;
@@ -166,7 +168,8 @@
     background: rgb(10, 12, 18);
   }
   .card { height: auto; }
-  .narration { bottom: 150px; }
+  /* (clear of the time bar, which is four rows deep on a phone) */
+  .narration { bottom: 200px; }
   .split { grid-template-columns: 1fr; }
 }
 @keyframes sheet { from { transform: translateY(40%); opacity: 0; } }
