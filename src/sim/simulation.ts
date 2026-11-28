@@ -7,7 +7,7 @@ import { carveFjords, computeConvergence, computeDrainage, countContinents, erod
 import { classifyBiomes, createClimate, updateMoisture, updateSnow, updateTemperature, type ClimateState, computeCurrents } from './climate';
 import { EventLog, type SimEvent } from './events';
 import { buildRegions, updateRegions, type Regions } from './regions';
-import { Plants, type PlantSpecies } from './plants';
+import { Plants, type PlantSpecies, eatsMeat } from './plants';
 import { Creatures, type Species } from './creatures';
 import { G, GENE_COUNT, HUNTER_DIET, P, PG, PLANT_GENES, geneDistance, sizeMetres } from './genetics';
 import { cellsWithin } from './geology';
@@ -990,9 +990,12 @@ export class Simulation {
       // meat-eating plants where the soil gives them nothing
       for (const pl of this.plants.species) {
         if (pl.extinctYear >= 0 || !pl.established || pl.aquatic) continue;
-        if (pl.genes[PG.Thorns]! > 0.65 && pl.genes[PG.Toxicity]! > 0.5 && pl.genes[PG.Growth]! < 0.4 && once(`carn-${pl.id}`)) {
-          this.emit({ type: 'carnivorous-plant', title: `${pl.name} learns to eat`, description: `On soil too poor to live on, ${pl.name} has turned its spines and poisons into traps. It feeds on whatever crawls into it.`, causes: pl.eventId >= 0 ? [pl.eventId] : [], importance: 1 });
-        }
+        // (The rule used to ask for a plant that was very thorny, toxic and slow all at once, and never looked at the
+        // soil: in whole histories no plant met it. Now it is the ground that decides: see `eatsMeat`.)
+        if (this.notedOnce.has(`carn-${pl.id}`) || !eatsMeat(pl.genes, this.plants.soilUnder(pl.id, this.regions.fertility))) continue;
+        this.notedOnce.add(`carn-${pl.id}`);
+        const how = pl.genes[PG.Thorns]! >= pl.genes[PG.Toxicity]! ? 'its spines into traps' : 'its poisons into a sweet, slow glue';
+        this.emit({ type: 'carnivorous-plant', title: `${pl.name} learns to eat`, description: `On soil too poor to live on, ${pl.name} has turned ${how}. It feeds on whatever crawls into it.`, causes: pl.eventId >= 0 ? [pl.eventId] : [], importance: 1 });
       }
     }
     // (the line was 30 percent, which no measured world reached: they level off at 24 to 25)
@@ -1423,7 +1426,17 @@ export class Simulation {
       s.eventId = ev.id;
       // special stories: wings given up, a return to the sea, island dwarfs and giants
       const lost = parent.ref[G.LimbType]! >= 0.75 && s.ref[G.LimbType]! < 0.73;
-      if (lost) this.emit({ type: 'flightless', cellId: reg.centre[s.home]!, title: `${s.name} gives up flight`, description: `With nothing here to flee from, ${s.name} stops spending itself on wings. Its descendants will walk.`, causes: [ev.id], importance: 1, speciesIds: [s.id] });
+      if (lost) {
+        // (the chronicle used to say "with nothing here to flee from" of every line that gave up its wings, hunted or
+        // not, cut off or not: it says so now only where it is so)
+        const hunter = s.topPredator >= 0 ? cr.species[s.topPredator] : parent.topPredator >= 0 ? cr.species[parent.topPredator] : undefined;
+        const hunted = !!hunter && hunter.extinctYear < 0;
+        const apart = born.reason === 'isolation' || born.reason === 'sea';
+        const why = !hunted
+          ? `With nothing ${apart ? 'on this shore' : 'here'} to flee from, ${s.name} stops spending itself on wings. Its descendants will walk.`
+          : `${s.name} is still hunted, by ${hunter!.name}, and gives up its wings all the same: on the ground there is more to eat than flight can pay for. Its descendants will walk, and run.`;
+        this.emit({ type: 'flightless', cellId: reg.centre[s.home]!, title: `${s.name} gives up flight`, description: why, causes: [ev.id, hunted ? hunter!.eventId : -1].filter((x) => x >= 0), importance: 1, speciesIds: [s.id], data: { hunted: hunted ? 1 : 0, apart: apart ? 1 : 0 } });
+      }
       if (born.reason === 'sea' && cr.speciesMean(parent.id, P.LandUse, true) > 0.5) {
         this.milestone('return-sea', 'Back to the sea', `${s.name}, whose ancestors crawled out of the water, goes back in. It keeps its lungs and its warm habits, and grows.`, reg.centre[s.home]!, [ev.id], [s.id]);
       }

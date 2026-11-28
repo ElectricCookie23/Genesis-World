@@ -34,6 +34,18 @@ export interface PlantSpecies {
 
 const sat = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
+/** Soil poorer than this (the richness of the ground a plant actually grows in, weighted by how much of it grows where) gives a plant too little to live on. */
+export const POOR_SOIL = 0.5;
+
+/**
+ * Does a land plant take to eating animals (feature 129)? Only one that grows on poor soil, grows slowly, and
+ * already has something to catch with: spines, or poison, or some of both. `soil` is the richness of the ground it
+ * stands in, 0..1 (see `Plants.soilUnder`).
+ */
+export function eatsMeat(genes: ArrayLike<number>, soil: number): boolean {
+  return soil >= 0 && soil < POOR_SOIL && genes[PG.Growth]! < 0.55 && genes[PG.Thorns]! + genes[PG.Toxicity]! > 0.7;
+}
+
 export function isAquatic(genes: Float32Array): boolean {
   return genes[PG.WaterNeed]! > 0.88;
 }
@@ -357,7 +369,18 @@ export class Plants {
   }
 
   /** A fraction of a region's land burned (cell-by-cell fire at low time speeds). */
-  burn(region: number, fraction: number): void {
+/** The richness of the ground one kind of plant grows in: the fertility of each region it stands in, weighted by how much of it stands there (-1 if it grows nowhere). */
+  soilUnder(id: number, fertility: ArrayLike<number>): number {
+    let sum = 0, weight = 0;
+    for (let i = 0; i < this.slotSp.length; i++) {
+      if (this.slotSp[i] !== id) continue;
+      const cover = this.slotCover[i]!;
+      sum += cover * fertility[(i / SLOTS) | 0]!; weight += cover;
+    }
+    return weight > 0 ? sum / weight : -1;
+  }
+
+    burn(region: number, fraction: number): void {
     const base = region * SLOTS;
     for (let s = 0; s < SLOTS; s++) {
       const id = this.slotSp[base + s]!;
