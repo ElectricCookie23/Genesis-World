@@ -46,6 +46,8 @@
 }
 .sideLeft { right: auto; left: 16px; animation-name: slideInLeft; }
 .wide { width: min(720px, calc(100vw - 32px)); }
+/* a side panel only as tall as what is in it (the map, the graphs, the microscope) */
+.short { bottom: auto; }
 .head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 8px; }
 .head h2 { margin: 0; font: 500 20px 'Cormorant Garamond', serif; letter-spacing: 0.04em; }
 .close { all: unset; cursor: pointer; opacity: 0.6; padding: 4px 8px; font-size: 14px; }
@@ -163,11 +165,18 @@
   .bar button { min-width: 44px; height: 44px; padding: 0 4px; flex: 1 0 auto; }
   .bar .sep { flex-basis: 100%; width: auto; height: 0; margin: 0; background: none; }
   .side, .sideLeft, .card {
-    left: 0; right: 0; top: auto; bottom: 0; width: 100%; max-height: 62vh; height: 62vh; border-radius: 16px 16px 0 0; animation-name: sheet; z-index: 5;
+    /* (the full width whatever a panel asks for itself: eight of them ask for 96 in a hundred of the screen, which on a phone left a strip of the time bar showing down the right-hand side) */
+    left: 0; right: 0; top: auto; bottom: 0; width: 100% !important; max-height: 62vh; height: 62vh; border-radius: 16px 16px 0 0; animation-name: sheet; z-index: 5;
     /* a sheet lies over the time bar: solid, or the bar's labels read through its text */
     background: rgb(10, 12, 18);
   }
+  /* (the rule that gives every panel a see-through ground where the blur behind it is switched off, which is every
+     phone, outranked the line above: the time bar's labels read through every sheet. Said again here so that it wins.) */
+  :global(.lite) .side, :global(.lite) .sideLeft, :global(.lite) .card { background: rgb(10, 12, 18); }
   .card { height: auto; }
+  /* (a short panel is a sheet at the bottom like the others, as tall as what is in it: it used to be said in the page itself that
+     it had no bottom edge, which on a phone left it at the top of the screen, over the title and the year) */
+  .short { bottom: 0; height: auto; max-height: 78vh; overflow-y: auto; }
   /* (clear of the time bar, which is four rows deep on a phone) */
   .narration { bottom: 200px; }
   .split { grid-template-columns: 1fr; }

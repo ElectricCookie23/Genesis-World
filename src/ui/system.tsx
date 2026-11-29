@@ -241,8 +241,8 @@ export function System() {
             <>
               <div class={css.sub}>
                 Running beside this one, year for year: {STAGES[s.link.stage] ?? s.link.stage}
-                {s.link.species > 0 && `, ${s.link.species} kinds of animal`}
-                {s.link.towns > 0 && `, ${s.link.towns} towns`}.
+                {s.link.species > 0 && `, ${s.link.species} ${s.link.species === 1 ? 'kind' : 'kinds'} of animal`}
+                {s.link.towns > 0 && `, ${s.link.towns} ${s.link.towns === 1 ? 'town' : 'towns'}`}.
               </div>
               {s.link.contact.length === 0 && <div class={css.sub} style={{ marginTop: '3px' }}>Neither world knows the other is there yet. A people needs lenses to see lights, and both need radio to talk.</div>}
               {s.link.contact.map((e) => <div key={e.title} style={{ marginTop: '3px' }}>{e.title} <span class={css.sub}>{formatYear(e.year)}</span></div>)}

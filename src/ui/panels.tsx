@@ -409,7 +409,7 @@ export function CrossSection() {
   }, []);
   void s;
   return (
-    <div class={`${css.panel} ${css.side} ${css.wide}`} style={{ bottom: 'auto' }}>
+    <div class={`${css.panel} ${css.side} ${css.wide} ${css.short}`}>
       <div class={css.head}><h2>Cross-section</h2><span class={css.sub}>the ground under the centre of the view, west to east</span><button class={css.close} onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div style={{ padding: '0 14px 10px' }}><canvas ref={ref} width={720} height={300} style={{ width: '100%', borderRadius: '8px', display: 'block' }} /></div>
       <Strata />
@@ -482,7 +482,7 @@ export function FlatMap() {
   const makers = s.realms.filter((r) => r.ended < 0 && r.charting).sort((a, b) => b.pop - a.pop).slice(0, 40);
   const whose = makers.find((r) => r.id === s.mapOf);
   return (
-    <div class={`${css.panel} ${css.side} ${css.wide}`} style={{ bottom: 'auto' }}>
+    <div class={`${css.panel} ${css.side} ${css.wide} ${css.short}`}>
       <div class={css.head}><h2>{whose ? `The world as ${whose.name} believes it to be` : 'Map of the world'}</h2><span class={css.sub}>click to fly there</span><button class={css.close} onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div style={{ padding: '0 14px 14px' }}>
         {(makers.length > 0 || s.mapOf < -1 || s.realms.some((r) => r.ended < 0 && r.trade)) && (
