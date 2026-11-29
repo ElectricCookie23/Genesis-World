@@ -95,6 +95,25 @@ const { open } = require('./h.cjs');
   say('a tap on the bar\'s "?" opens the controls', b.panel === 'help', help ? `${b.panel} (the button is ${Math.round(help[2])} by ${Math.round(help[3])})` : 'no such button');
   await h.page.evaluate(() => __genesis.update({ panel: 'none' }));
 
+  // a sheet: a finger dragged up inside it scrolls what is in it and does not turn the planet under it; a tap on its cross closes it
+  await h.page.evaluate(() => __genesis.update({ panel: 'settings' }));
+  await pause(2500);
+  const sheet = await h.page.evaluate(() => { const els = [...document.querySelectorAll('[class*="scroll"]')].filter((x) => x.getBoundingClientRect().height > 50 && x.scrollHeight > x.clientHeight + 40); const el = els[0]; if (!el) return null; el.setAttribute('data-sheet', '1'); const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.75, r.height, el.scrollHeight - el.clientHeight]; });
+  if (sheet) {
+    a = await cam();
+    await gesture([[sheet[0], sheet[1]]], [[sheet[0], sheet[1] - sheet[2] * 0.5]]);
+    const top = await h.page.evaluate(() => document.querySelector('[data-sheet]').scrollTop);
+    b = await cam();
+    say('a finger dragged up inside a sheet scrolls it', top > 20, `scrolled ${Math.round(top)} of ${Math.round(sheet[3])}`);
+    say('  and does not turn the planet under it', Math.abs(b.lon - a.lon) < 1e-6 && Math.abs(b.lat - a.lat) < 1e-6 && Math.abs(b.dist - a.dist) < 1e-6, `longitude ${f(a.lon)} to ${f(b.lon)}`);
+    const cross = await h.page.evaluate(() => { const c = [...document.querySelectorAll('button')].filter((x) => (x.textContent || '').trim() === '✕' && x.getBoundingClientRect().height > 0).pop(); if (!c) return null; const r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width, r.height]; });
+    if (cross) { await h.page.touchscreen.tap(cross[0], cross[1]); await pause(1200); }
+    b = await cam();
+    say('a tap on its cross closes it', b.panel === 'none', cross ? `${b.panel} (the cross is ${Math.round(cross[2])} by ${Math.round(cross[3])})` : 'no cross');
+  } else say('the settings sheet has something to scroll', false, 'nothing found');
+  await h.page.evaluate(() => __genesis.update({ panel: 'none' }));
+  await pause(600);
+
   // walking: the pad is the only way to walk on a phone
   await h.page.evaluate(() => __genesis.actions.setWalking(true));
   await pause(3000);

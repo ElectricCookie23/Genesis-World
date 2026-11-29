@@ -202,5 +202,10 @@
   .narration { bottom: 200px; }
   .split { grid-template-columns: 1fr; }
 }
+/* Under a finger the cross that closes a panel is 44 points each way instead of 24 by 29: the room is added round it
+   and taken back with a margin, so the cross itself stays where it was. */
+@media (pointer: coarse) {
+  .close { padding: 14px 18px; margin: -10px -10px -10px 0; }
+}
 @keyframes sheet { from { transform: translateY(40%); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .side, .card, .toast, .narration, .hint { animation-duration: 0.01s; } }
