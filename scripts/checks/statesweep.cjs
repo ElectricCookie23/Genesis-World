@@ -67,6 +67,8 @@ const { open } = require('./h.cjs');
   if (ev.caused >= 0) { await set({ whyEvent: ev.caused }); await report('why'); } else console.log('why          (no event with causes)');
   await set({ panel: 'designer' }); await report('designer');
   await set({ panel: 'section' }); await report('section');
+  const town = await h.page.evaluate(() => { const t = [...(__genesis.state.settlements || [])].filter((x) => x.ruined < 0).sort((x, y) => y.pop - x.pop)[0]; return t ? t.id : -1; });
+  if (town >= 0) { await set({}); await h.page.evaluate((id) => __genesis.actions.openSite(id), town); await report('site'); } else console.log('site         (no town standing)');
   await set({});
   await h.page.evaluate(() => __genesis.actions.setWalking(true)); await report('walking');
   await h.page.evaluate(() => __genesis.actions.setWalking(false));
