@@ -37,6 +37,17 @@ export interface NewEvent {
   hidden?: boolean;
 }
 
+/**
+ * A title or a text as it is written down: beginning with a capital. Many are built from a name that begins with
+ * "the" ("the Well Sickness reaches ...", "the Free Towns: an idea takes hold in ..."), and several hundred titles
+ * in every history began small until this was done in the one place every event passes through.
+ */
+export function upperFirst(text: string): string {
+  if (!text) return text;
+  const c = text.charCodeAt(0);
+  return c >= 97 && c <= 122 ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+}
+
 export class EventLog {
   events: SimEvent[] = [];
   /** Events added since the last drain (for posting to the main thread). */
@@ -53,8 +64,8 @@ export class EventLog {
       type: e.type,
       simYear: e.year ?? simYear,
       cellId: e.cellId ?? -1,
-      title: e.title,
-      description: e.description,
+      title: upperFirst(e.title),
+      description: upperFirst(e.description),
       causes,
       causeWeights: weights,
       effects: [],

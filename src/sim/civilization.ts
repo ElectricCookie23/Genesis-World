@@ -2863,7 +2863,7 @@ export class Civilization {
     };
     const e = ev[eventId];
     if (e) {
-      e.title = `${name} begins at ${st.name}`;
+      e.title = capital(`${name} begins at ${st.name}`);
       e.description += ` They call it ${p.own}, ${name}. ${st.name} stands on ${edge.via === 'road' ? 'a made road' : edge.via === 'sea' ? 'a sea lane' : 'a merchants\' route'}, and the sickness will not stay here.`;
       if (strain >= 0 && ev[strain] && !e.causes.includes(strain)) { e.causes.push(strain); e.causeWeights.push(1); ev[strain]!.effects.push(e.id); }
       e.data = { ...e.data, pandemic: id, town: st.id };
@@ -3866,8 +3866,8 @@ export class Civilization {
       if (seen && seen.id !== n.movement && luck(1) < 1 - Math.exp(-y / 120)) {
         n.movement = seen.id; n.movedArt = year;
         sim.emit({
-          type: 'art-movement', year, cellId: cap.cell, title: `${seen.name} reaches ${n.name}`,
-          description: `Painters who have seen the work of ${h.nations[seen.nation]?.name ?? 'another country'} come home to ${cap.name} and will paint no other way. ${mine ? `${mine.name} is suddenly what old people like.` : `It is the first school of painting ${n.name} has had.`}`,
+          type: 'art-movement', year, cellId: cap.cell, title: `${capital(seen.name)} reaches ${n.name}`,
+          description: `Painters who have seen the work of ${h.nations[seen.nation]?.name ?? 'another country'} come home to ${cap.name} and will paint no other way. ${mine ? `${capital(mine.name)} ${/painters$/.test(mine.name) ? 'are' : 'is'} suddenly what old people like.` : `It is the first school of painting ${n.name} has had.`}`,
           causes: [seen.eventId, n.eventId].filter((x, i, a) => x >= 0 && ev[x] && a.indexOf(x) === i), importance: 0, speciesIds: [n.species], data: { nation: n.id, movement: seen.id },
         });
       } else if (tired && luck(2) < 1 - Math.exp(-y / 60)) {
@@ -3883,7 +3883,7 @@ export class Civilization {
         const first = !movements.length;
         const m: Movement = { id: movements.length, name: plain, own: compound(lang, head, modifier, year), style, turn: use.turn, loud: use.loud, born: year, nation: n.id, parent: mine ? mine.id : -1, against: mine ? mine.id : -1, eventId: -1 };
         const e = sim.emit({
-          type: 'art-movement', year, cellId: cap.cell, title: first ? `The first school of painters: ${plain}` : mine ? `${plain}: the painters of ${n.name} turn against ${mine.name}` : `${plain}: a school of painters in ${n.name}`,
+          type: 'art-movement', year, cellId: cap.cell, title: first ? `The first school of painters: ${plain}` : mine ? `${capital(plain)}: the painters of ${n.name} turn against ${mine.name}` : `${capital(plain)}: a school of painters in ${n.name}`,
           description: mine
             ? `The young painters of ${cap.name} have had enough of ${mine.name}. Where it was ${mine.loud > 0.5 ? 'loud' : 'muted'} they are ${use.loud > 0.5 ? 'loud' : 'muted'}; where it leaned ${mine.turn > 0 ? 'warm' : 'cool'} they lean ${use.turn > 0 ? 'warm' : 'cool'}${mine.style < style ? `; and they paint ${ART_STYLES[style]}, which no one did before` : ''}. They call themselves ${m.own}, ${plain}.`
             : `In ${cap.name} those who paint have begun to agree on how it should be done: ${ART_STYLES[style]}, ${use.loud > 0.5 ? 'in strong colour' : 'in quiet colour'}. They call their way ${m.own}, ${plain}.`,

@@ -226,7 +226,8 @@ export class Industry {
     const forest = sim.milestones.get('first-forest') ?? -1;
     for (const r of pick(this.coal, 5)) {
       const plant = this.coalPlant[r]! >= 0 ? pl.species[this.coalPlant[r]!] : undefined;
-      const source = plant ? `the ${plant.name} forests` : 'forests no one has a name for';
+      // (most kinds of plant are never given a name: a seam laid down by one of those used to read "It is the  forests that stood here")
+      const source = plant && plant.name ? `the ${plant.name} forests` : 'forests no one has a name for';
       const sourceEvent = plant && plant.eventId >= 0 ? plant.eventId : forest;
       const ev = sim.emit({ type: 'coal-field', cellId: reg.centre[r]!, title: 'A coal field is opened', description: `Under these hills lies a black seam as thick as a house. It is ${source} that stood here from ${ago(this.coalFrom[r]!)} to ${ago(this.coalTo[r]!)}: every tree that fell into that wet ground and did not rot. It took that long to make, and it will be burned in a few lifetimes.`, causes: [industry, sourceEvent].filter((x) => x >= 0), importance: 1, data: { region: r } });
       this.deposits.push({ kind: 'coal', region: r, cell: reg.centre[r]!, amount: this.coal[r]!, from: this.coalFrom[r]!, to: this.coalTo[r]!, source, sourceEvent, eventId: ev.id });

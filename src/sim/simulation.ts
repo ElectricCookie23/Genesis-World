@@ -5,7 +5,7 @@ import { driftPlatesMoving } from './tectonics';
 import { dustFall, shapeLandforms } from './landforms';
 import { carveFjords, computeConvergence, computeDrainage, countContinents, erode, erupt, uplift, generateTerrain, impact, type GeologyState, type VolcanoSite } from './geology';
 import { classifyBiomes, createClimate, updateMoisture, updateSnow, updateTemperature, type ClimateState, computeCurrents } from './climate';
-import { EventLog, type SimEvent } from './events';
+import { EventLog, upperFirst, type SimEvent } from './events';
 import { buildRegions, updateRegions, type Regions } from './regions';
 import { Plants, type PlantSpecies, eatsMeat } from './plants';
 import { Creatures, type Species } from './creatures';
@@ -251,7 +251,7 @@ export class Simulation {
       }
     }
     // (a fast-forwarded history keeps only its turning points: firsts of an era and milestones)
-    if (quiet && (e.importance ?? 1) < 2) return { id: -1, type: e.type, simYear: e.year ?? this.simYear, cellId: e.cellId ?? -1, title: e.title, description: e.description, causes: [], causeWeights: [], effects: [], importance: 0 };
+    if (quiet && (e.importance ?? 1) < 2) return { id: -1, type: e.type, simYear: e.year ?? this.simYear, cellId: e.cellId ?? -1, title: upperFirst(e.title), description: upperFirst(e.description), causes: [], causeWeights: [], effects: [], importance: 0 };
     const ev = this.events.add(this.simYear, e);
     if (ev.importance > this.bigEvent) this.bigEvent = ev.importance;
     // what happens at a place becomes part of that place's record
@@ -960,7 +960,7 @@ export class Simulation {
           this.notedOnce.add('pollination-first');
           const at = flowers.get(sp.id)!;
           const flower = this.plants.species[this.plants.dominant[at]!];
-          this.emit({ type: 'pollination', cellId: this.regions.centre[at]!, title: 'Flowers find a partner', description: `${sp.name} drinks at the flowers${flower ? ` of ${flower.name}` : ''} and leaves each one dusted with the last. The plants that feed it best set the most seed, and the animals that visit most are best fed: each is now shaping the other.`, causes: c0, importance: 2, speciesIds: [sp.id] });
+          this.emit({ type: 'pollination', cellId: this.regions.centre[at]!, title: 'Flowers find a partner', description: `${sp.name} drinks at the flowers${flower && flower.name ? ` of ${flower.name}` : ''} and leaves each one dusted with the last. The plants that feed it best set the most seed, and the animals that visit most are best fed: each is now shaping the other.`, causes: c0, importance: 2, speciesIds: [sp.id] });
         }
         // mass hatchings: glowing sea animals that breed all at once
         // (glow above 0.4 with broods that large was never reached; the sea lights up for less)

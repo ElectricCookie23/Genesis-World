@@ -865,7 +865,7 @@ describe('calendars (E8)', () => {
 });
 
 import { arrowPath, landWorks, recentMigrations } from '../src/ui/panels';
-import type { SimEvent } from '../src/sim/events';
+import { upperFirst, type SimEvent } from '../src/sim/events';
 
 describe('migrations of peoples (E9)', () => {
   /** A world three thousand years into its history, then struck by hand, then left for two thousand more. */
@@ -2842,7 +2842,7 @@ describe('plague years (E37)', () => {
           expect(r.dead).toBeLessThan(0.7);
           const e = ev[r.eventId]!;
           expect(e.type).toBe('plague');
-          if (e.data!.town === r.town) { const from = p.reached.find((x) => x.town === r.from)!; expect(e.causes[0]).toBe(from.eventId); expect(e.data!.via).toBe(r.via); expect(e.title).toContain(p.name); }
+          if (e.data!.town === r.town) { const from = p.reached.find((x) => x.town === r.from)!; expect(e.causes[0]).toBe(from.eventId); expect(e.data!.via).toBe(r.via); expect(e.title).toContain(upperFirst(p.name)); }
         }
         // a plague that went anywhere went mostly where trade goes
         if (p.reached.length >= 12) expect(alongTrade(p)).toBeGreaterThanOrEqual(0.5);
@@ -3363,6 +3363,28 @@ describe('world wars (E40)', () => {
       if (h.firstWorldWar !== undefined) expect(ev[h.firstWorldWar]!.title).toBe('The first world war');
     }
     console.log('E40', { great, world, orders });
+  });
+});
+
+describe('what a history writes down', () => {
+  it('every title and every text begins with a capital, and none has a blank left in it', () => {
+    expect(upperFirst('the Well Sickness reaches Ne')).toBe('The Well Sickness reaches Ne');
+    expect(upperFirst('Ne is founded')).toBe('Ne is founded');
+    expect(upperFirst('')).toBe('');
+    expect(upperFirst('91 years of peace')).toBe('91 years of peace');
+    let read = 0;
+    for (const r of fiveHistories()) for (const e of r.sim.events.events) {
+      for (const text of [e.title, e.description]) {
+        read++;
+        // (it begins with a capital, a figure or a mark, never a small letter: several hundred titles in every history began "the ...")
+        expect(/^[a-z]/.test(text), `[${e.type}] ${text.slice(0, 80)}`).toBe(false);
+        // a name that was never given leaves two spaces, or a space before a mark ("the  forests", "the flowers of  and")
+        expect(/ {2}| [,.;:](?!\.)|\{[a-zA-Z]*\}|\bundefined\b|\bNaN\b/.test(text), `[${e.type}] ${text.slice(0, 160)}`).toBe(false);
+        // and a sentence inside it begins with a capital too
+        expect(/[.!?] [a-z]/.test(text), `[${e.type}] ${text.slice(0, 200)}`).toBe(false);
+      }
+    }
+    expect(read).toBeGreaterThan(5000);
   });
 });
 

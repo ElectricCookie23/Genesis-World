@@ -46,7 +46,7 @@ export function GalleryPanel() {
         {g && g.movements.length > 0 && <div class={css.sub} style={{ margin: '16px 0 6px', letterSpacing: '0.08em' }}>SCHOOLS OF PAINTERS</div>}
         {g && g.movements.slice().sort((a, b) => b.born - a.born).map((m) => (
           <div key={m.id} class={css.when} style={{ color: m.followers.length ? '#ece7db' : '#8f887c', margin: '0 0 5px' }}>
-            <b style={{ fontWeight: 600 }}>{m.name}</b> ({m.own}), {m.styleName}, {m.loud > 0.5 ? 'in strong colour' : 'in quiet colour'}. Begun in {m.nation} {ago(m.born)}{m.againstName ? `, against ${m.againstName}` : ''}.
+            <b style={{ fontWeight: 600 }}>{m.name.charAt(0).toUpperCase() + m.name.slice(1)}</b> ({m.own}), {m.styleName}, {m.loud > 0.5 ? 'in strong colour' : 'in quiet colour'}. Begun in {m.nation} {ago(m.born)}{m.againstName ? `, against ${m.againstName}` : ''}.
             {' '}{m.followers.length ? `Followed now in ${m.followers.slice(0, 4).join(', ')}${m.followers.length > 4 ? ` and ${m.followers.length - 4} more` : ''}.` : 'No one paints this way any more.'}
             {' '}<button class={css.link} style={{ marginRight: 0 }} onClick={() => update({ whyEvent: m.eventId })}>how it began</button>
           </div>
