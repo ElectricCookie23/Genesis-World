@@ -798,7 +798,7 @@ export function TimelineStrip() {
   const shown = events.length > 100 ? [...events].sort((a, b) => b.importance - a.importance || b.simYear - a.simYear).slice(0, 100) : events;
   const x = (year: number) => `${Math.max(0, Math.min(100, (year / now) * 100)).toFixed(2)}%`;
   return (
-    <div class={css.panel} style={{ position: 'absolute', left: '50%', bottom: '64px', transform: 'translateX(-50%)', width: 'min(720px, 86vw)', height: '22px', padding: '0 10px', pointerEvents: 'auto' }}>
+    <div class={css.panel} style={{ position: 'absolute', left: '50%', bottom: 'calc(64px + var(--bar-lift, 0px))', transform: 'translateX(-50%)', width: 'min(720px, 86vw)', height: '22px', padding: '0 10px', pointerEvents: 'auto' }}>
       <div style={{ position: 'relative', height: '100%' }}>
         <div style={{ position: 'absolute', left: 0, right: 0, top: '10px', height: '1px', background: 'rgba(236,231,219,0.28)' }} />
         {shown.map((e) => (
