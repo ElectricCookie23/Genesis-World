@@ -4,6 +4,7 @@
 import { TIE_COLOUR, TIE_KINDS, type TieKind } from '../sim/history/diplomacy';
 import { actions, update, useStore } from './store';
 import css from './ui.module.css';
+import { yearsAgo } from './words';
 
 const WORDS: Record<TieKind, string> = { war: 'at war', grudge: 'a betrayal remembered', alliance: 'allies', marriage: 'joined by marriage', peace: 'sworn to peace', 'trade-pact': 'a pact of trade', trade: 'trading', contact: 'in touch' };
 
@@ -11,7 +12,7 @@ export function DiplomacyPanel() {
   const s = useStore();
   const d = s.diplomacy;
   const year = s.stats?.simYear ?? 0;
-  const ago = (y: number) => `${Math.max(0, Math.round(year - y)).toLocaleString('en-US')} years ago`;
+  const ago = (y: number) => `${yearsAgo(Math.max(0, Math.round(year - y)))}`;
   const W = 660, H = 330;
   const at = new Map((d ? d.nations : []).map((n) => [n.id, { x: 14 + n.u * (W - 28), y: 12 + n.v * (H - 24), n }]));
   const shown = d ? d.ties.filter((t) => t.kind !== 'contact') : [];

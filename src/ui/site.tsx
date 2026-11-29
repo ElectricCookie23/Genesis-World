@@ -5,6 +5,7 @@ import type { SiteDetail, SiteLayer } from '../shared/protocol';
 import { actions, update, useStore } from './store';
 import { formatYear } from './format';
 import css from './ui.module.css';
+import { yearsAgo } from './words';
 
 /** What a layer looks like in the cut: its colour, how thick it is drawn, and what it is in words. */
 export function layerLook(l: SiteLayer): { fill: string; thick: number; words: string } {
@@ -78,7 +79,7 @@ export function SitePanel() {
                   <div key={i} class={css.when} style={{ color: '#cfc9bd', margin: '0 0 5px', display: 'flex', gap: '7px' }}>
                     <span style={{ flex: 'none', width: '11px', height: '11px', marginTop: '3px', background: b.fill, border: '1px solid #ffffff40', borderRadius: '2px' }} />
                     <span style={{ minWidth: 0 }}>
-                      <span style={{ color: '#f2eee4' }}>{t.name}</span>, {formatYear(b.layer.year).toLowerCase()} ({Math.max(0, Math.round(year - b.layer.year)).toLocaleString('en-US')} years ago): {b.words}.
+                      <span style={{ color: '#f2eee4' }}>{t.name}</span>, {formatYear(b.layer.year).toLowerCase()} ({yearsAgo(Math.max(0, Math.round(year - b.layer.year)))}): {b.words}.
                       {b.layer.eventId >= 0 && <> <button class={css.link} style={{ marginRight: 0 }} onClick={() => update({ whyEvent: b.layer.eventId })}>{b.layer.cause}</button></>}
                     </span>
                   </div>

@@ -5,6 +5,7 @@ import { POOR_SOIL, eatsMeat } from '../src/sim/plants';
 import { Simulation } from '../src/sim/simulation';
 import { rewindPoints } from '../src/game/limits';
 import { FIRE_NEWS_YEARS, newFires } from '../src/game/fires';
+import { years, yearsAgo } from '../src/ui/words';
 import { LEFT_REACH, NARRATION_LEAST, PANEL_WIDTH, narrationPlace, narrationWidth } from '../src/ui/layout';
 
 describe('meat-eating plants (feature 129)', () => {
@@ -123,5 +124,18 @@ describe('fires the page shows burning', () => {
     expect(seen.get(1)).toBe(4000); expect(seen.get(2)).toBe(4900);
     // and a town whose years run behind the page's (a world gone back to) is not shown burning either
     expect(newFires([town(3, [6000, 0, 0.5, 1, -1])], seen, 5000)).toEqual([]);
+  });
+});
+
+describe('counts written in the panels', () => {
+  it('one year is a year, and none ago is this year', () => {
+    expect(years(1)).toBe('1 year');
+    expect(years(0)).toBe('0 years');
+    expect(years(2)).toBe('2 years');
+    expect(years(1200)).toBe('1,200 years');
+    expect(years(21)).toBe('21 years');
+    expect(yearsAgo(0)).toBe('this year');
+    expect(yearsAgo(1)).toBe('1 year ago');
+    expect(yearsAgo(845)).toBe('845 years ago');
   });
 });

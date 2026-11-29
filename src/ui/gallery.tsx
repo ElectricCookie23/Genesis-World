@@ -3,6 +3,7 @@
 import { Picture } from './art';
 import { actions, update, useStore } from './store';
 import css from './ui.module.css';
+import { yearsAgo } from './words';
 
 export function GalleryPanel() {
   const s = useStore();
@@ -10,7 +11,7 @@ export function GalleryPanel() {
   const year = s.stats?.simYear ?? 0;
   const all = g ? g.paintings : [];
   const chosen = all.find((p) => p.id === s.painting) ?? all[0];
-  const ago = (y: number) => `${Math.max(0, Math.round(year - y)).toLocaleString('en-US')} years ago`;
+  const ago = (y: number) => `${yearsAgo(Math.max(0, Math.round(year - y)))}`;
   const small = typeof window !== 'undefined' && window.innerWidth < 620;
   return (
     <div class={`${css.panel} ${css.side}`} style={{ width: 'min(720px, 96vw)' }}>

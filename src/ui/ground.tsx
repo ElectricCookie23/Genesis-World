@@ -8,6 +8,7 @@ import { CreatureSketch } from './sketch';
 import { Picture } from './art';
 import type { AnchorState, Battle, Place } from '../sim/ground';
 import css from './ui.module.css';
+import { years, yearsAgo } from './words';
 
 const TABS: [GroundTab, string, string][] = [
   ['citizen', 'A citizen', 'one ordinary person, through a day and a life'],
@@ -22,7 +23,7 @@ const TABS: [GroundTab, string, string][] = [
 function Ago({ year }: { year: number }) {
   const now = useStore().stats?.simYear ?? 0;
   const ago = now - year;
-  if (ago >= 0 && ago < 200_000) return <span title={formatYear(year)}>{ago < 1.5 ? 'this year' : `${Math.round(ago).toLocaleString('en-US')} years ago`}</span>;
+  if (ago >= 0 && ago < 200_000) return <span title={formatYear(year)}>{ago < 1.5 ? 'this year' : `${yearsAgo(Math.round(ago))}`}</span>;
   return <span>{formatYear(year).toLowerCase()}</span>;
 }
 
@@ -91,7 +92,7 @@ function CitizenView() {
             {c.life.map((l, i) => (
               <div key={i} class={css.lineStep} style={{ borderColor: l.age < 0 ? '#8f96a8' : '#f0c27a', paddingBottom: '8px' }}>
                 <i style={{ background: l.age < 0 ? '#8f96a8' : '#f0c27a' }} />
-                <div class={css.sub}>{l.age < 0 ? `${-l.age} years before they were born` : `at ${l.age}`}</div>
+                <div class={css.sub}>{l.age < 0 ? `${years(-l.age)} before they were born` : `at ${l.age}`}</div>
                 <div class={css.article} style={{ margin: 0 }}>{l.text}</div>
                 {l.eventId !== undefined && s.events[l.eventId] && <button class={css.link} onClick={() => update({ whyEvent: l.eventId!, panel: 'none' })}>why did this happen?</button>}
               </div>

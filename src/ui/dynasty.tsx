@@ -4,6 +4,7 @@ import type { DynastyDetail, HouseMember } from '../shared/protocol';
 import { Portrait } from './portrait';
 import { actions, update, useStore } from './store';
 import css from './ui.module.css';
+import { yearsAgo } from './words';
 
 const W = 196, H = 92, GAP_X = 14, GAP_Y = 26;
 
@@ -101,7 +102,7 @@ export function DynastyPanel() {
   const genes = d ? s.species.get(d.species)?.genes : undefined;
   const small = s.quality === 'low' || (typeof window !== 'undefined' && window.innerWidth < 620);
   const tree = d && !small ? layoutHouse(d.members) : null;
-  const ago = (y: number) => `${Math.max(0, Math.round(year - y)).toLocaleString('en-US')} years ago`;
+  const ago = (y: number) => `${yearsAgo(Math.max(0, Math.round(year - y)))}`;
   return (
     <div class={`${css.panel} ${css.side}`} style={{ width: 'min(680px, 96vw)' }}>
       <div class={css.head}><h2>{d ? d.name : 'A ruling house'}</h2><button class={css.close} onClick={() => (d ? actions.openNation(d.nation) : update({ panel: 'peoples' }))}>✕</button></div>

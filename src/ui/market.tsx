@@ -3,6 +3,7 @@
 import { GOOD_COLOUR, type Good } from '../sim/history/trade';
 import { actions, update, useStore } from './store';
 import css from './ui.module.css';
+import { years, yearsAgo } from './words';
 
 /** A price line for one good: its history as a path in a box `w` by `h`, scaled to the highest price any good has reached. */
 export function pricePath(values: number[], top: number, w: number, h: number): string {
@@ -14,16 +15,16 @@ export function MarketPanel() {
   const s = useStore();
   const m = s.market;
   const year = s.stats?.simYear ?? 0;
-  const ago = (y: number) => `${Math.max(0, Math.round(year - y)).toLocaleString('en-US')} years ago`;
+  const ago = (y: number) => `${yearsAgo(Math.max(0, Math.round(year - y)))}`;
   const W = 300, H = 46;
   const span = m && m.years.length > 1 ? Math.round(m.years[m.years.length - 1]! - m.years[0]!) : 0;
   return (
     <div class={`${css.panel} ${css.side}`} style={{ width: 'min(700px, 96vw)' }}>
-      <div class={css.head}><h2>Markets</h2><span class={css.sub}>{span ? `the last ${span.toLocaleString('en-US')} years` : ''}</span><button class={css.close} onClick={() => update({ panel: 'peoples' })}>✕</button></div>
+      <div class={css.head}><h2>Markets</h2><span class={css.sub}>{span ? `the last ${years(span)}` : ''}</span><button class={css.close} onClick={() => update({ panel: 'peoples' })}>✕</button></div>
       <div class={css.scroll}>
         {!m && <p class={css.sub}>Asking the merchants.</p>}
         {m && m.years.length < 2 && <p class={css.sub}>No one has kept prices long enough to draw them.</p>}
-        {m && m.bubble && <p class={css.when} style={{ color: '#ffb46a', margin: '0 0 10px' }}>A bubble is swelling: {m.bubble.good} in {m.bubble.nation} has been bid up for {Math.max(1, Math.round(year - m.bubble.since))} years, to {m.bubble.froth.toFixed(1)} times its worth.</p>}
+        {m && m.bubble && <p class={css.when} style={{ color: '#ffb46a', margin: '0 0 10px' }}>A bubble is swelling: {m.bubble.good} in {m.bubble.nation} has been bid up for {years(Math.max(1, Math.round(year - m.bubble.since)))}, to {m.bubble.froth.toFixed(1)} times its worth.</p>}
         {m && m.years.length >= 2 && (
           <>
             <p class={css.sub} style={{ margin: '0 0 8px' }}>What each good costs across the world, where 1 is a fair price. A price is high where the thing is scarce; a spike that falls off a cliff is a bubble and its panic.</p>

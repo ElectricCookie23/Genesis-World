@@ -5,6 +5,7 @@ import type { LanguageInfo } from '../shared/protocol';
 import { Sign, Written, signsOf, wearAt } from './glyphs';
 import { update, useStore } from './store';
 import css from './ui.module.css';
+import { years, yearsAgo } from './words';
 
 /** How far apart two words are: edit distance over the longer length (0 the same, 1 nothing shared). */
 export function apart(a: string, b: string): number {
@@ -106,7 +107,7 @@ export function LanguagesPanel() {
               <div style={{ font: '600 17px/1.2 system-ui, sans-serif', color: '#f2eee4' }}>{chosen.name}</div>
               <p class={css.sub} style={{ margin: '2px 0 8px' }}>
                 {chosen.speakers ? `Spoken in ${chosen.speakers}.` : 'No one speaks it now.'}{' '}
-                {chosen.parent >= 0 ? `It parted from ${all.find((l) => l.id === chosen.parent)?.name ?? 'an older tongue'} ${Math.max(0, Math.round(year - chosen.born)).toLocaleString('en-US')} years ago.` : 'It is the first tongue of its family: every other on this branch of the tree came out of it.'}
+                {chosen.parent >= 0 ? `It parted from ${all.find((l) => l.id === chosen.parent)?.name ?? 'an older tongue'} ${yearsAgo(Math.max(0, Math.round(year - chosen.born)))}.` : 'It is the first tongue of its family: every other on this branch of the tree came out of it.'}
               </p>
               <div class={css.when} style={{ color: '#ece7db' }}>{chosen.sounds}</div>
               <div class={css.when} style={{ color: '#cfc9bd', margin: '4px 0 10px' }}>{chosen.grammar}</div>
@@ -145,7 +146,7 @@ export function LanguagesPanel() {
                       <span>HOW IT IS WRITTEN: THE {sc.name.toUpperCase()}</span>
                       <button class={css.link} style={{ marginRight: 0, letterSpacing: 0 }} title="Show or hide what each sign means" onClick={() => update({ rosetta: !s.rosetta })}>Rosetta {s.rosetta ? 'on' : 'off'}</button>
                     </div>
-                    <div class={css.when} style={{ color: '#cfc9bd', margin: '0 0 6px' }}>{sc.about} It has been written for {Math.max(1, Math.round(year - sc.born)).toLocaleString('en-US')} years.</div>
+                    <div class={css.when} style={{ color: '#cfc9bd', margin: '0 0 6px' }}>{sc.about} It has been written for {years(Math.max(1, Math.round(year - sc.born)))}.</div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(92px, 1fr))', gap: '6px 10px', margin: '0 0 8px' }}>
                       {shown.map((m) => (
                         <div key={m} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '4px 2px', border: '1px solid #ffffff14', borderRadius: '5px' }}>
@@ -172,7 +173,7 @@ export function LanguagesPanel() {
               })()}
               {!chosen.script && chosen.speakers && <p class={css.sub} style={{ margin: '8px 0' }}>No one writes it yet.</p>}
               {chosen.changes.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px', letterSpacing: '0.08em' }}>HOW ITS SOUNDS HAVE CHANGED</div>}
-              {chosen.changes.slice().reverse().map((c, i) => <div key={i} class={css.when} style={{ color: '#cfc9bd' }}>{Math.max(0, Math.round(year - c.year)).toLocaleString('en-US')} years ago, {c.note}.</div>)}
+              {chosen.changes.slice().reverse().map((c, i) => <div key={i} class={css.when} style={{ color: '#cfc9bd' }}>{yearsAgo(Math.max(0, Math.round(year - c.year)))}, {c.note}.</div>)}
             </div>
           </div>
         )}

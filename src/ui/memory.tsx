@@ -7,6 +7,7 @@ import { formatYear, hsl } from './format';
 import { CreatureSketch } from './sketch';
 import type { Atlas, Kind, Lane, Piece, Ref } from '../sim/memory';
 import css from './ui.module.css';
+import { years, yearsAgo } from './words';
 
 const TABS: [MemoryTab, string, string][] = [
   ['archive', 'Archive', 'an article for everything in this world, each leading to the others'],
@@ -24,8 +25,8 @@ const TABS: [MemoryTab, string, string][] = [
 function When({ year }: { year: number }) {
   const now = useStore().stats?.simYear ?? 0;
   const ago = now - year;
-  if (ago < 0 && ago > -200_000) return <span title={formatYear(year)}>in {Math.round(-ago).toLocaleString('en-US')} years</span>;
-  if (ago >= 0 && ago < 200_000) return <span title={formatYear(year)}>{ago < 1.5 ? 'this year' : `${Math.round(ago).toLocaleString('en-US')} years ago`}</span>;
+  if (ago < 0 && ago > -200_000) return <span title={formatYear(year)}>in {years(Math.round(-ago))}</span>;
+  if (ago >= 0 && ago < 200_000) return <span title={formatYear(year)}>{ago < 1.5 ? 'this year' : `${yearsAgo(Math.round(ago))}`}</span>;
   return <span>{formatYear(year).toLowerCase()}</span>;
 }
 
@@ -183,7 +184,7 @@ function AtlasView() {
         <button class={css.btn} onClick={() => setByLanguage(!byLanguage)}>{byLanguage ? 'by language' : 'by nation'}</button>
       </div>
       <div><When year={f.year} />: {owners.size} {owners.size === 1 ? 'nation' : 'nations'}, {f.towns.length / 3} towns, {languages.size} {languages.size === 1 ? 'language' : 'languages'}{f.wars.length ? `, fighting in ${f.wars.length} ${f.wars.length === 1 ? 'place' : 'places'}` : ''}.</div>
-      <div class={css.sub} style={{ margin: '4px 0' }}>Each frame is {a.step} years after the last. A town colours the country around it in its nation's colour{byLanguage ? ' (here, the colour of the language spoken there)' : ''}; thin lines are made roads and wires; a red cross is a war.</div>
+      <div class={css.sub} style={{ margin: '4px 0' }}>Each frame is {years(a.step)} after the last. A town colours the country around it in its nation's colour{byLanguage ? ' (here, the colour of the language spoken there)' : ''}; thin lines are made roads and wires; a red cross is a war.</div>
       <div class={css.entries}>
         {top.map(([id, n]) => { const nat = a.nations.find((x) => x.id === id); return nat ? <button key={id} class={css.ref} style={{ color: hsl(nat.hue, 80, 76) }} onClick={() => actions.openArticle({ kind: 'nation', id })}>{nat.name} ({n})</button> : null; })}
       </div>
@@ -237,7 +238,7 @@ function BraidView() {
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ display: 'block', maxWidth: zoom === 1 ? '100%' : undefined, height: zoom === 1 ? 'auto' : undefined }}>
           {Array.from({ length: ticks + 1 }, (_, i) => {
             const year = b.from + (span * i) / ticks;
-            return <g key={i}><line x1={x(year)} y1={0} x2={x(year)} y2={H - 14} stroke="#ffffff10" /><text x={x(year) + 2} y={H - 3} fill="#ffffff66" font-size="9">{i === ticks ? 'now' : `${Math.round(b.to - year).toLocaleString('en-US')} years ago`}</text></g>;
+            return <g key={i}><line x1={x(year)} y1={0} x2={x(year)} y2={H - 14} stroke="#ffffff10" /><text x={x(year) + 2} y={H - 3} fill="#ffffff66" font-size="9">{i === ticks ? 'now' : `${yearsAgo(Math.round(b.to - year))}`}</text></g>;
           })}
           {b.lanes.map((l) => {
             const x0 = x(l.from), x1 = x(l.to >= 0 ? l.to : b.to), yy = y(l.id), col = hsl(l.hue, 70, 62);
@@ -475,7 +476,7 @@ function WhatIfView() {
           <div class={css.goalTitle} style={{ marginTop: '12px' }}><b>How the difference spread</b><span class={css.sub}>{maps?.heat[at] ? `${Math.round((w.spread[at]?.share ?? 0) * 100)}% of the planet differs` : ''}</span></div>
           <canvas ref={heat} width={680} height={340} style={{ width: '100%', borderRadius: '8px', display: 'block' }} />
           <input type="range" min="0" max={Math.max(0, (maps?.heat.length ?? 1) - 1)} step="1" value={at} style={{ width: '100%' }} onInput={(e) => setAt(Number((e.target as HTMLInputElement).value))} />
-          <div class={css.sub}>{w.spread[at] ? <>{Math.round(w.spread[at]!.year - Math.max(w.from, w.change.year)).toLocaleString('en-US')} years after the change. Bright is where the two copies differ: in what grows there, in how many animals live there, in who holds it. The checkpoints crowd toward the start, where the spreading happens.</> : ''}</div>
+          <div class={css.sub}>{w.spread[at] ? <>{years(Math.round(w.spread[at]!.year - Math.max(w.from, w.change.year)))} after the change. Bright is where the two copies differ: in what grows there, in how many animals live there, in who holds it. The checkpoints crowd toward the start, where the spreading happens.</> : ''}</div>
           <svg viewBox="0 0 680 60" style={{ width: '100%', display: 'block', marginTop: '4px' }}>
             <polyline fill="none" stroke="#f0a56a" stroke-width="1.5" points={w.spread.map((p, i) => `${(i / Math.max(1, w.spread.length - 1)) * 680},${58 - p.share * 56}`).join(' ')} />
             <circle cx={(at / Math.max(1, w.spread.length - 1)) * 680} cy={58 - (w.spread[at]?.share ?? 0) * 56} r="3" fill="#fff4d8" />

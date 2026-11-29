@@ -19,6 +19,7 @@ import { bigNumber, eventColor, eventGlyph, formatYear, hsl, metres, shortYear }
 import { Strata } from './strange';
 import { canUndo } from './memory';
 import css from './ui.module.css';
+import { years, yearsAgo } from './words';
 
 /** The date of an event in the count of years of the nation it belongs to, when the page knows that nation (system E8). */
 /** What a town has done to its own land beyond clearing it (system E16), in a sentence. */
@@ -514,7 +515,7 @@ export function FlatMap() {
               <div class={css.sub} style={{ margin: '0 0 6px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <span>War</span>
                 <select value={String(s.greatShown)} onChange={(e) => update({ greatShown: Number((e.target as HTMLSelectElement).value) })} style={{ background: '#1b1f2a', color: '#ece7db', border: '1px solid #ffffff2a', borderRadius: '5px', padding: '3px 6px', font: '400 12.5px system-ui, sans-serif' }}>
-                  {s.greatWars.map((g) => <option key={g.id} value={String(g.id)}>{g.name}{g.world ? ' (a world war)' : ''}, {Math.max(0, Math.round((s.stats?.simYear ?? 0) - g.began)).toLocaleString('en-US')} years ago{g.ended < 0 ? ' (still being fought)' : ''}</option>)}
+                  {s.greatWars.map((g) => <option key={g.id} value={String(g.id)}>{g.name}{g.world ? ' (a world war)' : ''}, {yearsAgo(Math.max(0, Math.round((s.stats?.simYear ?? 0) - g.began)))}{g.ended < 0 ? ' (still being fought)' : ''}</option>)}
                 </select>
               </div>
             )}
@@ -544,7 +545,7 @@ export function FlatMap() {
               <div class={css.sub} style={{ margin: '0 0 6px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <span>Plague</span>
                 <select value={String(s.plagueShown)} onChange={(e) => update({ plagueShown: Number((e.target as HTMLSelectElement).value) })} style={{ background: '#1b1f2a', color: '#ece7db', border: '1px solid #ffffff2a', borderRadius: '5px', padding: '3px 6px', font: '400 12.5px system-ui, sans-serif' }}>
-                  {s.plagues.map((p) => <option key={p.id} value={String(p.id)}>{p.name} ({p.own}), {Math.max(0, Math.round((s.stats?.simYear ?? 0) - p.began)).toLocaleString('en-US')} years ago{p.ended < 0 ? ' (still abroad)' : ''}</option>)}
+                  {s.plagues.map((p) => <option key={p.id} value={String(p.id)}>{p.name} ({p.own}), {yearsAgo(Math.max(0, Math.round((s.stats?.simYear ?? 0) - p.began)))}{p.ended < 0 ? ' (still abroad)' : ''}</option>)}
                 </select>
               </div>
             )}
@@ -572,7 +573,7 @@ export function FlatMap() {
               <div class={css.sub} style={{ margin: '0 0 6px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <span>War</span>
                 <select value={String(s.warShown)} onChange={(e) => update({ warShown: Number((e.target as HTMLSelectElement).value) })} style={{ background: '#1b1f2a', color: '#ece7db', border: '1px solid #ffffff2a', borderRadius: '5px', padding: '3px 6px', font: '400 12.5px system-ui, sans-serif' }}>
-                  {s.wars.map((w) => <option key={w.id} value={String(w.id)}>{w.attacker} against {w.defender}, {Math.max(0, Math.round((s.stats?.simYear ?? 0) - w.year)).toLocaleString('en-US')} years ago{w.ended < 0 ? ' (still being fought)' : ''}</option>)}
+                  {s.wars.map((w) => <option key={w.id} value={String(w.id)}>{w.attacker} against {w.defender}, {yearsAgo(Math.max(0, Math.round((s.stats?.simYear ?? 0) - w.year)))}{w.ended < 0 ? ' (still being fought)' : ''}</option>)}
                 </select>
                 <span><span style={{ color: '#e0563a' }}>●</span> the attacker won <span style={{ color: '#4f8fe0' }}>●</span> the defender won; a white ring: the town changed hands</span>
               </div>
@@ -893,7 +894,7 @@ export function NationPanel() {
   const d = s.nationDetail;
   const realm = d ? s.realms.find((r) => r.id === d.id) : undefined;
   const year = s.stats?.simYear ?? 0;
-  const ago = (y: number) => `${Math.max(0, Math.round(year - y)).toLocaleString('en-US')} years ago`;
+  const ago = (y: number) => `${yearsAgo(Math.max(0, Math.round(year - y)))}`;
   return (
     <div class={`${css.panel} ${css.side}`} style={{ width: 'min(560px, 96vw)' }}>
       <div class={css.head}><h2>{d ? d.name : 'A nation'}</h2><button class={css.close} onClick={() => update({ panel: 'peoples' })}>✕</button></div>
@@ -919,7 +920,7 @@ export function NationPanel() {
             {(realm.league || realm.race || realm.colonyOf || (realm.colonies && realm.colonies.length > 0)) && (
             <Fact label="Abroad">
             {realm.ended < 0 && realm.league && <>{' '}It belongs to {realm.league.own}, {realm.league.name}, founded {ago(realm.league.since)} after a world war. {realm.league.eventId >= 0 && <button class={css.link} style={{ marginRight: 0 }} title="Why this league" onClick={() => update({ whyEvent: realm.league!.eventId })}>why</button>}</>}
-            {realm.ended < 0 && realm.race && <>{' '}It is in an arms race with <button class={css.link} style={{ marginRight: 0 }} onClick={() => actions.openNation(realm.race!.with)}>{realm.race.withName}</button>, {Math.max(1, Math.round(year - realm.race.since)).toLocaleString('en-US')} years now{drive(realm.race.pressed) >= 1.1 ? <>: pressed as it is, its workshops work about {drive(realm.race.pressed).toFixed(1)} times as fast as in peace</> : <>: the watching has slackened</>}{realm.race.found > 0 ? <>, and {realm.race.arms} of the {realm.race.found} things it has learned since were arms</> : ''}. {realm.race.eventId >= 0 && <button class={css.link} style={{ marginRight: 0 }} title="Why this race" onClick={() => update({ whyEvent: realm.race!.eventId })}>why</button>}</>}
+            {realm.ended < 0 && realm.race && <>{' '}It is in an arms race with <button class={css.link} style={{ marginRight: 0 }} onClick={() => actions.openNation(realm.race!.with)}>{realm.race.withName}</button>, {years(Math.max(1, Math.round(year - realm.race.since)))} now{drive(realm.race.pressed) >= 1.1 ? <>: pressed as it is, its workshops work about {drive(realm.race.pressed).toFixed(1)} times as fast as in peace</> : <>: the watching has slackened</>}{realm.race.found > 0 ? <>, and {realm.race.arms} of the {realm.race.found} things it has learned since were arms</> : ''}. {realm.race.eventId >= 0 && <button class={css.link} style={{ marginRight: 0 }} title="Why this race" onClick={() => update({ whyEvent: realm.race!.eventId })}>why</button>}</>}
             {realm.colonyOf && <>{' '}It began as a colony of <button class={css.link} style={{ marginRight: 0 }} onClick={() => actions.openNation(realm.colonyOf!.mother)}>{realm.colonyOf.motherName}</button>, planted {ago(realm.colonyOf.founded)}; it declared itself free {ago(realm.colonyOf.declared)}{realm.colonyOf.freed < 0 && realm.ended < 0 ? ' and is fighting for that now' : realm.colonyOf.freed >= 0 ? `, and its mother country gave up the fight ${ago(realm.colonyOf.freed)}` : ''}. {realm.colonyOf.warEvent >= 0 && <button class={css.link} style={{ marginRight: 0 }} title="Why this war" onClick={() => update({ whyEvent: realm.colonyOf!.warEvent })}>why</button>}</>}
             {realm.ended < 0 && realm.colonies && realm.colonies.map((c) => (
               <span key={c.id} style={{ display: 'block', margin: '3px 0 0' }}>
@@ -931,7 +932,7 @@ export function NationPanel() {
             {(realm.market || realm.trade) && (
             <Fact label="Trade">
             {realm.market && <>{' '}{realm.market}</>}
-            {realm.trade && <>{' '}Its merchants carry {realm.trade.good} to <button class={css.link} style={{ marginRight: 0 }} onClick={() => actions.openNation(realm.trade!.to)}>{realm.trade.toName}</button>, and have for {Math.max(1, Math.round(year - realm.trade.since)).toLocaleString('en-US')} years. <button class={css.link} style={{ marginRight: 0 }} title="Why this trade" onClick={() => update({ whyEvent: realm.trade!.eventId })}>why</button></>}
+            {realm.trade && <>{' '}Its merchants carry {realm.trade.good} to <button class={css.link} style={{ marginRight: 0 }} onClick={() => actions.openNation(realm.trade!.to)}>{realm.trade.toName}</button>, and have for {years(Math.max(1, Math.round(year - realm.trade.since)))}. <button class={css.link} style={{ marginRight: 0 }} title="Why this trade" onClick={() => update({ whyEvent: realm.trade!.eventId })}>why</button></>}
             </Fact>
             )}
             {realm.festivals && realm.festivals.length > 0 && (
@@ -993,7 +994,7 @@ export function NationPanel() {
         {d && d.rulers.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px', letterSpacing: '0.08em' }}>RULERS ON RECORD</div>}
         {d && [...d.rulers].reverse().slice(0, 30).map((r) => (
           <div key={`${r.name}${r.from}`} class={css.when} style={{ color: '#cfc9bd', margin: '0 0 3px' }}>
-            {r.name}, {r.house}: {r.to < 0 ? `reigning, came to power ${ago(r.from)}` : `ruled ${Math.max(1, Math.round(r.to - r.from))} ${Math.round(r.to - r.from) === 1 ? 'year' : 'years'}, ${r.fate}`}
+            {r.name}, {r.house}: {r.to < 0 ? `reigning, came to power ${ago(r.from)}` : `ruled ${years(Math.max(1, Math.round(r.to - r.from)))}, ${r.fate}`}
           </div>
         ))}
         {d && d.rulers.length <= 1 && <p class={css.sub}>Rulers are recorded one by one only while time runs at the pace of history or slower.</p>}
@@ -1016,7 +1017,7 @@ export function Peoples() {
       <div class={css.scroll}>
         {s.settlements.length === 0 && <p class={css.sub}>No one has lit a fire yet. In some worlds, no one ever does.</p>}
         {(s.stats?.longPeace ?? -1) >= 0 && s.nations.length > 0 && (
-          <p class={css.sub} style={{ margin: '0 0 8px' }}>The long peace, {Math.max(0, Math.round((s.stats?.simYear ?? 0) - (s.stats?.longPeace ?? 0))).toLocaleString('en-US')} years old. History is no longer made here: these nations and their towns live on as they are, by custom, until the planet disturbs them.</p>
+          <p class={css.sub} style={{ margin: '0 0 8px' }}>The long peace, {years(Math.max(0, Math.round((s.stats?.simYear ?? 0) - (s.stats?.longPeace ?? 0))))} old. History is no longer made here: these nations and their towns live on as they are, by custom, until the planet disturbs them.</p>
         )}
         {s.realms.some((r) => r.ended < 0) && <p class={css.sub} style={{ margin: '0 0 6px' }}><button class={css.link} title="The family tree of the languages spoken now, and their words side by side" onClick={() => actions.openLanguages()}>the languages they speak</button><button class={css.link} title="Paintings of things that happened, in the manner of each age" onClick={() => actions.openGallery()}>what they have painted</button><button class={css.link} title="Stories told about the bones of animals that died out long ago" onClick={() => actions.openLegends()}>old bones</button><button class={css.link} title="What each good has cost over the years, and the panics" onClick={() => actions.openMarket()}>markets</button><button class={css.link} title="Each war on the map, battle by battle" onClick={() => actions.openWars()}>wars</button><button class={css.link} title="Each plague on the map, town by town, over the ways trade travels" onClick={() => actions.openPlagues()}>plagues</button><button class={css.link} title="The wars that drew in the allies of those who began them, and what the peace set up" onClick={() => actions.openGreatWars()}>great wars</button><button class={css.link} title="Who is allied with whom, who trades, who is at war, and what is remembered" onClick={() => actions.openDiplomacy()}>diplomacy</button></p>}
         {s.nations.length > 0 && <div class={css.sub} style={{ margin: '4px 0 6px' }}>NATIONS</div>}
@@ -1036,7 +1037,7 @@ export function Peoples() {
                   const year = s.stats?.simYear ?? 0;
                   return (
                     <div class={css.when} style={{ color: '#a9a498' }}>
-                      {realm.eraName} ({realm.eraOwn}{s.earthNotes ? `; ${realm.earth}` : ''}). {realm.ruler ? `${realm.ruler} of the ${realm.house} has ruled ${Math.max(1, Math.round(year - realm.rulerSince)).toLocaleString('en-US')} ${Math.round(year - realm.rulerSince) === 1 ? 'year' : 'years'} (${realm.houseReigns} ${realm.houseReigns === 1 ? 'reign' : 'reigns'} of that house).` : 'It lives by custom and keeps no list of rulers.'} Founded {Math.round(year - realm.founded).toLocaleString('en-US')} years ago. They speak {realm.language}.{realm.networks.length ? ` Its towns are joined by ${listOf(realm.networks.map((k) => NETWORK_NAMES[k] ?? 'works'))}.` : ''}{realm.golden ? ` It is in its golden age, ${realm.golden}, ${Math.max(1, Math.round(year - realm.goldenSince)).toLocaleString('en-US')} years old, with ${realm.goldenWorks} great ${realm.goldenWorks === 1 ? 'work' : 'works'} raised so far.` : ''}{realm.calendar ? ` By their count it is ${dateIn({ name: realm.calendar, epoch: realm.calendarEpoch }, year)}, or ${realm.calendarOwn} in their own tongue (sim year ${Math.floor(year).toLocaleString('en-US')}).` : ''}
+                      {realm.eraName} ({realm.eraOwn}{s.earthNotes ? `; ${realm.earth}` : ''}). {realm.ruler ? `${realm.ruler} of the ${realm.house} has ruled ${years(Math.max(1, Math.round(year - realm.rulerSince)))} (${realm.houseReigns} ${realm.houseReigns === 1 ? 'reign' : 'reigns'} of that house).` : 'It lives by custom and keeps no list of rulers.'} Founded {yearsAgo(Math.round(year - realm.founded))}. They speak {realm.language}.{realm.networks.length ? ` Its towns are joined by ${listOf(realm.networks.map((k) => NETWORK_NAMES[k] ?? 'works'))}.` : ''}{realm.golden ? ` It is in its golden age, ${realm.golden}, ${years(Math.max(1, Math.round(year - realm.goldenSince)))} old, with ${realm.goldenWorks} great ${realm.goldenWorks === 1 ? 'work' : 'works'} raised so far.` : ''}{realm.calendar ? ` By their count it is ${dateIn({ name: realm.calendar, epoch: realm.calendarEpoch }, year)}, or ${realm.calendarOwn} in their own tongue (sim year ${Math.floor(year).toLocaleString('en-US')}).` : ''}
                     </div>
                   );
                 })()}
@@ -1072,14 +1073,14 @@ export function Peoples() {
               {actions.construction(st.id).map((j, i) => (
                 <div key={i} class={css.when} style={{ color: '#ece7db', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                   <span>Building {j.what}: {j.stage}</span>
-                  <span title={`${Math.round(j.progress * 100)}% of a job of ${j.years} years`} style={{ display: 'inline-block', width: '72px', height: '6px', borderRadius: '3px', background: '#ffffff26', overflow: 'hidden' }}>
+                  <span title={`${Math.round(j.progress * 100)}% of a job of ${years(j.years)}`} style={{ display: 'inline-block', width: '72px', height: '6px', borderRadius: '3px', background: '#ffffff26', overflow: 'hidden' }}>
                     <span style={{ display: 'block', width: `${Math.round(j.progress * 100)}%`, height: '100%', background: '#ffcf8a' }} />
                   </span>
                   <span>{Math.round(j.progress * 100)}%</span>
                 </div>
               ))}
               {(st.means || st.names) && <div class={css.when} style={{ color: '#cfc9bd' }}>{st.means ? `Its name means "${st.means}". ` : ''}{nameLine(st, s.stats?.simYear ?? 0)}</div>}
-              {st.cordon && <div class={css.when} style={{ color: '#e8b49a' }}>It shut its gates against {st.cordon.name} {Math.max(0, Math.round((s.stats?.simYear ?? 0) - st.cordon.year)).toLocaleString('en-US')} years ago.</div>}
+              {st.cordon && <div class={css.when} style={{ color: '#e8b49a' }}>It shut its gates against {st.cordon.name} {yearsAgo(Math.max(0, Math.round((s.stats?.simYear ?? 0) - st.cordon.year)))}.</div>}
               {scarLines(st, s.stats?.simYear ?? 0).map((line, i) => <div key={`scar${i}`} class={css.when} style={{ color: '#e8b49a' }}>{line}</div>)}
               <WonderLines st={st} year={s.stats?.simYear ?? 0} />
               {(st.monuments ?? 0) > 0 && <div class={css.when} style={{ color: '#ffd76a' }}>{st.monuments} great {st.monuments === 1 ? 'work stands' : 'works stand'} here from a golden age.</div>}
@@ -1112,8 +1113,8 @@ export function Peoples() {
 export function nameLine(st: SettlementInfo, year: number): string {
   const names = st.names ?? [];
   if (names.length < 2) return '';
-  const ago = (y: number) => Math.max(1, Math.round(year - y)).toLocaleString('en-US');
-  const parts = names.map((n, i) => i === 0 ? `${n.name} when it was founded` : i === names.length - 1 ? `${n.name} for the last ${ago(n.year)} years (${n.why})` : `${n.name} from ${ago(n.year)} years ago (${n.why})`);
+  const ago = (y: number) => years(Math.max(1, Math.round(year - y)));
+  const parts = names.map((n, i) => i === 0 ? `${n.name} when it was founded` : i === names.length - 1 ? `${n.name} for the last ${ago(n.year)} (${n.why})` : `${n.name} from ${ago(n.year)} ago (${n.why})`);
   return `It has been called ${parts.join('; ')}.`;
 }
 
@@ -1175,9 +1176,9 @@ export function scarLines(st: SettlementInfo, year: number): string[] {
 export function wonderLine(w: WonderInfo, year: number, ruined: number): string {
   const span = Math.max(1, w.done - w.year);
   const got = Math.round(Math.max(0, Math.min(1, ((ruined >= 0 ? Math.min(year, ruined) : year) - w.year) / span)) * 100);
-  const state = got >= 100 ? `Finished ${formatYear(w.done).toLowerCase()} after ${Math.round(span)} years of work.`
+  const state = got >= 100 ? `Finished ${formatYear(w.done).toLowerCase()} after ${years(Math.round(span))} of work.`
     : ruined >= 0 ? `It was ${got}% built when the town was left, and was never finished.`
-      : `Begun ${formatYear(w.year).toLowerCase()}: ${got}% built, ${Math.max(1, Math.round(w.done - year))} years of work to go.`;
+      : `Begun ${formatYear(w.year).toLowerCase()}: ${got}% built, ${years(Math.max(1, Math.round(w.done - year)))} of work to go.`;
   return `${w.what.charAt(0).toUpperCase()}${w.what.slice(1)}, raised by ${w.builder}. ${w.why} ${state}`;
 }
 

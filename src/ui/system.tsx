@@ -6,6 +6,7 @@ import { formatYear, hsl, shortYear } from './format';
 import { LIFE_STAGES, MAP_H, MAP_W, type CosmosInfo, type Report } from '../sim/cosmos';
 import { ENDING_TEXT } from '../sim/future';
 import css from './ui.module.css';
+import { years } from './words';
 
 const KIND = { rock: 'a bare rocky world', giant: 'a gas giant', ice: 'an ice world' } as const;
 const STAGES: Record<string, string> = { barren: 'still lifeless', microbes: 'microbes in its seas', algae: 'green seas, nothing that moves', animals: 'animals' };
@@ -181,8 +182,8 @@ export function System() {
             <div class={css.goalTitle}><b>This world</b><span class={css.sub}>pulse {s.strange.pulse.rate}</span></div>
             <div class={css.sub}>
               {s.strange.poleFlip > 0 ? 'The magnetic field is turning over: the auroras have left the poles and wander.' : `The magnetic field is steady${s.strange.poleSign < 0 ? ', the other way up from how it began' : ''}.`}
-              {' '}A swarm of falling stars crosses its path every {s.strange.swarm.period.toLocaleString('en-US')} years
-              {year < 5e6 || s.strange.swarm.next - year > s.strange.swarm.period * 1.5 ? '.' : `; the next is ${Math.max(0, Math.round(s.strange.swarm.next - year)).toLocaleString('en-US')} years off.`}
+              {' '}A swarm of falling stars crosses its path every {years(s.strange.swarm.period)}
+              {year < 5e6 || s.strange.swarm.next - year > s.strange.swarm.period * 1.5 ? '.' : `; the next is ${years(Math.max(0, Math.round(s.strange.swarm.next - year)))} off.`}
               {s.strange.swarm.stage === 1 && ' Its people tell stories about it.'}
               {s.strange.swarm.stage === 2 && ' Its people have worked out the year.'}
               {s.strange.swarm.stage === 3 && ' Its people are ready for it.'}
@@ -210,7 +211,7 @@ export function System() {
               {s.industry.electric > 0 && `${Math.round(s.industry.electric * 100)}% of their towns are lit by electricity. `}
               {s.industry.network > 0 && `${Math.round(s.industry.network * 100)}% of the great towns are joined by cable. `}
               {s.industry.moonBase && 'They have a base on the moon. '}
-              {s.industry.skyClosedUntil > year && `A shell of wreckage has closed the sky for another ${Math.round(s.industry.skyClosedUntil - year).toLocaleString('en-US')} years. `}
+              {s.industry.skyClosedUntil > year && `A shell of wreckage has closed the sky for another ${years(Math.round(s.industry.skyClosedUntil - year))}. `}
               {s.industry.defence && `They watch for falling rocks${s.industry.deflected ? ` and have turned ${s.industry.deflected} aside` : ''}. `}
               {s.industry.council && `A council of ${s.industry.council.members} countries has sat since ${formatYear(s.industry.council.since)}${s.industry.council.decisions.length ? `; it has decided ${s.industry.council.decisions.join('; ')}` : ''}.`}
             </div>
@@ -267,7 +268,7 @@ export function System() {
             const star = c.stars[f.star]!;
             return (
               <div class={css.sub} key={f.id} style={{ marginTop: '3px' }}>
-                {f.kind === 'probe' ? 'Probe' : 'Ark'} {f.name}, to {star.name} ({star.ly} light years): {f.reported ? 'arrived, and heard from' : f.arrived ? `arrived; word is ${Math.max(0, Math.round(f.heard - year)).toLocaleString('en-US')} years from home` : `on its way, ${Math.max(0, Math.round(f.arrives - year)).toLocaleString('en-US')} years to go`}
+                {f.kind === 'probe' ? 'Probe' : 'Ark'} {f.name}, to {star.name} ({star.ly} light years): {f.reported ? 'arrived, and heard from' : f.arrived ? `arrived; word is ${years(Math.max(0, Math.round(f.heard - year)))} from home` : `on its way, ${years(Math.max(0, Math.round(f.arrives - year)))} to go`}
               </div>
             );
           })}
@@ -279,7 +280,7 @@ export function System() {
               <div key={m.id} style={{ marginTop: '8px' }}>
                 <Glyphs signs={m.glyphs} size={11} />
                 <div style={{ marginTop: '4px' }}>"{m.text}"</div>
-                <div class={css.sub}>{m.town}, {formatYear(m.year)}. It passes {m.toward} {m.years.toLocaleString('en-US')} years after it was sent.</div>
+                <div class={css.sub}>{m.town}, {formatYear(m.year)}. It passes {m.toward} {years(m.years)} after it was sent.</div>
                 <button class={css.link} onClick={() => update({ whyEvent: m.eventId, panel: 'none' })}>who sent it?</button>
               </div>
             ))}

@@ -2,13 +2,14 @@
 // it really was (a species in the tree of life), and whether anyone has yet worked that out.
 import { actions, update, useStore } from './store';
 import css from './ui.module.css';
+import { yearsAgo } from './words';
 
 export function LegendsPanel() {
   const s = useStore();
   const list = s.legends;
   const year = s.stats?.simYear ?? 0;
   const long = (y: number) => (y >= 1e6 ? `${(y / 1e6).toFixed(y >= 1e7 ? 0 : 1)} million years ago` : `${Math.max(1, Math.round(y / 1000)).toLocaleString('en-US')} thousand years ago`);
-  const ago = (y: number) => `${Math.max(0, Math.round(year - y)).toLocaleString('en-US')} years ago`;
+  const ago = (y: number) => `${yearsAgo(Math.max(0, Math.round(year - y)))}`;
   return (
     <div class={`${css.panel} ${css.side}`} style={{ width: 'min(560px, 96vw)' }}>
       <div class={css.head}><h2>Old bones</h2><span class={css.sub}>{list ? `${list.length} stories` : ''}</span><button class={css.close} onClick={() => update({ panel: 'peoples' })}>✕</button></div>
