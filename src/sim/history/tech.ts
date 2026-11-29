@@ -13,7 +13,8 @@ import type { RNG } from '../rng';
 export type Field = 'food' | 'craft' | 'build' | 'war' | 'trade' | 'mind' | 'power' | 'life' | 'sea' | 'sky';
 
 /** What a nation's land offers. */
-export type Land = 'ore' | 'coast' | 'river' | 'forest' | 'beasts' | 'sand' | 'coal' | 'cold';
+/** What a country has to work with. All but the last lie in its land; 'moon' is a moon in its sky, which one world in ten never had and any world can lose. */
+export type Land = 'ore' | 'coast' | 'river' | 'forest' | 'beasts' | 'sand' | 'coal' | 'cold' | 'moon';
 
 export interface Invention {
   id: string;
@@ -151,12 +152,13 @@ export const WEB: Slot[] = [
   slot('computer', 1.085, 'mind', ['radio', 'calculus'], [['computer', 'the reckoning engine', '', ['star', 'cross']]], true),
   slot('rocket', 1.09, 'sky', ['jet', 'atom'], [['rocket', 'the great rocket', '', ['fire', 'star']]]),
   // ---- Age of Orbit
-  slot('orbit', 1.1, 'sky', ['rocket', 'computer'], [['satellite', 'the made moon', '', ['new', 'moon']]], true),
+  // (a people under a moonless sky has no moon to name its first one after, and none to walk on: it makes a star, and walks on another world, which is farther)
+  slot('orbit', 1.1, 'sky', ['rocket', 'computer'], [['satellite', 'the made moon', 'moon', ['new', 'moon']], ['madestar', 'the made star', '', ['new', 'star']]], true),
   slot('chip', 1.11, 'mind', ['computer', 'plastics'], [['chip', 'the thinking grain', '', ['star', 'stone']]]),
   slot('net', 1.12, 'mind', ['chip', 'tv'], [['network', 'the web of voices', '', ['long', 'star']]], true),
   slot('gene', 1.13, 'life', ['antibio', 'computer'], [['genes', 'the reading of the seed', '', ['green', 'star']]]),
   slot('solar', 1.14, 'power', ['chip', 'grid'], [['sunpower', 'sun cells', '', ['sun', 'stone']]]),
-  slot('moon', 1.15, 'sky', ['orbit'], [['moonwalk', 'the walk on the moon', '', ['moon', 'cross']]], true),
+  slot('moon', 1.15, 'sky', ['orbit'], [['moonwalk', 'the walk on the moon', 'moon', ['moon', 'cross']], ['worldwalk', 'the walk on another world', '', ['star', 'cross'], 1.5]], true),
   slot('robot', 1.16, 'craft', ['chip', 'assembly'], [['robots', 'working machines', '', ['new', 'herd']]]),
   slot('fusion', 1.17, 'power', ['atom', 'chip'], [['fusion', 'the bottled star', '', ['star', 'well']]]),
   // ---- Age Beyond

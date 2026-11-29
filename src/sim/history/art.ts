@@ -63,6 +63,8 @@ export interface Painting {
   /** Was it night, and what is in the sky or on the ground that the subject needs said (a wonder's kind, "comet", "eclipse"). */
   night: boolean;
   detail: string;
+  /** Painted under a sky with no moon in it: its night has stars and no moon. */
+  moonless?: boolean;
 }
 
 /** A movement in painting: a way of using a manner, begun somewhere, followed elsewhere, and in time turned against. */
@@ -101,7 +103,7 @@ export interface Actor {
  * hosts meeting under their standards; a hunt is hunters behind a herd; a crowning is one figure larger than
  * the rest before a hall; a fire is a town with flames in it.
  */
-export function compose(p: Pick<Painting, 'subject' | 'seed' | 'night' | 'detail'>): Actor[] {
+export function compose(p: Pick<Painting, 'subject' | 'seed' | 'night' | 'detail' | 'moonless'>): Actor[] {
   const r = (k: number): number => (hash32(p.seed, k, 0xa47) % 10000) / 10000;
   const out: Actor[] = [];
   const add = (kind: Actor['kind'], x: number, depth: number, size: number, side = 2, flip = false): void => { out.push({ kind, x, depth, size, side, flip }); };
@@ -110,7 +112,7 @@ export function compose(p: Pick<Painting, 'subject' | 'seed' | 'night' | 'detail
   };
   // the sky first
   if (p.subject === 'sky') add(p.detail === 'eclipse' ? 'dark-sun' : p.detail === 'comet' ? 'comet' : 'star', 0.3 + 0.4 * r(1), 0, 1.4);
-  else if (p.night) add('moon', 0.15 + 0.7 * r(1), 0, 1);
+  else if (p.night) add(p.moonless ? 'star' : 'moon', 0.15 + 0.7 * r(1), 0, 1);
   else add('sun', 0.15 + 0.7 * r(1), 0, 1);
   switch (p.subject) {
     case 'hunt': crowd(4 + Math.floor(r(2) * 3), 0.5, 0.92, 2, false, 'beast', 100); crowd(3 + Math.floor(r(3) * 2), 0.06, 0.4, 0, false, 'person', 200); add('tree', 0.08 + 0.1 * r(4), 0.3, 1.2); break;

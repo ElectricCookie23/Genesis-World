@@ -238,6 +238,8 @@ export interface PaintingInfo {
   movement: number; movementName: string; turn: number; loud: number;
   title: string; painter: string;
   seed: number; hueA: number; hueB: number; night: boolean; detail: string;
+  /** Painted under a sky with no moon in it. */
+  moonless?: boolean;
   /** Is it the first painting its country made in its age? */
   first: boolean;
   caption: string;

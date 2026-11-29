@@ -3366,6 +3366,55 @@ describe('world wars (E40)', () => {
   });
 });
 
+describe('a sky with no moon in it', () => {
+  it('its people make a star and walk on another world; under a moon they make a moon and walk on it', () => {
+    const orbit = SLOT_INDEX.get('orbit')!, walk = SLOT_INDEX.get('moon')!;
+    const bare = new Set<Land>(['ore', 'coast']), moon = new Set<Land>(['ore', 'coast', 'moon']);
+    expect(WEB[orbit]!.ways[wayFor(orbit, moon)]!.name).toBe('the made moon');
+    expect(WEB[walk]!.ways[wayFor(walk, moon)]!.name).toBe('the walk on the moon');
+    expect(WEB[orbit]!.ways[wayFor(orbit, bare)]!.name).toBe('the made star');
+    expect(WEB[walk]!.ways[wayFor(walk, bare)]!.name).toBe('the walk on another world');
+    // (another world is farther than a moon: it costs more to reach, and its name has no moon in it)
+    expect(WEB[walk]!.ways[wayFor(walk, bare)]!.cost).toBeGreaterThan(WEB[walk]!.ways[wayFor(walk, moon)]!.cost);
+    for (const i of [orbit, walk]) expect(WEB[i]!.ways[wayFor(i, bare)]!.words).not.toContain('moon');
+    // nothing else in the whole web asks for a moon, and both skies can learn every invention the other can
+    for (let i = 0; i < WEB.length; i++) {
+      expect(wayFor(i, moon) >= 0, WEB[i]!.id).toBe(wayFor(i, bare) >= 0);
+      if (i !== orbit && i !== walk) expect(wayFor(i, moon), WEB[i]!.id).toBe(wayFor(i, bare));
+    }
+  });
+  it('a country is told of the moon in its sky by its surveyors, and of its loss', () => {
+    const r = fiveHistories()[0]!;
+    const civ = r.sim.civ as unknown as { survey(sim: Simulation, n: unknown, towns: unknown[]): Land[]; settlements: { ruined: number; nation: number }[] };
+    const n = r.sim.civ.h.nations.find((x) => x.ended < 0)!;
+    const towns = civ.settlements.filter((s) => s.ruined < 0 && s.nation === n.id);
+    const moons = r.sim.moons;
+    // (the number of moons is set by hand and put back: nothing is stepped, so the shared history is as it was)
+    r.sim.moons = 1;
+    const under = civ.survey(r.sim, n, towns);
+    r.sim.moons = 0;
+    const without = civ.survey(r.sim, n, towns);
+    r.sim.moons = moons;
+    expect(under).toContain('moon');
+    expect(without).not.toContain('moon');
+    // and that is the only difference between the two
+    expect(under.filter((x) => x !== 'moon')).toEqual(without);
+  });
+  it('a night painted under it has a star in it and no moon', () => {
+    for (let seed = 1; seed < 40; seed++) for (const subject of SUBJECTS) {
+      if (subject === 'sky') continue;
+      const under = compose({ subject, seed, night: true, detail: '' }), bare = compose({ subject, seed, night: true, detail: '', moonless: true });
+      expect(under.some((a) => a.kind === 'moon')).toBe(true);
+      expect(bare.some((a) => a.kind === 'moon')).toBe(false);
+      expect(bare[0]!.kind).toBe('star');
+      // everything else in the picture is where it was
+      expect(bare.slice(1)).toEqual(under.slice(1));
+      // by day the sky's moon makes no difference
+      expect(compose({ subject, seed, night: false, detail: '', moonless: true })).toEqual(compose({ subject, seed, night: false, detail: '' }));
+    }
+  });
+});
+
 describe('what the land can feed', () => {
   it('heat starves a town as cold does: nothing below the mark, by degrees above it, and no ordinary town is near it', () => {
     const runs = fiveHistories();

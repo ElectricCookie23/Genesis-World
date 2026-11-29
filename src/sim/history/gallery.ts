@@ -24,7 +24,7 @@ export function galleryList(h: HistoryState, events: SimEvent[], towns: { name: 
     const n = h.nations[p.nation], m = p.movement >= 0 ? ms[p.movement] : undefined;
     return {
       id: p.id, year: p.year, nation: n ? n.name : 'a camp before there were countries', town: towns[p.settlement]?.name ?? '', eventId: p.eventId, eventTitle: events[p.eventId]?.title ?? '', subject: p.subject, era: p.era, style: p.style,
-      styleName: ART_STYLES[p.style] ?? '', movement: p.movement, movementName: m ? m.name : '', turn: m ? m.turn : 0, loud: m ? m.loud : 0.5, title: p.title, painter: p.painter, seed: p.seed, hueA: p.hueA, hueB: p.hueB, night: p.night, detail: p.detail,
+      styleName: ART_STYLES[p.style] ?? '', movement: p.movement, movementName: m ? m.name : '', turn: m ? m.turn : 0, loud: m ? m.loud : 0.5, title: p.title, painter: p.painter, seed: p.seed, hueA: p.hueA, hueB: p.hueB, night: p.night, detail: p.detail, ...(p.moonless ? { moonless: true } : {}),
       first: !!p.first, caption: describePainting(p), body: bodyOf(p.species),
     };
   });

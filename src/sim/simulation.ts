@@ -765,7 +765,7 @@ export class Simulation {
         ev = note('The moon is broken', 'The moon comes apart in silence. Within an age its wreckage has spread into a bright ring, and a band of permanent shadow lies along the equator.');
       }
     }
-    else if (tool === 'generay') { this.creatures.irradiate(region, this.lifeRng, 4); ev = note('A dose of radiation', 'Hard radiation is turned on one region. Everything born there afterwards carries more changes than its parents did: most of them harmful, a few not.'); }
+    else if (tool === 'generay') { this.creatures.irradiate(region, this.lifeRng, 4); ev = note('A dose of radiation', 'Hard radiation is turned on one region. Everything born there afterwards carries more changes than its parents did: most of them harmful, a few not.'); /* (a town in that region is not spared it: a tenth of its people sicken and die) */ this.civ.witness(this, ev.id, [region], [0.1]); }
     else if (tool === 'rogue') ev = this.cosmos.flyby(this, true);
     else if (tool === 'flip') { if (this.strange.flipEnd < 0) ev = this.strange.flip(this); }
     else if (tool === 'burst') { const p = this.grid.pos; ev = this.cosmos.burst(this, [p[cell * 3]!, p[cell * 3 + 1]!, p[cell * 3 + 2]!], true); }

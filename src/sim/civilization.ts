@@ -1212,6 +1212,8 @@ export class Civilization {
     }
     if (has.has('coast')) has.add('sand');
     if (sim.creatures.species.some((s) => s.tamedBy === n.species && s.extinctYear < 0)) has.add('beasts');
+    // (and what its sky offers: a moon, or none)
+    if (sim.moons > 0) has.add('moon');
     return [...has].sort();
   }
 
@@ -1565,7 +1567,7 @@ export class Civilization {
         const ev = sim.emit({
           type: 'invention', year, cellId: cap.cell, title: `${capital(way.name)}`,
           description: inventor
-            ? `In ${cap.name}, ${inventor.name} of ${n.name} has made ${way.name} work. Their word for it is ${own.toLowerCase()}. ${slot.ways.length > 1 && k > 0 ? `Their land gave them no ${slot.ways[0]!.land === 'ore' ? 'ore' : 'easier way'}, so they found this one.` : 'No one anywhere had it before.'}`
+            ? `In ${cap.name}, ${inventor.name} of ${n.name} has made ${way.name} work. Their word for it is ${own.toLowerCase()}. ${slot.ways.length > 1 && k > 0 ? (slot.ways[0]!.land === 'moon' ? 'Their sky has no moon, so this is what they made of it.' : `Their land gave them no ${slot.ways[0]!.land === 'ore' ? 'ore' : 'easier way'}, so they found this one.`) : 'No one anywhere had it before.'}`
             : `${n.name} has ${way.name} now. Their word for it is ${own.toLowerCase()}.`,
           causes: [n.eventId].filter((x) => x >= 0), importance: 1, speciesIds: [n.species], data: inventor ? { nation: n.id, slot: slot.id, way: way.id, person: inventor.id } : { nation: n.id, slot: slot.id, way: way.id },
         });
@@ -3917,7 +3919,7 @@ export class Civilization {
       id, year, nation: n.id, species: n.species, settlement: cap.id, eventId: pick, subject, era: n.era, style, movement: mine && mine.style === style ? mine.id : -1,
       title: what.title, painter: this.fine ? personName(lang, hash32(this.seedNum, id, 0xa34), year) : '', seed: hash32(this.seedNum, id, 0xa35),
       hueA: n.hue, hueB: (n.hue + 0.42 + ((hash32(this.seedNum, id, 0xa36) % 100) / 100) * 0.16) % 1,
-      night: subject !== 'sky' ? hash32(this.seedNum, id, 0xa37) % 5 === 0 : what.type !== 'eclipse', detail: wonder ? wonder.kind : subject === 'sky' ? what.type : '', first: firstOfAge,
+      night: subject !== 'sky' ? hash32(this.seedNum, id, 0xa37) % 5 === 0 : what.type !== 'eclipse', ...(sim.moons > 0 ? {} : { moonless: true }), detail: wonder ? wonder.kind : subject === 'sky' ? what.type : '', first: firstOfAge,
     };
     paintings.push(p);
     n.paintedEra = n.era;

@@ -91,7 +91,7 @@ const hsl = ([h, s, l]: [number, number, number], dl = 0): string => `hsl(${Math
 
 /** A painting. `width` is its width on the page; its height follows (160 by 110). */
 export function Picture({ p, width = 220 }: { p: PaintingInfo; width?: number }) {
-  const actors = compose({ subject: p.subject as Subject, seed: p.seed, night: p.night, detail: p.detail });
+  const actors = compose({ subject: p.subject as Subject, seed: p.seed, night: p.night, detail: p.detail, moonless: p.moonless });
   const r = (k: number): number => (hash32(p.seed, k, 0xb17) % 10000) / 10000;
   const id = `pt${p.id}`;
   const els: JSX.Element[] = [];
