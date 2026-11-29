@@ -11,13 +11,28 @@ export function narrationWidth(screen: number): number {
   return Math.min(760, 0.88 * screen);
 }
 
+/** How far in from the left edge of the screen each thing that stands on the left reaches, in pixels. */
+export const LEFT_REACH = { why: 396, card: 380, futures: 346 } as const;
+
+/** The narrowest the narration is ever set: narrower than this it would be a column of five or six lines. */
+export const NARRATION_LEAST = 420;
+
 /**
- * Is there room for the narration beside the open panel? The narration is centred; a side panel hangs 16 pixels in
- * from one edge. Where the two would touch, the narration is left out while the panel is open: it used to be
- * written straight across the panel's own text (seen at 1280 pixels wide with a country's panel open).
+ * Where the narration goes on a computer: its middle and its width in pixels, or null when there is no room for it.
+ * The narration is a line across the bottom of the screen, centred; a side panel hangs 16 pixels in from the right
+ * edge and a card (a kind of animal, one animal, why something happened, the other timeline) from the left, and all
+ * of them reach down into the band the narration is written in. It used to be written straight across them (seen at
+ * 1280 pixels wide with a country's panel open, and on a low screen with an animal's card open). It is now set in
+ * the room that is left between them, twelve pixels clear of each: in the middle of the screen where that fits,
+ * moved over and narrowed where it does not, and left out only when less than `NARRATION_LEAST` is free.
+ * `panel` is the open panel's name ('none' for none), `leftReach` how far in the thing on the left reaches (0 for nothing).
  */
-export function narrationClear(panel: string, screen: number): boolean {
-  if (panel === 'none') return true;
-  const width = Math.min(PANEL_WIDTH[panel] ?? 380, screen - 32);
-  return screen / 2 + narrationWidth(screen) / 2 + 12 <= screen - 16 - width;
+export function narrationPlace(panel: string, leftReach: number, screen: number): { centre: number; width: number } | null {
+  const most = narrationWidth(screen);
+  if (panel === 'none' && leftReach <= 0) return { centre: screen / 2, width: most };
+  const from = leftReach > 0 ? leftReach + 12 : 16;
+  const to = panel === 'none' ? screen - 16 : screen - 16 - Math.min(PANEL_WIDTH[panel] ?? 380, screen - 32) - 12;
+  if (to - from < NARRATION_LEAST) return null;
+  const width = Math.min(most, to - from);
+  return { centre: Math.min(Math.max(screen / 2, from + width / 2), to - width / 2), width };
 }

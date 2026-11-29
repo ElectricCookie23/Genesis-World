@@ -7,7 +7,7 @@ import { Microscope, Pulse } from './strange';
 import { FilmOverlay, Memory } from './memory';
 import { Ground, GroundHud } from './ground';
 import { bigNumber, formatYear } from './format';
-import { narrationClear } from './layout';
+import { LEFT_REACH, narrationPlace } from './layout';
 import { DynastyPanel } from './dynasty';
 import { LanguagesPanel } from './tongues';
 import { GalleryPanel } from './gallery';
@@ -29,7 +29,12 @@ const HINTS = [
 export function App() {
   const s = useStore();
   const st = s.stats;
-  const clear = s.mobile ? s.panel === 'none' : narrationClear(s.panel, typeof window !== 'undefined' ? window.innerWidth : 1600);
+  // the narration is set in the room left between whatever stands on the left and the open panel (`narrationPlace`);
+  // on a phone, where each of those is a sheet across the bottom, it is shown only with none of them open
+  const leftReach = s.whyEvent >= 0 ? LEFT_REACH.why : s.selectedSpecies >= 0 || s.creature ? LEFT_REACH.card : s.other && s.panel === 'none' ? LEFT_REACH.futures : 0;
+  const place = s.mobile ? null : narrationPlace(s.panel, leftReach, typeof window !== 'undefined' ? window.innerWidth : 1600);
+  const clear = s.mobile ? s.panel === 'none' && leftReach === 0 : !!place;
+  const placed = place ? { left: `${place.centre.toFixed(0)}px`, width: `${place.width.toFixed(0)}px` } : undefined;
   const hidden = s.uiHidden || s.postcard || !!s.film || s.walking || s.skyView;
   const last = s.chronicle.length ? s.events[s.chronicle[s.chronicle.length - 1]!] : undefined;
   return (
@@ -142,10 +147,10 @@ export function App() {
         </div>
       )}
       {/* on a phone a panel is a sheet over the lower screen, and on a computer a panel may reach the middle of it: the
-          narration is shown only where it would not lie across the panel's text (`narrationClear`) */}
-      {s.chronicleLine && !s.milestone && !s.film && !s.walking && !s.skyView && clear && <div class={css.narration} key={s.chronicleLine}>{s.chronicleLine}</div>}
+          narration is shown only in the room they leave (`narrationPlace`) */}
+      {s.chronicleLine && !s.milestone && !s.film && !s.walking && !s.skyView && clear && <div class={css.narration} style={placed} key={s.chronicleLine}>{s.chronicleLine}</div>}
       {!s.opening && !s.chronicleLine && !s.milestone && last && s.panel !== 'chronicle' && clear && !hidden && (st?.simYear ?? 0) - last.simYear < 4e6 && (
-        <div class={css.narration} key={last.id}><small>{formatYear(last.simYear).toUpperCase()}</small>{last.description}</div>
+        <div class={css.narration} style={placed} key={last.id}><small>{formatYear(last.simYear).toUpperCase()}</small>{last.description}</div>
       )}
       {s.opening && s.skipVisible && <button class={css.skip} onClick={() => actions.skipOpening()}>SKIP</button>}
     </div>

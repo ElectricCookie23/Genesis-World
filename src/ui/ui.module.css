@@ -83,7 +83,9 @@
 .toast .k { font-size: 11px; letter-spacing: 0.4em; opacity: 0.75; }
 .toast h1 { margin: 6px 0 6px; font: 500 clamp(34px, 6vw, 58px)/1.05 'Cormorant Garamond', serif; letter-spacing: 0.02em; color: #fff6dc; }
 .toast p { margin: 0; font: italic 500 clamp(16px, 2vw, 21px)/1.35 'Cormorant Garamond', serif; opacity: 0.92; }
-.card { position: absolute; left: 16px; top: 96px; width: min(330px, calc(100vw - 32px)); padding: 14px 16px; animation: slideInLeft 0.35s ease both; max-height: calc(100vh - 190px); overflow-y: auto; }
+.card { position: absolute; left: 16px; top: 96px; width: min(330px, calc(100vw - 32px)); padding: 14px 16px; animation: slideInLeft 0.35s ease both; max-height: calc(100vh - 222px - var(--bar-lift, 0px)); overflow-y: auto; }
+/* (222: the 96 above it, its own padding and border of 30, which a height does not count, and 96 below, which is the
+   strip of history with ten points to spare; at 190 a long card's foot lay under the strip) */
 .card h2 { margin: 0; font: italic 500 24px/1.1 'Cormorant Garamond', serif; }
 .card .desc { font: 500 15.5px/1.35 'Cormorant Garamond', serif; opacity: 0.85; margin: 4px 0 10px; }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; }
@@ -171,7 +173,6 @@
   :root { --panel-top: 8px; }
   /* (solid, as on a phone held upright: the title would read through it) */
   .side, .sideLeft, :global(.lite) .side, :global(.lite) .sideLeft { z-index: 5; background: rgb(10, 12, 18); }
-  .card { max-height: calc(100vh - 172px - var(--bar-lift, 0px)); }
 }
 @media (max-width: 720px) {
   /* on a phone the figures sit under the title, small, in two columns of pairs */
@@ -192,7 +193,8 @@
   /* (the rule that gives every panel a see-through ground where the blur behind it is switched off, which is every
      phone, outranked the line above: the time bar's labels read through every sheet. Said again here so that it wins.) */
   :global(.lite) .side, :global(.lite) .sideLeft, :global(.lite) .card { background: rgb(10, 12, 18); }
-  .card { height: auto; }
+  /* (its padding inside its width: a card of the whole width plus its padding was 34 points wider than the phone, with its close button off the edge) */
+  .card { height: auto; box-sizing: border-box; }
   /* (a short panel is a sheet at the bottom like the others, as tall as what is in it: it used to be said in the page itself that
      it had no bottom edge, which on a phone left it at the top of the screen, over the title and the year) */
   .short { bottom: 0; height: auto; max-height: 78vh; overflow-y: auto; }

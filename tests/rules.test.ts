@@ -4,7 +4,7 @@ import { PG, PLANT_GENES } from '../src/sim/genetics';
 import { POOR_SOIL, eatsMeat } from '../src/sim/plants';
 import { Simulation } from '../src/sim/simulation';
 import { rewindPoints } from '../src/game/limits';
-import { narrationClear, narrationWidth } from '../src/ui/layout';
+import { LEFT_REACH, NARRATION_LEAST, PANEL_WIDTH, narrationPlace, narrationWidth } from '../src/ui/layout';
 
 describe('meat-eating plants (feature 129)', () => {
   const genes = (over: Partial<Record<number, number>>): Float32Array => { const g = new Float32Array(PLANT_GENES).fill(0.3); for (const [k, v] of Object.entries(over)) g[Number(k)] = v!; return g; };
@@ -63,21 +63,39 @@ describe('points to go back to (feature 86)', () => {
   });
 });
 
-describe('the narration and an open panel', () => {
-  it('the narration is shown beside a panel only where the two do not touch', () => {
-    // with nothing open it is always shown
-    for (const w of [390, 1280, 1920, 2560]) expect(narrationClear('none', w)).toBe(true);
-    // on a small laptop any panel reaches the middle of the screen
-    expect(narrationClear('peoples', 1280)).toBe(false);
-    expect(narrationClear('nation', 1280)).toBe(false);
-    // on a full-width screen an ordinary panel leaves room, a country's wider one does not, and the widest need a very wide screen
-    expect(narrationClear('peoples', 1920)).toBe(true);
-    expect(narrationClear('nation', 1920)).toBe(false);
-    expect(narrationClear('diplomacy', 1920)).toBe(false);
-    expect(narrationClear('diplomacy', 2560)).toBe(true);
-    // where it is shown, the narration's right edge is left of the panel's left edge
-    for (const w of [1440, 1920, 2560, 3440]) for (const p of ['peoples', 'nation', 'market', 'map']) {
-      if (narrationClear(p, w)) expect(w / 2 + narrationWidth(w) / 2).toBeLessThan(w - 16 - ({ peoples: 380, nation: 560, market: 700, map: 720 } as Record<string, number>)[p]!);
+describe('the narration and what else is on the screen', () => {
+  const PANELS = ['none', 'peoples', 'nation', 'market', 'map'];
+  const wide = (p: string, w: number) => (p === 'none' ? 0 : Math.min(PANEL_WIDTH[p] ?? 380, w - 32));
+  it('with nothing open it is in the middle at its full width, on any screen', () => {
+    for (const w of [390, 844, 1280, 1920, 2560]) expect(narrationPlace('none', 0, w)).toEqual({ centre: w / 2, width: narrationWidth(w) });
+  });
+  it('wherever it is set it is clear of the panel on the right and the card on the left, and never narrower than the least', () => {
+    let moved = 0, left = 0, shown = 0;
+    for (const w of [800, 1024, 1280, 1440, 1920, 2560, 3440]) for (const p of PANELS) for (const reach of [0, LEFT_REACH.futures, LEFT_REACH.card, LEFT_REACH.why]) {
+      const at = narrationPlace(p, reach, w);
+      if (!at) { left++; continue; }
+      shown++;
+      if (at.centre !== w / 2) moved++;
+      expect(at.width, `${p} ${reach} ${w}`).toBeGreaterThanOrEqual(Math.min(NARRATION_LEAST, narrationWidth(w)));
+      expect(at.width).toBeLessThanOrEqual(narrationWidth(w));
+      expect(at.centre - at.width / 2, `${p} ${reach} ${w} left`).toBeGreaterThanOrEqual(reach > 0 ? reach + 12 : 16 - 1e-9);
+      if (p !== 'none') expect(at.centre + at.width / 2, `${p} ${reach} ${w} right`).toBeLessThanOrEqual(w - 16 - wide(p, w) - 12 + 1e-9);
     }
+    // all three happen: left where it is, moved over, and left out
+    expect(shown).toBeGreaterThan(0); expect(moved).toBeGreaterThan(0); expect(left).toBeGreaterThan(0);
+  });
+  it('a small laptop keeps the narration beside an ordinary panel and a country\'s; a wide screen leaves it in the middle', () => {
+    // 1280 wide: beside the 380 panel there are 856 pixels, so it keeps its full width and moves left only as far as it must
+    expect(narrationPlace('peoples', 0, 1280)).toEqual({ centre: 1280 - 16 - 380 - 12 - 760 / 2, width: 760 });
+    // beside a country's 560 there are 676
+    expect(narrationPlace('nation', 0, 1280)).toEqual({ centre: 16 + 676 / 2, width: 676 });
+    // beside the widest panels there are 516, and with an animal's card open as well there is no room
+    expect(narrationPlace('map', 0, 1280)!.width).toBe(516);
+    expect(narrationPlace('map', LEFT_REACH.card, 1280)).toBeNull();
+    // 1920 wide: an ordinary panel does not reach the narration at all
+    expect(narrationPlace('peoples', 0, 1920)).toEqual({ centre: 960, width: 760 });
+    // an animal's card alone at 1280: moved right of the card
+    const beside = narrationPlace('none', LEFT_REACH.card, 1280)!;
+    expect(beside.centre - beside.width / 2).toBe(LEFT_REACH.card + 12);
   });
 });

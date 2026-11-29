@@ -1,5 +1,6 @@
 // The narration line and an open panel on a computer: with a line of narration showing, each panel is opened in turn
-// at the given screen size, and the narration must either be hidden or lie wholly to the left of the panel. Also
+// at the given screen size, and the narration must either be hidden or lie wholly to the left of the panel (it is
+// moved over and narrowed to fit the room beside the panel, and left out only when there is too little). Also
 // follows one panel for a few seconds after it opens to see that it comes to rest inside the screen.
 // Usage: node narrationpage.cjs <out dir> [width height, default 1280 720]
 const { open } = require('./h.cjs');
