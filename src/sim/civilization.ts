@@ -152,6 +152,8 @@ const PATH_UNTIL = 0.6;
  * neighbours that much above it (the height between neighbouring places hardly depends on how fine the planet is).
  */
 export const TERRACE_RISE = 0.95;
+/** The yearly warmth of a land, in degrees, above which its crops begin to fail (see `capacity`). */
+export const HEAT_FAILS = 42;
 /** Country where rain cannot be counted on: a farming town with a river there waters its fields from it. */
 const DRY_BIOMES = new Set<number>([Biome.Desert, Biome.Shrubland, Biome.Savanna, Biome.SaltFlat]);
 /** Ticks longer than this many years are a fast-forward: rulers and minor events are summarised, not recorded. */
@@ -4423,8 +4425,14 @@ export class Civilization {
     const reg = sim.regions;
     const food = sim.plants.landFood[st.region]! + (1 - reg.land[st.region]!) * 0.15;
     const cold = reg.landTemp[st.region]! < -4 ? 0.3 : 1;
+    // Heat does what cold does: above 42 degrees through the year crops begin to fail, and by 62 the land feeds a
+    // twentieth of what it did. No ordinary world gets there (over six measured, the hottest region with a town in it was at 32,
+    // and the warming of an age of engines adds nine at most): it takes the Experiments' strokes of heat. The plants
+    // themselves answer heat on the clock of ages, so until this line a people whose land stood at 63 degrees lived
+    // exactly as before, while three strokes of cold starved them.
+    const hot = 1 - 0.95 * sat((reg.landTemp[st.region]! - HEAT_FAILS) / 20);
     // farming and tools raise how many people the land can feed
-    return (2 + 60 * food) * (1 + 14 * st.tech * st.tech) * cold;
+    return (2 + 60 * food) * (1 + 14 * st.tech * st.tech) * cold * hot;
   }
 
   /** The people died out, or the place can no longer feed or hold anyone. */

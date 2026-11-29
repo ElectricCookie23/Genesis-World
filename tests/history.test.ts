@@ -6,7 +6,7 @@ import { applyChange, compound, makeLanguage, personName, placeMeanings, soundCh
 import { count, listing, ordinal, write } from '../src/sim/history/grammar';
 import { IDEAS, IDEA_COLOUR, IDEA_GOVERNMENT, IDEA_SAYS, drift as driftIdea, governedAs, ideaName, pressure, ripest, type Conditions } from '../src/sim/history/ideology';
 import { emblemOf } from '../src/render/gfx/nations';
-import { TERRACE_RISE, grown } from '../src/sim/civilization';
+import { HEAT_FAILS, TERRACE_RISE, grown } from '../src/sim/civilization';
 import { INSTITUTION_KINDS, LEAGUE_HOLDS, chain, describeGreatWar, institutionName, isWorld, powers, purposeOf, victor, weight } from '../src/sim/history/greatwar';
 import { HIDDEN_TYPES, chooses, comesOut, coverStory, dares, steals, strikes, talks } from '../src/sim/history/secrets';
 import { records } from '../src/sim/memory';
@@ -3341,6 +3341,41 @@ describe('world wars (E40)', () => {
       if (h.firstWorldWar !== undefined) expect(ev[h.firstWorldWar]!.title).toBe('The first world war');
     }
     console.log('E40', { great, world, orders });
+  });
+});
+
+describe('what the land can feed', () => {
+  it('heat starves a town as cold does: nothing below the mark, by degrees above it, and no ordinary town is near it', () => {
+    const runs = fiveHistories();
+    let towns = 0, hottest = -99;
+    for (const r of runs) {
+      const civ = r.sim.civ as unknown as { capacity(sim: Simulation, st: unknown): number; settlements: { ruined: number; region: number }[] };
+      const temp = r.sim.regions.landTemp;
+      for (const st of civ.settlements) {
+        if (st.ruined >= 0) continue;
+        towns++;
+        const was = temp[st.region]!;
+        hottest = Math.max(hottest, was);
+        // (the land's warmth is set by hand and put back: nothing is stepped, so the shared histories are as they were)
+        const at = (t: number): number => { temp[st.region] = t; const c = civ.capacity(r.sim, st); temp[st.region] = was; return c; };
+        const mild = at(20);
+        expect(mild).toBeGreaterThan(0);
+        // up to the mark, warmth costs nothing
+        expect(at(HEAT_FAILS)).toBeCloseTo(mild, 6);
+        expect(at(HEAT_FAILS - 8)).toBeCloseTo(mild, 6);
+        // above it the land feeds fewer and fewer: about half ten degrees on, a twentieth twenty degrees on and beyond
+        expect(at(HEAT_FAILS + 10) / mild).toBeCloseTo(0.525, 3);
+        expect(at(HEAT_FAILS + 20) / mild).toBeCloseTo(0.05, 3);
+        expect(at(HEAT_FAILS + 40) / mild).toBeCloseTo(0.05, 3);
+        // and cold still does what it did
+        expect(at(-10) / mild).toBeCloseTo(0.3, 6);
+        // (the town's own land is as it was)
+        expect(temp[st.region]).toBe(was);
+      }
+    }
+    expect(towns).toBeGreaterThan(10);
+    // no town of the five worlds stands on land within five degrees of the mark: the rule changes no ordinary history
+    expect(hottest, `the hottest land with a town on it is at ${hottest.toFixed(1)}`).toBeLessThan(HEAT_FAILS - 5);
   });
 });
 
