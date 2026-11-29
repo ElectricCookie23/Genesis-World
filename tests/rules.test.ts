@@ -4,6 +4,7 @@ import { PG, PLANT_GENES } from '../src/sim/genetics';
 import { POOR_SOIL, eatsMeat } from '../src/sim/plants';
 import { Simulation } from '../src/sim/simulation';
 import { rewindPoints } from '../src/game/limits';
+import { narrationClear, narrationWidth } from '../src/ui/layout';
 
 describe('meat-eating plants (feature 129)', () => {
   const genes = (over: Partial<Record<number, number>>): Float32Array => { const g = new Float32Array(PLANT_GENES).fill(0.3); for (const [k, v] of Object.entries(over)) g[Number(k)] = v!; return g; };
@@ -59,5 +60,24 @@ describe('points to go back to (feature 86)', () => {
     expect(rewindPoints(false, 4)).toBe(12);
     expect(rewindPoints(false, 8)).toBe(20);
     expect(rewindPoints(false, 32)).toBe(20);
+  });
+});
+
+describe('the narration and an open panel', () => {
+  it('the narration is shown beside a panel only where the two do not touch', () => {
+    // with nothing open it is always shown
+    for (const w of [390, 1280, 1920, 2560]) expect(narrationClear('none', w)).toBe(true);
+    // on a small laptop any panel reaches the middle of the screen
+    expect(narrationClear('peoples', 1280)).toBe(false);
+    expect(narrationClear('nation', 1280)).toBe(false);
+    // on a full-width screen an ordinary panel leaves room, a country's wider one does not, and the widest need a very wide screen
+    expect(narrationClear('peoples', 1920)).toBe(true);
+    expect(narrationClear('nation', 1920)).toBe(false);
+    expect(narrationClear('diplomacy', 1920)).toBe(false);
+    expect(narrationClear('diplomacy', 2560)).toBe(true);
+    // where it is shown, the narration's right edge is left of the panel's left edge
+    for (const w of [1440, 1920, 2560, 3440]) for (const p of ['peoples', 'nation', 'market', 'map']) {
+      if (narrationClear(p, w)) expect(w / 2 + narrationWidth(w) / 2).toBeLessThan(w - 16 - ({ peoples: 380, nation: 560, market: 700, map: 720 } as Record<string, number>)[p]!);
+    }
   });
 });

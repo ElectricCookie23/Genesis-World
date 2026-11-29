@@ -7,6 +7,7 @@ import { Microscope, Pulse } from './strange';
 import { FilmOverlay, Memory } from './memory';
 import { Ground, GroundHud } from './ground';
 import { bigNumber, formatYear } from './format';
+import { narrationClear } from './layout';
 import { DynastyPanel } from './dynasty';
 import { LanguagesPanel } from './tongues';
 import { GalleryPanel } from './gallery';
@@ -28,6 +29,7 @@ const HINTS = [
 export function App() {
   const s = useStore();
   const st = s.stats;
+  const clear = s.mobile ? s.panel === 'none' : narrationClear(s.panel, typeof window !== 'undefined' ? window.innerWidth : 1600);
   const hidden = s.uiHidden || s.postcard || !!s.film || s.walking || s.skyView;
   const last = s.chronicle.length ? s.events[s.chronicle[s.chronicle.length - 1]!] : undefined;
   return (
@@ -139,9 +141,10 @@ export function App() {
           <p>{s.milestone.description}</p>
         </div>
       )}
-      {/* on a phone a panel is a sheet over the lower screen: the narration would lie across its text */}
-      {s.chronicleLine && !s.milestone && !s.film && !s.walking && !s.skyView && s.panel !== 'archive' && s.panel !== 'ground' && s.panel !== 'map' && !(s.mobile && s.panel !== 'none') && <div class={css.narration} key={s.chronicleLine}>{s.chronicleLine}</div>}
-      {!s.opening && !s.chronicleLine && !s.milestone && last && s.panel !== 'chronicle' && s.panel !== 'archive' && s.panel !== 'ground' && s.panel !== 'map' && !(s.mobile && s.panel !== 'none') && !hidden && (st?.simYear ?? 0) - last.simYear < 4e6 && (
+      {/* on a phone a panel is a sheet over the lower screen, and on a computer a panel may reach the middle of it: the
+          narration is shown only where it would not lie across the panel's text (`narrationClear`) */}
+      {s.chronicleLine && !s.milestone && !s.film && !s.walking && !s.skyView && clear && <div class={css.narration} key={s.chronicleLine}>{s.chronicleLine}</div>}
+      {!s.opening && !s.chronicleLine && !s.milestone && last && s.panel !== 'chronicle' && clear && !hidden && (st?.simYear ?? 0) - last.simYear < 4e6 && (
         <div class={css.narration} key={last.id}><small>{formatYear(last.simYear).toUpperCase()}</small>{last.description}</div>
       )}
       {s.opening && s.skipVisible && <button class={css.skip} onClick={() => actions.skipOpening()}>SKIP</button>}
