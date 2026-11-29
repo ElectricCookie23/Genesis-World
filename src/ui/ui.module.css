@@ -206,6 +206,10 @@
    and taken back with a margin, so the cross itself stays where it was. */
 @media (pointer: coarse) {
   .close { padding: 14px 18px; margin: -10px -10px -10px 0; }
+  /* the small dotted links ("map", "why", "show place") are 14 points high: under a finger each answers to a touch
+     up to seven points above or below it and six to either side, with nothing drawn or moved */
+  .link { position: relative; }
+  .link::after { content: ''; position: absolute; left: -6px; right: -6px; top: -7px; bottom: -7px; }
 }
 @keyframes sheet { from { transform: translateY(40%); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .side, .card, .toast, .narration, .hint { animation-duration: 0.01s; } }
