@@ -48,6 +48,30 @@ export function upperFirst(text: string): string {
   return c >= 97 && c <= 122 ? text.charAt(0).toUpperCase() + text.slice(1) : text;
 }
 
+/**
+ * A text as it is written down: beginning with a capital, every sentence in it beginning with one, and one of a
+ * thing counted as one ("1 year", never "1 years": a pact broken a year after it was made used to read "1 years ago").
+ * For what is put together from parts that may each begin small or count one.
+ */
+export function written(text: string): string {
+  if (!text) return text;
+  return one(upperFirst(text).replace(/([.!?] )([a-z])/g, (_, gap: string, c: string) => gap + c.toUpperCase()));
+}
+
+/** One of a thing counted as one: "1 years" becomes "1 year" (but "4.1 years" and "1,201 years" are left alone). */
+export function one(text: string): string {
+  if (!text || !text.includes('1 ')) return text;
+  return text
+    .replace(/(?<![0-9.,])1 (year|day|town|settlement|ship|generation|reign)s\b/g, '1 $1')
+    .replace(/(?<![0-9.,])1 centuries\b/g, '1 century')
+    .replace(/(?<![0-9.,])1 countries\b/g, '1 country');
+}
+
+/** Which of "a" and "an" goes before a word ("an inventor", "a ruler"). */
+export function a(word: string): string {
+  return `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`;
+}
+
 export class EventLog {
   events: SimEvent[] = [];
   /** Events added since the last drain (for posting to the main thread). */
@@ -64,8 +88,8 @@ export class EventLog {
       type: e.type,
       simYear: e.year ?? simYear,
       cellId: e.cellId ?? -1,
-      title: upperFirst(e.title),
-      description: upperFirst(e.description),
+      title: one(upperFirst(e.title)),
+      description: one(upperFirst(e.description)),
       causes,
       causeWeights: weights,
       effects: [],

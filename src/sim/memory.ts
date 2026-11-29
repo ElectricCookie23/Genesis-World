@@ -12,7 +12,7 @@
 // A year is never written into a sentence here: it is handed over as { year } so the page can say it the way it says
 // every other date.
 import type { Simulation } from './simulation';
-import type { SimEvent } from './events';
+import { a as an, upperFirst, written, type SimEvent } from './events';
 import type { Nation } from './history/model';
 import { WEB, SLOT_INDEX } from './history/tech';
 import { capital, personName, word, type Language } from './history/language';
@@ -166,7 +166,7 @@ export function article(sim: Simulation, ref: Ref): Article | null {
     if (p.fate) body.push([`${p.name} ${p.fate}.`]);
     const children = h.people.filter((c) => c.parent === p.id);
     if (children.length) body.push(['Children on record: ', ...listing(children.slice(0, 12).map((c) => to('person', c.id, c.name))), '.']);
-    return { ref, title: p.name, label: `a ${p.role}`, box, body, events: p.events.filter((x) => x >= 0 && !!ev[x]) };
+    return { ref, title: p.name, label: an(p.role), box, body, events: p.events.filter((x) => x >= 0 && !!ev[x]) };
   }
 
   if (ref.kind === 'war') {
@@ -444,7 +444,8 @@ export function records(sim: Simulation, nation: number): Records | null {
     } else if (e.type === 'dynasty' && roll < 0.5) {
       record = { title: e.title, text: `The old house, having served well, stepped aside of its own will. There was no quarrel.` }; slant = 'slanted';
     }
-    entries.push({ eventId: e.id, year: e.simYear, truth, record, slant });
+    // (a record is put together from names that may begin small: "our ruler answered", "a neighbour had troubled")
+    entries.push({ eventId: e.id, year: e.simYear, truth, record: record ? { title: upperFirst(record.title), text: written(record.text) } : record, slant });
   }
   // one thing that never happened: a victory over a neighbour, set in a real place
   const rival = (n.met ?? n.contacts).map((k) => h.nations[k]).find((x): x is Nation => !!x);

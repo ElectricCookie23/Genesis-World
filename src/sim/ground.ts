@@ -11,7 +11,7 @@
 //   E50 through their eyes  what a species' senses, read from its genes, make of the world
 // Ordinary people are never stored (history/citizens.ts): a citizen is the same person every time they are asked for.
 import type { Simulation } from './simulation';
-import type { SimEvent } from './events';
+import { one, type SimEvent } from './events';
 import { BIOME_NAMES } from './world';
 import { Log } from './history/celllog';
 import { citizen } from './history/citizens';
@@ -119,7 +119,8 @@ export function citizenLife(sim: Simulation, town: number, index: number): Citiz
     if (ruler && ruler.reignFrom >= 0) thoughts.push({ text: now - ruler.reignFrom < 3 ? `A new ruler. They say ${ruler.name} is ${ruler.bold > 0.6 ? 'in a hurry' : 'careful'}. We will see.` : `${ruler.name} has ruled ${Math.round(now - ruler.reignFrom)} years. I can hardly remember the one before.` });
     let newest = -1;
     for (let i = 0; i < WEB.length; i++) if (n.know.way[i]! >= 0 && now - n.know.year[i]! < 30 && (newest < 0 || n.know.year[i]! > n.know.year[newest]!)) newest = i;
-    if (newest >= 0) thoughts.push({ text: `Have you seen the ${WEB[newest]!.ways[n.know.way[newest]!]?.name ?? WEB[newest]!.ways[0]!.name}? My father would not have believed it.` });
+    // (an invention's name has its own "the" where it wants one: "the web of voices", but "sun cells")
+    if (newest >= 0) thoughts.push({ text: `Have you seen ${WEB[newest]!.ways[n.know.way[newest]!]?.name ?? WEB[newest]!.ways[0]!.name}? My father would not have believed it.` });
   }
   const told = sim.forecast.list.filter((f) => f.outcome === 'open' && f.nation === st.nation).pop();
   if (told) thoughts.push({ text: `${told.by} says: "${told.text}" ${told.basis === 'reckoned' ? 'They showed the reckoning. I could not fault it.' : 'People say all sorts of things.'}`, eventId: ev[told.eventId] ? told.eventId : undefined });
@@ -422,6 +423,8 @@ export function museum(sim: Simulation, nation: number, bodyOf?: (species: numbe
     if (walls.length) rooms.push({ title: 'The picture room', about: `Paintings made in ${n.name}, each of something that happened. The oldest hangs first.`, exhibits: walls });
   }
   rooms.push({ title: `The story of ${n.name}`, about: 'What this country says of itself, and the things it says it with.', exhibits: own });
+  // (a label counts years, and one of them is a year: "held this land for 1 year")
+  for (const room of rooms) for (const x of room.exhibits) x.label = one(x.label);
   return { nation: n.id, name: `The House of Old Things at ${cap.name}`, town: cap.id, townName: cap.name, since, rooms };
 }
 

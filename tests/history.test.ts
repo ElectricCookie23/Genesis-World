@@ -865,7 +865,7 @@ describe('calendars (E8)', () => {
 });
 
 import { arrowPath, landWorks, recentMigrations } from '../src/ui/panels';
-import { upperFirst, type SimEvent } from '../src/sim/events';
+import { a, one, upperFirst, written, type SimEvent } from '../src/sim/events';
 
 describe('migrations of peoples (E9)', () => {
   /** A world three thousand years into its history, then struck by hand, then left for two thousand more. */
@@ -3372,6 +3372,11 @@ describe('what a history writes down', () => {
     expect(upperFirst('Ne is founded')).toBe('Ne is founded');
     expect(upperFirst('')).toBe('');
     expect(upperFirst('91 years of peace')).toBe('91 years of peace');
+    // one of a thing is counted as one, wherever it is written down; a figure that only ends in 1 is left alone
+    expect(one('1 years ago Ne and Re made a pact, with 1 years still to run')).toBe('1 year ago Ne and Re made a pact, with 1 year still to run');
+    expect(one('in 4.1 years, after 1,201 years and 21 years and 1 centuries')).toBe('in 4.1 years, after 1,201 years and 21 years and 1 century');
+    expect(written('ne had troubled the border for 1 years. our ruler answered. they fled')).toBe('Ne had troubled the border for 1 year. Our ruler answered. They fled');
+    expect(a('inventor')).toBe('an inventor'); expect(a('explorer')).toBe('an explorer'); expect(a('ruler')).toBe('a ruler');
     let read = 0;
     for (const r of fiveHistories()) for (const e of r.sim.events.events) {
       for (const text of [e.title, e.description]) {
@@ -3380,6 +3385,8 @@ describe('what a history writes down', () => {
         expect(/^[a-z]/.test(text), `[${e.type}] ${text.slice(0, 80)}`).toBe(false);
         // a name that was never given leaves two spaces, or a space before a mark ("the  forests", "the flowers of  and")
         expect(/ {2}| [,.;:](?!\.)|\{[a-zA-Z]*\}|\bundefined\b|\bNaN\b/.test(text), `[${e.type}] ${text.slice(0, 160)}`).toBe(false);
+        // one of a thing is counted as one
+        expect(/(?<![0-9.,])\b1 (years|days|towns|settlements|ships|reigns)\b/.test(text), `[${e.type}] ${text.slice(0, 200)}`).toBe(false);
         // and a sentence inside it begins with a capital too
         expect(/[.!?] [a-z]/.test(text), `[${e.type}] ${text.slice(0, 200)}`).toBe(false);
       }

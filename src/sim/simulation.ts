@@ -5,7 +5,7 @@ import { driftPlatesMoving } from './tectonics';
 import { dustFall, shapeLandforms } from './landforms';
 import { carveFjords, computeConvergence, computeDrainage, countContinents, erode, erupt, uplift, generateTerrain, impact, type GeologyState, type VolcanoSite } from './geology';
 import { classifyBiomes, createClimate, updateMoisture, updateSnow, updateTemperature, type ClimateState, computeCurrents } from './climate';
-import { EventLog, upperFirst, type SimEvent } from './events';
+import { EventLog, one, upperFirst, type SimEvent } from './events';
 import { buildRegions, updateRegions, type Regions } from './regions';
 import { Plants, type PlantSpecies, eatsMeat } from './plants';
 import { Creatures, type Species } from './creatures';
@@ -251,7 +251,7 @@ export class Simulation {
       }
     }
     // (a fast-forwarded history keeps only its turning points: firsts of an era and milestones)
-    if (quiet && (e.importance ?? 1) < 2) return { id: -1, type: e.type, simYear: e.year ?? this.simYear, cellId: e.cellId ?? -1, title: upperFirst(e.title), description: upperFirst(e.description), causes: [], causeWeights: [], effects: [], importance: 0 };
+    if (quiet && (e.importance ?? 1) < 2) return { id: -1, type: e.type, simYear: e.year ?? this.simYear, cellId: e.cellId ?? -1, title: one(upperFirst(e.title)), description: one(upperFirst(e.description)), causes: [], causeWeights: [], effects: [], importance: 0 };
     const ev = this.events.add(this.simYear, e);
     if (ev.importance > this.bigEvent) this.bigEvent = ev.importance;
     // what happens at a place becomes part of that place's record
