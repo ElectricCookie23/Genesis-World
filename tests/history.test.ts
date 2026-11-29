@@ -898,6 +898,28 @@ describe('migrations of peoples (E9)', () => {
     }
   };
 
+  it('a fire or an uplift set by hand under a town strikes the town, not only the land', () => {
+    for (const [tool, kind] of [['lightning', 'fire'], ['mountain', 'quake']] as const) {
+      const sim = atDawn(0)!;
+      for (let y = 0; y < 3000; y++) sim.step(1);
+      // the largest town that is old enough to be built of something (a camp leaves no scar)
+      const town = [...sim.civ.settlements].filter((s) => s.ruined < 0 && s.tech >= 0.3 && sim.world.elevation[s.cell]! > sim.world.seaLevel).sort((a, b) => b.pop - a.pop)[0]!;
+      expect(town, tool).toBeDefined();
+      const people = town.pop, scars = (town.scars ?? []).length;
+      sim.intervene(tool, town.cell);
+      const act = sim.interventions[sim.interventions.length - 1]!;
+      // a fifth of its people are lost at the stroke, and the town carries the scar of it, of the right kind, tied to the act
+      expect(town.pop, tool).toBeCloseTo(people * 0.8, 6);
+      const mark = (town.scars ?? [])[(town.scars ?? []).length - 1]!;
+      expect((town.scars ?? []).length, tool).toBe(Math.min(5, scars + 1));
+      expect(mark.kind).toBe(kind);
+      expect(mark.eventId).toBe(act);
+      expect(mark.share).toBeCloseTo(0.2, 6);
+      // and its ground keeps a layer of it (this one, or one of the same kind laid down within sixty years, which stands for both)
+      expect((town.strata ?? []).some((l) => l.kind === (kind === 'fire' ? 'burnt' : 'shaken') && sim.simYear - l.year <= 60), tool).toBe(true);
+    }
+  });
+
   it('an ice age sets a people moving, and the chronicle says why', () => {
     // (two strikes: how hard a world must be hit before a people leaves depends on where its towns happen to stand)
     const { sim, strike, before } = struck('iceage', 2);

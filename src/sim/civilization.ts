@@ -4753,13 +4753,13 @@ export class Civilization {
       // what struck it lies in its ground afterwards (system E17): ash, silt, or the rubble of fallen walls
       if (kill[k]! >= 0.2) {
         const what = sim.events.events[eventId]?.type ?? '';
-        this.layer(st, sim.simYear, /erupt|impact|winter|volcan/.test(what) ? 'ash' : /tsunami|flood|sea|wave|storm/.test(what) ? 'flood' : /quake/.test(what) ? 'shaken' : 'burnt', eventId, 60);
+        this.layer(st, sim.simYear, /erupt|impact|winter|volcan/.test(what) ? 'ash' : /tsunami|flood|sea|wave|storm/.test(what) ? 'flood' : /quake|mountain/.test(what) ? 'shaken' : 'burnt', eventId, 60);
       }
       const nation = st.nation >= 0 ? this.h.nations[st.nation] : undefined;
       // and it shows in the town afterwards (system E20): what the planet does to a town is answered like any other calamity
       if (kill[k]! >= 0.12 && this.historyActive) {
         const what = sim.events.events[eventId], type = what?.type ?? '';
-        const kind: CalamityKind = /erupt|impact|winter|volcan/.test(type) ? 'ash' : /tsunami|flood|sea|wave|storm|hurricane/.test(type) ? 'flood' : /quake/.test(type) ? 'quake' : 'fire';
+        const kind: CalamityKind = /erupt|impact|winter|volcan/.test(type) ? 'ash' : /tsunami|flood|sea|wave|storm|hurricane/.test(type) ? 'flood' : /quake|mountain/.test(type) ? 'quake' : 'fire';
         this.scar(sim, null, nation && nation.ended < 0 ? nation : undefined, st, kind, Math.min(0.9, kill[k]!), eventId, sim.simYear, kind === 'ash' && what && what.cellId >= 0 && what.cellId !== st.cell ? what.cellId : undefined);
       }
       if (nation && nation.ended < 0) this.woe(nation, 'disaster', eventId, sim.simYear, 0.06 + 0.2 * Math.min(0.9, kill[k]!) / Math.max(1, nation.towns));

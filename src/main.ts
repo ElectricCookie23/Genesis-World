@@ -27,6 +27,7 @@ import { GOOD_COLOUR } from './sim/history/trade';
 import { IDEA_COLOUR, IDEA_LABEL, type Idea } from './sim/history/ideology';
 import { ERAS } from './sim/history/eras';
 import { skipStopText } from './sim/skip';
+import { newFires } from './game/fires';
 import type { SlotInfo, UIState } from './ui/store';
 import { GOALS, emptyRecord, evaluateGoals, type GoalRecord } from './game/goals';
 import { planFilm, shotAt, type Shot } from './game/film';
@@ -303,6 +304,7 @@ async function boot(): Promise<void> {
   /** Where each army in the field was last camped, by its war (system E33): a change is a march. */
   const armyAt = new Map<number, number>();
   let armiesSeen = false;
+  const firesSeen = new Map<number, number>();
   const tradeColour = new Map<string, [number, number, number]>();
   window.setInterval(() => {
     if (state.panel !== 'map' || state.mapOf !== -2) { scene.setTradeRoutes(null); return; }
@@ -1429,6 +1431,8 @@ async function boot(): Promise<void> {
       }
       case 'settlements':
         scene.setSettlements(withPast(msg.settlements), msg.nations);
+        // (a fire that came to a town from outside, set on its land by hand or thrown from the sky, is seen burning too)
+        for (const cell of newFires(msg.settlements, firesSeen, state.stats?.simYear ?? 0)) scene.townFire(cell);
         // (armies in the field show as camp fires on the night side: system E33)
         scene.civ?.setCamps(msg.armies ?? []);
         // (and when one moves, a streak of light goes from its old camp to its new one; a new army sets out from its capital)

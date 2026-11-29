@@ -741,6 +741,8 @@ export class Simulation {
       for (let k = 0; k < cells.length; k++) w.elevation[cells[k]!] = w.elevation[cells[k]!]! + 2.6 * Math.pow(1 - dist[k]! / 5, 1.5);
       this.terrainDirty = true;
       ev = note('The land is raised', 'A block of crust is pushed up from below. Where there was plain there are peaks, and the winds and rivers must find new ways around them.');
+      // (a town standing on that land is shaken as by an earthquake: it used to ride two and a half heights up without a stone moved)
+      this.civ.witness(this, ev.id, [region], [0.2]);
     } else if (tool === 'flood') { this.seaBias += 0.16; ev = note('The sea is raised', 'The sea is lifted over its shores, with no storm or tide to do it. Lowlands go under, and what lived on them must move or drown.'); }
     else if (tool === 'plague') ev = this.plague(region, true);
     else if (tool === 'lightning') {
@@ -752,6 +754,8 @@ export class Simulation {
         this.plants.burn(region, 0.7);
       }
       ev = note('A fire is started', 'A single bolt is put down on dry ground and the land around it burns. What grows back will not be what stood there before.');
+      // (and a town on that land burns with it: its fields did already, so that it went hungry, but not a roof of it was touched)
+      if (w.elevation[cell]! > w.seaLevel) this.civ.witness(this, ev.id, [region], [0.2]);
     }
     else if (tool === 'shatter') {
       if (this.moons > 0) {

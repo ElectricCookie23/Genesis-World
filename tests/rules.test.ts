@@ -4,6 +4,7 @@ import { PG, PLANT_GENES } from '../src/sim/genetics';
 import { POOR_SOIL, eatsMeat } from '../src/sim/plants';
 import { Simulation } from '../src/sim/simulation';
 import { rewindPoints } from '../src/game/limits';
+import { FIRE_NEWS_YEARS, newFires } from '../src/game/fires';
 import { LEFT_REACH, NARRATION_LEAST, PANEL_WIDTH, narrationPlace, narrationWidth } from '../src/ui/layout';
 
 describe('meat-eating plants (feature 129)', () => {
@@ -97,5 +98,30 @@ describe('the narration and what else is on the screen', () => {
     // an animal's card alone at 1280: moved right of the card
     const beside = narrationPlace('none', LEFT_REACH.card, 1280)!;
     expect(beside.centre - beside.width / 2).toBe(LEFT_REACH.card + 12);
+  });
+});
+
+describe('fires the page shows burning', () => {
+  // scars as the page hears them: year, kind (0 fire, others not), share, how rebuilt, where it came from
+  const town = (id: number, scars?: number[], ruined = -1) => ({ id, cell: 100 + id, ruined, scars });
+  it('a new fire in a town is shown once; an old one, another kind of scar, or a ruin is not', () => {
+    const seen = new Map<number, number>();
+    // a fire this year, a flood this year, a fire long ago, a fire in a ruin, and a town with no scars
+    const towns = [town(1, [5000, 0, 0.3, 1, -1]), town(2, [5000, 1, 0.3, 1, -1]), town(3, [5000 - FIRE_NEWS_YEARS, 0, 0.3, 1, -1]), town(4, [5000, 0, 0.3, 1, -1], 4990), town(5)];
+    expect(newFires(towns, seen, 5000)).toEqual([101]);
+    // told again of the same towns, nothing burns twice
+    expect(newFires(towns, seen, 5001)).toEqual([]);
+    // a second fire in the first town, after its first: shown; the old one of the third is remembered and never shown
+    towns[0] = town(1, [5000, 0, 0.3, 1, -1, 5003, 0, 0.2, 0, -1]);
+    expect(newFires(towns, seen, 5003)).toEqual([101]);
+    expect(newFires(towns, seen, 5004)).toEqual([]);
+  });
+  it('a world just loaded does not burst into flames: fires years behind are remembered, not shown', () => {
+    const seen = new Map<number, number>();
+    const towns = [town(1, [4000, 0, 0.5, 1, -1]), town(2, [4900, 0, 0.5, 1, -1, 4950, 2, 0.2, 0, -1])];
+    expect(newFires(towns, seen, 5000)).toEqual([]);
+    expect(seen.get(1)).toBe(4000); expect(seen.get(2)).toBe(4900);
+    // and a town whose years run behind the page's (a world gone back to) is not shown burning either
+    expect(newFires([town(3, [6000, 0, 0.5, 1, -1])], seen, 5000)).toEqual([]);
   });
 });
