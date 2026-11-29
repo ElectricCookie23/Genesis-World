@@ -1,0 +1,126 @@
+// Fingers on the planet (never tried before 2026-11-29: the checks had no touch screen). On a fresh world at the
+// size of a phone, with a touch screen: one finger dragged turns the planet and does not zoom; two fingers moved
+// apart zoom in, together zoom out, and neither turns the view; two fingers dragged together tilt it; a finger left
+// after a pinch goes on turning the planet without a jump; a finger held still for most of a second opens the
+// Experiments; a tap on a button of the time bar presses it; when walking, the pad pushed forward walks and let go
+// stops; and through all of it the page itself neither scrolls nor zooms. Nothing in the console.
+// Usage: node touchpage.cjs <out dir>
+process.env.TOUCH = '1';
+const { open } = require('./h.cjs');
+(async () => {
+  const out = process.argv[2];
+  const h = await open('webgl', '&fresh&noadapt&dsize=128&esize=128&eiter=60', [390, 844]);
+  await h.page.waitForTimeout(9000);
+  await h.page.evaluate(() => { const g = __genesis; g.update({ hintStep: 9, panel: 'none' }); g.setSpeed(0); });
+  await h.page.waitForTimeout(1500);
+  const cdp = await h.page.context().newCDPSession(h.page);
+  const send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, finger], id) => ({ x, y, id: finger ?? id, radiusX: 8, radiusY: 8, force: 1 })) });
+  const pause = (ms) => h.page.waitForTimeout(ms);
+  // (a gesture: every finger moves from its start to its end in twelve steps)
+  const gesture = async (from, to, hold = 0) => {
+    await send('touchStart', from);
+    if (hold) await pause(hold);
+    for (let i = 1; i <= 12; i++) { await send('touchMove', from.map((p, k) => [p[0] + (to[k][0] - p[0]) * i / 12, p[1] + (to[k][1] - p[1]) * i / 12])); await pause(30); }
+    await send('touchEnd', []);
+    await pause(900);
+  };
+  const cam = () => h.page.evaluate(() => { const c = __genesis.scene.cam; return { lon: c.tLon, lat: c.tLat, dist: c.tDist, heading: c.tHeading, tilt: c.tTilt, panel: __genesis.state.panel, scale: window.visualViewport ? window.visualViewport.scale : 1, scroll: window.scrollX + window.scrollY, mobile: __genesis.state.mobile }; });
+  const results = [];
+  const say = (name, ok, detail) => { results.push(ok); console.log((ok ? 'yes ' : 'NO  ') + name.padEnd(58), detail); };
+  const f = (x) => x.toFixed(3);
+  let a = await cam(), b;
+  say('the page knows it is a phone', a.mobile === true, '');
+
+  await gesture([[150, 420]], [[260, 420]]);
+  b = await cam();
+  say('one finger dragged sideways turns the planet', Math.abs(b.lon - a.lon) > 0.05, `longitude ${f(a.lon)} to ${f(b.lon)}`);
+  say('  and does not zoom or tilt', Math.abs(b.dist - a.dist) < 1e-6 && Math.abs(b.tilt - a.tilt) < 1e-6, `distance ${f(a.dist)} to ${f(b.dist)}`);
+
+  a = b;
+  await gesture([[195, 380]], [[195, 470]]);
+  b = await cam();
+  say('one finger dragged down turns it north to south', Math.abs(b.lat - a.lat) > 0.05, `latitude ${f(a.lat)} to ${f(b.lat)}`);
+
+  a = b;
+  await gesture([[170, 420], [220, 420]], [[90, 420], [300, 420]]);
+  b = await cam();
+  say('two fingers moved apart zoom in', b.dist < a.dist * 0.75, `distance ${f(a.dist)} to ${f(b.dist)}`);
+  say('  and do not turn the view', Math.abs(b.heading - a.heading) < 0.02 && Math.abs(b.tilt - a.tilt) < 0.02, `heading ${f(a.heading)} to ${f(b.heading)}, tilt ${f(a.tilt)} to ${f(b.tilt)}`);
+
+  a = b;
+  await gesture([[90, 420], [300, 420]], [[170, 420], [220, 420]]);
+  b = await cam();
+  say('two fingers moved together zoom out', b.dist > a.dist * 1.3, `distance ${f(a.dist)} to ${f(b.dist)}`);
+
+  a = b;
+  await gesture([[150, 380], [240, 380]], [[150, 470], [240, 470]]);
+  b = await cam();
+  say('two fingers dragged down together tilt the view', Math.abs(b.tilt - a.tilt) > 0.1, `tilt ${f(a.tilt)} to ${f(b.tilt)}`);
+  say('  and do not zoom', Math.abs(b.dist - a.dist) < a.dist * 0.03, `distance ${f(a.dist)} to ${f(b.dist)}`);
+
+  // a pinch, then one finger lifted and the other dragged on
+  a = b;
+  await send('touchStart', [[170, 420], [220, 420]]);
+  for (let i = 1; i <= 8; i++) { await send('touchMove', [[170 - i * 5, 420], [220 + i * 5, 420]]); await pause(30); }
+  const mid = await cam();
+  // (an end names the fingers lifted: here the second, at 260; the first stays down at 130)
+  await send('touchEnd', [[260, 420, 1]]);
+  await pause(100);
+  const lifted = await cam();
+  for (let i = 1; i <= 8; i++) { await send('touchMove', [[130 + i * 6, 420, 0]]); await pause(30); }
+  await send('touchEnd', [[178, 420, 0]]);
+  await pause(900);
+  b = await cam();
+  say('lifting one finger of a pinch moves nothing', Math.abs(lifted.lon - mid.lon) < 1e-6 && Math.abs(lifted.dist - mid.dist) < 1e-6, `longitude ${f(mid.lon)} to ${f(lifted.lon)}`);
+  say('  and the finger left goes on turning the planet, gently', Math.abs(b.lon - lifted.lon) > 0.005 && Math.abs(b.lon - lifted.lon) < 1.5 && Math.abs(b.dist - lifted.dist) < 1e-6, `longitude ${f(lifted.lon)} to ${f(b.lon)}`);
+  say('  and no panel has opened by it', b.panel === 'none', b.panel);
+
+  // a finger held still
+  // (held for two and a half seconds, not the six tenths it takes: the software renderer's frames are long enough
+  // to make a timer late, and a finger lifted before it fires has not been held)
+  await send('touchStart', [[195, 420]]);
+  await pause(2500);
+  await send('touchEnd', []);
+  await pause(1200);
+  b = await cam();
+  say('a finger held still opens the Experiments', b.panel === 'tools', b.panel);
+  await h.page.screenshot({ path: `${out}/touch-held.png`, timeout: 120000 }).catch(() => {});
+  await h.page.evaluate(() => __genesis.update({ panel: 'none' }));
+  await pause(800);
+
+  // a tap on a button of the time bar
+  const help = await h.page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => (x.textContent || '').trim() === '?'); if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width, r.height]; });
+  if (help) { await h.page.touchscreen.tap(help[0], help[1]); await pause(1500); }
+  b = await cam();
+  say('a tap on the bar\'s "?" opens the controls', b.panel === 'help', help ? `${b.panel} (the button is ${Math.round(help[2])} by ${Math.round(help[3])})` : 'no such button');
+  await h.page.evaluate(() => __genesis.update({ panel: 'none' }));
+
+  // walking: the pad is the only way to walk on a phone
+  await h.page.evaluate(() => __genesis.actions.setWalking(true));
+  await pause(3000);
+  const padAt = await h.page.evaluate(() => { const p = document.querySelector('[class*="pad"]'); if (!p) return null; const r = p.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.height]; });
+  if (padAt) {
+    const before = await cam();
+    await send('touchStart', [[padAt[0], padAt[1]]]);
+    for (let i = 1; i <= 6; i++) { await send('touchMove', [[padAt[0], padAt[1] - i * padAt[2] * 0.07]]); await pause(40); }
+    await pause(2500);
+    const walked = await cam();
+    await send('touchEnd', [[padAt[0], padAt[1] - padAt[2] * 0.42, 0]]);
+    await pause(1200);
+    const let1 = await cam();
+    await pause(1500);
+    const let2 = await cam();
+    const far = (p, q) => Math.hypot(p.lon - q.lon, p.lat - q.lat);
+    say('the pad pushed forward walks', far(before, walked) > 1e-5, `moved ${far(before, walked).toExponential(2)} of a turn`);
+    say('  and letting go of it stops', far(let1, let2) < far(before, walked) * 0.02, `then ${far(let1, let2).toExponential(2)}`);
+    await h.page.screenshot({ path: `${out}/touch-walking.png`, timeout: 120000 }).catch(() => {});
+  } else say('the pad is there when walking', false, 'no pad');
+  await h.page.evaluate(() => __genesis.actions.setWalking(false));
+  await pause(800);
+  b = await cam();
+  say('the page itself has not scrolled or zoomed', b.scale === 1 && b.scroll === 0, `scale ${b.scale}, scrolled ${b.scroll}`);
+  const errors = [...new Set(h.log)].filter((x) => !x.includes('ReadPixels'));
+  say('nothing in the console', errors.length === 0, errors.slice(0, 4).join(' | '));
+  console.log(results.every(Boolean) ? 'FINGERS WORK' : `${results.filter((x) => !x).length} THINGS DO NOT WORK`);
+  await h.browser.close();
+})().catch((e) => { console.error(String(e).slice(0, 400)); process.exit(1); });

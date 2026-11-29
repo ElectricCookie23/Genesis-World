@@ -66,9 +66,15 @@ export class OrbitCamera {
       this.pinch = 0;
       window.clearTimeout(this.longPressTimer);
       if (e.pointerType === 'touch' && this.pointers.size === 1) {
+        // A finger held still for six tenths of a second. When the time is up the answer waits one more turn of
+        // the page: after a long frame the timer can come due ahead of the finger's own movements, which are still
+        // waiting to be handed over, and a quick swipe begun during that frame was then taken for a held finger
+        // (seen under the software renderer: the Experiments opened in the middle of a swipe).
         this.longPressTimer = window.setTimeout(() => {
-          if (!this.moved && this.pointers.size === 1) this.onLongPress?.(e.clientX, e.clientY);
-        }, 600);
+          this.longPressTimer = window.setTimeout(() => {
+            if (!this.moved && this.pointers.size === 1) this.onLongPress?.(e.clientX, e.clientY);
+          }, 60);
+        }, 540);
       }
       this.touch();
     });
