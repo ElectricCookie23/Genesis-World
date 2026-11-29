@@ -6,7 +6,8 @@
 //   python3 -m http.server 4173 -d /tmp/genesis-site &
 //   node scripts/checks/rewindpage.cjs
 // PORT=<n> uses another port; SEED=<seed> opens another world than amber-reef-101 (a `&seed=` in a check's own
-// query does nothing: the page takes the first); PROFILE=<dir> keeps the browser's storage between runs.
+// query does nothing: the page takes the first); PROFILE=<dir> keeps the browser's storage between runs; TOUCH=1
+// opens the page with a touch screen, as a phone or tablet does.
 // A software renderer shows whether a thing is drawn and whether the console is clean, not how it looks.
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -15,8 +16,10 @@ exports.open = async (backend = 'webgl', query = '', size = [640, 400]) => {
   if (backend === 'webgpu') args.push('--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan', ...(process.env.GPUFLAGS || '--disable-gpu-sandbox').split(' '));
   // PROFILE=<dir> keeps storage between runs and lifts the small storage quota of a throwaway context
   let browser, ctx;
-  if (process.env.PROFILE) { ctx = await chromium.launchPersistentContext(process.env.PROFILE, { args, viewport: { width: size[0], height: size[1] } }); browser = ctx; }
-  else { browser = await chromium.launch({ args }); ctx = await browser.newContext({ viewport: { width: size[0], height: size[1] } }); }
+  // TOUCH=1 opens the page as a phone or tablet does: a touch screen, which the page sees as a coarse pointer
+  const touch = process.env.TOUCH ? { hasTouch: true, isMobile: true } : {};
+  if (process.env.PROFILE) { ctx = await chromium.launchPersistentContext(process.env.PROFILE, { args, viewport: { width: size[0], height: size[1] }, ...touch }); browser = ctx; }
+  else { browser = await chromium.launch({ args }); ctx = await browser.newContext({ viewport: { width: size[0], height: size[1] }, ...touch }); }
   const page = await ctx.newPage();
   if (backend === 'webgpu') await page.addInitScript(() => {
     // headless software WebGPU cannot present to a canvas (the device is destroyed), so the page draws into an ordinary texture instead
