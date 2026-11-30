@@ -3,7 +3,6 @@
 // Writes <outdir>/<seed>/<n>-<age>.json.gz and <outdir>/<seed>/index.json. Takes ten minutes or so at full size.
 import { gzipSync } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { serialize } from 'node:v8';
 import { Simulation } from '../src/sim/simulation';
 import { saveSimulation, loadSimulation, packSave } from '../src/sim/snapshot';
 import { encodeSave, decodeSave } from '../src/sim/portable';
@@ -13,7 +12,10 @@ const [seed = 'amber-reef-101', out = 'public/worlds', gridArg, lastArg] = proce
 const gridN = gridArg ? Number(gridArg) : undefined, lastAge = lastArg ? Number(lastArg) : ERAS.length - 1;
 /** Field by field (a comparison of the two as bytes is thrown by how each happens to share its parts). */
 function sameData(x: unknown, y: unknown): boolean {
-  if (ArrayBuffer.isView(x) || x === null || typeof x !== 'object') return serialize(x).equals(serialize(y));
+  // (a number is compared as a number: written out as bytes, a whole number kept one way inside the engine and the
+  // same number kept another are different, and that stopped the first published run at its first world)
+  if (x === null || typeof x !== 'object') return Object.is(x, y);
+  if (ArrayBuffer.isView(x)) return ArrayBuffer.isView(y) && x.constructor === y.constructor && Buffer.from(x.buffer, x.byteOffset, x.byteLength).equals(Buffer.from(y.buffer, y.byteOffset, y.byteLength));
   if (y === null || typeof y !== 'object') return false;
   const a = x as Record<string, unknown>, b = y as Record<string, unknown>;
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (!sameData(a[k], b[k])) return false;

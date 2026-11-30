@@ -1,6 +1,6 @@
 // A saved world as text, so that it can be kept in a file and read back anywhere: ready-made worlds that begin in a
 // chosen age are shipped this way (see `scripts/makeworlds.ts`). A save is plain data but for its typed arrays,
-// Maps and Sets; each of those is written as a small tagged object and turned back on reading.
+// Maps and Sets, numbers that are not finite and places left empty; each of those is written as a small tagged object and turned back on reading.
 import type { SaveState } from './snapshot';
 
 const KINDS: Record<string, { new(buffer: ArrayBuffer): ArrayBufferView }> = {
@@ -31,6 +31,9 @@ export function encodeSave(save: SaveState): string {
     if (v instanceof Map) return { __map: [...v.entries()] };
     if (v instanceof Set) return { __set: [...v.values()] };
     if (typeof v === 'number' && !Number.isFinite(v)) return { __num: String(v) };
+    // (an empty place in a list would be written as null, and null is not nothing: code that asks whether a thing
+    // has happened yet by `=== undefined` would be told it had)
+    if (v === undefined) return { __undef: 1 };
     return v;
   });
 }
@@ -39,7 +42,8 @@ export function encodeSave(save: SaveState): string {
 export function decodeSave(text: string): SaveState {
   return JSON.parse(text, (_key, v: unknown) => {
     if (v && typeof v === 'object') {
-      const o = v as { __typed?: string; b64?: string; __map?: [unknown, unknown][]; __set?: unknown[]; __num?: string };
+      const o = v as { __typed?: string; b64?: string; __map?: [unknown, unknown][]; __set?: unknown[]; __num?: string; __undef?: number };
+      if (o.__undef === 1) return undefined;
       if (typeof o.__typed === 'string' && typeof o.b64 === 'string') {
         const kind = KINDS[o.__typed];
         if (!kind) throw new Error(`a saved world holds an array of a kind this version cannot read: ${o.__typed}`);

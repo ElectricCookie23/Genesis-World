@@ -6,7 +6,7 @@ import { encodeSave, decodeSave } from '../src/sim/portable';
 
 describe('a world kept as text', () => {
   it('keeps typed arrays, maps, sets and numbers that are not finite', () => {
-    const save = { version: 1, seed: 's', gridN: 3, simYear: 5, savedAt: 0, name: 'n', data: { a: new Float32Array([1.5, -2, 0]), b: new Int32Array([7, -9]), c: new Uint8Array(70000).fill(3), m: new Map([[1, 'one']]), s: new Set([4, 5]), inf: Infinity, nested: { __nested: { d: new Float64Array([Math.PI]) } }, list: [1, 'two', null] } };
+    const save = { version: 1, seed: 's', gridN: 3, simYear: 5, savedAt: 0, name: 'n', data: { a: new Float32Array([1.5, -2, 0]), b: new Int32Array([7, -9]), c: new Uint8Array(70000).fill(3), m: new Map([[1, 'one']]), s: new Set([4, 5]), inf: Infinity, nested: { __nested: { d: new Float64Array([Math.PI]) } }, list: [1, 'two', null], gaps: [1, undefined, 3] } };
     const back = decodeSave(encodeSave(save as never)) as unknown as typeof save;
     expect(back.data.a).toBeInstanceOf(Float32Array);
     expect([...back.data.a]).toEqual([1.5, -2, 0]);
@@ -19,6 +19,10 @@ describe('a world kept as text', () => {
     expect(back.data.inf).toBe(Infinity);
     expect(back.data.nested.__nested.d[0]).toBe(Math.PI);
     expect(back.data.list).toEqual([1, 'two', null]);
+    expect(back.data.list[2]).toBeNull();
+    expect(back.data.gaps.length).toBe(3);
+    expect(back.data.gaps[1]).toBeUndefined();
+    expect(back.data.gaps[2]).toBe(3);
     expect(back.seed).toBe('s');
   });
 
