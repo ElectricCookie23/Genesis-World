@@ -565,6 +565,8 @@ function plainBuilding(district: District, central: number, era: number, r: numb
 }
 
 export class Towns {
+  /** The most any country of the world knows (from the simulation's report): no town is drawn in a later age than that. */
+  worldTech = 0;
   /** How near the camera a building begins to be left out (set each frame from the camera's height). */
   readonly uNear = uniform(0.0006);
   readonly meshes: Copies[] = [];
@@ -1140,9 +1142,18 @@ export class Towns {
         const lapse = this.lapse && this.lapse.id === st.id ? Math.min(1, Math.max(0, wall - this.lapse.start) / this.lapse.seconds) : 1;
         // A small town lags behind what its country knows. (The lag used to be a ceiling set by size alone, at a
         // level below the last two ages: no town of any size could look like the Age of Orbit or the Age Beyond,
-        // and every late city was the same city. From the Age of Engines on a town is at most a third of an age
-        // per missing unit of size behind its country.)
-        const eraNow = Math.min(st.tech, Math.max(0.15 + size * 0.95, st.tech >= 0.85 ? st.tech - 0.3 * (1 - size) : 0));
+        // and every late city was the same city. From the Age of Engines on a small town is at most a third of an age
+        // behind, and a great city hardly at all.)
+        // And a town builds in the manner of its country and its day, not only by what its own people have learned:
+        // in a world that had reached the Age Beyond, one town in a thousand had the knowledge of the Age of Orbit
+        // and three quarters still looked like the Age of Sails, so the world never looked like its age. A town is
+        // drawn part of the way from what it knows toward the best of its country (and no further than the world
+        // has got), the larger the town the further.
+        // (toward the best of its country, and at least toward a quarter of an age behind the world's leading country:
+        // ways of building travel)
+        const reach = Math.max(st.tech, Math.min(Math.max((nat ? nat.tech : st.tech) + 0.12, this.worldTech - 0.25), this.worldTech));
+        const drawnAs = st.tech + (reach - st.tech) * (0.35 + 0.6 * size);
+        const eraNow = Math.min(drawnAs, Math.max(0.15 + size * 0.95, drawnAs >= 0.85 ? drawnAs - 0.3 * (1 - size) * (1 - size) : 0));
         const era = lapse < 1 ? Math.min(eraNow, 0.12 + (eraNow - 0.12) * Math.pow(lapse, 0.8)) : eraNow;
         // ---- the town is laid out on its plan: roads, streets, plots in the order they were built, walls
         // ---- how these builders build, and with what (system E13)

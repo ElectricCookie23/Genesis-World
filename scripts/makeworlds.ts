@@ -1,0 +1,59 @@
+// Ready-made worlds: one seed taken from nothing to each age in turn, saved at the start of each as a file the page
+// can load in a few seconds. Usage: npx vite-node scripts/makeworlds.ts <seed> <outdir> [gridN] [last age index]
+// Writes <outdir>/<seed>/<n>-<age>.json.gz and <outdir>/<seed>/index.json. Takes ten minutes or so at full size.
+import { gzipSync } from 'node:zlib';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { serialize } from 'node:v8';
+import { Simulation } from '../src/sim/simulation';
+import { saveSimulation, loadSimulation, packSave } from '../src/sim/snapshot';
+import { encodeSave, decodeSave } from '../src/sim/portable';
+import { ERAS } from '../src/sim/history/eras';
+
+const [seed = 'amber-reef-101', out = 'public/worlds', gridArg, lastArg] = process.argv.slice(2);
+const gridN = gridArg ? Number(gridArg) : undefined, lastAge = lastArg ? Number(lastArg) : ERAS.length - 1;
+/** Field by field (a comparison of the two as bytes is thrown by how each happens to share its parts). */
+function sameData(x: unknown, y: unknown): boolean {
+  if (ArrayBuffer.isView(x) || x === null || typeof x !== 'object') return serialize(x).equals(serialize(y));
+  if (y === null || typeof y !== 'object') return false;
+  const a = x as Record<string, unknown>, b = y as Record<string, unknown>;
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (!sameData(a[k], b[k])) return false;
+  return true;
+}
+const dir = `${out}/${seed}`;
+mkdirSync(dir, { recursive: true });
+const sim = new Simulation(seed, gridN);
+const t0 = Date.now();
+const index: { key: string; name: string; year: number; file: string; bytes: number; towns: number; species: number }[] = [];
+const keep = (key: string, name: string): void => {
+  const save = packSave(saveSimulation(sim, name));
+  const text = encodeSave(save);
+  // what is written must load back as the same world
+  // (as the same save loads without being written out: a world just loaded is not, field for field, the world it was
+  // saved from, because some things are worked out afresh on loading)
+  const back = new Simulation(seed, gridN), direct = new Simulation(seed, gridN);
+  loadSimulation(back, decodeSave(text));
+  loadSimulation(direct, save);
+  const same = sameData(saveSimulation(back, name).data, saveSimulation(direct, name).data);
+  if (!same) { console.log(`${name}: the file does not read back as it was written`); process.exit(1); }
+  const gz = gzipSync(Buffer.from(text), { level: 9 });
+  const file = `${index.length}-${key}.json.gz`;
+  writeFileSync(`${dir}/${file}`, gz);
+  index.push({ key, name, year: sim.simYear, file, bytes: gz.length, towns: sim.civ.settlements.filter((s) => s.ruined < 0).length, species: sim.creatures.species.filter((s) => s.extinctYear < 0).length });
+  console.log(`${name}: year ${(sim.simYear / 1e6).toFixed(3)} My, ${(text.length / 1e6).toFixed(1)} MB as text, ${(gz.length / 1e6).toFixed(2)} MB packed, loads back ${same ? 'the same' : 'DIFFERENT'}; ${Math.round((Date.now() - t0) / 1000)} s`);
+};
+// before history: the first animals, and the eve of history
+let animals = false;
+while (sim.simYear < 600e6 && !sim.civ.historyActive) {
+  sim.step(15000 - (sim.simYear % 15000) || 15000);
+  if (!animals && sim.stage === 'animals' && sim.creatures.species.filter((s) => s.extinctYear < 0).length >= 12) { animals = true; keep('animals', 'A world of animals'); }
+}
+if (!sim.civ.historyActive) { console.log('no history in this world'); process.exit(1); }
+keep('camps', ERAS[0]!.name);
+// history: on through the ages, a year or so at a time, as a skip to an age goes
+let era = sim.civ.h.topEra, years = 0;
+while (era < lastAge && years < 60000 && sim.civ.historyActive) {
+  sim.step(25); years += 25;
+  if (sim.civ.h.topEra > era) { era = sim.civ.h.topEra; keep(ERAS[era]!.name.toLowerCase().replace(/^age (of )?/, '').replace(/\s+/g, '-'), ERAS[era]!.name); }
+}
+writeFileSync(`${dir}/index.json`, JSON.stringify({ seed, gridN: sim.grid.n, made: new Date().toISOString().slice(0, 10), ages: index }, null, 1));
+console.log(`reached ${ERAS[era]!.name} after ${years} years of history; total ${(index.reduce((a, x) => a + x.bytes, 0) / 1e6).toFixed(1)} MB in ${index.length} files`);

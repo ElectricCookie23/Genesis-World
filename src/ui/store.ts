@@ -18,7 +18,7 @@ import type { AnchorState, Battle, CitizenLife, Museum, Witness } from '../sim/g
 import type { Vision } from '../sim/senses';
 import type { WhatIfMaps, WhatIfState } from '../sim/whatif';
 
-export type Panel = 'none' | 'chronicle' | 'tree' | 'help' | 'tools' | 'settings' | 'guide' | 'peoples' | 'graphs' | 'designer' | 'map' | 'section' | 'nation' | 'dynasty' | 'site' | 'tongues' | 'gallery' | 'legends' | 'market' | 'diplomacy' | 'goals' | 'system' | 'microscope' | 'archive' | 'ground';
+export type Panel = 'none' | 'ages' | 'chronicle' | 'tree' | 'help' | 'tools' | 'settings' | 'guide' | 'peoples' | 'graphs' | 'designer' | 'map' | 'section' | 'nation' | 'dynasty' | 'site' | 'tongues' | 'gallery' | 'legends' | 'market' | 'diplomacy' | 'goals' | 'system' | 'microscope' | 'archive' | 'ground';
 export type GroundTab = 'citizen' | 'anchor' | 'witness' | 'museum' | 'battle' | 'senses' | 'explore';
 export type MemoryTab = 'archive' | 'atlas' | 'braid' | 'records' | 'ancestry' | 'chronoscope' | 'forecasts' | 'whatif' | 'film';
 export type Overlay = 'none' | 'temp' | 'rain' | 'life' | 'people' | 'fossils' | 'nations' | 'fungal' | 'diversity' | 'oxygen';
@@ -59,6 +59,9 @@ export interface UIState {
   creature: { key: number; species: number; name: string; age: string; action: string; following: boolean } | null;
   milestone: SimEvent | null;
   notice: string;
+  /** The ready-made world and its ages (null if there is none), and what is being fetched just now. */
+  ready: import('../game/readyworlds').ReadyWorld | null;
+  readyBusy: string;
   tool: string;
   slowOnEvents: boolean;
   hintStep: number;
@@ -207,6 +210,8 @@ export const state: UIState = {
   creature: null,
   milestone: null,
   notice: '',
+  ready: null,
+  readyBusy: '',
   tool: '',
   slowOnEvents: true,
   hintStep: 0,
@@ -335,6 +340,8 @@ export const actions = {
   rewind: (_index: number) => {},
   /** Skip ahead until some nation reaches this age (0 is the dawn of history), or to a moment before history (a key of BEFORE_HISTORY); -1 stops a skip under way. */
   skipTo: (_to: number | string) => {},
+  /** Begin in an age of the ready-made world (its key in the list). */
+  beginIn: (_key: string) => {},
   drawMap: (_canvas: HTMLCanvasElement) => {},
   mapClick: (_u: number, _v: number) => {},
   /** Where a cell lies on the flat map, as fractions of its width and height. */

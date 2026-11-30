@@ -9,7 +9,7 @@ import { Opening } from './render/opening';
 import { buildGrid } from './sim/world';
 import { randomSeedCode } from './sim/rng';
 import type { SimEvent } from './sim/events';
-import { SPEEDS, type FromWorker, type SettlementInfo, type ToWorker } from './shared/protocol';
+import { HISTORY_SPEED, SPEEDS, type FromWorker, type SettlementInfo, type ToWorker } from './shared/protocol';
 import { App } from './ui/App';
 import { closeAll } from './ui/panels';
 import { describeIndividual } from './render/creatures';
@@ -33,6 +33,7 @@ import type { SlotInfo, UIState } from './ui/store';
 import { GOALS, emptyRecord, evaluateGoals, type GoalRecord } from './game/goals';
 import { planFilm, shotAt, type Shot } from './game/film';
 import { vision } from './sim/senses';
+import { READY_SEED, loadReadyAge, readyWorld } from './game/readyworlds';
 import { loadModel } from './render/gfx/models';
 import { plantFromModel, type Form } from './render/gfx/plantmesh';
 import { rewindPoints } from './game/limits';
@@ -113,6 +114,15 @@ async function boot(): Promise<void> {
   const autoKey = `genesis:auto:${seed}`;
   // a save to load as soon as the world is ready: a named slot (?slot=n) or this seed's autosave
   let pendingLoad: unknown = null;
+  /**
+   * A ready-made age is being opened: the speed time is to go at there, or -1. A year a second in history (at the
+   * pace of history an age is over in a minute or two, and the visitor who chose the Age Beyond found the age after
+   * it), the slowest of the fast speeds before it. It is set before the world is loaded: a world loaded at the
+   * speed the page starts with lived two thousand years before any later change of speed reached it.
+   */
+  let arriving = -1;
+  /** The same speed, kept for the end of the opening, which sets the speed the page starts at. */
+  let arrivedAt = -1;
   /** The name of a language the panel was asked to open before the list of languages had arrived. */
   let pendingTongue = '';
   /** A festival asked for from a panel: whose, which, and until when (page clock) its lights are shown whatever the day. */
@@ -123,6 +133,12 @@ async function boot(): Promise<void> {
     const slot = params.get('slot');
     const saved = params.has('fresh') ? null : slot ? await get(`genesis:slot:${slot}`) : await get(autoKey);
     if (saved && (saved as { seed?: string }).seed === seed) pendingLoad = saved;
+    // an age of the ready-made world asked for in the address (`&age=engines`): it is loaded in place of any save
+    const wanted = params.get('age');
+    const made = await readyWorld(READY_SEED);
+    update({ ready: made });
+    const age = wanted && seed === READY_SEED ? made?.ages.find((a) => a.key === wanted) : undefined;
+    if (age) { pendingLoad = await loadReadyAge(seed, age); arriving = arrivedAt = age.towns > 0 ? HISTORY_SPEED - 1 : HISTORY_SPEED + 1; }
     update({ slots: ((await get('genesis:slots')) as SlotInfo[] | undefined) ?? [] });
   } catch { /* storage unavailable: play without saves */ }
   // the other future: a second simulation started from a fork of this one, running alongside
@@ -503,6 +519,16 @@ async function boot(): Promise<void> {
   };
   actions.rewind = (index) => send({ type: 'rewind', index });
   // far enough for any world to get there if it ever will; the worker stops at the age asked for
+  actions.beginIn = (key) => {
+    const age = state.ready?.ages.find((a) => a.key === key);
+    if (!age || !state.ready) return;
+    // another world than the one on screen: the page is opened again on that world, in that age
+    if (seed !== state.ready.seed) { const q = new URLSearchParams(location.search); q.set('seed', state.ready.seed); q.set('age', key); q.delete('slot'); q.delete('fresh'); location.search = q.toString(); return; }
+    update({ readyBusy: `Opening the ${age.name}…` });
+    void loadReadyAge(seed, age, (share) => update({ readyBusy: `Opening the ${age.name}… ${Math.round(share * 100)}%` }))
+      .then((save) => { setSpeed(age.towns > 0 ? HISTORY_SPEED - 1 : HISTORY_SPEED + 1); send({ type: 'load', save }); update({ readyBusy: '', panel: 'none', notice: `${age.name}: the world as it stood in the first year of that age.` }); window.setTimeout(() => update({ notice: '' }), 6000); })
+      .catch((err) => { update({ readyBusy: '', notice: `That age could not be opened: ${err instanceof Error ? err.message : String(err)}` }); window.setTimeout(() => update({ notice: '' }), 8000); });
+  };
   actions.skipTo = (to) => send(typeof to === 'string' ? { type: 'warp', years: 1.5e9, untilMark: to, through: true } : to < 0 ? { type: 'warp', stop: true } : { type: 'warp', years: 1.5e9, untilEra: to });
   update({ colorblind: store.get('genesis:cb') === '1', earthNotes: store.get('genesis:earth') === '1' });
   actions.setEarthNotes = (on) => { update({ earthNotes: on }); store.set('genesis:earth', on ? '1' : '0'); };
@@ -1278,7 +1304,8 @@ async function boot(): Promise<void> {
     store.set(openedKey, '1');
     scene.ownsFlash = true;
     update({ opening: false, skipVisible: false });
-    setSpeed(4);
+    // (the page starts at 100x, except when it opens on a ready-made age: see `arriving`)
+    setSpeed(arrivedAt >= 0 ? arrivedAt : 4);
     window.setTimeout(() => update({ chronicleLine: '' }), 7000);
     // three short hints on a first visit
     if (state.hintStep < 3) {
@@ -1372,6 +1399,7 @@ async function boot(): Promise<void> {
           recovering = false;
           // with no autosave to fall back on, the world starts over: clear the old history from the panels
           if (!pendingLoad) { resetHistory(); scene.applyCells(msg.cells, true); }
+          if (pendingLoad && arriving >= 0) { setSpeed(arriving); arriving = -1; }
           if (pendingLoad) send({ type: 'load', save: pendingLoad });
           pendingLoad = null;
           send({ type: 'speed', index: state.speedIndex });
@@ -1381,6 +1409,7 @@ async function boot(): Promise<void> {
         opening.onChronicle = () => update({ chronicleLine: 'Year 0. The world is quiet. The water is warm.' });
         if (store.get(openedKey) === '1' || params.has('skip') || pendingLoad) opening.skip();
         if (pendingLoad) {
+          if (arriving >= 0) { setSpeed(arriving); arriving = -1; }
           send({ type: 'load', save: pendingLoad });
           pendingLoad = null;
         }

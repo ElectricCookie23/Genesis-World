@@ -26,6 +26,10 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # the ready-made worlds (the Ages panel): one world taken to each age, about five minutes; made here and never
+      # kept in the repository, so that they are always the worlds of the code being published. If it fails the site
+      # is still published, without them.
+      - run: npx vite-node scripts/makeworlds.ts amber-reef-101 public/worlds || rm -rf public/worlds
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -43,6 +43,7 @@ import { GroundSampler } from './gfx/ground';
 import { RiverMap } from './gfx/rivermap';
 import { Precipitation } from './gfx/weather';
 import { Satellites } from './gfx/satellites';
+import { ERAS } from '../sim/history/eras';
 import { SkyWorks, type SkyBody } from './gfx/skyworks';
 import { Towns } from './gfx/buildings';
 import { Tornadoes, type Twister } from './gfx/tornado';
@@ -950,6 +951,8 @@ export class GenesisScene {
       uLook.starSize.value = this.starBase.size * Math.min(9, swell);
       (uLook.star.value as Vector3).copy(this.starBase.color).lerp(this.starTmp.set(1.0, 0.36, 0.14).multiplyScalar(Math.max(this.starBase.color.x, this.starBase.color.y, this.starBase.color.z)), old * 0.8);
     }
+    // (the age the leading country has reached, which is ahead of what any one town knows)
+    if (this.towns) this.towns.worldTech = Math.max(stats.maxTech, stats.history ? ERAS[Math.max(0, Math.min(ERAS.length - 1, stats.topEra ?? 0))]!.from + 0.05 : 0);
     this.satellites?.set(stats.maxTech >= 0.9 && stats.settlements > 0 ? Math.min(1, (stats.maxTech - 0.9) * 12 + 0.3) : 0);
     if (this.clouds && this.grid) { const g = this.grid; this.clouds.setCyclones((stats.cyclones ?? []).slice(0, 4).map((c) => [g.pos[c * 3]!, g.pos[c * 3 + 1]!, g.pos[c * 3 + 2]!])); }
     this.moons = stats.moons;

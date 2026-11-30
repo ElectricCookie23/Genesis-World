@@ -6,6 +6,7 @@ import { SkyMessage, System } from './system';
 import { Microscope, Pulse } from './strange';
 import { FilmOverlay, Memory } from './memory';
 import { Ground, GroundHud } from './ground';
+import { Ages } from './ages';
 import { bigNumber, formatYear } from './format';
 import { LEFT_REACH, narrationPlace } from './layout';
 import { DynastyPanel } from './dynasty';
@@ -87,6 +88,7 @@ export function App() {
           {s.panel === 'microscope' && <Microscope />}
           {s.panel === 'archive' && <Memory />}
           {s.panel === 'ground' && <Ground />}
+          {s.panel === 'ages' && <Ages />}
           {s.whyEvent >= 0 && <Why />}
           {s.selectedSpecies >= 0 && s.whyEvent < 0 && <SpeciesCard />}
           {s.creature && s.selectedSpecies < 0 && s.whyEvent < 0 && <CreatureCard />}
@@ -101,6 +103,7 @@ export function App() {
                 {i === 0 ? '❚❚' : sp.label}
               </button>
             ))}
+            <button class={s.panel === 'ages' ? css.active : ''} onClick={() => togglePanel('ages')} title="Begin in any age, at once">Ages</button>
             {st?.skipTo != null
               // (short, so that the bar is no wider while skipping than it is otherwise: where it is skipping to is in its
               // tooltip, and in Settings with the year it has reached)
