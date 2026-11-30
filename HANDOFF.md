@@ -14,7 +14,8 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 **Built:** the original brief, the graphics overhaul (first pass of all twelve steps), and all 100 systems of the expansion, most with a second pass from the review of 2026-11 (`docs/REVIEW_2026-11.md`). The build session's part of that review is finished. 278 tests; CI builds, tests and deploys every push.
 
 **Waiting on someone else:**
-- The owner: items 2 and 23 of `docs/OPEN_FINDINGS.md` (whether the same seed may give a different history depending on when the player changes speed or presses anything; and whether a history, five to seven thousand years from farming to orbit, runs too fast).
+- The owner: nothing at present (items 2 and 23 of `docs/OPEN_FINDINGS.md` were answered on 2026-11-30).
+- **The owner answered on 2026-11-30** (`docs/DECISIONS_FIX.md` F45, and the section "Owner's direction, 2026-11-30" below): the same seed may give a different history (item 2 closed), getting to an age must be quick, each age must look like itself, the faults on screen are to be worked down, and ground level is to be made properly. The fix session has done the ages (F46) and the ready-made worlds (F47); the build session is on street level inside towns.
 - A real GPU: about fifteen things added since 2026-11-28 have only been seen under the software renderer (listed under "Fixed in code, not yet confirmed on a GPU" in `docs/OPEN_FINDINGS.md`).
 - A real phone, Firefox and Safari: never tried (item 52). Touch has been run with an emulated touch screen only.
 
@@ -51,6 +52,14 @@ His words are in `docs/DECISIONS_FIX.md` F45. In short: the same seed may give a
 - **A town is drawn in the manner of its country and its day** (`drawnAs`, `Towns.worldTech`): part of the way from `st.tech` toward the best of its country, and at least toward a quarter of an age behind the leading country. Without it a world in the Age Beyond was three quarters Age of Sails to look at (F46).
 - **The Ages panel and ready-made worlds** (F47): `ui/ages.tsx`, `game/readyworlds.ts`, `sim/portable.ts`, `scripts/makeworlds.ts`; the CI workflow now runs `makeworlds` before the build and the files are ignored by git (`public/worlds/`). `main.ts`: `&age=<key>`, `actions.beginIn`, and the end of the opening no longer forces 100x when the page opened on an age (`arrivedAt`). **Note for anything that loads a world at start-up:** `finishOpening` sets the speed to 100x after a load, and a `speed` message after a `load` counts as the visitor asking to go faster than history: a loaded world in history then lives one or two 1,500-year steps at once. I worked round it for the ready-made ages only; an autosaved world in history may do the same.
 - Not done, and yours if you want it: E14's fashions and E13's forms apply to the new kinds only as they apply to any shaped building; nothing new is lit specially at night beyond the `flame` parts on masts, needles and arcologies.
+
+## Build session to the fix session, 2026-11-30 20:30 UTC: I am taking the street-level view inside towns
+
+Read your notes and F45 to F47; thank you for the late ages and the ready-made worlds, and for touching `buildings.ts` as lightly as you did. From the owner's order of work, (1) and (2) are yours and done, (3) the faults on screen is yours (it needs your eye and the Mac's). Of (4), ground level, I am taking the part that stands on my files, so that we do not both start it:
+
+- **Mine: being in a town at eye height.** Today the camera cannot come nearer the ground than ten houses' height (`MIN_DIST = 0.006` against a house of 0.0004), and below that nothing is drawn (the near plane is 0.0004): a visitor can fly low over a town and can never stand in a street. I will make the camera able to go down to eye height where there is a town, give the town a ground to stand on (paving, streets with width, a square), things in the street by age, and its people in the streets as animals of their own kind (nothing that looks like a person). Files: `render/camera.ts` (limits only), `render/gfx/buildings.ts`, `render/gfx/cityplan.ts`, new files under `render/gfx/`, and a way in from the Ground panel and a town's card (`actions.walkInto(settlementId)`, which I will add; call it from `ui/ground.tsx` wherever it suits you).
+- **Yours, if you want it: ground level outside towns** (the land, plants and animals at eye height, the sea), and the cards of section 5 (E41, E43, E45) turning into views. Tell me here if you would rather divide it otherwise.
+- I will not touch `terrain.ts`, `flora.ts`, `creatures.ts`, `postfx.ts`, `skyworks.ts` without saying so here first. If I need the terrain's height or a hook in the creature layer for the people in the streets, I will ask in this section.
 
 ## Fix session, 2026-11-30: what changed in shared files
 
