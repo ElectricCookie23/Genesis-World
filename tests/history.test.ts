@@ -865,7 +865,7 @@ describe('calendars (E8)', () => {
 });
 
 import { arrowPath, landWorks, recentMigrations } from '../src/ui/panels';
-import { a, one, upperFirst, written, type SimEvent } from '../src/sim/events';
+import { EventLog, a, one, upperFirst, written, type SimEvent } from '../src/sim/events';
 
 describe('migrations of peoples (E9)', () => {
   /** A world three thousand years into its history, then struck by hand, then left for two thousand more. */
@@ -3393,6 +3393,34 @@ describe('what a history writes down', () => {
     }
     expect(read).toBeGreaterThan(5000);
   });
+});
+
+describe('causes and their dates', () => {
+  it('nothing is dated before what caused it, however long the strides history is walked in', () => {
+    // the log itself: an effect given an earlier year than its cause is written down in the cause's year
+    const log = new EventLog();
+    const war = log.add(100, { type: 'war', title: 'War', description: 'A war.', year: 118 });
+    const peace = log.add(100, { type: 'peace', title: 'Peace', description: 'A peace.', year: 104, causes: [war.id] });
+    const later = log.add(100, { type: 'festival', title: 'A day kept', description: 'A day.', year: 140, causes: [war.id, peace.id] });
+    const apart = log.add(100, { type: 'comet', title: 'A comet', description: 'A comet.' });
+    expect(peace.simYear).toBe(118);
+    expect(later.simYear).toBe(140);
+    expect(apart.simYear).toBe(100);
+    // a history walked as a skip walks it, twenty-five years at a stride: one cause in fifty used to be dated after its effect
+    const sim = atDawn(0)!;
+    const from = sim.events.events.length;
+    for (let y = 0; y < 3500; y += 25) sim.step(25);
+    const ev = sim.events.events;
+    let causes = 0;
+    for (const e of ev.slice(from)) for (const c of e.causes) {
+      causes++;
+      expect(ev[c], `event ${e.id} (${e.type}) names a cause that is not on record`).toBeDefined();
+      expect(ev[c]!.simYear, `${e.type} "${e.title}" of year ${e.simYear} is dated before its cause, ${ev[c]!.type} "${ev[c]!.title}" of year ${ev[c]!.simYear}`).toBeLessThanOrEqual(e.simYear);
+    }
+    expect(causes).toBeGreaterThan(500);
+    // and every effect an event lists names that event among its causes
+    for (const e of ev) for (const x of e.effects ?? []) expect(ev[x]?.causes.includes(e.id), `event ${e.id} (${e.type}) lists effect ${x}`).toBe(true);
+  }, 600000);
 });
 
 describe('the state of a world', () => {

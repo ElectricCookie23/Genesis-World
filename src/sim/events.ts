@@ -83,10 +83,16 @@ export class EventLog {
     const id = this.events.length;
     const causes = (e.causes ?? []).filter((c, i, a) => c >= 0 && c < id && a.indexOf(c) === i);
     const weights = causes.map((_, i) => e.causeWeights?.[i] ?? 1);
+    // Nothing is dated before what caused it. Where history is walked in long steps (a skip to an age takes
+    // twenty-five years at a stride) the things that happen within one stride are given years of their own inside
+    // it, each by its own rule, and one in fifty of all causes came out dated after its effect: a peace twenty-two
+    // years before the war it ended, a battle before its war was declared, a festival before the plague it remembers.
+    let when = e.year ?? simYear;
+    for (const c of causes) { const y = this.events[c]!.simYear; if (y > when) when = y; }
     const ev: SimEvent = {
       id,
       type: e.type,
-      simYear: e.year ?? simYear,
+      simYear: when,
       cellId: e.cellId ?? -1,
       title: one(upperFirst(e.title)),
       description: one(upperFirst(e.description)),
