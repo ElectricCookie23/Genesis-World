@@ -18,6 +18,8 @@ import type { Form } from './gfx/plantmesh';
 const tmpA = new Vector3(), tmpB = new Vector3(), tmpC = new Vector3();
 /** How far out the comet hangs: beyond the moon, inside the far edge of what is drawn. */
 const COMET_AT = 8;
+/** How far under the surface a diving camera's footing is, at most (km). */
+const DIVE_KM = 0.55;
 import { OceanSurface } from './gfx/ocean';
 import { faceDirection } from './gfx/cubebake';
 import { setCloudShadow } from './clouds';
@@ -611,7 +613,10 @@ export class GenesisScene {
     if (!this.grid || !this.lastElevation) return 1;
     this.lastCell = nearestCell(this.grid, x, y, z, this.lastCell);
     const h = this.ground ? this.ground.heightAt(x, y, z, this.lastCell) : this.lastElevation[this.lastCell]!;
-    const e = this.underwater ? h : Math.max(h, uSeaKm.value);
+    // A diving camera goes down to the sea bed where the sea is shallow, and no further than a few hundred metres
+    // where it is deep: it used to sink to the bottom of the deepest ocean, into the dark, with every swimmer two
+    // kilometres overhead.
+    const e = this.underwater ? Math.max(h, uSeaKm.value - DIVE_KM) : Math.max(h, uSeaKm.value);
     return 1 + e * EXAG;
   }
 

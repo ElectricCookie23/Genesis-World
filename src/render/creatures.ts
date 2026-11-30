@@ -432,7 +432,8 @@ export class CreatureLayer {
         // Seen from under the water the swimmers are all through the depth of it. (They used to lie in one sheet just
         // under the surface, above anything the diving camera looked at: the sea was empty from below.)
         if (this.underwater) {
-          const room = Math.max(0, r - this.groundRadius(ind, a) - size * 0.7);
+          // (down to the bed in the shallows, and through the upper waters where the diver is in the deep)
+          const room = Math.min(0.9 * EXAG, Math.max(0, r - this.groundRadius(ind, a) - size * 0.7));
           const part = ind.h * 7.31;
           r -= room * (part - Math.floor(part)) * 0.85;
         }
