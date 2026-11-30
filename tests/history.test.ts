@@ -3406,6 +3406,20 @@ describe('causes and their dates', () => {
     expect(peace.simYear).toBe(118);
     expect(later.simYear).toBe(140);
     expect(apart.simYear).toBe(100);
+    // a cause named afterwards is joined both ways, once, and brings its date with it
+    const blow = log.add(100, { type: 'assassination', title: 'A death', description: 'A death.', year: 131 });
+    const quarrel = log.add(100, { type: 'civil-war', title: 'A quarrel', description: 'A quarrel.', year: 120, causes: [apart.id] });
+    log.link(quarrel.id, blow.id);
+    log.link(quarrel.id, blow.id);
+    expect(quarrel.causes).toEqual([apart.id, blow.id]);
+    expect(quarrel.causeWeights.length).toBe(2);
+    expect(blow.effects).toEqual([quarrel.id]);
+    expect(quarrel.simYear).toBe(131);
+    log.link(quarrel.id, war.id, true);
+    expect(quarrel.causes[0]).toBe(war.id);
+    expect(quarrel.simYear).toBe(131);
+    log.link(quarrel.id, 999); log.link(quarrel.id, quarrel.id);
+    expect(quarrel.causes.length).toBe(3);
     // a history walked as a skip walks it, twenty-five years at a stride: one cause in fifty used to be dated after its effect
     const sim = atDawn(0)!;
     const from = sim.events.events.length;

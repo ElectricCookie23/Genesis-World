@@ -37,6 +37,7 @@ import { stillCleared } from './history/decay';
 import { answer, damage, hazards, type CalamityKind, type Ground, type Rebuild, type Scar } from './history/calamity';
 import { NETWORKS, emptyHistory, type Link, type Culture, type Dynasty, type HistoryState, type Nation, type Person, type Role, type Wonder, type WonderKind } from './history/model';
 import { SLOT_INDEX, WEB, borrowable, chooseNext, copyKnowledge, forget, levelOf, newKnowledge, shed, wayFor, type Land, type Leaning } from './history/tech';
+import { one } from './events';
 
 /** One layer in the ground of a town site (system E17). */
 /** One of the names a place has had (system E22). */
@@ -2738,7 +2739,7 @@ export class Civilization {
     const from = ev.length;
     this.succession(sim, new RNG(hash32(this.seedNum, o.id, Math.floor(year), 0x54)), o, this.settlements.filter((st) => st.ruined < 0 && st.nation === o.id), year, 'died after a short illness');
     // (whatever the succession brought, a quarrel or a war for the throne, the hidden blow is among its causes)
-    if (hidden.id >= 0) for (let i = from; i < ev.length; i++) { const e = ev[i]!; if (!e.causes.includes(hidden.id)) { e.causes.push(hidden.id); e.causeWeights.push(1); hidden.effects.push(e.id); } }
+    if (hidden.id >= 0) for (let i = from; i < ev.length; i++) sim.events.link(i, hidden.id);
     this.woe(o, 'succession', cover.id >= 0 ? cover.id : hidden.id, year, 0.05);
     if (hidden.id >= 0) push('assassination', hidden.id, cover.id, o.id);
   }
@@ -2865,7 +2866,7 @@ export class Civilization {
     if (e) {
       e.title = capital(`${name} begins at ${st.name}`);
       e.description += ` They call it ${p.own}, ${name}. ${st.name} stands on ${edge.via === 'road' ? 'a made road' : edge.via === 'sea' ? 'a sea lane' : 'a merchants\' route'}, and the sickness will not stay here.`;
-      if (strain >= 0 && ev[strain] && !e.causes.includes(strain)) { e.causes.push(strain); e.causeWeights.push(1); ev[strain]!.effects.push(e.id); }
+      if (strain >= 0) sim.events.link(e.id, strain);
       e.data = { ...e.data, pandemic: id, town: st.id };
     }
     list.push(p);
@@ -3317,9 +3318,9 @@ export class Civilization {
     sore.avenged = year;
     const war = ev[warEvent], wrong = ev[sore.eventId];
     if (!war || !wrong || war.causes.includes(wrong.id)) return;
-    war.causes.unshift(wrong.id); war.causeWeights.unshift(1);
-    wrong.effects.push(war.id);
-    war.description += ` ${n.name} has not forgotten what ${foe.name} did ${Math.max(1, Math.round(year - sore.year))} years ago.`;
+    sim.events.link(war.id, wrong.id, true);
+    // (written onto a notice that is already down, so it does not pass through the log's own care for "1 year")
+    war.description += one(` ${n.name} has not forgotten what ${foe.name} did ${Math.max(1, Math.round(year - sore.year))} years ago.`);
     war.data = { ...war.data, avenges: wrong.id };
   }
 

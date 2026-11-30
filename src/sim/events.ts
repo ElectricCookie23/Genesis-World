@@ -79,6 +79,22 @@ export class EventLog {
   /** Most recent event of each type, for quick cause lookup. */
   private lastByType = new Map<string, EventId>();
 
+  /**
+   * Name one event as a cause of another after both are written down (a plague's strain, found when the plague is
+   * named; a hidden blow behind the quarrel it led to; an old betrayal behind the war that avenges it). The effect
+   * is told of its cause, the cause of its effect, and the effect is dated no earlier than the cause, as `add` does
+   * for causes named at the start. `first` puts it ahead of the causes already there. Does nothing if either is
+   * not on record or the two are already joined.
+   */
+  link(effectId: number, causeId: number, first = false): void {
+    const effect = this.events[effectId], cause = this.events[causeId];
+    if (!effect || !cause || effectId === causeId || effect.causes.includes(causeId)) return;
+    if (first) { effect.causes.unshift(causeId); effect.causeWeights.unshift(1); }
+    else { effect.causes.push(causeId); effect.causeWeights.push(1); }
+    if (!cause.effects.includes(effectId)) cause.effects.push(effectId);
+    if (cause.simYear > effect.simYear) effect.simYear = cause.simYear;
+  }
+
   add(simYear: number, e: NewEvent): SimEvent {
     const id = this.events.length;
     const causes = (e.causes ?? []).filter((c, i, a) => c >= 0 && c < id && a.indexOf(c) === i);

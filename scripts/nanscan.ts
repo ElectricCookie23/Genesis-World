@@ -3,9 +3,11 @@
 // can sit unnoticed until something reads it. A small world is grown to history and walked 25 years at a time until
 // its people reach the last age or settle; the state is walked at four moments on the way and at the end, and each
 // place a bad number is found is printed once with how many there are.
-// Usage: npx vite-node scripts/nanscan.ts <seed> [gridN, default 17] [years of history at most, default 12000]
+// Usage: npx vite-node scripts/nanscan.ts <seed> [gridN, default 17] [years of history at most, default 12000] [stride in years, default 25]
 import { Simulation } from '../src/sim/simulation';
-const [seed = 'amber-reef-101', n = '17', most = '12000'] = process.argv.slice(2);
+const [seed = 'amber-reef-101', n = '17', most = '12000', stride = '25'] = process.argv.slice(2);
+// (the stride history is walked in: 25 years as a skip to an age takes it, or 1 as at the pace of history, where more is told)
+const STRIDE = Math.max(1, Number(stride));
 const sim = new Simulation(seed, Number(n));
 const found = new Map<string, { count: number; first: string }>();
 const note = (path: string, count: number, when: string): void => { const key = path.replace(/\.[0-9]+(?=\.|$)/g, '[]'); const f = found.get(key); if (f) f.count += count; else found.set(key, { count, first: when }); };
@@ -30,7 +32,7 @@ const walk = (when: string): void => {
 for (let t = 0; t < 900e6 && !sim.civ.historyLive; t += 15000) sim.step(15000);
 walk('at the dawn of history');
 let y = 0;
-for (; y < Number(most) && sim.civ.historyLive && sim.civ.h.topEra < 9; y += 25) { sim.step(25); if (y > 0 && y % 2000 === 0) walk(`${y} years in`); }
+for (; y < Number(most) && sim.civ.historyLive && sim.civ.h.topEra < 9; y += STRIDE) { sim.step(STRIDE); if (y > 0 && y % 2000 === 0) walk(`${y} years in`); }
 for (let k = 0; k < 600 && sim.civ.historyActive; k += 25) sim.step(25);
 walk('at the end');
 console.log(`${seed}: ${y} years of history, age reached ${sim.civ.h.topEra}; ${looked.toLocaleString('en-US')} numbers looked at; ${found.size} places with a bad one`);

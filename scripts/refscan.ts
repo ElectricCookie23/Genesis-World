@@ -3,9 +3,11 @@
 // place by its number is checked against how many of those there are (-1 means none and is allowed). A small world
 // is grown to history and walked until its people reach the last age or settle, with a check every two thousand
 // years and at the end. Prints each field that points nowhere, how often, and an example.
-// Usage: npx vite-node scripts/refscan.ts <seed> [gridN, default 17] [years of history at most, default 12000]
+// Usage: npx vite-node scripts/refscan.ts <seed> [gridN, default 17] [years of history at most, default 12000] [stride in years, default 25]
 import { Simulation } from '../src/sim/simulation';
-const [seed = 'amber-reef-101', n = '17', most = '12000'] = process.argv.slice(2);
+const [seed = 'amber-reef-101', n = '17', most = '12000', stride = '25'] = process.argv.slice(2);
+// (the stride history is walked in: 25 years as a skip to an age takes it, or 1 as at the pace of history, where more is told)
+const STRIDE = Math.max(1, Number(stride));
 const sim = new Simulation(seed, Number(n));
 const h = () => sim.civ.h as unknown as Record<string, unknown[]>;
 const size: Record<string, () => number> = {
@@ -63,7 +65,7 @@ const check = (when: string): void => {
 };
 for (let t = 0; t < 900e6 && !sim.civ.historyLive; t += 15000) sim.step(15000);
 let y = 0;
-for (; y < Number(most) && sim.civ.historyLive && sim.civ.h.topEra < 9; y += 25) { sim.step(25); if (y > 0 && y % 2000 === 0) check(`${y} years in`); }
+for (; y < Number(most) && sim.civ.historyLive && sim.civ.h.topEra < 9; y += STRIDE) { sim.step(STRIDE); if (y > 0 && y % 2000 === 0) check(`${y} years in`); }
 for (let k = 0; k < 600 && sim.civ.historyActive; k += 25) sim.step(25);
 check('at the end');
 console.log(`${seed}: ${y} years of history, age reached ${sim.civ.h.topEra}; ${looked.toLocaleString('en-US')} references looked at; ${found.size} fields point nowhere`);

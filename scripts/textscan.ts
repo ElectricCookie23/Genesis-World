@@ -4,15 +4,17 @@
 // its people reach the last age or settle; every event's title and description is scanned, and every name and
 // saying the history keeps on its countries, towns and the rest, and what is written on request (the archive's
 // articles, citizens' lives, museums, records, battles, eyewitnesses), and each kind of fault is printed with how often it occurs and three examples.
-// Usage: npx vite-node scripts/textscan.ts <seed> [gridN, default 17] [years of history at most, default 12000]
+// Usage: npx vite-node scripts/textscan.ts <seed> [gridN, default 17] [years of history at most, default 12000] [stride in years, default 25]
 import { Simulation } from '../src/sim/simulation';
 import { archiveIndex, article, records, type Piece } from '../src/sim/memory';
 import { battle, citizenLife, museum, witness } from '../src/sim/ground';
-const [seed = 'amber-reef-101', n = '17', most = '12000'] = process.argv.slice(2);
+const [seed = 'amber-reef-101', n = '17', most = '12000', stride = '25'] = process.argv.slice(2);
+// (the stride history is walked in: 25 years as a skip to an age takes it, or 1 as at the pace of history, where more is told)
+const STRIDE = Math.max(1, Number(stride));
 const sim = new Simulation(seed, Number(n));
 for (let t = 0; t < 900e6 && !sim.civ.historyLive; t += 15000) sim.step(15000);
-for (let y = 0; y < Number(most) && sim.civ.historyLive && sim.civ.h.topEra < 9; y += 25) sim.step(25);
-for (let y = 0; y < 600 && sim.civ.historyActive; y += 25) sim.step(25);
+for (let y = 0; y < Number(most) && sim.civ.historyLive && sim.civ.h.topEra < 9; y += STRIDE) sim.step(STRIDE);
+for (let y = 0; y < 600 && sim.civ.historyActive; y += STRIDE) sim.step(STRIDE);
 const CHECKS: [string, RegExp][] = [
   ['a blank left unfilled', /\{[a-zA-Z_]*\}|\$\{|%s|\[object/],
   ['undefined, null or NaN', /\bundefined\b|\bnull\b|\bNaN\b|\bInfinity\b/],
