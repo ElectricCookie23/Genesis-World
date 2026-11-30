@@ -1670,7 +1670,17 @@ async function boot(): Promise<void> {
   // then pressed it again (open the Tree with the mouse, press Enter, and the Tree shut), and the next shortcut key
   // drew the keyboard's ring round it. A button reached with Tab keeps its place, so the keyboard still works.
   window.addEventListener('click', (e) => {
-    if (e.detail === 0) return; // (a press made from the keyboard)
+    if (e.detail === 0) {
+      // A press made from the keyboard: the keyboard goes with what it opened. Left on the bar, it was a long way by
+      // Tab from the panel it had just opened; and a link inside a panel that opens another left it nowhere at all.
+      const pressed = e.target instanceof Element ? e.target.closest('button') : null;
+      window.setTimeout(() => {
+        const at = document.activeElement;
+        const adrift = !at || at === document.body || !at.isConnected || (at === pressed && !pressed.closest('[class*="side"], [class*="card"]'));
+        if (state.panel !== 'none' && adrift) document.querySelector<HTMLElement>('#ui button[aria-label="Close"]')?.focus();
+      }, 150);
+      return;
+    }
     const b = e.target instanceof Element ? e.target.closest('button') : null;
     if (b && document.activeElement === b) b.blur();
   });
