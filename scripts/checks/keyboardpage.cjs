@@ -1,0 +1,66 @@
+// The keyboard alone. On a fresh world: the arrow keys turn the planet and plus and minus come closer and draw back;
+// Tab reaches a button and shows a ring round it, Enter presses it, Escape closes the panel; a button pressed with
+// the mouse shows no ring and does not answer the next Enter; the space bar pauses and plays and presses nothing
+// else; what is said on the screen is also in the one place a screen reader listens to; and the sign-only buttons
+// have names. Nothing in the console.
+// Usage: node keyboardpage.cjs <out dir>
+const { open } = require('./h.cjs');
+(async () => {
+  const out = process.argv[2];
+  const h = await open('webgl', '&fresh&noadapt&dsize=128&esize=128&eiter=60', [1280, 800]);
+  await h.page.waitForTimeout(9000);
+  await h.page.evaluate(() => { __genesis.update({ hintStep: 9, panel: 'none' }); __genesis.setSpeed(0); });
+  await h.page.mouse.move(400, 300); await h.page.waitForTimeout(1500);
+  const st = () => h.page.evaluate(() => { const c = __genesis.scene.cam, a = document.activeElement; return { lon: c.tLon, lat: c.tLat, dist: c.tDist, panel: __genesis.state.panel, speed: __genesis.state.speedIndex, focus: a && a !== document.body ? (a.textContent || '').trim().slice(0, 16) || a.tagName : '', ring: a ? getComputedStyle(a).outlineStyle : '' }; });
+  const results = [];
+  const say = (name, ok, detail = '') => { results.push(ok); console.log((ok ? 'yes ' : 'NO  ') + name.padEnd(62), detail); };
+  const key = async (k, n = 1) => { for (let i = 0; i < n; i++) { await h.page.keyboard.press(k); await h.page.waitForTimeout(120); } await h.page.waitForTimeout(700); };
+  let a = await st(), b;
+  await key('ArrowRight', 3); b = await st();
+  say('the right arrow turns the planet', Math.abs(b.lon - a.lon) > 0.05 && Math.abs(b.lat - a.lat) < 1e-6, `longitude ${a.lon.toFixed(3)} to ${b.lon.toFixed(3)}`);
+  await key('ArrowLeft', 3); b = await st();
+  say('  and the left arrow turns it back', Math.abs(b.lon - a.lon) < 1e-6, `to ${b.lon.toFixed(3)}`);
+  await key('ArrowDown', 2); b = await st();
+  say('the down arrow turns it toward the south', Math.abs(b.lat - a.lat) > 0.03, `latitude ${a.lat.toFixed(3)} to ${b.lat.toFixed(3)}`);
+  await key('ArrowUp', 2);
+  a = await st(); await key('+', 6); b = await st();
+  say('plus comes closer', b.dist < a.dist * 0.75, `distance ${a.dist.toFixed(2)} to ${b.dist.toFixed(2)}`);
+  await key('-', 6); const c = await st();
+  say('  and minus draws back', Math.abs(c.dist - a.dist) < a.dist * 0.01, `to ${c.dist.toFixed(2)}`);
+  // a button pressed with the mouse
+  const tree = await h.page.evaluate(() => { const x = [...document.querySelectorAll('#ui button')].find((q) => (q.textContent || '').trim() === 'Tree'); const r = x.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await h.page.mouse.click(tree[0], tree[1]); await h.page.waitForTimeout(1200); b = await st();
+  say('a button pressed with the mouse opens its panel and shows no ring', b.panel === 'tree' && b.focus === '' , `${b.panel}, focus on "${b.focus}"`);
+  await key('Enter'); b = await st();
+  say('  and does not answer the next Enter', b.panel === 'tree', b.panel);
+  await key('Space'); b = await st();
+  say('the space bar starts time and presses nothing else', b.speed !== 0 && b.panel === 'tree', `speed ${b.speed}, ${b.panel}`);
+  await key('Space'); b = await st();
+  say('  and stops it again', b.speed === 0 && b.panel === 'tree', `speed ${b.speed}`);
+  await key('Escape'); b = await st();
+  say('Escape closes the panel', b.panel === 'none', b.panel);
+  // the keyboard's own way to a button
+  await key('Tab'); b = await st();
+  say('Tab reaches a button and a ring is drawn round it', b.focus !== '' && b.ring === 'solid', `"${b.focus}", outline ${b.ring}`);
+  const reached = b.focus;
+  await key('Enter'); b = await st();
+  say('  and Enter presses it', b.panel !== 'none' || b.speed !== 0, `${reached}: panel ${b.panel}, speed ${b.speed}`);
+  await h.page.screenshot({ path: `${out}/keyboard.png`, timeout: 120000 }).catch(() => {});
+  await key('Escape'); await h.page.evaluate(() => { __genesis.setSpeed(0); });
+  // what a screen reader is given
+  await h.page.evaluate(() => __genesis.update({ panel: 'none', chronicleLine: 'A line for the check to listen for.' }));
+  await h.page.waitForTimeout(1200);
+  const heard = await h.page.evaluate(() => { const el = document.querySelector('[aria-live="polite"]'); const r = el ? el.getBoundingClientRect() : null; return { text: el ? el.textContent : null, size: r ? [Math.round(r.width), Math.round(r.height)] : null }; });
+  say('what is said on the screen is in the place a reader listens to', heard.text === 'A line for the check to listen for.' && heard.size && heard.size[0] <= 1, JSON.stringify(heard));
+  await h.page.evaluate(() => __genesis.update({ notice: 'A notice for the check.' })); await h.page.waitForTimeout(900);
+  const heard2 = await h.page.evaluate(() => document.querySelector('[aria-live="polite"]').textContent);
+  say('  and a notice takes its place while it shows', heard2 === 'A notice for the check.', heard2);
+  await h.page.evaluate(() => __genesis.update({ notice: '', chronicleLine: '' }));
+  const names = await h.page.evaluate(() => { const bare = [...document.querySelectorAll('#ui button')].filter((x) => { const t = (x.textContent || '').trim(); return x.getBoundingClientRect().width > 0 && (t.length <= 2 || /^[^A-Za-z0-9]+$/.test(t)) && !x.getAttribute('aria-label'); }).map((x) => (x.textContent || '').trim() || x.title || '?'); return { bare, planet: document.getElementById('view').getAttribute('aria-label') || '' }; });
+  say('every button that is only a sign has a name', names.bare.length === 0, names.bare.join(' ') || 'all named');
+  say('the planet has a name', names.planet.length > 20, names.planet.slice(0, 50));
+  const errors = [...new Set(h.log)].filter((x) => !x.includes('ReadPixels'));
+  say('nothing in the console', errors.length === 0, errors.slice(0, 3).join(' | '));
+  console.log(results.every(Boolean) ? 'THE KEYBOARD WORKS' : `${results.filter((x) => !x).length} THINGS DO NOT WORK`);
+  await h.browser.close();
+})().catch((e) => { console.error(String(e).slice(0, 400)); process.exit(1); });

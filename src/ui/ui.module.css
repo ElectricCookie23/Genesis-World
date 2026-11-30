@@ -1,3 +1,5 @@
+/* said to a screen reader and not drawn (see App: the one place whose words change) */
+.heard { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Whatever is reached with the keyboard shows where it is. Nearly every button here has its browser's look taken off
    (`all: unset`), and its focus ring went with it: tabbing through the interface showed nothing at all. A ring is
    drawn for keyboard focus only, so a press with the mouse or a finger leaves no mark. */

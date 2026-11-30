@@ -152,6 +152,10 @@ export function App() {
       {!s.opening && !s.chronicleLine && !s.milestone && last && s.panel !== 'chronicle' && clear && !hidden && (st?.simYear ?? 0) - last.simYear < 4e6 && (
         <div class={css.narration} style={placed} key={last.id}><small>{formatYear(last.simYear).toUpperCase()}</small>{last.description}</div>
       )}
+      {/* What is said on the screen, said also to a screen reader: one place that is always there and whose words
+          change (the lines above are made anew each time, and a reader does not announce what merely appears). It
+          holds whichever is showing of a milestone, a notice, or the narration, and is not drawn. */}
+      <div class={css.heard} role="status" aria-live="polite">{s.milestone ? `${s.milestone.title}. ${s.milestone.description}` : s.notice ? s.notice : s.film || s.walking ? '' : s.chronicleLine || (!s.opening && last && (st?.simYear ?? 0) - last.simYear < 4e6 ? last.description : '')}</div>
       {s.opening && s.skipVisible && <button class={css.skip} onClick={() => actions.skipOpening()}>SKIP</button>}
     </div>
   );

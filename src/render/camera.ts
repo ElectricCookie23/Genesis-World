@@ -132,6 +132,18 @@ export class OrbitCamera {
     this.tDist = Math.max(MIN_DIST, Math.min(MAX_DIST, this.tDist * factor));
   }
 
+  /**
+   * Turn the planet from the keyboard, as a drag of the mouse does: `right` and `down` are steps of -1, 0 or 1,
+   * each worth a sixtieth of the height of the view: about four degrees from far off, and less the closer the view
+   * is. A held key repeats some thirty times a second, which turns the planet once round in three seconds; at a
+   * twelfth, the first size tried, it spun.
+   */
+  nudge(right: number, down: number, viewH: number): void {
+    if (!this.enabled) return;
+    this.orbitBy(-right * viewH / 60, -down * viewH / 60, viewH);
+    this.touch();
+  }
+
   private orbitBy(dx: number, dy: number, viewH: number): void {
     // drag so the ground follows the cursor: angular speed scales with distance
     const k = (Math.min(this.tDist, 2.4) * 1.6) / viewH;

@@ -1685,6 +1685,11 @@ async function boot(): Promise<void> {
     }
     if (state.skyView && k === 'escape') { actions.setSkyView(false); return; }
     if (e.code === 'Space') { e.preventDefault(); actions.togglePause(); }
+    // (the planet from the keyboard: the arrows turn it and plus and minus come closer and draw back. Until these
+    // there was no way to move the view without a mouse or a finger.)
+    else if (k === 'arrowleft' || k === 'arrowright' || k === 'arrowup' || k === 'arrowdown') { e.preventDefault(); scene.cam.nudge(k === 'arrowright' ? 1 : k === 'arrowleft' ? -1 : 0, k === 'arrowdown' ? 1 : k === 'arrowup' ? -1 : 0, canvas.clientHeight); }
+    else if (e.key === '+' || e.key === '=') scene.cam.zoomBy(0.94);
+    else if (e.key === '-' || e.key === '_') scene.cam.zoomBy(1 / 0.94);
     else if (e.key >= '1' && e.key <= '7') setSpeed(Number(e.key) - 1);
     else if (k === 'h') update({ uiHidden: !state.uiHidden });
     else if (k === 'c') togglePanel('chronicle');
