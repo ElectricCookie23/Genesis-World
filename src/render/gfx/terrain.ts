@@ -282,8 +282,11 @@ export class TerrainSurface {
     lit = mix(lit, molten, smoothstep(0, 0.6, uMolten));
     // lava and fire glow through whatever is on top
     // lava: a dark crust that splits into glowing cracks, wider and brighter the hotter it is; fire burns in the same way through plants
-    const flicker = sin(uTime.mul(9).add(P.x.mul(700)).add(P.z.mul(500))).mul(0.2).add(0.8);
-    const crustN = e2.r.mul(0.6).add(e3.r.mul(0.4)).add(sin(uTime.mul(0.3).add(e1.r.mul(20))).mul(0.03));
+    // (from far the cracks follow the coarse layer and the flicker is even: the fine tiles and the fine flicker stood
+    // in rows over every lava field seen from orbit)
+    const nearLava = smoothstep(0.4, 0.05, camDist);
+    const flicker = mix(float(0.86), sin(uTime.mul(9).add(P.x.mul(700)).add(P.z.mul(500))).mul(0.2).add(0.8), nearLava);
+    const crustN = mix(e1.r, e2.r.mul(0.6).add(e3.r.mul(0.4)), nearLava).add(sin(uTime.mul(0.3).add(e1.r.mul(20))).mul(0.03));
     const crackW = heat.mul(0.55).add(0.03);
     const lavaCracks = float(1).sub(smoothstep(crackW.mul(0.4), crackW, abs(crustN.sub(0.5)).mul(2)));
     const crusted = smoothstep(0.08, 0.4, heat);
