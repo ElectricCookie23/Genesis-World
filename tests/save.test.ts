@@ -53,6 +53,38 @@ describe('saving', () => {
     expect(d.events.events.length).toBe(events);
   }, 600000);
 
+  it('a world loaded in the middle of a history is the world it was saved from, and stays so: its regions stand as they stood', () => {
+    const a = new Simulation('amber-reef-101', 17);
+    for (let t = 0; t < 400e6 && !a.civ.historyActive; t += 15000) a.step(15000);
+    // (far enough from the last time the regions were summed up that summing them afresh gives other figures)
+    for (let y = 0; y < 1700; y += 25) a.step(25);
+    for (let y = 0; y < 130; y++) a.step(1);
+    const save = saveSimulation(a, 'mid');
+    const b = new Simulation('amber-reef-101', 17);
+    loadSimulation(b, save);
+    const REG = ['land', 'shallow', 'temp', 'landTemp', 'moisture', 'elevation', 'ice', 'fertility'] as const;
+    // the summaries of the regions are the ones the world was running on, bit for bit, not ones worked out afresh
+    for (const k of REG) expect(Array.from(b.regions[k]), k).toEqual(Array.from(a.regions[k]));
+    const fresh = new Simulation('amber-reef-101', 17);
+    loadSimulation(fresh, { ...save, regions: undefined });
+    expect(REG.some((k) => Array.from(fresh.regions[k]).some((v, i) => v !== a.regions[k][i])), 'a save without them still loads, on figures summed afresh, which are not the same').toBe(true);
+    // a plain number is saved whatever it is called (one called "regions" used to be dropped with the structure of that name)
+    const odd = a as unknown as { strange: { hive: { species: number; mind: number; awake: boolean; regions: number; eventId: number } | null } };
+    const keep = odd.strange.hive;
+    odd.strange.hive = { species: 0, mind: 0.5, awake: false, regions: 99, eventId: -1 };
+    const c = new Simulation('amber-reef-101', 17);
+    loadSimulation(c, saveSimulation(a, 'odd'));
+    expect((c as unknown as typeof odd).strange.hive).toEqual({ species: 0, mind: 0.5, awake: false, regions: 99, eventId: -1 });
+    odd.strange.hive = keep;
+    // and three centuries on the two are still one world, down to what each town remembers of its climate
+    for (let y = 0; y < 300; y++) { a.step(1); b.step(1); }
+    expect(b.digest()).toBe(a.digest());
+    expect(b.events.events.length).toBe(a.events.events.length);
+    expect(b.civ.settlements.map((s) => `${s.name} ${s.pop} ${s.tech} ${s.homeTemp} ${s.ruined}`)).toEqual(a.civ.settlements.map((s) => `${s.name} ${s.pop} ${s.tech} ${s.homeTemp} ${s.ruined}`));
+    expect(b.civ.h.nations.map((n) => `${n.name} ${n.pop} ${n.tech} ${n.stability} ${n.ended}`)).toEqual(a.civ.h.nations.map((n) => `${n.name} ${n.pop} ${n.tech} ${n.stability} ${n.ended}`));
+    for (const k of REG) expect(Array.from(b.regions[k]), k).toEqual(Array.from(a.regions[k]));
+  }, 600000);
+
   it('a kept copy drops the unused rows of its arrays, shares what has not changed with the copy before, and comes back bit for bit', () => {
     const pieces = (v: unknown): Float64Array[] => (v as { __chunks: Float64Array[] }).__chunks;
     const make = (count: number): SaveState => {

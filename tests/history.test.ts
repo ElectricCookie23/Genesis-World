@@ -3395,6 +3395,34 @@ describe('what a history writes down', () => {
   });
 });
 
+describe('the state of a world', () => {
+  it('holds no number that is not a number: nothing in five histories is NaN or infinite but the storm that never ends', () => {
+    let looked = 0;
+    const bad: string[] = [];
+    for (const r of fiveHistories()) {
+      const seen = new Set<unknown>();
+      const go = (x: unknown, path: string, depth: number): void => {
+        if (typeof x === 'number') { looked++; if (!Number.isFinite(x) && !/^sim\.storms\.[0-9]+\.(years|ticks)$/.test(path)) bad.push(`${r.seed} ${path} = ${x}`); return; }
+        if (!x || typeof x !== 'object' || depth > 9 || seen.has(x)) return;
+        seen.add(x);
+        if (ArrayBuffer.isView(x)) {
+          if (x instanceof Float32Array || x instanceof Float64Array) { looked += x.length; for (let i = 0; i < x.length; i++) if (!Number.isFinite(x[i]!)) { bad.push(`${r.seed} ${path}[${i}] = ${x[i]}`); break; } }
+          return;
+        }
+        if (x instanceof Map) { for (const [k, v] of x) go(v, `${path}.${String(k)}`, depth + 1); return; }
+        if (x instanceof Set) { for (const v of x) go(v, `${path}.0`, depth + 1); return; }
+        if (Array.isArray(x)) { for (let i = 0; i < x.length; i++) go(x[i], `${path}.${i}`, depth + 1); return; }
+        for (const [k, v] of Object.entries(x)) if (typeof v !== 'function') go(v, `${path}.${k}`, depth + 1);
+      };
+      go(r.sim, 'sim', 0);
+      // (the one storm of each world that never ends is the only thing allowed an infinity, and it has one)
+      expect((r.sim as unknown as { storms: { eternal?: boolean; years: number }[] }).storms.filter((x) => x.eternal).every((x) => x.years === Infinity)).toBe(true);
+    }
+    expect(bad.slice(0, 8), bad.slice(0, 8).join('; ')).toEqual([]);
+    expect(looked).toBeGreaterThan(1e6);
+  });
+});
+
 describe('a sky with no moon in it', () => {
   it('its people make a star and walk on another world; under a moon they make a moon and walk on it', () => {
     const orbit = SLOT_INDEX.get('orbit')!, walk = SLOT_INDEX.get('moon')!;

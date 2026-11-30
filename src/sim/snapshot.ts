@@ -17,8 +17,10 @@ function capture(obj: object, path: string, seen: WeakSet<object>): Plain {
   const out: Plain = {};
   seen.add(obj);
   for (const key of Object.keys(obj)) {
-    if (SKIP.has(key) || SKIP_IN[path]?.has(key)) continue;
     const v = (obj as Plain)[key];
+    // (what is skipped by name is a structure rebuilt from the seed. A plain number that happens to share one of
+    // those names is state like any other: the count of regions a joined colony holds was dropped by this line.)
+    if ((SKIP.has(key) && v !== null && typeof v === 'object') || SKIP_IN[path]?.has(key)) continue;
     if (typeof v === 'function') continue;
     if (v === null || typeof v !== 'object') out[key] = v;
     else if (isTyped(v)) out[key] = (v as Float32Array).slice();
@@ -53,7 +55,17 @@ export interface SaveState {
   neighbor?: SaveState;
   /** Made small for keeping by `packSave` (see there); `loadSimulation` reads either kind. */
   packed?: boolean;
+  /**
+   * The summaries of the regions as the world held them when it was saved (see `REGION_STATE`). They are worked out
+   * from the world, but only every three centuries or so, and in between everything a people does reads them as
+   * they were last worked out. A loaded world used to work them out afresh, and so ran on newer figures than the
+   * world it was saved from until the next time: towns founded in those years remembered a different climate.
+   */
+  regions?: Record<string, Float32Array>;
 }
+
+/** The summaries of a region that change with the world, kept in a save exactly as they stood. */
+const REGION_STATE = ['land', 'shallow', 'temp', 'landTemp', 'moisture', 'elevation', 'ice', 'fertility'] as const;
 
 export const SAVE_VERSION = 1;
 
@@ -62,6 +74,7 @@ export function saveSimulation(sim: Simulation, name = ''): SaveState {
   const data = capture(sim, 'sim', new WeakSet());
   // structuredClone deep-copies arrays of species, events and so on, so the save is detached from the live sim
   const save: SaveState = structuredClone({ version: SAVE_VERSION, seed: sim.seed, gridN: sim.grid.n, simYear: sim.simYear, savedAt: Date.now(), name, data });
+  save.regions = Object.fromEntries(REGION_STATE.map((k) => [k, sim.regions[k].slice()]));
   if (sim.neighbor) save.neighbor = saveSimulation(sim.neighbor, name);
   return save;
 }
@@ -217,5 +230,7 @@ export function loadSimulation(sim: Simulation, save: SaveState): void {
   else sim.neighbor = undefined;
   // region summaries are derived, not saved: without this a loaded world ran on year-zero summaries until its next ecology step
   sim.refreshDerived();
+  // (and then stand as they stood when the world was saved, where the save says: see `SaveState.regions`)
+  if (save.regions) for (const k of REGION_STATE) { const was = save.regions[k]; if (was && was.length === sim.regions[k].length) sim.regions[k].set(was); }
   sim.terrainDirty = true;
 }
