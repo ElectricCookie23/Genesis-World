@@ -60,9 +60,12 @@ exports.open = async (backend = 'webgl', query = '', size = [640, 400]) => {
     };
   });
   const log = [];
-  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') log.push(`[${m.type()}] ${m.text().slice(0, 400)}`); });
+  // (the ready-made worlds of the Ages panel are made when the site is published and are not beside a local build:
+  // the page asks for their list, is told there is none, and carries on; that one refusal is not a fault)
+  const readyMade = (url) => /\/worlds\//.test(url || '');
+  page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !readyMade(m.location() && m.location().url)) log.push(`[${m.type()}] ${m.text().slice(0, 400)}`); });
   page.on('pageerror', (e) => log.push('pageerror: ' + String(e.stack || e).slice(0, 500)));
-  page.on('response', (r) => { if (r.status() >= 400) log.push(`[http ${r.status()}] ${r.url()}`); });
+  page.on('response', (r) => { if (r.status() >= 400 && !readyMade(r.url())) log.push(`[http ${r.status()}] ${r.url()}`); });
   // put a world grown by scripts/grow.ts into save slot 0, so `go('&slot=0')` opens it
   const inject = async (file) => {
     await page.route('**/__world.json', (r) => r.fulfill({ path: file, contentType: 'application/json' }));

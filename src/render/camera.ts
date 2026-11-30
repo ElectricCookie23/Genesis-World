@@ -8,9 +8,17 @@ const tmpE = new Vector3();
 const tmpF = new Vector3();
 const tmpUp = new Vector3();
 const tmpFocus = new Vector3();
+const tmpEye = new Vector3();
+const tmpGaze = new Vector3();
 
 export const MIN_DIST = 0.006;
 export const MAX_DIST = 60;
+/**
+ * The height of the eye of someone standing in a street, in planet radii. A house is drawn about 0.0005 wide with
+ * walls 0.00025 high (two rows of windows), so this is a little over half a storey: the eye of something the size
+ * its doors are made for.
+ */
+export const EYE_HEIGHT = 0.00007;
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -36,6 +44,16 @@ export class OrbitCamera {
   private tDist = this.dist;
   private tHeading = 0;
   private tTilt = 0;
+  /**
+   * On foot. The ordinary camera looks at a point on the ground from a distance, and cannot come nearer than ten
+   * houses' height; on foot the eye is at that point, a little above the ground, and looks along the way it faces.
+   * `foot` goes smoothly from 0 (the ordinary camera) to 1 (standing); `eye` is the height stood at.
+   */
+  private tFoot = 0;
+  private foot = 0;
+  private eye = EYE_HEIGHT;
+  /** Set when the visitor tries to come nearer than the camera's nearest; whoever acts on it clears it. */
+  askedDown = false;
   /** Seconds since the last user input. */
   idle = 0;
   autoOrbit = 0.012;
@@ -92,7 +110,8 @@ export class OrbitCamera {
         // two-finger drag: pan and tilt
         this.tHeading -= dx * 0.003;
         this.tTilt = Math.max(-1.2, Math.min(0.5, this.tTilt + dy * 0.003));
-      } else if (p.button === 2) {
+      } else if (p.button === 2 || this.tFoot > 0) {
+        // (standing in a street, any drag turns the head: there is no ground far below to take hold of)
         this.tHeading -= dx * 0.005;
         this.tTilt = Math.max(-1.2, Math.min(0.5, this.tTilt + dy * 0.004));
       } else {
@@ -129,7 +148,31 @@ export class OrbitCamera {
   }
 
   zoomBy(factor: number): void {
+    // (on foot there is no nearer to come; drawing back leaves the street for the low view over the town)
+    if (this.tFoot > 0) { if (factor > 1.02) this.stand(0); return; }
+    // (asked to come nearer than the nearest: whoever listens may set the camera down on foot, if there is a street there)
+    if (factor < 0.98 && this.tDist <= MIN_DIST * 1.001) this.askedDown = true;
     this.tDist = Math.max(MIN_DIST, Math.min(MAX_DIST, this.tDist * factor));
+  }
+
+  /**
+   * Stand on the ground at the focus point with the eye this high (planet radii), or, with 0, go back to the
+   * ordinary camera at its nearest. While standing, `walk` moves the eye itself, a drag turns the head, and the
+   * distance the rest of the picture is drawn for is a few times the eye's height.
+   */
+  stand(eye: number): void {
+    if (eye > 0) { this.tFoot = 1; this.eye = eye; this.tDist = eye * 6; if (this.tTilt > -0.6) this.tTilt = -0.95; }
+    else if (this.tFoot > 0) { this.tFoot = 0; this.tDist = MIN_DIST; }
+  }
+
+  /** How far the camera is on foot: 0 the ordinary camera, 1 standing. */
+  get afoot(): number {
+    return this.foot;
+  }
+
+  /** Is the camera standing, or on its way down to stand? */
+  get standing(): boolean {
+    return this.tFoot > 0;
   }
 
   /**
@@ -140,6 +183,8 @@ export class OrbitCamera {
    */
   nudge(right: number, down: number, viewH: number): void {
     if (!this.enabled) return;
+    // (on foot the arrows turn the head)
+    if (this.tFoot > 0) { this.tHeading += right * 0.06; this.tTilt = Math.max(-1.2, Math.min(0.5, this.tTilt + down * 0.05)); this.touch(); return; }
     this.orbitBy(-right * viewH / 60, -down * viewH / 60, viewH);
     this.touch();
   }
@@ -168,15 +213,36 @@ export class OrbitCamera {
    * arc (radians). The camera stays behind the point as it always does, so this is walking with a camera on your shoulder.
    */
   walk(forward: number, right: number): void {
+    const S = this.stepTo(forward, right);
+    this.flyTo(Math.atan2(S.z, S.x), Math.asin(Math.max(-1, Math.min(1, S.y))));
+    this.touch();
+  }
+
+  /** Where a step of `walk` would lead (a unit vector, good until the next call). */
+  private stepTo(forward: number, right: number): Vector3 {
     const cl = Math.cos(this.tLat);
     const S = tmpS.set(cl * Math.cos(this.tLon), Math.sin(this.tLat), cl * Math.sin(this.tLon));
     tmpN.copy(Y).addScaledVector(S, -S.dot(Y)).normalize();
     tmpE.crossVectors(tmpN, S).normalize();
     tmpF.copy(tmpN).multiplyScalar(Math.cos(this.tHeading)).addScaledVector(tmpE, Math.sin(this.tHeading));
     tmpUp.crossVectors(tmpF, S); // to the right of the way faced
-    S.addScaledVector(tmpF, forward).addScaledVector(tmpUp, right).normalize();
-    this.flyTo(Math.atan2(S.z, S.x), Math.asin(Math.max(-1, Math.min(1, S.y))));
+    return S.addScaledVector(tmpF, forward).addScaledVector(tmpUp, right).normalize();
+  }
+
+  /**
+   * Walk where the way is free: the step is taken if `free` says the place it leads to can be stood on; if not,
+   * the part of it straight ahead is tried, then the part to the side, so that someone walking into a wall at a
+   * slant slides along it. Returns whether any step was taken.
+   */
+  walkWhere(forward: number, right: number, free: (place: Vector3) => boolean): boolean {
+    for (const [f, r] of [[forward, right], [forward, 0], [0, right]] as const) {
+      if (f === 0 && r === 0) continue;
+      if (!free(this.stepTo(f, r))) continue;
+      this.walk(f, r);
+      return true;
+    }
     this.touch();
+    return false;
   }
 
   /** Turn to face a point on the surface, and (if given) tilt: negative looks toward the horizon. */
@@ -200,6 +266,7 @@ export class OrbitCamera {
   }
 
   zoomTo(dist: number): void {
+    if (this.tFoot > 0) return;
     this.tDist = Math.max(MIN_DIST, Math.min(MAX_DIST, dist));
   }
 
@@ -239,6 +306,8 @@ export class OrbitCamera {
     this.dist *= Math.pow(this.tDist / this.dist, k);
     this.heading += (this.tHeading - this.heading) * k;
     this.tiltOffset += (this.tTilt - this.tiltOffset) * k;
+    this.foot += (this.tFoot - this.foot) * k;
+    if (this.tFoot === 0 && this.foot < 0.002) this.foot = 0;
 
     const S = this.focusDir(tmpS);
     const ground = this.groundRadius(S.x, S.y, S.z);
@@ -260,8 +329,22 @@ export class OrbitCamera {
     // under water a raised tilt lifts the gaze off the sea bed, toward the horizon and then up to the surface
     if (this.lookUp > 0 && this.tiltOffset > 0) tmpFocus.addScaledVector(S, this.lookUp * this.tiltOffset * this.dist * 3);
     if (this.sky > 0) tmpFocus.addScaledVector(S, this.sky * this.dist);
+    let near = Math.max(0.0004, this.dist * 0.05);
+    if (this.foot > 0) {
+      // On foot: the eye stands over the focus point and looks along the way it faces; the tilt that looks toward
+      // the horizon from above is level here, more of it looks up a little, less looks down at the street. The
+      // two cameras are blended on the way down and up, so the view sinks into the street and rises out of it.
+      const f = this.foot * this.foot * (3 - 2 * this.foot);
+      const pitch = Math.max(-1.15, Math.min(0.35, -(this.tiltOffset + 0.95) * 0.8));
+      tmpEye.copy(S).multiplyScalar(ground + this.eye);
+      tmpGaze.copy(tmpEye).addScaledVector(tmpF, Math.cos(pitch) * this.eye * 12).addScaledVector(S, Math.sin(pitch) * this.eye * 12);
+      cam.position.lerp(tmpEye, f);
+      tmpFocus.lerp(tmpGaze, f);
+      cam.up.copy(tmpUp).lerp(S, f).normalize();
+      near += (this.eye * 0.12 - near) * f;
+    }
     cam.lookAt(tmpFocus);
-    cam.near = Math.max(0.0004, this.dist * 0.05);
+    cam.near = near;
     cam.far = 1200;
     cam.updateProjectionMatrix();
   }

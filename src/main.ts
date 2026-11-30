@@ -19,6 +19,7 @@ import { nearestCell } from './sim/world';
 import { GENE_COUNT, G } from './sim/genetics';
 import { formatYear, bigNumber } from './ui/format';
 import { Vector3 } from 'three/webgpu';
+import { EYE_HEIGHT } from './render/camera';
 import { del, get, set } from 'idb-keyval';
 import { Music } from './audio/music';
 import { believedSpot, describeMap, inventedLands, knownAt } from './sim/history/worldmap';
@@ -1095,10 +1096,22 @@ async function boot(): Promise<void> {
   // walking: the keys are read each frame so that held keys move smoothly
   const held = new Set<string>();
   let pad: [number, number] = [0, 0];
+  const walkAt = new Vector3();
+  /** The town the view is over, of those drawn (its id, or -1). */
+  const townUnder = (margin = 0): number => (scene.towns ? scene.towns.townAt(scene.cam.focusDir(walkAt), margin) : -1);
+  /** Set the walker down in the town the view is over: on the nearest stretch of street, facing along the view. */
+  const setDown = (): void => {
+    const here = scene.cam.focusDir(walkAt), street = new Vector3();
+    if (scene.towns && scene.towns.streetNear(here, street)) scene.cam.flyTo(Math.atan2(street.z, street.x), Math.asin(Math.max(-1, Math.min(1, street.y))));
+    scene.cam.stand(EYE_HEIGHT);
+  };
   actions.setWalking = (on) => {
     held.clear(); pad = [0, 0];
-    if (on) { scene.cam.zoomTo(Math.min(scene.cam.dist, 0.02)); scene.cam.tiltTo(-0.95); if (state.skyView) actions.setSkyView(false); }
-    else scene.cam.tiltTo(0);
+    if (on) {
+      scene.cam.zoomTo(Math.min(scene.cam.dist, 0.02)); scene.cam.tiltTo(-0.95); if (state.skyView) actions.setSkyView(false);
+      // (over a town, walking is in its streets, at eye height; over open land it is the low view it always was)
+      if (townUnder() >= 0) setDown();
+    } else { scene.cam.stand(0); scene.cam.tiltTo(0); }
     update({ walking: on, panel: on ? 'none' : state.panel });
   };
   actions.walkInput = (forward, right) => { pad = [forward, right]; };
@@ -1110,9 +1123,18 @@ async function boot(): Promise<void> {
     const r = (held.has('d') || held.has('arrowright') ? 1 : 0) - (held.has('a') || held.has('arrowleft') ? 1 : 0) + pad[1];
     // a stride that fits the height: you cross what you can see in a second or two, whether on foot or high up
     const stride = scene.cam.dist * 0.75 * Math.min(0.05, dt);
-    if (f || r) scene.cam.walk(f * stride, r * stride);
+    if (scene.cam.standing) {
+      // in a street: round the houses, not through them; and past the last of them the view rises again
+      const towns = scene.towns;
+      // (someone who finds themselves inside a wall, set down there or built round, may always walk out of it)
+      const inside = !!towns && towns.solidAt(scene.cam.focusDir(walkAt), 0);
+      if (f || r) scene.cam.walkWhere(f * stride, r * stride, (place) => inside || !towns || !towns.solidAt(place, EYE_HEIGHT * 0.6));
+      if (townUnder(0.15) < 0) scene.cam.stand(0);
+    } else if (f || r) scene.cam.walk(f * stride, r * stride);
     if (held.has('r')) scene.cam.zoomBy(1 + 1.2 * dt);
     if (held.has('f')) scene.cam.zoomBy(1 - 1.2 * dt);
+    // (sinking further than the low view goes, over a town, sets the walker down in its streets)
+    if (scene.cam.askedDown) { scene.cam.askedDown = false; if (!scene.cam.standing && townUnder() >= 0) setDown(); }
     scene.cam.idle = 0;
   };
   actions.setSkyView = (on) => {
@@ -1840,6 +1862,8 @@ async function boot(): Promise<void> {
       if (!state.uiHidden && !state.opening && !busy && now - lastActivity > 4000) update({ uiHidden: true });
     }
     filmFrame(now);
+    // (coming nearer than the low view goes, over a town, is walking into it: the view sinks into its streets)
+    if (scene.cam.askedDown && !state.walking) { scene.cam.askedDown = false; if (!state.film && !state.opening && !state.skyView && townUnder() >= 0) actions.setWalking(true); }
     walkFrame(Math.min(0.1, (now - lastWalk) / 1000));
     if (state.seeingAs) scene.post.setReach(scene.cam.dist);
     lastWalk = now;

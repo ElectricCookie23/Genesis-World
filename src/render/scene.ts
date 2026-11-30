@@ -1122,6 +1122,7 @@ export class GenesisScene {
     // the date, carried forward between the simulation's reports so that work on a building site advances smoothly
     // (never more than a fraction of a second of sim time ahead of or behind the last report, however slow the frames)
     this.simYearShown = Math.max(this.simYearSeen - this.yearsPerSecond * 0.3, Math.min(this.simYearSeen + this.yearsPerSecond * 0.2, this.simYearShown + this.yearsPerSecond * dt));
+    if (this.towns) this.towns.afoot = this.cam.afoot;
     this.towns?.update(this.cam.focusDir(this.tmpFocus), this.cam.dist, this.time, this.simYearShown, this.yearsPerSecond);
     this.marches?.update(performance.now() / 1000);
     this.updateTornadoes();

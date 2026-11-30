@@ -504,6 +504,9 @@ export function townPlots(pop: number, tech: number): number {
   return Math.min(MAX_PLOTS, Math.round(5 + 300 * size * size * (0.3 + 0.7 * tech)));
 }
 
+/** Kinds that stand up from the ground without a height of their own in `HEIGHT`: someone walking goes round these too. */
+const ALSO_SOLID = new Set<string>(['wall', 'scaffold', 'crane']);
+
 /** How large the buildings of the late ages are drawn (the others are sized where they are placed). */
 const LATE_SIZE: Partial<Record<Building, number>> = { factory: 0.00056, rowhouse: 0.00042, slab: 0.00054, highrise: 0.0007, mast: 0.00042, skytower: 0.0008, hangar: 0.00066, arcology: 0.00105, needle: 0.00082, pod: 0.00044, disc: 0.00058 };
 
@@ -569,6 +572,16 @@ export class Towns {
   worldTech = 0;
   /** How near the camera a building begins to be left out (set each frame from the camera's height). */
   readonly uNear = uniform(0.0006);
+  /** How far the camera is on foot in a street (0 to 1, from the camera): then the buildings beside it are drawn whole. */
+  afoot = 0;
+  /** The ground each town drawn now stands on: its middle (a unit vector) and how far its plots reach, in planet radii. */
+  private grounds: { id: number; x: number; y: number; z: number; r: number }[] = [];
+  /**
+   * How much ground each kind of building takes: half its length and half its depth where it meets the ground, in
+   * the units its model is drawn in, measured from the model itself (its lowest third, so that a disc on a stalk
+   * or a roof that overhangs can be walked under). Kinds that lie on the ground are not here.
+   */
+  private footprints = new Map<Building, [number, number]>();
   readonly meshes: Copies[] = [];
   /** Most buildings drawn at once. */
   budget = 4000;
@@ -588,6 +601,14 @@ export class Towns {
       const boat = kind === 'boat';
       const slotCap = boat ? 96 : kind === 'house' || kind === 'road' ? cap : kind === 'hut' || kind === 'wall' ? Math.ceil(cap / 2) : kind === 'rail' || kind === 'canal' || kind === 'arch' || kind === 'pole' || kind === 'pipe' || kind === 'pylon' ? Math.ceil(cap / 8) : WONDER_MODELS.has(kind) ? 24 : kind === 'gate' || kind === 'lake' ? 64 : kind === 'scaffold' || kind === 'hoist' || kind === 'crane' ? 48 : kind === 'cart' ? 160 : Math.ceil(cap / 4);
       const g = buildBuilding(kind);
+      if (HEIGHT[kind] !== undefined || ALSO_SOLID.has(kind)) {
+        const at = g.getAttribute('position');
+        let top = 0;
+        for (let i = 0; i < at.count; i++) top = Math.max(top, at.getY(i));
+        let hx = 0, hz = 0;
+        for (let i = 0; i < at.count; i++) if (at.getY(i) <= top * 0.34) { hx = Math.max(hx, Math.abs(at.getX(i))); hz = Math.max(hz, Math.abs(at.getZ(i))); }
+        this.footprints.set(kind, [hx, hz]);
+      }
       // per-building data in one shared buffer (WebGPU allows 8 vertex buffers per draw; separately these made 9)
       const { iDir, iQuat, iData, iTint, iLight, iForm, iWall, iStyle } = packAttributes(g, [
         { name: 'iDir', size: 3 }, { name: 'iQuat', size: 4 }, { name: 'iData', size: 4 }, // iData: size, seed, share of windows lit at night, technology
@@ -1038,6 +1059,69 @@ export class Towns {
     this.dirty = true;
   }
 
+  /**
+   * The town whose ground a point is on (a unit vector), of the towns drawn now: its id, or -1 on open land. `margin`
+   * widens or narrows every town's ground by that many times its own reach (0.15 keeps someone walking out of a
+   * town on foot until they are a little past its last houses).
+   */
+  townAt(p: Vector3, margin = 0): number {
+    let best = -1, near = Infinity;
+    for (const g of this.grounds) {
+      const d = Math.hypot(p.x - g.x, p.y - g.y, p.z - g.z);
+      if (d < g.r * (1 + margin) && d < near) { near = d; best = g.id; }
+    }
+    return best;
+  }
+
+  /**
+   * The nearest stretch of street to a point (a unit vector), of the towns drawn now, written into `out`; false if
+   * no street is drawn. For setting someone down in a town: on a street, not in a house.
+   */
+  streetNear(p: Vector3, out: Vector3): boolean {
+    const s = this.slots.get('road');
+    if (!s || s.n === 0) return false;
+    // (the pieces' numbers are read through their own accessors: all of a piece's data lies in one shared row)
+    const dir = s.iDir;
+    let best = -1, near = Infinity;
+    for (let i = 0; i < s.n; i++) {
+      const dx = dir.getX(i) - p.x, dy = dir.getY(i) - p.y, dz = dir.getZ(i) - p.z;
+      const d = dx * dx + dy * dy + dz * dz;
+      if (d < near) { near = d; best = i; }
+    }
+    if (best < 0) return false;
+    out.set(dir.getX(best), dir.getY(best), dir.getZ(best));
+    return true;
+  }
+
+  /**
+   * Is there a building where this point is? For walking: a point (a unit vector) is taken when it lies within
+   * the footprint of anything that stands up from the ground (not a road, a rail, a wall's gate, a boat or a cart).
+   * A footprint is the model's own outline on the ground, turned as the building is; `reach` is the walker's own
+   * half-width in planet radii.
+   */
+  solidAt(p: Vector3, reach = 0): boolean {
+    for (const [kind, foot] of this.footprints) {
+      const s = this.slots.get(kind);
+      if (!s || s.n === 0) continue;
+      const dir = s.iDir, data = s.iData, quat = s.iQuat, form = s.iForm;
+      // (nothing is wider than this: a quick way past everything far off)
+      const most = Math.hypot(foot[0], foot[1]) * 2.5;
+      for (let i = 0; i < s.n; i++) {
+        const size = data.getX(i);
+        const dx = p.x - dir.getX(i), dy = p.y - dir.getY(i), dz = p.z - dir.getZ(i);
+        const far = most * size + reach;
+        if (dx * dx + dy * dy + dz * dz > far * far) continue;
+        // along the building's own length and depth: its model's x and z axes, turned as the building is turned
+        const qx = quat.getX(i), qy = quat.getY(i), qz = quat.getZ(i), qw = quat.getW(i);
+        const ax = 1 - 2 * (qy * qy + qz * qz), ay = 2 * (qx * qy + qz * qw), az = 2 * (qx * qz - qy * qw);
+        const bx = 2 * (qx * qz + qy * qw), by = 2 * (qy * qz - qx * qw), bz = 1 - 2 * (qx * qx + qy * qy);
+        const wide = Math.max(0.5, form.getY(i) || 1);
+        if (Math.abs(dx * ax + dy * ay + dz * az) < foot[0] * size * wide + reach && Math.abs(dx * bx + dy * by + dz * bz) < foot[1] * size * wide + reach) return true;
+      }
+    }
+    return false;
+  }
+
   private put(kind: Building, up: Vector3, yaw: number, size: number, seed: number, lit: number, tech: number, tint: readonly number[], light: readonly number[], fwd?: Vector3): void {
     const s = this.slots.get(kind)!;
     if (s.n >= s.cap) return;
@@ -1081,7 +1165,8 @@ export class Towns {
 
   /** Rebuild the towns near the camera when it moves; boats move every frame. */
   update(focus: Vector3, dist: number, time: number, simYear = 0, yearsPerSecond = 0): void {
-    this.uNear.value = Math.max(0.00015, Math.min(0.0011, dist * 0.3));
+    // (seen from a street the houses beside the eye are the view: only what the eye is all but touching is left out)
+    this.uNear.value = Math.max(0.00015, Math.min(0.0011, dist * 0.3)) * (1 - this.afoot) + 0.000012 * this.afoot;
     const cells = this.cells;
     const show = dist < 0.55 && !!cells && this.settlements.length > 0;
     if (!show) {
@@ -1111,6 +1196,7 @@ export class Towns {
       this.lastFocus.copy(focus);
       this.lastDist = dist;
       for (const [k, s] of this.slots) if (k !== 'boat' && !WONDER_MODELS.has(k)) s.n = 0;
+      this.grounds.length = 0;
       const reachCos = Math.cos(Math.min(0.5, 0.08 + dist * 0.7));
       const up = new Vector3(), east = new Vector3(), north = new Vector3(), c = new Vector3(), fwd = new Vector3();
       let total = 0;
@@ -1191,6 +1277,8 @@ export class Towns {
         const U = 0.00062 * boost * (arch ? arch.spacing : 1) * (era >= 1.18 ? 1.45 : era >= 1.1 ? 1.3 : era >= 1.0 ? 1.15 : 1);
         const full = Math.min(plan.plots.length, townPlots(left ? st.peak ?? st.pop : st.pop, st.tech));
         const count = Math.max(lapse < 1 ? 3 : 0, Math.round(full * lapse * lapse));
+        // (the ground this town stands on, for whoever walks into it: a town people live in, out to its last plot and a little over)
+        if (!left) { let reach = 2; for (let k = 0; k < count; k++) reach = Math.max(reach, Math.hypot(plan.plots[k]!.x, plan.plots[k]!.y)); this.grounds.push({ id: st.id, x: c.x, y: c.y, z: c.z, r: (reach + 1.5) * U }); }
         let px = 0, py = 0;
         const at = (x: number, y: number): Vector3 => { px = x; py = y; return up.copy(c).addScaledVector(east, x * U).addScaledVector(north, y * U).normalize(); };
         const toward = (h: number): Vector3 => fwd.copy(east).multiplyScalar(Math.cos(h)).addScaledVector(north, Math.sin(h));
