@@ -34,6 +34,8 @@ type N = any;
 // (gable: the wall under the end of a ridge. It is wall on a gabled house and roof on a hipped one: system E14.)
 const PART = { wall: 0, roof: 1, windows: 2, flame: 3, sail: 4, hull: 5, road: 6, water: 7, gable: 8 } as const;
 export const BUILDINGS = ['hut', 'house', 'hall', 'tower', 'dome', 'spire', 'boat', 'road', 'wall', 'gate', 'scaffold', 'hoist', 'crane', 'cart', 'rail', 'canal', 'arch', 'pole', 'pipe', 'pylon', 'lake',
+  // what only a late age builds: the Age of Engines, of Signals, of Orbit, and the Age Beyond
+  'factory', 'rowhouse', 'slab', 'highrise', 'mast', 'skytower', 'hangar', 'arcology', 'needle', 'pod', 'disc',
   // the wonders (system E19)
   'observatory', 'sungate', 'stepmound', 'greatspire', 'pyramid', 'column', 'beacon', 'obelisk', 'greatbell', 'greatdome'] as const;
 /** The models that lie along the ground corner by corner (streets, walls and everything built between towns). */
@@ -44,9 +46,11 @@ const NETWORK_MODEL: { model: (typeof BUILDINGS)[number]; aside: number; every: 
   { model: 'pole', aside: 1.35, every: 1 }, { model: 'pipe', aside: -1.75, every: 1 }, { model: 'pylon', aside: 2.1, every: 2 },
 ];
 /** Where the roof of each kind begins, in the units its model is drawn in. */
-const EAVES: Partial<Record<(typeof BUILDINGS)[number], number>> = { hut: 0.42, house: 0.5, hall: 0.75, tower: 2.3, dome: 0.5, spire: 1.6 };
+const EAVES: Partial<Record<(typeof BUILDINGS)[number], number>> = { hut: 0.42, house: 0.5, hall: 0.75, tower: 2.3, dome: 0.5, spire: 1.6,
+  factory: 0.6, rowhouse: 0.62, slab: 1.7, highrise: 3.9, mast: 3.6, skytower: 5.2, hangar: 0.3, arcology: 2.9, needle: 7.4, pod: 0.75, disc: 0.62 };
 /** How tall each kind of building stands, in the units its model is drawn in: what scaffolding has to reach. */
 export const HEIGHT: Partial<Record<(typeof BUILDINGS)[number], number>> = { hut: 1.0, house: 0.92, hall: 1.25, tower: 2.55, dome: 1.2, spire: 4.3,
+  factory: 2.3, rowhouse: 1.0, slab: 1.75, highrise: 4.7, mast: 3.9, skytower: 6.4, hangar: 0.95, arcology: 3.5, needle: 8.6, pod: 1.55, disc: 1.0,
   observatory: 1.85, sungate: 2.32, stepmound: 2.3, greatspire: 6.2, pyramid: 2.3, column: 4.5, beacon: 4.5, obelisk: 4.2, greatbell: 4.0, greatdome: 2.35 };
 /**
  * The wonders (system E19): which model stands for each kind, how much ground it covers (the radius plots keep
@@ -197,6 +201,70 @@ export function buildBuilding(kind: Building): BufferGeometry {
       for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI / 2, b = ((i + 1) / 4) * Math.PI / 2; s.ring(0, 0, 0.5 + Math.sin(a) * 0.7, Math.cos(a) * 0.7, 0.5 + Math.sin(b) * 0.7, Math.cos(b) * 0.7, 12, PART.roof); }
       break;
     }
+    // ---- the Age of Engines: sheds with saw-tooth roofs under a tall stack, and homes in long rows
+    case 'factory':
+      s.box(0, 0, 0, 1.9, 0.6, 1.0, PART.wall);
+      for (let i = 0; i < 4; i++) { const x = -0.71 + i * 0.475; s.box(x - 0.11, 0.6, 0, 0.02, 0.3, 1.0, PART.windows); s.gable(x, 0.6, 0, 0.475, 0.3, 1.0); }
+      s.ring(0.7, -0.75, 0, 0.14, 2.2, 0.09, 8, PART.wall);
+      s.ring(0.7, -0.75, 2.2, 0.1, 2.3, 0.1, 8, PART.hull);
+      break;
+    case 'rowhouse':
+      s.box(0, 0, 0, 2.0, 0.62, 0.62, PART.windows);
+      s.gable(0, 0.62, 0, 2.06, 0.38, 0.7);
+      for (let i = 0; i < 4; i++) s.box(-0.75 + i * 0.5, 0.75, -0.12, 0.1, 0.34, 0.1, PART.wall);
+      break;
+    // ---- the Age of Signals: flat-roofed blocks, towers stepped back as they rise, and masts
+    case 'slab':
+      s.box(0, 0, 0, 1.5, 1.7, 0.55, PART.windows);
+      s.box(0.5, 1.7, 0, 0.3, 0.12, 0.3, PART.wall);
+      break;
+    case 'highrise':
+      s.box(0, 0, 0, 0.95, 1.7, 0.95, PART.windows);
+      s.box(0, 1.7, 0, 0.72, 1.4, 0.72, PART.windows);
+      s.box(0, 3.1, 0, 0.46, 0.8, 0.46, PART.windows);
+      s.box(0, 3.9, 0, 0.05, 0.8, 0.05, PART.hull, PART.flame);
+      break;
+    case 'mast':
+      for (let i = 0; i < 6; i++) { const w = 0.34 - i * 0.045; s.box(0, i * 0.6, 0, w, 0.6, w, PART.hull); s.box(0, i * 0.6 + 0.56, 0, w + 0.14, 0.04, w + 0.14, PART.hull); }
+      s.ring(0.22, 0, 2.5, 0.02, 2.75, 0.26, 10, PART.wall);
+      s.box(0, 3.6, 0, 0.03, 0.3, 0.03, PART.hull, PART.flame);
+      break;
+    // ---- the Age of Orbit: a tower that narrows to a collar and a lantern, and wide low sheds for what flies
+    case 'skytower':
+      s.ring(0, 0, 0, 0.62, 2.6, 0.4, 14, PART.windows);
+      s.ring(0, 0, 2.6, 0.4, 5.2, 0.3, 14, PART.windows);
+      s.ring(0, 0, 4.1, 0.3, 4.25, 0.62, 14, PART.wall);
+      s.ring(0, 0, 4.25, 0.62, 4.4, 0.34, 14, PART.roof);
+      s.ring(0, 0, 5.2, 0.42, 5.6, 0.42, 14, PART.windows);
+      s.ring(0, 0, 5.6, 0.42, 6.0, 0, 14, PART.roof);
+      s.box(0, 6.0, 0, 0.03, 0.4, 0.03, PART.hull, PART.flame);
+      break;
+    case 'hangar':
+      s.box(0, 0, 0, 2.2, 0.3, 1.3, PART.wall);
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI, b = ((i + 1) / 5) * Math.PI; const y0 = 0.3 + Math.sin(a) * 0.65, y1 = 0.3 + Math.sin(b) * 0.65, z0 = -Math.cos(a) * 0.65, z1 = -Math.cos(b) * 0.65; s.box(0, Math.min(y0, y1), (z0 + z1) / 2, 2.2, Math.abs(y1 - y0) + 0.02, Math.abs(z1 - z0), PART.roof, PART.roof); }
+      break;
+    // ---- the Age Beyond: whole quarters under one roof, needles, and homes like seed-heads on stalks
+    case 'arcology':
+      for (let i = 0; i < 5; i++) { const w = 2.6 - i * 0.48; s.box(0, i * 0.58, 0, w, 0.58, w, PART.windows, PART.roof); }
+      for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI / 2, b = ((i + 1) / 3) * Math.PI / 2; s.ring(0, 0, 2.9 + Math.sin(a) * 0.6, Math.cos(a) * 0.5, 2.9 + Math.sin(b) * 0.6, Math.cos(b) * 0.5, 12, PART.flame); }
+      break;
+    case 'needle':
+      s.ring(0, 0, 0, 0.55, 1.2, 0.22, 10, PART.windows);
+      s.ring(0, 0, 1.2, 0.22, 7.4, 0.1, 10, PART.windows);
+      for (const y of [2.6, 4.4, 6.0]) { s.ring(0, 0, y, 0.12, y + 0.08, 0.5, 14, PART.wall); s.ring(0, 0, y + 0.08, 0.5, y + 0.16, 0.5, 14, PART.flame); s.ring(0, 0, y + 0.16, 0.5, y + 0.3, 0.12, 14, PART.roof); }
+      s.ring(0, 0, 7.4, 0.1, 8.6, 0, 10, PART.flame);
+      break;
+    case 'pod':
+      s.ring(0, 0, 0, 0.09, 0.75, 0.07, 6, PART.hull);
+      for (let i = -3; i < 3; i++) { const a = (i / 3) * Math.PI / 2, b = ((i + 1) / 3) * Math.PI / 2; s.ring(0, 0, 1.1 + Math.sin(a) * 0.42, Math.cos(a) * 0.52, 1.1 + Math.sin(b) * 0.42, Math.cos(b) * 0.52, 10, i === -1 || i === 0 ? PART.windows : PART.roof); }
+      break;
+    case 'disc':
+      s.ring(0, 0, 0, 0.2, 0.5, 0.16, 8, PART.wall);
+      s.ring(0, 0, 0.5, 0.2, 0.62, 1.0, 16, PART.roof);
+      s.ring(0, 0, 0.62, 1.0, 0.8, 1.0, 16, PART.windows);
+      s.ring(0, 0, 0.8, 1.0, 1.0, 0.25, 16, PART.roof);
+      s.ring(0, 0, 1.0, 0.25, 1.0, 0, 16, PART.flame);
+      break;
     case 'spire':
       s.ring(0, 0, 0, 0.5, 1.6, 0.4, 8, PART.windows);
       s.ring(0, 0, 1.6, 0.4, 3.2, 0.24, 8, PART.windows);
@@ -436,6 +504,9 @@ export function townPlots(pop: number, tech: number): number {
   return Math.min(MAX_PLOTS, Math.round(5 + 300 * size * size * (0.3 + 0.7 * tech)));
 }
 
+/** How large the buildings of the late ages are drawn (the others are sized where they are placed). */
+const LATE_SIZE: Partial<Record<Building, number>> = { factory: 0.00056, rowhouse: 0.00042, slab: 0.00054, highrise: 0.0007, mast: 0.00042, skytower: 0.0008, hangar: 0.00066, arcology: 0.00105, needle: 0.00082, pod: 0.00044, disc: 0.00058 };
+
 /** What stands on a plot: by its quarter, how near the middle it is, and how far the town has come. `r` is the plot's own luck. */
 export function buildingFor(district: District, central: number, era: number, r: number, arch?: Architecture): Building {
   const kind = plainBuilding(district, central, era, r);
@@ -444,6 +515,8 @@ export function buildingFor(district: District, central: number, era: number, r:
   // and domes where others raise halls. Fliers want height from the start: their homes are towers to perch on.
   const lowly = arch.round > 0.6 || arch.lift < -0.2;
   if (lowly && (kind === 'tower' || kind === 'spire') && era < 0.9) return 'dome';
+  // (and in the late ages they keep to what is low and round where others go up)
+  if (lowly && (kind === 'highrise' || kind === 'slab') && era < 1.1) return r < 0.5 ? 'dome' : 'hall';
   if (lowly && kind === 'house' && r > 0.55) return 'hut';
   if (lowly && kind === 'hall' && r > 0.5) return 'dome';
   if (arch.flier > 0.5 && kind === 'house' && era >= 0.3 && r < 0.35 + 0.25 * arch.flier) return 'tower';
@@ -452,6 +525,35 @@ export function buildingFor(district: District, central: number, era: number, r:
 
 function plainBuilding(district: District, central: number, era: number, r: number): Building {
   if (era < 0.3) return district === 'market' && r < 0.2 && era > 0.22 ? 'house' : 'hut';
+  // From the Age of Engines on, each age builds what no age before it could, so that a town can be told by its
+  // skyline: stacks and saw-tooth sheds; then flat blocks, stepped towers and masts; then tapering towers and wide
+  // sheds for what flies; and beyond that whole quarters under one roof, needles, and homes on stalks.
+  if (era >= 1.18) {
+    if (district === 'market') return r < 0.3 ? 'needle' : r < 0.6 ? 'arcology' : r < 0.85 ? 'skytower' : 'disc';
+    if (district === 'school') return r < 0.6 ? 'disc' : 'dome';
+    if (district === 'workshops' || district === 'docks') return r < 0.4 ? 'hangar' : r < 0.92 ? 'disc' : 'mast';
+    return central > 0.55 && r < 0.22 ? 'arcology' : central > 0.4 && r > 0.9 ? 'needle' : r < 0.72 ? 'pod' : 'disc';
+  }
+  if (era >= 1.1) {
+    if (district === 'market') return r < 0.35 ? 'skytower' : r < 0.85 ? 'highrise' : 'dome';
+    if (district === 'school') return r < 0.5 ? 'dome' : 'slab';
+    if (district === 'workshops' || district === 'docks') return r < 0.4 ? 'hangar' : r < 0.48 ? 'mast' : r < 0.8 ? 'slab' : 'factory';
+    return central > 0.45 && r < 0.35 ? 'highrise' : central > 0.7 && r > 0.93 ? 'skytower' : r < 0.75 ? 'slab' : 'pod';
+  }
+  if (era >= 1.0) {
+    if (district === 'market') return r < 0.55 ? 'highrise' : r < 0.85 ? 'tower' : 'dome';
+    if (district === 'school') return r < 0.5 ? 'dome' : 'hall';
+    if (district === 'workshops') return r < 0.4 ? 'factory' : r < 0.48 ? 'mast' : 'slab';
+    if (district === 'docks') return r < 0.5 ? 'hall' : 'slab';
+    return central > 0.45 && r < 0.3 ? 'highrise' : r < 0.6 ? 'slab' : r < 0.85 ? 'rowhouse' : 'house';
+  }
+  if (era >= 0.85) {
+    if (district === 'market') return r < 0.3 ? 'spire' : r < 0.8 ? 'tower' : 'dome';
+    if (district === 'school') return r < 0.5 ? 'dome' : 'hall';
+    if (district === 'workshops') return r < 0.6 ? 'factory' : 'hall';
+    if (district === 'docks') return r < 0.3 ? 'factory' : r < 0.7 ? 'hall' : 'house';
+    return central > 0.5 && r < 0.2 ? 'tower' : central > 0.3 && r < 0.6 ? 'rowhouse' : 'house';
+  }
   if (district === 'market') return era < 0.6 ? (r < 0.5 ? 'hall' : 'house') : era < 0.85 ? (r < 0.4 ? 'tower' : 'hall') : r < 0.3 ? 'spire' : r < 0.8 ? 'tower' : 'dome';
   if (district === 'school') return era < 0.6 ? (r < 0.6 ? 'hall' : 'house') : r < 0.5 ? 'dome' : 'hall';
   if (district === 'docks') return r < 0.55 ? 'hall' : 'house';
@@ -1036,7 +1138,11 @@ export class Towns {
         // modern skyline.) Small places stay huts, houses and a hall whatever the age.
         // A time-lapse (system E11) replays the same town from its first huts to what it is now.
         const lapse = this.lapse && this.lapse.id === st.id ? Math.min(1, Math.max(0, wall - this.lapse.start) / this.lapse.seconds) : 1;
-        const eraNow = Math.min(st.tech, 0.15 + size * 0.95);
+        // A small town lags behind what its country knows. (The lag used to be a ceiling set by size alone, at a
+        // level below the last two ages: no town of any size could look like the Age of Orbit or the Age Beyond,
+        // and every late city was the same city. From the Age of Engines on a town is at most a third of an age
+        // per missing unit of size behind its country.)
+        const eraNow = Math.min(st.tech, Math.max(0.15 + size * 0.95, st.tech >= 0.85 ? st.tech - 0.3 * (1 - size) : 0));
         const era = lapse < 1 ? Math.min(eraNow, 0.12 + (eraNow - 0.12) * Math.pow(lapse, 0.8)) : eraNow;
         // ---- the town is laid out on its plan: roads, streets, plots in the order they were built, walls
         // ---- how these builders build, and with what (system E13)
@@ -1069,8 +1175,9 @@ export class Towns {
         this.form = plain;
         const laid = this.planFor(st, c, east, north, nat, cells!, arch ? arch.wade : 0);
         const plan = laid.plan, wetAt = laid.wet;
-        // (a people that lives packed together builds its streets closer)
-        const U = 0.00062 * boost * (arch ? arch.spacing : 1);
+        // (a people that lives packed together builds its streets closer; the late ages build larger and spread wider,
+        // so a city of the Age Beyond covers twice the ground of a town of the Age of Engines)
+        const U = 0.00062 * boost * (arch ? arch.spacing : 1) * (era >= 1.18 ? 1.45 : era >= 1.1 ? 1.3 : era >= 1.0 ? 1.15 : 1);
         const full = Math.min(plan.plots.length, townPlots(left ? st.peak ?? st.pop : st.pop, st.tech));
         const count = Math.max(lapse < 1 ? 3 : 0, Math.round(full * lapse * lapse));
         let px = 0, py = 0;
@@ -1260,6 +1367,7 @@ export class Towns {
           let kind = buildingFor(plot.district, plot.central, era, h3, arch ?? undefined);
           // (a town that has learned what an earthquake does builds nothing tall)
           if (fate && fate.braced && (kind === 'tower' || kind === 'spire')) kind = 'hall';
+          if (fate && fate.braced && (kind === 'highrise' || kind === 'skytower' || kind === 'needle' || kind === 'mast')) kind = 'slab';
           this.form = shapedForm;
           if (fate && (fate.braced || fate.raised)) this.form = [shapedForm[0]! * (fate.braced ? 0.72 : 1), shapedForm[1]! * (fate.braced ? 1.12 : 1), fate.raised ? Math.max(shapedForm[2]!, 0.34) : shapedForm[2]!, shapedForm[3]!];
           const job = !fate || fate.state === 'standing' ? (jobs.length ? jobs.find((j) => j.plot === k) : undefined) : undefined;
@@ -1273,7 +1381,7 @@ export class Towns {
           this.style = look.style;
           // towers and spires stand above the trees and the largest animals (on a real GPU, animals on the skyline were
           // as tall as tower blocks, and from low altitude the blocks read as pins)
-          const sz = (kind === 'hut' ? 0.00028 : kind === 'house' ? 0.0004 : kind === 'hall' ? 0.00048 : 0.00064) * boost * (0.85 + 0.3 * h3) * (arch ? arch.scale : 1);
+          const sz = (kind === 'hut' ? 0.00028 : kind === 'house' ? 0.0004 : kind === 'hall' ? 0.00048 : LATE_SIZE[kind] ?? 0.00064) * boost * (0.85 + 0.3 * h3) * (arch ? arch.scale : 1);
           // it faces its street
           if (ablaze && fate && fate.cause === 'fire' && fate.state === 'wreck') {
             // (system E20) the fire itself, for the few seconds after word of it arrives: the quarter that is about

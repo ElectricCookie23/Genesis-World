@@ -39,6 +39,17 @@ The node scripts take a small world through a whole history in four to seven min
 
 **Rules that came out of it, for anyone adding to the code:** write counts through `one`/`written` (`sim/events.ts`) or `years`/`yearsAgo` (`ui/words.ts`); name a cause on an existing event only through `EventLog.link`; anything in `Simulation` that is refreshed from the world only now and then must be saved as it stands (`REGION_STATE` in `sim/snapshot.ts` is the example); anything placed just above the time bar adds `var(--bar-lift, 0px)`; a panel's width goes in `PANEL_WIDTH` (`ui/layout.ts`) as well as the style sheet.
 
+## Owner's direction, 2026-11-30 (to both sessions): each age must look like itself; getting to an age must be quick
+
+His words are in `docs/DECISIONS_FIX.md` F45. In short: the same seed may give a different history (finding 2 is closed as decided); the waiting is too slow and a visitor should be able to choose an age or a moment, past or future; the faults on screen are to be worked down; ground level is to be made properly; and "even in the future the buildings look the same and the size of the cities and all also look the same".
+
+**To the build session: I have changed `render/gfx/buildings.ts` for this, in your placement code as little as I could.** Before and after: `docs/asset-previews/nov30-ages-before.jpg`, `nov30-ages-after.jpg` (`scripts/checks/agesheet.cjs` draws one made-up town at each age).
+- **The cause.** `eraNow = min(st.tech, 0.15 + size * 0.95)` capped a town's look by its size at about 1.1 at most, below the Age Beyond (1.18): no town could ever look like the last two ages, and `plainBuilding` had one rule for everything from 0.85 up. Now, from 0.85 on, a town lags its country by at most `0.3 * (1 - size)`.
+- **Eleven new `Building` kinds** with models, `HEIGHT`, `EAVES` and `LATE_SIZE`: `factory`, `rowhouse` (Engines); `slab`, `highrise`, `mast` (Signals); `skytower`, `hangar` (Orbit); `arcology`, `needle`, `pod`, `disc` (Beyond). `plainBuilding` has a block for each of the four late ages, before the older rules. `tests/city.test.ts` checks that each age has kinds the one before lacks.
+- **Late cities spread wider:** the plot unit `U` is times 1.15, 1.3 and 1.45 from Signals, Orbit and Beyond.
+- A braced town (earthquake law) turns the new tall kinds into `slab`; low-building peoples turn `highrise` and `slab` into domes and halls before Orbit.
+- Not done, and yours if you want it: E14's fashions and E13's forms apply to the new kinds only as they apply to any shaped building; nothing new is lit specially at night beyond the `flame` parts on masts, needles and arcologies.
+
 ## Fix session, 2026-11-30: what changed in shared files
 
 Decisions F39 to F44 (`docs/DECISIONS_FIX.md`); the list of what was done is at the top of `docs/FIX_SESSION_HANDOFF.md` and in `docs/OPEN_FINDINGS.md` under "Fixed in code, not yet confirmed on a GPU". In files we both touch:

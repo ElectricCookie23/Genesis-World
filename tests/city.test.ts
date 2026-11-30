@@ -163,6 +163,19 @@ describe('living city growth (E11)', () => {
     expect(buildingFor('market', 0.9, 0.95, 0.1)).toBe('spire');
     expect(buildingFor('homes', 0.1, 0.95, 0.1)).toBe('house');
     expect(buildingFor('homes', 0.8, 0.95, 0.1)).toBe('tower');
+    // from the Age of Engines on, each age builds what the one before could not, so a town can be told by its skyline
+    const kinds = (era: number) => { const out = new Set<string>(); for (const d of ['market', 'school', 'homes', 'workshops', 'docks'] as const) for (let c = 0.05; c < 1; c += 0.1) for (let r = 0.025; r < 1; r += 0.05) out.add(buildingFor(d, c, era, r)); return out; };
+    const engines = kinds(0.9), signals = kinds(1.05), orbit = kinds(1.14), beyond = kinds(1.25);
+    expect(engines.has('factory') && engines.has('rowhouse')).toBe(true);
+    expect(kinds(0.8).has('factory')).toBe(false);
+    expect(signals.has('highrise') && signals.has('slab') && signals.has('mast')).toBe(true);
+    expect(engines.has('highrise')).toBe(false);
+    expect(orbit.has('skytower') && orbit.has('hangar')).toBe(true);
+    expect(signals.has('skytower')).toBe(false);
+    expect(beyond.has('arcology') && beyond.has('needle') && beyond.has('pod') && beyond.has('disc')).toBe(true);
+    expect(orbit.has('arcology') || orbit.has('needle')).toBe(false);
+    // and the last age keeps almost nothing of the plain house and hall
+    expect(beyond.has('house') || beyond.has('hall') || beyond.has('hut')).toBe(false);
     // a town grows with its people and its knowledge, up to the size of the plan
     expect(townPlots(1, 0.25)).toBeLessThan(townPlots(40, 0.5));
     expect(townPlots(40, 0.5)).toBeLessThan(townPlots(4000, 1.1));
