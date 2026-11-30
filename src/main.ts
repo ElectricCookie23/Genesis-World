@@ -1345,7 +1345,10 @@ async function boot(): Promise<void> {
       if (ev.title === 'Departure') { const home = [...state.settlements].filter((x) => x.ruined < 0).sort((p1, p2) => p2.tech - p1.tech)[0]; if (home) scene.launchAt(home.cell); }
       if (ev.type === 'impact') { scene.flash(0.9); scene.impactAt(ev.cellId); }
       else if (ev.type === 'super-eruption') scene.flash(0.35);
-      else if (ev.type === 'gamma-burst') scene.flash(0.75);
+      else if (ev.type === 'gamma-burst') scene.flash(1, 0.6, 0.8);
+      // the dark world is seen to pass; a rock turned aside is seen going by, and the light of what was sent up to meet it
+      else if (ev.type === 'rogue-planet') scene.showRogue(70);
+      else if (ev.type === 'meteor-deflected') { if (ev.cellId >= 0) scene.launchAt(ev.cellId); scene.showComet(14, ev.id); }
       else if (ev.type === 'mass-extinction') hushUntil = performance.now() + 45000;
     }
     // After a fast-forward, or at the fastest speeds, hundreds of thousands of years of milestones arrive at once.
@@ -1441,6 +1444,8 @@ async function boot(): Promise<void> {
         // a message that has just been sent to the stars is held over the globe for a while (not the ones a loaded world already had)
         const fresh = state.cosmos && msg.messages.length > state.skyMessages.length ? { id: msg.messages.length - 1, until: performance.now() + 60000 } : state.skyMessage;
         scene.setMimics(msg.strange.mimics);
+        // the sky: the system's other worlds as lights, the collectors round the star, the wreckage of a closed sky
+        scene.setSkyWorks(msg.cosmos.au, msg.cosmos.bodies, !!msg.link, msg.future.shade, msg.industry.debris, msg.industry.skyClosedUntil > (state.stats?.simYear ?? 0));
         update({ cosmos: msg.cosmos, strange: msg.strange, future: msg.future, industry: msg.industry, link: msg.link ?? null, skyMessages: msg.messages, archives: msg.archives, skyMessage: fresh && fresh.until > performance.now() ? fresh : null });
         break;
       }

@@ -41,6 +41,7 @@ import { GroundSampler } from './gfx/ground';
 import { RiverMap } from './gfx/rivermap';
 import { Precipitation } from './gfx/weather';
 import { Satellites } from './gfx/satellites';
+import { SkyWorks, type SkyBody } from './gfx/skyworks';
 import { Towns } from './gfx/buildings';
 import { Tornadoes, type Twister } from './gfx/tornado';
 import { Caves, buildRibcage } from './gfx/landmarks';
@@ -112,6 +113,8 @@ export class GenesisScene {
   aurora?: AuroraVolume;
   weather?: Precipitation;
   satellites?: Satellites;
+  /** The other worlds of the system, the dark world passing, the collectors round the star, the wreckage in orbit. */
+  skyworks?: SkyWorks;
   towns?: Towns;
   tornadoes?: Tornadoes;
   caves?: Caves;
@@ -185,6 +188,8 @@ export class GenesisScene {
   private starBase?: { size: number; color: Vector3 };
   private starTmp = new Vector3();
   flashLevel = 0;
+  private flashHold = 0;
+  private flashFade = 2.2;
   /** When false the opening sequence owns the flash uniform. */
   ownsFlash = false;
 
@@ -235,6 +240,18 @@ export class GenesisScene {
       const model = await loadFirst(PROP_MODELS[kind]);
       if (model) this.props?.add(kind, model);
     }));
+  }
+
+  /** What the worker reports of the star system and of what a late people has put in the sky. */
+  setSkyWorks(homeAu: number, bodies: SkyBody[], linked: boolean, shade: number, debris: number, closed: boolean): void {
+    this.skyworks?.setSystem(homeAu, bodies, linked);
+    this.skyworks?.setWorks(shade, debris, closed);
+  }
+
+  /** A dark world crosses the sky over the place being looked at. */
+  showRogue(seconds: number): void {
+    const e = this.cam.camera.matrixWorld.elements;
+    this.skyworks?.showRogue(seconds, new Vector3(-e[8]!, -e[9]!, -e[10]!), new Vector3(e[0]!, e[1]!, e[2]!), new Vector3(e[4]!, e[5]!, e[6]!), this.time);
   }
 
   /** Put a comet in the sky for so many seconds. Where it hangs is fixed by the number given (the event that reported it). */
@@ -403,6 +420,8 @@ export class GenesisScene {
     this.rivers.mesh.visible = false;
     this.satellites = new Satellites(40, seedHash(`sats:${seed}`));
     this.scene.add(this.satellites.mesh);
+    this.skyworks = new SkyWorks(seedHash(`skyworks:${seed}`));
+    for (const m of this.skyworks.meshes) this.scene.add(m);
     // the other planets of this system, placed along a tilted band of sky
     {
       let h = seedHash(`system:${seed}`);
@@ -503,6 +522,7 @@ export class GenesisScene {
     this.civ?.setSettlements(list, known);
     this.vegetation?.setTowns(list);
     this.props?.setTowns(list);
+    this.creatures?.setTowns(list);
   }
   /** Replay one town's growth from its first huts to what it is now (system E11). */
   timelapse(id: number, seconds = 16): void {
@@ -847,8 +867,12 @@ export class GenesisScene {
   private weatherCell = 0;
 
   /** Brief white flash (impacts). */
-  flash(amount: number): void {
+  flash(amount: number, hold = 0, fade = 2.2): void {
     this.flashLevel = Math.max(this.flashLevel, amount);
+    // (a burst from a dying star holds the sky white for a moment and takes seconds to go: at the rate of a meteor's
+    // flash it was over before it was seen)
+    this.flashHold = Math.max(this.flashHold, hold);
+    this.flashFade = fade;
   }
 
   /** Everything the picture is drawn from, for a bug report (Shift+D in the page saves it as a file). */
@@ -880,6 +904,7 @@ export class GenesisScene {
 
   private simYearSeen = 0;
   private simYearShown = 0;
+  private skyYear = 0;
   private yearsPerSecond = 0;
 
   /** How a town's builders build and of what, in a sentence (system E13). */
@@ -974,6 +999,9 @@ export class GenesisScene {
     (uSunDir.value as Vector3).set(cd * Math.cos(this.dayAngle), Math.sin(this.declination), cd * Math.sin(this.dayAngle)).normalize();
     uSkyAngle.value = -this.dayAngle;
     // the comet: far out in one part of the sky, its tail streaming away from the sun
+    // (at the fast speeds the other worlds would leap about the sky every frame: they keep the places they had)
+    if (this.yearsPerSecond <= 5) this.skyYear = this.simYearShown;
+    this.skyworks?.update(this.time, this.skyYear, uSunDir.value as Vector3);
     if (this.cometMesh) {
       const age = this.time - this.cometFrom;
       const on = age >= 0 && age < this.cometFor;
@@ -1030,14 +1058,15 @@ export class GenesisScene {
       if (!echo) this.boltTimer = 0.15 + Math.random() * (5 / this.stormCells.length);
     }
     if (this.ownsFlash) {
-      this.flashLevel *= Math.exp(-dt * 2.2);
+      if (this.flashHold > 0) this.flashHold -= dt; else this.flashLevel *= Math.exp(-dt * this.flashFade);
+      if (this.flashLevel < 0.004) this.flashFade = 2.2;
       uFlash.value = this.flashLevel;
     }
     this.eraHaze += (this.eraHazeTarget - this.eraHaze) * Math.min(1, dt * 0.5);
     this.cam.update(dt);
     if (this.creatures) {
       this.creatures.season = this.tilt > 0 ? this.declination / this.tilt : 0;
-      this.creatures.update(this.time, this.cam.dist, uSunDir.value as Vector3);
+      this.creatures.update(this.time, this.cam.dist, uSunDir.value as Vector3, this.cam.focusDir(this.tmpFocus));
       // echolocation shown as ripples of sound
       // (only from close by: from further off these were big bright hoops hanging in the sky)
       if (this.particles && this.cam.dist < 0.03 && Math.random() < dt * 1.5) for (const e of this.creatures.echoers(1)) this.particles.ripple(e.pos, e.size * 3);
@@ -1068,6 +1097,7 @@ export class GenesisScene {
     const camR = this.cam.camera.position.length();
     uUnderwater.value = this.underwater && camR < 1 + uSeaKm.value * EXAG ? 1 : 0;
     this.cam.lookUp = uUnderwater.value;
+    if (this.creatures) this.creatures.underwater = uUnderwater.value > 0;
     if (uUnderwater.value > 0 && this.look) {
       // the water's colour: bright and green-blue just under a sunlit surface, dark and blue further down and at night
       const down = 0.3 + 0.7 * Math.max(0, Math.min(1, (1 + uSeaKm.value * EXAG - camR) / 0.004));

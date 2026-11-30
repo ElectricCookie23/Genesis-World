@@ -30,6 +30,14 @@ export const uGradeTint = uniform(new Vector3(1, 1, 1));
 export const uHazeTint = uniform(new Vector3(0.42, 0.62, 1.0));
 export const uHazeAmount = uniform(0);
 export const uFlash = uniform(0);
+/**
+ * 1 while the world is shown through a sense that picks out living bodies (warmth, the electric sense): animals are
+ * then drawn in one colour no other thing in the picture has, far brighter than anything else, and the filter finds
+ * them by it. (It used to guess what was alive from the colours of the picture, and lit up the plants and the ground.)
+ */
+export const uSenseMark = uniform(0);
+/** That colour. */
+export const SENSE_MARK = [8, 0, 8] as const;
 
 export function radiusForElevation(km: number): number {
   return 1 + km * EXAG;

@@ -14,7 +14,7 @@ import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import GTAONode from 'three/addons/tsl/display/GTAONode.js';
 import { sharpen } from 'three/addons/tsl/display/SharpenNode.js';
-import { uDitherFrame, uExposure, uFlash, uGradeTint, uShimmer, uTime, uUnderwater, uWaterFog } from './common';
+import { uDitherFrame, uExposure, uFlash, uGradeTint, uSenseMark, uShimmer, uTime, uUnderwater, uWaterFog } from './common';
 export { uExposure };
 import { Pass, makeTarget } from './gfx/gpu';
 
@@ -101,6 +101,7 @@ export class PostFX {
    * (sim/senses.ts): the filter only draws what they say.
    */
   setVision(v: { mode: 'sight' | 'echo' | 'heat' | 'electric'; acuity: number; colour: number; night: number } | null): void {
+    uSenseMark.value = v && (v.mode === 'heat' || v.mode === 'electric') ? 1 : 0;
     if (v) { uSense.value = v.mode === 'echo' ? 1 : v.mode === 'heat' ? 2 : v.mode === 'electric' ? 3 : 0; uAcuity.value = v.acuity; uColour.value = v.colour; uNight.value = v.night; }
     if (!!v === this.senses) return;
     this.senses = !!v;
@@ -214,13 +215,18 @@ export class PostFX {
       const near = exp(away.div(uReach.mul(2.2)).negate());
       const echo = vec3(0.55, 0.85, 1).mul(ring.mul(0.9).add(0.14)).mul(near.mul(1.9).add(0.08)).mul(lum.mul(0.8).add(0.45));
       // ---- warmth: what is bright and warm-coloured stands out against the cold; black, violet, red, yellow, white
-      const warm = lum.mul(0.75).add(eye.r.sub(eye.b).max(0).mul(0.9)).min(1);
-      const heat = mix(mix(mix(vec3(0.02, 0.0, 0.08), vec3(0.45, 0.0, 0.5), smoothstep(0.0, 0.3, warm)), vec3(0.95, 0.25, 0.05), smoothstep(0.25, 0.6, warm)), vec3(1, 0.95, 0.6), smoothstep(0.55, 0.95, warm));
+      // An animal is found by the colour it is drawn in while such a sense is on (see `uSenseMark`), read from the
+      // picture before anything was done to it: strong red and blue, no green.
+      const first: N = this.scenePass.getTextureNode('output').sample(st);
+      const body = smoothstep(1.2, 4.0, first.r.min(first.b).sub(first.g.mul(3)));
+      // the ground keeps a little of the day's warmth and no more: lit rock is dull violet, shade is black
+      const warm = lum.mul(0.34).add(eye.r.sub(eye.b).max(0).mul(0.12)).min(0.42);
+      const cold = mix(mix(vec3(0.02, 0.0, 0.08), vec3(0.3, 0.0, 0.38), smoothstep(0.0, 0.3, warm)), vec3(0.6, 0.1, 0.25), smoothstep(0.3, 0.6, warm));
+      const heat = mix(cold, vec3(1, 0.92, 0.55), body);
       // ---- the electric sense: rock and water are dark; what is alive (what has colour of its own) glows and flickers
-      const most = max(max(eye.r, eye.g), eye.b), least = eye.r.min(eye.g).min(eye.b);
-      const alive = most.sub(least).div(most.add(0.05)).pow(1.4);
-      const flicker = sin(uTime.mul(17).add(st.x.mul(90)).add(st.y.mul(70))).mul(0.12).add(0.88);
-      const field = vec3(0.02, 0.05, 0.14).add(vec3(0.35, 0.95, 1).mul(alive).mul(flicker).mul(2.6)).mul(near.mul(0.8).add(0.45));
+      // (the flicker is in time only: across the screen it drew slanting stripes over the whole picture)
+      const flicker = sin(uTime.mul(17)).mul(0.1).add(sin(uTime.mul(6.3)).mul(0.06)).add(0.86);
+      const field = vec3(0.02, 0.05, 0.14).mul(lum.mul(1.6).add(0.5)).mul(near.mul(0.8).add(0.45)).add(vec3(0.35, 0.95, 1).mul(body).mul(flicker).mul(1.5));
       const isEcho = smoothstep(0.5, 0.51, uSense).mul(float(1).sub(smoothstep(1.5, 1.51, uSense)));
       const isHeat = smoothstep(1.5, 1.51, uSense).mul(float(1).sub(smoothstep(2.5, 2.51, uSense)));
       const isField = smoothstep(2.5, 2.51, uSense);

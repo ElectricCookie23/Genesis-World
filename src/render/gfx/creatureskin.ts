@@ -7,7 +7,7 @@ import {
   abs, attribute, cameraPosition, cos, cross, dot, float, floor, fract, frontFacing, length, max, mix, normalGeometry, normalize, positionGeometry, positionWorld,
   pow, reflect, select, sin, smoothstep, sqrt, step, varying, vec2, vec3,
 } from 'three/tsl';
-import { uHazeTint, uMoonDir, uSunDir, uTime } from '../common';
+import { SENSE_MARK, uHazeTint, uMoonDir, uSenseMark, uSunDir, uTime } from '../common';
 import { secondSun } from '../lighting';
 import { COVER, RIG, ZONE } from './creaturemesh';
 import { uLook } from './look';
@@ -179,11 +179,12 @@ export function makeCreatureMaterial(data: PlanetData, erosionTex: Texture, clou
   let color: N = albedo.mul(sunColor.mul(diffuse).mul(sunVis).mul(1.1).add(secondSun(Nrm, up)).add(sky).add(moon).add(vec3(0.012, 0.016, 0.022)))
     .add(albedo.mul(sunColor).mul(through).mul(sunVis).mul(1.5))
     .add(sunColor.mul(spec)).add(sheen).add(albedo.mul(velvet));
-  // living light: eyes of night animals, and markings that glow
-  color = color.add(vEmis.mul(float(1.15).sub(day)).mul(2.4)).add(vC.rgb.mul(vC.w).mul(mark.add(is(zone, ZONE.membrane).mul(0.5))).mul(night.mul(1.5).add(0.1)));
+  // living light: eyes of night animals, and markings that glow (the whole of a glowing animal a little, or one with
+  // no markings showed nothing at all in the dark)
+  color = color.add(vEmis.mul(float(1.15).sub(day)).mul(2.4)).add(vC.rgb.mul(vC.w).mul(mark.add(is(zone, ZONE.membrane).mul(0.5)).add(0.22)).mul(night.mul(1.5).add(0.1)));
   // a small bright point on the eye
   color = color.add(sunColor.mul(pow(max(dot(reflect(V.negate(), Nrm), L), 0), 90)).mul(isEye).mul(sunVis).mul(1.5));
-  material.colorNode = color;
+  material.colorNode = mix(color, vec3(...SENSE_MARK), uSenseMark);
   material.opacityNode = mix(float(1), hairKept, step(0.001, vShell));
   return material;
 }

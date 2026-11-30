@@ -10,7 +10,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   p.on('crash', () => console.log('PAGE CRASHED'));
   b.on('disconnected', () => console.log('BROWSER GONE'));
   p.on('pageerror', (e) => errs.add('[pageerror] ' + String(e).slice(0, 300)));
-  await p.goto('http://localhost:5204/?seed=amber-reef-101&skip&fresh&webgl&noadapt&dsize=128&esize=128&eiter=40', { timeout: 120000 });
+  await p.goto('http://localhost:5205/?seed=amber-reef-101&skip&fresh&webgl&noadapt&dsize=128&esize=128&eiter=40', { timeout: 120000 });
   await p.waitForFunction(() => window.__genesis && window.__genesis.scene && window.__genesis.scene.planet && window.__genesis.state.stats, null, { timeout: 300000 });
   await wait(9000);
   const spots = await p.evaluate(() => {

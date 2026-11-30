@@ -20,7 +20,7 @@ const panels = ['chronicle', 'tree', 'help', 'tools', 'settings', 'guide', 'peop
   p.on('requestfailed', (r) => note('[request failed] ' + r.url().replace(/^.*5204/, '').slice(0, 120)));
   p.on('response', (r) => { if (r.status() >= 400) note('[' + r.status() + '] ' + r.url().replace(/^.*5204/, '').slice(0, 120)); });
   const t0 = Date.now();
-  await p.goto('http://localhost:5204/?seed=amber-reef-101&skip&fresh&webgl&noadapt&dsize=128&esize=128&eiter=40' + (assets ? '' : '&noassets'), { timeout: 120000 });
+  await p.goto('http://localhost:5205/?seed=amber-reef-101&skip&fresh&webgl&noadapt&dsize=128&esize=128&eiter=40' + (assets ? '' : '&noassets'), { timeout: 120000 });
   await p.waitForFunction(() => window.__genesis && window.__genesis.scene && window.__genesis.scene.planet && window.__genesis.state.stats, null, { timeout: 300000 });
   console.log('ready after', Date.now() - t0, 'ms');
   await p.evaluate(() => { const g = __genesis; g.scene.renderer.setSize(200, 128, false); g.update({ hintStep: 99, uiHidden: false }); g.setSpeed(0); });

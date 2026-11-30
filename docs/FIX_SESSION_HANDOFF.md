@@ -1,30 +1,27 @@
 # Fix session handoff (GPU review follow-up)
 
-## PAUSED 2026-11-21, late evening (owner asked for a pause). Read this first.
+## Where things stand (2026-11-30): resumed after the pause; the Mac's open list worked down
 
-**Everything is committed and pushed.** `main` and `claude/sweet-keller-8gmglc` hold the same work. Nothing is half-done in the tree. No background job is running.
+`main` moved 57 commits during the pause (the build session finished its part of the review, rebalanced the senses, and read the whole game by machine; see the top of HANDOFF.md). They are merged. What this session did on resuming, all from `docs/OPEN_FINDINGS.md` and the review's list (decisions F39 to F44 in `docs/DECISIONS_FIX.md`; pictures `docs/asset-previews/nov30-*.jpg`):
 
-### What was done in this stretch
+- **Plants at the camera** (F39): parts of a plant right at the eye are left out, so the ground view in a forest is no longer from inside a crown; calmer wind.
+- **The grid of dots from orbit** (F40): it was the fine ground texture repeating in the colours of vegetated ground, herd trails and rock layers. Faded with distance in `terrain.ts`.
+- **Scale among houses** (F41): animals at 0.26 and plants at 0.4 of their wild size inside a town.
+- **Warmth and electric senses** (F42): animals found by a mark colour (`uSenseMark`), not by guessing from the picture.
+- **Smaller** (F43): the gamma-ray flash lasts; swimmers through the whole depth under water; a glowing animal glows all over at night.
+- **Sky works** (F44, `render/gfx/skyworks.ts`): the system's planets as lights, the dark world crossing, collector arcs by the star, wreckage in orbit. PROGRESS rows for E52 to E98 brought into line (five now say "simplified").
 
-1. **Asset pass, finished** (F37, F38; pictures `docs/asset-previews/assetpass-*.jpg`). Nine plant forms from made models, a props layer (`render/gfx/props.ts`: camp fire and tents, crops and mill, boats, wreck, rocks, desert pillars, bones), sound loops in `audio/music.ts`. `&noassets` turns all of it off. Roles in `render/gfx/assetroles.ts`.
-2. **A real crash found and fixed:** skipping through history killed the worker at the first large eruption near a young town (an unrecorded event, id -1, given to a town as its story). Fix in `civilization.ts` `witness` and `simulation.ts` `civEvent`; test in `tests/memory.test.ts`; check `scripts/checks/skipthrough.ts`. It explains item 50 of `docs/OPEN_FINDINGS.md`.
-3. **The review is written:** `docs/REVIEW_2026-11.md` (what breaks, what is slow, the full comparison with both briefs). Four findings in the build session's files are handed over at the top of HANDOFF.md.
-4. **Gaps to the briefs closed:** the battlefield shows the campaign's own battles (E49 from E33), the museum hangs real paintings and tells the stories of its bones (E48 from E26, E28), a vault holds the country's own written history (E100 from E54), postcard mode has its depth of field, "their gods" is gone and `tests/wording.test.ts` guards the ruled-out words, the help says keys 1 to 7.
+**Checks added** (all need the built game served; `PORT=` chooses the port, default 5204): `scripts/checks/forestviews.cjs` (a forest from orbit down to among the trunks), `animalviews.cjs` (an animal as seen, through warmth, electric and echo senses, and beside a made-up town), `skyviews.cjs` (the sky works forced on). The page checks of 2026-11-21 are now `.cjs` too (`reviewsweep.cjs`, `reviewsweep-history.cjs`, `propcheck.cjs`, `plantsheet.cjs`): as `.js` node would not run them in this package.
 
-### Queue, in order, for when the owner says resume
+**Not done, in order of worth**
+1. **A GPU look** (ask the owner first): everything under "Fixed in code, not yet confirmed on a GPU" in OPEN_FINDINGS.md that is marked fix session, 2026-11-30; and still the asset pass and its sound levels.
+2. The under-water view and the glowing sea animal were changed but not looked at even in the software renderer (no check was written): dive beside a herd of swimmers by day and by night.
+3. The waterline that does not move (finding 12): the swash is animated in `ocean.ts`, and the Mac has not looked since it was added; measure two frames a second apart at a beach before changing anything.
+4. A view from inside a roof over a town centre (the other half of finding 10): the same near-fade could be given to the building material.
+5. My two page sweeps of 2026-11-21 were never finished for the animal and history stages. The build session's `monkeypage.cjs`, `statesweep.cjs` and `phonesweep.cjs` have covered that ground since; run mine only if something new needs it.
+6. Larger, only if the owner wants it: ground-level views as real 3D (E41, E43, E45); factories, cables and machine cities drawn (E61, E66, E72, E76).
 
-1. **Finish the page sweep** (stopped half-way by the pause). Build to a scratch folder and serve it on port 5204 (`npx vite build --outDir <scratch>/dist --emptyOutDir`, then `cd <scratch>/dist && python3 -I -m http.server 5204`), then run `node scripts/checks/reviewsweep.js <outdir>` (barren, then animals: about 10 minutes) and `node scripts/checks/reviewsweep-history.js <outdir>` (skips to history, then runs at the pace of history until three towns belong to countries: about 15 minutes). Both print each error as it happens with its stage. Done so far: the barren world, all 24 panels and 17 tools, no errors. **Do not run the test suite at the same time**: under that load the software renderer stalls. Put the result in part 2 of the review (the paragraph "World of animals and world in history: not finished").
-2. **Sense views cannot be reached in a normal world** (item 1 and 22 of OPEN_FINDINGS.md; my E50). `scripts/checks/sensestat.ts <seed...>` prints the sense genes of the living species at 100 My and which view each gets (it was started and stopped by the pause, so no numbers yet). Then either loosen the thresholds in `vision()` (`sim/senses.ts`: echo and electric need a gene over 0.5 and over the animal's sight) or note that the genes are not rewarded (the creatures code, shared).
-3. **Ask the owner for a GPU look and a listen on the Mac:** forest ground view with and without `&noassets` (looks and frame time), a camp at night, a farming town, a port; the sound loops for level (they were set by reckoning, never heard).
-4. **PROGRESS.md: twelve rows say "done" for things that are recorded but not drawn** (E52, E65, E67, E70, E77, E78, E80, E91, E92, E93, E94, E98). They are mine (sections 6 to 10). Either draw them or change the word to "simplified". Not changed yet.
-5. Rest of the Mac's list that is mine: animals too big beside towns (item 6), the camera ending inside a tree crown (item 10), leaves thrashing near the camera (item 11), the sense filters where the animal does not stand out (item 5).
-6. Larger, only if the owner wants it: the ground-level views as real 3D (E41, E43, E45), and the far future drawn on the globe (E61, E66 to E72, E76). These are the two places furthest from the briefs.
-
-### Useful to know
-
-- Check scripts added to the repo: `scripts/checks/reviewsweep.js`, `reviewsweep-history.js`, `skipthrough.ts`, `fullsize.ts` (step times and save sizes at full size), `sensestat.ts`, `propcheck.js` (four made-up coastal towns on a fresh world, to look at props in a minute), `plantsheet.js` (every candidate plant model drawn as the game would use it). The `.js` ones expect the built game on port 5204.
-- A long skip in a check: after it stops at the start of history the page is paused; call `__genesis.setSpeed(3)` to let history run.
-- A scheduled task ("Genesis fix session: continue") sends "continue" to this session every hour at ten past (Qatar time). **If it fires while the owner's pause stands, do nothing but say the session is paused.**
+A scheduled task ("Genesis fix session: continue") sends "continue" to this session every hour at ten past (Qatar time).
 
 ## Now (2026-11-21): the asset pass, then two reviews
 

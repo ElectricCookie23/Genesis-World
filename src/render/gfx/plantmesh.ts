@@ -471,7 +471,8 @@ export function plantFromModel(m: Model, form: Form, height: number, how: { wood
     const p: V3 = [(m.pos[i * 3]! - cx) * k, (m.pos[i * 3 + 1]! - m.min[1]) * k, (m.pos[i * 3 + 2]! - cz) * k];
     const nr: V3 = [m.nrm[i * 3]!, m.nrm[i * 3 + 1]!, m.nrm[i * 3 + 2]!];
     const r = m.col[i * 3]!, g = m.col[i * 3 + 1]!, bl = m.col[i * 3 + 2]!;
-    const y = p[1] / height, sway = y * y * 0.6, phase = (Math.sin(p[0] * 12.9898 + p[2] * 78.233) * 43758.5453) % 1;
+    // (the beat a part sways on runs smoothly round and up the plant: a different one for every corner made a solid crown shiver)
+    const y = p[1] / height, sway = y * y * 0.6, phase = y * 0.8 + Math.atan2(p[2], p[0]) / (Math.PI * 2) * 0.6;
     if (wood[i]) { b.vertex(p, nr, [r, g, bl], 0.5, y, PART.bark, 0.75 + 0.25 * y, sway, phase, 0); continue; }
     // foliage keeps only how light or dark the model painted it, so the facets of the crown still read
     const tone = Math.max(0.7, Math.min(1.3, (0.2126 * r + 0.7152 * g + 0.0722 * bl) / Math.max(1e-4, mean)));

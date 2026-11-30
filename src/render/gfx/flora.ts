@@ -104,6 +104,8 @@ export class Flora {
   grassBudget = 1e9;
   /** Camera distance at which real models hand over to imposters. */
   readonly uLod = uniform(0.02);
+  /** How near the camera a plant begins to be left out, so the view is never from inside a crown. Set each frame from the camera's height. */
+  readonly uNear = uniform(0.0012);
   /** Radius of the grass ring around the camera. */
   readonly uGrassR = uniform(0.009);
   private full = new Map<Form, FullSlot>();
@@ -155,8 +157,9 @@ export class Flora {
       const t = uTime, seed: N = aData.w;
       const gust = sin(t.mul(0.9).add(seed.mul(6.28)).add(dot(aDir, vec3(40, 10, 25)))).mul(0.5).add(0.5);
       const lean = wind.x.mul(gust.mul(0.07).add(0.03)).mul(aData.z);
-      const sway = sin(t.mul(2.1).add(wind.y.mul(1.7)).add(seed.mul(10))).mul(wind.z).mul(0.035).mul(aData.z);
-      const flutter = (sin as any)(t.mul(7.3).add(wind.y.mul(5.1)).add((positionGeometry as any).x.mul(30))).mul(wind.z).mul(0.012).mul(aData.z).mul(thinV);
+      // (slower and smaller than it was: seen from inside a crown the leaves thrashed, a different place every frame)
+      const sway = sin(t.mul(1.3).add(wind.y.mul(1.7)).add(seed.mul(10))).mul(wind.z).mul(0.028).mul(aData.z);
+      const flutter = (sin as any)(t.mul(3.9).add(wind.y.mul(5.1)).add((positionGeometry as any).x.mul(30))).mul(wind.z).mul(0.007).mul(aData.z).mul(thinV);
       const local: N = (positionGeometry as any).add((vec3 as any)(lean.add(sway), flutter.mul(0.6), sway.mul(0.6).add(flutter))).mul(aData.x);
       const base: N = aDir.mul(radius(aDir));
       material.positionNode = base.add(rotate(local, aQuat));
@@ -198,7 +201,10 @@ export class Flora {
       // hand over to imposters with a dither, so nothing pops
       const dCam = length(cameraPosition.sub(vBase));
       const keep = float(1).sub(smoothstep(this.uLod.mul(0.94), this.uLod.mul(1.06), dCam));
-      material.opacityNode = cutout(vCard).mul(step(ign(), keep.add(0.001)));
+      // Whatever of a plant is right at the camera is not drawn: with the camera on the ground in a forest it sat
+      // inside a crown, and the whole picture was a few huge flat leaves. The plant thins out toward the eye.
+      const clear = smoothstep(this.uNear.mul(0.4), this.uNear, length(cameraPosition.sub(positionWorld)));
+      material.opacityNode = cutout(vCard).mul(step(ign(), keep.add(0.001))).mul(step(ign().mul(0.999).add(0.0005), clear));
       const mesh = new Copies(g, material, cap);
       mesh.count = 0;
       mesh.frustumCulled = false;
@@ -497,6 +503,21 @@ export class Flora {
   }
 
   /** Whether a plant at a direction stands: `h` is its own random number, `tree` whether it is one. */
+  /**
+   * How much smaller a plant is drawn for the towns near it: 1 away from any town, about two fifths among its houses.
+   * (Plants, like animals, are drawn several times larger than life; buildings are not, and a shade tree kept in a
+   * town stood six houses tall.)
+   */
+  private static amongHouses(near: number[], x: number, y: number, z: number): number {
+    let f = 1;
+    for (let i = 0; i < near.length; i += 5) {
+      const r = near[i + 3]!, d = Math.sqrt(Math.max(0, 2 - 2 * (near[i]! * x + near[i + 1]! * y + near[i + 2]! * z)));
+      const t = Math.max(0, Math.min(1, (d - r * 1.05) / (r * 1.2 + 1e-9)));
+      f = Math.min(f, 0.4 + 0.6 * t * t * (3 - 2 * t));
+    }
+    return f;
+  }
+
   private static stands(near: number[], x: number, y: number, z: number, h: number, tree: boolean): boolean {
     for (let i = 0; i < near.length; i += 5) {
       const r = near[i + 3]!;
@@ -542,6 +563,8 @@ export class Flora {
     const cells = this.cells;
     if (!cells) return;
     if (!this.baked && renderer) void this.bake(renderer);
+    // (about two fifths of the way to what is being looked at, and never more than a large crown)
+    this.uNear.value = Math.max(0.0005, Math.min(0.003, dist * 0.42));
     this.updateGrass(cells, camera, dist);
     const show = dist < 1.1;
     if (!show) {
@@ -624,7 +647,7 @@ export class Flora {
         ).normalize();
         const small = form === 'tuft' || form === 'fern' || form === 'flower';
         if (!seaBed && townsNear.length && !Flora.stands(townsNear, up.x, up.y, up.z, hash(t * 61 + k * 211), !small && form !== 'shrub')) continue;
-        const size = (seaBed ? (coral ? 0.0015 : form === 'fern' ? 0.0034 : 0.0013) : small ? 0.0011 : form === 'shrub' ? 0.0015 : 0.0021 + 0.0042 * hv) * sizeBoost * (0.8 + 0.4 * hash(t * 7 + k * 31));
+        const size = (seaBed ? (coral ? 0.0015 : form === 'fern' ? 0.0034 : 0.0013) : small ? 0.0011 : form === 'shrub' ? 0.0015 : 0.0021 + 0.0042 * hv) * sizeBoost * (0.8 + 0.4 * hash(t * 7 + k * 31)) * (!seaBed && townsNear.length ? Flora.amongHouses(townsNear, up.x, up.y, up.z) : 1);
         // colour: this world's pigments, with the leaf-hue gene running between the two
         const tHue = Math.max(0, Math.min(1, (genes ? genes[PG.LeafHue]! : 0.5) + (hash(t + k * 5) - 0.5) * 0.18));
         const light = (small ? 1.35 : 1) * (0.8 + 0.5 * hash(t * 11 + k));

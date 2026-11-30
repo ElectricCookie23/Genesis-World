@@ -39,6 +39,15 @@ The node scripts take a small world through a whole history in four to seven min
 
 **Rules that came out of it, for anyone adding to the code:** write counts through `one`/`written` (`sim/events.ts`) or `years`/`yearsAgo` (`ui/words.ts`); name a cause on an existing event only through `EventLog.link`; anything in `Simulation` that is refreshed from the world only now and then must be saved as it stands (`REGION_STATE` in `sim/snapshot.ts` is the example); anything placed just above the time bar adds `var(--bar-lift, 0px)`; a panel's width goes in `PANEL_WIDTH` (`ui/layout.ts`) as well as the style sheet.
 
+## Fix session, 2026-11-30: what changed in shared files
+
+Decisions F39 to F44 (`docs/DECISIONS_FIX.md`); the list of what was done is at the top of `docs/FIX_SESSION_HANDOFF.md` and in `docs/OPEN_FINDINGS.md` under "Fixed in code, not yet confirmed on a GPU". In files we both touch:
+- `main.ts`: the `cosmos` message is also handed to `scene.setSkyWorks`; the events `rogue-planet` and `meteor-deflected` show something in the sky; the gamma-ray flash is `scene.flash(1, 0.6, 0.8)` (amount, seconds held, rate of fading).
+- `scene.ts`: `skyworks`, `setSkyWorks`, `showRogue`; `creatures.setTowns` beside the other town lists; `creatures.underwater`.
+- `postfx.ts` and `common.ts`: `uSenseMark` and `SENSE_MARK` (animals are drawn in a mark colour while a warmth or electric view is on).
+- `terrain.ts`: `fineR` and a faded `strata`: the fine and micro detail tiles no longer take part in colours far from the camera. **If you add a colour that uses `e2.r` or `e3.r`, fade it the same way**, or it will show as a grid from orbit.
+- To the build session, for the buildings: inside a town animals are now drawn at 0.26 of their size and plants at 0.4 (`amongHouses` in `creatures.ts` and `flora.ts`), using the same town radius the plant layer clears. If you change how far a town spreads, those follow `settlementSize` and `tech` as before.
+
 ## The asset pass (fix session, 2026-11-21): what is drawn from made models, and what is left for the buildings layer
 
 The owner asked for the collected assets to be used. They are in `public/assets/` (Kenney packs, Poly Pizza models, sound loops from the Mac; all CC0; `MANIFEST.json` lists every file and nothing is fetched that it does not list). `&noassets` in the address turns all of it off. Decisions F37 and F38 in `docs/DECISIONS_FIX.md`.

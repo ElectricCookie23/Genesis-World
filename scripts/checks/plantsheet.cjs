@@ -5,7 +5,7 @@ const list = JSON.parse(process.argv[3]);
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: 1200, height: 700 } });
   p.on('pageerror', (e) => console.log('[pageerror] ' + String(e).slice(0, 300)));
-  await p.goto('http://localhost:5204/?seed=amber-reef-101&skip&fresh&webgl&noadapt&dsize=128&esize=128&eiter=40&noassets', { timeout: 120000 });
+  await p.goto('http://localhost:5205/?seed=amber-reef-101&skip&fresh&webgl&noadapt&dsize=128&esize=128&eiter=40&noassets', { timeout: 120000 });
   await p.waitForFunction(() => window.__genesis && window.__genesis.plantPreview, null, { timeout: 300000 });
   await p.evaluate(() => { const g = __genesis; g.scene.renderer.setSize(16, 10, false); g.setSpeed(0); });
   const info = await p.evaluate(async (list) => {

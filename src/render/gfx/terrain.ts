@@ -151,7 +151,9 @@ export class TerrainSurface {
     // rock: layered strata that follow height, with thin bright mineral bands
     // The layers are bent by the two coarser detail scales and the mineral band is faint: as level, evenly spaced
     // bright lines they read as map contours drawn on every hillside and shore.
-    const strata = fract(h.mul(1.25).add(e1.r.mul(0.5)).add(e2.r.mul(0.9)).add(e3.r.mul(0.35)));
+    // (the two finer scales are small tiles repeated: from far their part in the layers stood in rows, bricks of
+    // colour laid over every bare country seen from orbit, so they bend the layers only near the camera)
+    const strata = fract(h.mul(1.25).add(e1.r.mul(0.5)).add(mix(float(0.5), e2.r, smoothstep(0.4, 0.05, camDist)).mul(0.9)).add(mix(float(0.5), e3.r, microFade).mul(0.35)));
     let rock: N = mix(rockA, rockB, smoothstep(0.3, 0.7, strata));
     rock = mix(rock, rockC.mul(1.25), smoothstep(0.88, 0.94, strata).mul(smoothstep(1.0, 0.95, strata)).mul(0.28));
     // loose ground: dark wet soil through to pale dry sand
@@ -168,20 +170,23 @@ export class TerrainSurface {
     albedo = albedo.mul(float(1).sub(e1.a.mul(0.3)));
     // living ground cover in this world's own pigments
     const pigment: N = mix(vec3(uLook.pigmentA), vec3(uLook.pigmentB), X.g);
+    // The fine layer is a small tile repeated: from far off its blotches stood in rows, a grid of dots over every
+    // forest seen from orbit. Past a short way the colours take their unevenness from the coarse layer instead.
+    const fineR: N = mix(e1.r.mul(0.6).add(0.2), e2.r, smoothstep(0.4, 0.05, camDist));
     // plants crowd the river banks, even in dry country
-    const vegMask = smoothstep(0.12, 0.55, veg.mul(bank.mul(1.2).add(1.25)).add(bank.mul(smoothstep(0.02, 0.2, veg)).mul(0.25)).add(e2.r.sub(0.5).mul(0.45))).mul(float(1).sub(steep.mul(0.75)));
+    const vegMask = smoothstep(0.12, 0.55, veg.mul(bank.mul(1.2).add(1.25)).add(bank.mul(smoothstep(0.02, 0.2, veg)).mul(0.25)).add(fineR.sub(0.5).mul(0.45))).mul(float(1).sub(steep.mul(0.75)));
     const litter: N = mix(soilC.mul(0.7), pigment.mul(0.34), 0.42);
-    const meadow: N = mix(pigment.mul(0.62), mix(pigment.mul(0.9), sandC, 0.4), smoothstep(0.3, 0.75, e2.r));
+    const meadow: N = mix(pigment.mul(0.62), mix(pigment.mul(0.9), sandC, 0.4), smoothstep(0.3, 0.75, fineR));
     const forestFloor = smoothstep(0.12, 0.55, canopy);
     // under trees the ground lies in broken shade
-    const dapple = mix(float(1), smoothstep(0.3, 0.7, e2.r).mul(0.5).add(0.5), forestFloor);
-    albedo = mix(albedo, mix(meadow, litter, forestFloor).mul(e2.r.mul(0.4).add(0.8)).mul(dapple), vegMask.mul(0.94));
+    const dapple = mix(float(1), smoothstep(0.3, 0.7, fineR).mul(0.5).add(0.5), forestFloor);
+    albedo = mix(albedo, mix(meadow, litter, forestFloor).mul(fineR.mul(0.4).add(0.8)).mul(dapple), vegMask.mul(0.94));
     // farmland: ploughed strips in alternating crops
     const rows = sin(dot(dir, t1).mul(5200).add(e1.r.mul(40))).mul(0.5).add(0.5);
     albedo = mix(albedo, mix(sandC.mul(0.8), pigment.mul(1.4), rows), C.r.mul(0.8).mul(float(1).sub(steep)));
     // trails worn by herds: the ground along a route is trampled paler and barer, in soft uneven patches. (Drawn as
     // thin lines along the detail noise they followed its contours and read as terraces on every shore.)
-    const trodden = smoothstep(0.35, 0.9, X.r).mul(smoothstep(0.35, 0.7, e2.r.mul(0.6).add(e1.r.mul(0.4)))).mul(smoothstep(-0.01, 0.03, above)).mul(float(1).sub(smoothstep(0.3, 1.5, snow))).mul(float(1).sub(steep));
+    const trodden = smoothstep(0.35, 0.9, X.r).mul(smoothstep(0.35, 0.7, fineR.mul(0.6).add(e1.r.mul(0.4)))).mul(smoothstep(-0.01, 0.03, above)).mul(float(1).sub(smoothstep(0.3, 1.5, snow))).mul(float(1).sub(steep));
     albedo = mix(albedo, mix(soilC, sandC, 0.6).mul(1.05), trodden.mul(0.35));
     albedo = albedo.mul(mix(float(1), e3.r.mul(0.7).add(0.65), microFade));
     // hot springs: a pool of mineral-blue water in a pale crust, ringed with rust-coloured terraces
@@ -233,7 +238,7 @@ export class TerrainSurface {
     const terrainShadow: N = float(1).sub(occl.clamp(0, 1));
     // hollows see less sky
     const hollow = hE.add(hW).add(hN).add(hS).mul(0.25).sub(A.r);
-    const ao: N = float(1).sub(hollow.mul(1.1).clamp(0, 0.55)).mul(mix(float(0.62), float(1), smoothstep(0.25, 0.6, e1.r))).mul(mix(float(1), e2.r.mul(0.5).add(0.72).min(1), fineFade));
+    const ao: N = float(1).sub(hollow.mul(1.1).clamp(0, 0.55)).mul(mix(float(0.62), float(1), smoothstep(0.25, 0.6, e1.r))).mul(mix(float(1), e2.r.mul(0.5).add(0.72).min(1), smoothstep(0.4, 0.05, camDist)));
     // sunlight focused by the waves dances on the shallow sea bed
     let causticLight: N = float(1);
     if (caustics) {
