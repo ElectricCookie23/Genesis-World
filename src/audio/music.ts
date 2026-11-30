@@ -84,7 +84,10 @@ export class Music {
         envelope: { attack: 3.5, decay: 2, sustain: 0.55, release: 7 },
         volume: -14,
       }).connect(filter);
-      this.pad.maxPolyphony = 10;
+      // (a chord is up to four notes and sounds for up to seventeen seconds with its fading, and the next begins four to
+      // ten seconds after it: four can overlap, which is sixteen voices. At ten the engine dropped a note now and then
+      // and said so in the console.)
+      this.pad.maxPolyphony = 20;
       this.bell = new Tone.PolySynth(Tone.FMSynth, {
         harmonicity: 3.01, modulationIndex: 6,
         envelope: { attack: 0.01, decay: 1.8, sustain: 0, release: 3 },

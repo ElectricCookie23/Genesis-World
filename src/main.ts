@@ -28,6 +28,7 @@ import { IDEA_COLOUR, IDEA_LABEL, type Idea } from './sim/history/ideology';
 import { ERAS } from './sim/history/eras';
 import { skipStopText } from './sim/skip';
 import { newFires } from './game/fires';
+import { shareLink } from './game/share';
 import type { SlotInfo, UIState } from './ui/store';
 import { GOALS, emptyRecord, evaluateGoals, type GoalRecord } from './game/goals';
 import { planFilm, shotAt, type Shot } from './game/film';
@@ -188,7 +189,9 @@ async function boot(): Promise<void> {
   actions.copySeedLink = () => {
     const linked = params.get('neighbor');
     const url = `${location.origin}${location.pathname}?seed=${encodeURIComponent(seed)}${linked ? `&neighbor=${encodeURIComponent(linked)}` : ''}`;
-    void navigator.clipboard?.writeText(url).then(() => {
+    // (where the browser will not give its clipboard, the link is put up to be copied by hand)
+    void shareLink(url, navigator.clipboard, (link) => { window.prompt('Copy this link. Anyone who opens it gets this same world.', link); }).then((how) => {
+      if (how !== 'copied') return;
       update({ notice: 'Link copied. Anyone who opens it gets this same world.' });
       window.setTimeout(() => update({ notice: '' }), 3500);
     });
@@ -508,6 +511,9 @@ async function boot(): Promise<void> {
   let mapCells: Int32Array | null = null;
   // ---- their map of the world (system E29): what one country knows of the world, and how wrongly it draws it
   let believed: { key: string; known: Float32Array; share: number; shift: number } | null = null;
+  /** What each canvas last had drawn on it as a country's own map (see `drawBelievedOn`); cleared when anything else is drawn there. */
+  const drawnBelieved = new WeakMap<HTMLCanvasElement, string>();
+  const BELIEVED_REDRAW_YEARS = 40;
   const drawBelievedOn = (cv: HTMLCanvasElement, realm: (typeof state.realms)[number]): void => {
     const colors = scene.planet?.cellColors, ctx = cv.getContext('2d'), chart = realm.charting;
     if (!colors || !ctx || !chart) return;
@@ -524,6 +530,14 @@ async function boot(): Promise<void> {
     // what they know of each place: worked out on a coarser grid, and only when their towns or their knowledge change
     const w = W >> 1, h = H >> 1;
     const key = `${realm.id}|${mine.length}|${theirs.length}|${ports.length}|${chart.reach.toFixed(2)}|${chart.sea.toFixed(2)}|${chart.skill.toFixed(2)}|${w}`;
+    // The panel asks for the map again every second and a half, to follow the world. A country's own map changes
+    // when its towns or its knowledge do, not with the seasons: drawn afresh each time it cost seventy thousandths of
+    // a second on a fast machine, every time, for a picture that was the same. It is now drawn when what it shows
+    // has changed (its towns, its neighbours', its charting, the sea, its sea monsters), and once in forty years
+    // besides for the slow wear of its own writing.
+    const sig = `${key}|${W}x${H}|${capital?.cell ?? -1}|${sea.toFixed(2)}|${(realm.monsters ?? []).length}|${realm.name}|${Math.floor((state.stats?.simYear ?? 0) / BELIEVED_REDRAW_YEARS)}`;
+    if (drawnBelieved.get(cv) === sig) return;
+    drawnBelieved.set(cv, sig);
     if (!believed || believed.key !== key) {
       const known = new Float32Array(w * h);
       const nearest = (list: typeof mine, x: number, y: number, z: number): number => { let best = -2; for (const t of list) { const d = pos[t.cell * 3]! * x + pos[t.cell * 3 + 1]! * y + pos[t.cell * 3 + 2]! * z; if (d > best) best = d; } return best < -1 ? Infinity : Math.acos(Math.min(1, best)); };
@@ -644,6 +658,7 @@ async function boot(): Promise<void> {
   const drawMapOn = (cv: HTMLCanvasElement, bare: boolean): void => {
     const mapRealm = !bare && state.mapOf >= 0 ? state.realms.find((r) => r.id === state.mapOf && r.ended < 0 && r.charting) : undefined;
     if (mapRealm) { drawBelievedOn(cv, mapRealm); return; }
+    drawnBelieved.delete(cv);
     const colors = scene.planet?.cellColors;
     const ctx = cv.getContext('2d');
     if (!colors || !ctx) return;

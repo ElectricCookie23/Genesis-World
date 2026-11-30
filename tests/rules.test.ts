@@ -6,6 +6,7 @@ import { Simulation } from '../src/sim/simulation';
 import { rewindPoints } from '../src/game/limits';
 import { FIRE_NEWS_YEARS, newFires } from '../src/game/fires';
 import { years, yearsAgo } from '../src/ui/words';
+import { shareLink } from '../src/game/share';
 import { LEFT_REACH, NARRATION_LEAST, PANEL_WIDTH, narrationPlace, narrationWidth } from '../src/ui/layout';
 
 describe('meat-eating plants (feature 129)', () => {
@@ -137,5 +138,20 @@ describe('counts written in the panels', () => {
     expect(yearsAgo(0)).toBe('this year');
     expect(yearsAgo(1)).toBe('1 year ago');
     expect(yearsAgo(845)).toBe('845 years ago');
+  });
+});
+
+describe('sharing a world', () => {
+  it('the link goes to the clipboard where there is one, and is shown to be copied by hand where there is not or it is refused', async () => {
+    const url = 'https://example.org/?seed=amber-reef-101';
+    let written = '', shown = '';
+    const show = (u: string): void => { shown = u; };
+    expect(await shareLink(url, { writeText: async (t) => { written = t; } }, show)).toBe('copied');
+    expect(written).toBe(url); expect(shown).toBe('');
+    // refused (the browser asks, and the answer is no): no error escapes, and the link is shown
+    expect(await shareLink(url, { writeText: async () => { throw new Error('Write permission denied.'); } }, show)).toBe('shown');
+    expect(shown).toBe(url);
+    // no clipboard at all (a page not served securely), or one that cannot write
+    for (const none of [undefined, null, {}]) { shown = ''; expect(await shareLink(url, none, show)).toBe('shown'); expect(shown).toBe(url); }
   });
 });
