@@ -9,6 +9,34 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Where things stand on 2026-11-30 (the short version; the dated notes further down have the detail)
+
+**Built:** the original brief, the graphics overhaul (first pass of all twelve steps), and all 100 systems of the expansion, most with a second pass from the review of 2026-11 (`docs/REVIEW_2026-11.md`). The build session's part of that review is finished. 278 tests; CI builds, tests and deploys every push.
+
+**Waiting on someone else:**
+- The owner: items 2 and 23 of `docs/OPEN_FINDINGS.md` (whether the same seed may give a different history depending on when the player changes speed or presses anything; and whether a history, five to seven thousand years from farming to orbit, runs too fast).
+- A real GPU: about fifteen things added since 2026-11-28 have only been seen under the software renderer (listed under "Fixed in code, not yet confirmed on a GPU" in `docs/OPEN_FINDINGS.md`).
+- A real phone, Firefox and Safari: never tried (item 52). Touch has been run with an emulated touch screen only.
+
+**What the build session has been doing since the review was finished:** reading the whole thing by machine, one kind of fault at a time, and fixing what turns up. Each is a script that can be run again, and should be after a change of the kind it covers:
+
+| What it reads | Script | Covers |
+|---|---|---|
+| every sentence a history writes | `scripts/textscan.ts <seed>` | blanks, "1 years", "a inventor", small first letters, doubled words: events, kept names, archive, citizens, museums, records |
+| every panel's own wording | `scripts/checks/textpage.cjs <out>` | the same, for what the page puts together (36 views) |
+| every number in a finished world | `scripts/nanscan.ts <seed>` | NaN and infinities anywhere in the state |
+| every reference and date | `scripts/refscan.ts <seed>` | ids that point nowhere, causes dated after their effects |
+| a save against its world | `scripts/roundtrip.ts <seed>` | anything a save leaves out: field-by-field, at once and centuries on |
+| an Experiment aimed at a town | `scripts/aim.ts <seed> <tool>`, `scripts/strokes.ts` | what each stroke does to a people |
+| every panel at every screen size | `scripts/checks/phonesweep.cjs`, `statesweep.cjs`, `barpage.cjs`, `narrationpage.cjs` | things off the screen, over each other, under the bar |
+| fingers | `scripts/checks/touchpage.cjs` (and `TOUCH=1` before any check) | turn, pinch, tilt, hold, tap, scroll, the walking pad |
+| random presses | `scripts/checks/monkeypage.cjs <out>` | errors from anything a visitor can press |
+| a skip that stops by itself | `scripts/checks/skipstoppage.cjs`, `scripts/skipscan.ts` | the three endings of a skip |
+
+The node scripts take a small world through a whole history in four to seven minutes. The page checks need the page built and served (see "How to check visuals here"); one at a time, and never beside `npm test`, or they starve.
+
+**Rules that came out of it, for anyone adding to the code:** write counts through `one`/`written` (`sim/events.ts`) or `years`/`yearsAgo` (`ui/words.ts`); name a cause on an existing event only through `EventLog.link`; anything in `Simulation` that is refreshed from the world only now and then must be saved as it stands (`REGION_STATE` in `sim/snapshot.ts` is the example); anything placed just above the time bar adds `var(--bar-lift, 0px)`; a panel's width goes in `PANEL_WIDTH` (`ui/layout.ts`) as well as the style sheet.
+
 ## The asset pass (fix session, 2026-11-21): what is drawn from made models, and what is left for the buildings layer
 
 The owner asked for the collected assets to be used. They are in `public/assets/` (Kenney packs, Poly Pizza models, sound loops from the Mac; all CC0; `MANIFEST.json` lists every file and nothing is fetched that it does not list). `&noassets` in the address turns all of it off. Decisions F37 and F38 in `docs/DECISIONS_FIX.md`.
@@ -91,7 +119,7 @@ Every section of `docs/EXPANSION_BRIEF.md` now has a first pass or an owner's de
 - **For the GPU session, a town under quarantine (new 2026-11-28):** find a town whose panel says it shut its gates within the last six years (the plague view of the Map panel squares them), go down to it, and say whether the barriers across its roads, the lit huts beside them and the barred gateways can be seen and read as what they are, by day and at night.
 - **For the GPU session, all of section 4 at once:** on a world skipped to the Age of Sails or later and then run at History speed for a few centuries, open Peoples and each of its links, and the Map panel's eight views (the true world, trade routes, wars, ideas, colonies, plagues, great wars, and one country's own map). Say which are empty, which are unclear, and which read well. Then one country's panel: the labelled lines, the chart of discoveries, the festivals' "see its lights".
 
-## Where things stand
+## Where things stood when the expansion began (kept for the record; the present state is at the top)
 Work queue items 1 to 3 are finished: every feature row in PROGRESS.md is "done", and all twelve graphics steps have a first pass. **Next is item 4, the expansion brief** (`docs/EXPANSION_BRIEF.md`): architecture additions first, then sections 1 to 10 in order.
 
 The last batch of the "simplified" pass: timeline strip with thinned rewind points (86), diversity and oxygen overlays (90), positional sound (94), two futures side by side (143), real ancestry in the family tree (144), ocean currents that remember (56). Trails, hibernation, pollinators and symbiosis were retuned against real histories so their events fire (DECISIONS 65). `scripts/systems.ts <seed> <My>` prints when each of these events first fires and the gene ranges behind them.
