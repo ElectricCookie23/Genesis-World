@@ -69,7 +69,7 @@ export function Microscope() {
   }, [Math.round(life * 20), Math.round(m.germ * 20)]);
   return (
     <div class={`${css.panel} ${css.side} ${css.short}`}>
-      <div class={css.head}><h2>Under the lens</h2><button class={css.close} onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head}><h2>Under the lens</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div style={{ padding: '0 14px 14px' }}>
         <canvas ref={ref} width={352} height={240} style={{ width: '100%', borderRadius: '8px', display: 'block' }} />
         <p class={css.sub} style={{ margin: '8px 0 0' }}>

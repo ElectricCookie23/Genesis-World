@@ -154,7 +154,7 @@ export function System() {
   const shift = (c.au - 1) * 100;
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>{c.starName} and its worlds</h2><button class={css.close} onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head}><h2>{c.starName} and its worlds</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         <Orrery c={c} />
         <p class={css.sub} style={{ marginTop: '2px' }}>

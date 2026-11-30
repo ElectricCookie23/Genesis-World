@@ -1666,6 +1666,14 @@ async function boot(): Promise<void> {
   window.addEventListener('pointermove', activity);
   window.addEventListener('pointerdown', activity);
   window.addEventListener('keydown', activity);
+  // A button pressed with the mouse or a finger does not keep the keyboard's attention afterwards. It used to: Enter
+  // then pressed it again (open the Tree with the mouse, press Enter, and the Tree shut), and the next shortcut key
+  // drew the keyboard's ring round it. A button reached with Tab keeps its place, so the keyboard still works.
+  window.addEventListener('click', (e) => {
+    if (e.detail === 0) return; // (a press made from the keyboard)
+    const b = e.target instanceof Element ? e.target.closest('button') : null;
+    if (b && document.activeElement === b) b.blur();
+  });
 
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.metaKey || e.ctrlKey) return;

@@ -67,7 +67,7 @@ export function Chronicle() {
   const ids = [...s.chronicle.slice(-160), ...secret].sort((a, b) => b - a);
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Chronicle</h2>{s.hiddenIds.length > 0 && <button class={css.link} style={{ marginRight: 0, color: s.truth ? '#c39bff' : undefined }} title="Show what was kept secret when it happened: thefts, killings and unread treaties" onClick={() => update({ truth: !s.truth })}>◈ Truth: {s.truth ? 'on' : 'off'}</button>}<button class={css.close} onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head}><h2>Chronicle</h2>{s.hiddenIds.length > 0 && <button class={css.link} style={{ marginRight: 0, color: s.truth ? '#c39bff' : undefined }} title="Show what was kept secret when it happened: thefts, killings and unread treaties" onClick={() => update({ truth: !s.truth })}>◈ Truth: {s.truth ? 'on' : 'off'}</button>}<button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         {ids.length === 0 && <p class={css.sub}>Nothing has happened yet. Give it time.</p>}
         {ids.map((id) => {
@@ -112,7 +112,7 @@ export function Why() {
   const behind = !s.truth && chain.some(({ e }) => e.causes.some((c) => s.events[c]?.hidden && !out.has(c)));
   return (
     <div class={`${css.panel} ${css.side} ${css.sideLeft}`}>
-      <div class={css.head}><h2>Why did this happen?</h2>{(s.truth || behind) && <button class={css.link} style={{ marginRight: 0, color: s.truth ? '#c39bff' : undefined }} title="Show what was kept secret when it happened" onClick={() => update({ truth: !s.truth })}>◈ Truth: {s.truth ? 'on' : 'off'}</button>}<button class={css.close} onClick={() => update({ whyEvent: -1 })}>✕</button></div>
+      <div class={css.head}><h2>Why did this happen?</h2>{(s.truth || behind) && <button class={css.link} style={{ marginRight: 0, color: s.truth ? '#c39bff' : undefined }} title="Show what was kept secret when it happened" onClick={() => update({ truth: !s.truth })}>◈ Truth: {s.truth ? 'on' : 'off'}</button>}<button class={css.close} aria-label="Close" onClick={() => update({ whyEvent: -1 })}>✕</button></div>
       <div class={css.scroll}>
         {chain.map(({ e }, i) => (
           <>
@@ -172,7 +172,7 @@ export function SpeciesCard() {
     <div class={`${css.panel} ${css.card}`}>
       <div class={css.head} style={{ padding: 0 }}>
         <h2><i class={css.swatch} style={{ color: hsl(sp.genes[G.Hue]!) }} />{sp.name}</h2>
-        <button class={css.close} onClick={() => update({ selectedSpecies: -1 })}>✕</button>
+        <button class={css.close} aria-label="Close" onClick={() => update({ selectedSpecies: -1 })}>✕</button>
       </div>
       <div class={css.desc}>{describe(sp)}</div>
       <div class={css.kv}>
@@ -217,7 +217,7 @@ export function CreatureCard() {
     <div class={`${css.panel} ${css.card}`}>
       <div class={css.head} style={{ padding: 0 }}>
         <h2><i class={css.swatch} style={{ color: hsl(sp.genes[G.Hue]!) }} />{c.name}</h2>
-        <button class={css.close} onClick={() => { actions.followCreature(false); update({ creature: null }); }}>✕</button>
+        <button class={css.close} aria-label="Close" onClick={() => { actions.followCreature(false); update({ creature: null }); }}>✕</button>
       </div>
       <div class={css.desc}><i>{sp.name}</i>. {describe(sp)}</div>
       <div class={css.kv}>
@@ -282,7 +282,7 @@ function renderTree(s: UIState) {
       <div class={css.head}>
         <h2>Tree of life</h2>
         <span class={css.sub}>{s.stats?.livingSpecies ?? 0} living · {all.length} named</span>
-        <button class={css.close} onClick={() => update({ panel: 'none' })}>✕</button>
+        <button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button>
       </div>
       <div class={css.scroll}>
         {all.length === 0 && <p class={css.sub}>No animals yet. The tree will grow from the first one.</p>}
@@ -318,7 +318,7 @@ export function Help() {
   ];
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Controls</h2><button class={css.close} onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head}><h2>Controls</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         <div class={css.help}>{keys.map(([k, v]) => <><kbd>{k}</kbd><span>{v}</span></>)}</div>
         <p class={css.sub} style={{ marginTop: '14px' }}>Click any line in the chronicle to trace what caused it. Click a branch of the tree to meet that species.</p>
@@ -377,7 +377,7 @@ export function Designer() {
   const value = (gi: number, def: number) => s.design[gi] ?? def;
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Design a species</h2><button class={css.close} onClick={() => update({ panel: 'tools', tool: '' })}>✕</button></div>
+      <div class={css.head}><h2>Design a species</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'tools', tool: '' })}>✕</button></div>
       <div class={css.scroll}>
         {DESIGN_GENES.map(([gi, label, def]) => (
           <div class={css.row} key={gi} style={{ padding: '3px 0' }}>
@@ -411,7 +411,7 @@ export function CrossSection() {
   void s;
   return (
     <div class={`${css.panel} ${css.side} ${css.wide} ${css.short}`}>
-      <div class={css.head}><h2>Cross-section</h2><span class={css.sub}>the ground under the centre of the view, west to east</span><button class={css.close} onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head}><h2>Cross-section</h2><span class={css.sub}>the ground under the centre of the view, west to east</span><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div style={{ padding: '0 14px 10px' }}><canvas ref={ref} width={720} height={300} style={{ width: '100%', borderRadius: '8px', display: 'block' }} /></div>
       <Strata />
     </div>
@@ -484,7 +484,7 @@ export function FlatMap() {
   const whose = makers.find((r) => r.id === s.mapOf);
   return (
     <div class={`${css.panel} ${css.side} ${css.wide} ${css.short}`}>
-      <div class={css.head}><h2>{whose ? `The world as ${whose.name} believes it to be` : 'Map of the world'}</h2><span class={css.sub}>click to fly there</span><button class={css.close} onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head}><h2>{whose ? `The world as ${whose.name} believes it to be` : 'Map of the world'}</h2><span class={css.sub}>click to fly there</span><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div style={{ padding: '0 14px 14px' }}>
         {(makers.length > 0 || s.mapOf < -1 || s.realms.some((r) => r.ended < 0 && r.trade)) && (
           <div class={css.sub} style={{ margin: '0 0 8px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -600,7 +600,7 @@ export function Experiments() {
   const s = useStore();
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Experiments</h2><button class={css.close} onClick={() => update({ panel: 'none', tool: '' })}>✕</button></div>
+      <div class={css.head}><h2>Experiments</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none', tool: '' })}>✕</button></div>
       <div class={css.scroll}>
         <p class={css.sub} style={{ margin: '0 0 6px' }}>Change one thing and watch what follows from it. The chronicle records every change you make and traces its effects.</p>
         <div class={css.row}>
@@ -645,7 +645,7 @@ export function Guide() {
   };
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Field guide</h2><button class={css.close} onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head}><h2>Field guide</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         {living.length === 0 && <p class={css.sub}>No animals yet.</p>}
         {living.map((sp) => (
@@ -897,7 +897,7 @@ export function NationPanel() {
   const ago = (y: number) => `${yearsAgo(Math.max(0, Math.round(year - y)))}`;
   return (
     <div class={`${css.panel} ${css.side}`} style={{ width: 'min(560px, 96vw)' }}>
-      <div class={css.head}><h2>{d ? d.name : 'A nation'}</h2><button class={css.close} onClick={() => update({ panel: 'peoples' })}>✕</button></div>
+      <div class={css.head}><h2>{d ? d.name : 'A nation'}</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'peoples' })}>✕</button></div>
       <div class={css.scroll}>
         {!d && <p class={css.sub}>Asking the archives.</p>}
         {d && realm && (
@@ -1013,7 +1013,7 @@ export function Peoples() {
   const kind = (t: number) => (t >= 0.9 ? 'great city' : t >= 0.6 ? 'city' : t >= 0.3 ? 'village' : 'camp');
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Peoples</h2><button class={css.close} onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head}><h2>Peoples</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         {s.settlements.length === 0 && <p class={css.sub}>No one has lit a fire yet. In some worlds, no one ever does.</p>}
         {(s.stats?.longPeace ?? -1) >= 0 && s.nations.length > 0 && (
@@ -1215,7 +1215,7 @@ export function Graphs() {
   const h = s.history;
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>The long view</h2><button class={css.close} onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head}><h2>The long view</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         {h.length < 2 && <p class={css.sub}>Graphs fill in as time passes.</p>}
         <Spark label="Mean temperature" values={h.map((x) => x.temp)} color="#ffb26b" format={(n) => `${n.toFixed(1)} °C`} />
@@ -1235,7 +1235,7 @@ export function Settings() {
   const qualities: UIState['quality'][] = ['low', 'medium', 'high', 'ultra'];
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>World and settings</h2><button class={css.close} onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head}><h2>World and settings</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         <div class={css.row}><span>Seed code<br /><span class={css.sub}>{s.seed}</span></span><button class={css.btn} onClick={() => actions.copySeedLink()}>copy link</button></div>
         <div class={css.row}><span>Start a new world</span><button class={css.btn} onClick={() => actions.newWorld()}>new seed</button></div>

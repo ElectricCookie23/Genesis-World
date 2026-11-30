@@ -105,7 +105,7 @@ export function DynastyPanel() {
   const ago = (y: number) => `${yearsAgo(Math.max(0, Math.round(year - y)))}`;
   return (
     <div class={`${css.panel} ${css.side}`} style={{ width: 'min(680px, 96vw)' }}>
-      <div class={css.head}><h2>{d ? d.name : 'A ruling house'}</h2><button class={css.close} onClick={() => (d ? actions.openNation(d.nation) : update({ panel: 'peoples' }))}>✕</button></div>
+      <div class={css.head}><h2>{d ? d.name : 'A ruling house'}</h2><button class={css.close} aria-label="Close" onClick={() => (d ? actions.openNation(d.nation) : update({ panel: 'peoples' }))}>✕</button></div>
       <div class={css.scroll}>
         {!d && <p class={css.sub}>Asking the archives.</p>}
         {d && (

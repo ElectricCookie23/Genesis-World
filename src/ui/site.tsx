@@ -46,7 +46,7 @@ export function SitePanel() {
   const half = (y: number) => 150 - 70 * (y / Math.max(60, total));
   return (
     <div class={`${css.panel} ${css.side}`} style={{ width: 'min(620px, 96vw)' }}>
-      <div class={css.head}><h2>{d ? `Under ${d.towns[d.towns.length - 1]!.name}` : 'A site'}</h2><button class={css.close} onClick={() => update({ panel: 'peoples' })}>✕</button></div>
+      <div class={css.head}><h2>{d ? `Under ${d.towns[d.towns.length - 1]!.name}` : 'A site'}</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'peoples' })}>✕</button></div>
       <div class={css.scroll}>
         {!d && <p class={css.sub}>Digging.</p>}
         {d && <p class={css.sub} style={{ margin: '0 0 8px' }}>{d.layers} {d.layers === 1 ? 'layer' : 'layers'} in the ground here{d.towns.length > 1 ? `, from ${d.towns.length} towns built one on top of another` : ''}. The oldest is at the bottom.</p>}

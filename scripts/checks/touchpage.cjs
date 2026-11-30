@@ -76,12 +76,15 @@ const { open } = require('./h.cjs');
   say('  and no panel has opened by it', b.panel === 'none', b.panel);
 
   // a finger held still
-  // (held for two and a half seconds, not the six tenths it takes: the software renderer's frames are long enough
-  // to make a timer late, and a finger lifted before it fires has not been held)
+  // (held until the panel opens, for eight seconds at most, not the six tenths it takes on a real screen: under the
+  // software renderer a frame can last a second or two, a timer waits for the frame, and a finger lifted before the
+  // timer fires has, rightly, not been held)
   await send('touchStart', [[195, 420]]);
-  await pause(2500);
+  let heldFor = 0;
+  for (; heldFor < 8000; heldFor += 400) { await pause(400); if ((await h.page.evaluate(() => __genesis.state.panel)) === 'tools') break; }
   await send('touchEnd', []);
   await pause(1200);
+  console.log(`    (the Experiments opened after about ${((heldFor + 400) / 1000).toFixed(1)} s of holding)`);
   b = await cam();
   say('a finger held still opens the Experiments', b.panel === 'tools', b.panel);
   await h.page.screenshot({ path: `${out}/touch-held.png`, timeout: 120000 }).catch(() => {});

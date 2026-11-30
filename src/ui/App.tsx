@@ -97,7 +97,7 @@ export function App() {
           )}
           <div class={`${css.panel} ${css.bar}`}>
             {SPEEDS.map((sp, i) => (
-              <button class={i === s.speedIndex ? css.active : ''} onClick={() => actions.setSpeed(i)} title={`${sp.label} (${i === 0 ? 'Space' : i})`}>
+              <button class={i === s.speedIndex ? css.active : ''} onClick={() => actions.setSpeed(i)} title={`${sp.label} (${i === 0 ? 'Space' : i})`} aria-label={i === 0 ? 'Pause' : `Speed: ${sp.label}`} aria-pressed={i === s.speedIndex}>
                 {i === 0 ? '❚❚' : sp.label}
               </button>
             ))}
@@ -121,11 +121,11 @@ export function App() {
             <button class={s.panel === 'archive' ? css.active : ''} onClick={() => togglePanel('archive')} title="The record: archive, atlas, braid, ancestry (A)">Record</button>
             <button class={s.panel === 'ground' ? css.active : ''} onClick={() => togglePanel('ground')} title="On the ground: a citizen, an anchor, a museum, a battle, an animal's senses, walking (B)">Ground</button>
             <button class={s.panel === 'goals' ? css.active : ''} onClick={() => togglePanel('goals')} title="Goals, if you want some (J)">Goals</button>
-            <button class={s.panel === 'system' ? css.active : ''} onClick={() => togglePanel('system')} title="The star system (S)">☉</button>
-            <button class={s.panel === 'graphs' ? css.active : ''} onClick={() => togglePanel('graphs')} title="Graphs over time">∿</button>
-            <button class={s.panel === 'tools' ? css.active : ''} onClick={() => togglePanel('tools')} title="Experiments (G)">✦</button>
-            <button class={s.panel === 'settings' ? css.active : ''} onClick={() => togglePanel('settings')} title="World and settings">⚙</button>
-            <button class={s.panel === 'help' ? css.active : ''} onClick={() => togglePanel('help')} title="Controls (?)">?</button>
+            <button class={s.panel === 'system' ? css.active : ''} onClick={() => togglePanel('system')} title="The star system (S)" aria-label="The star system">☉</button>
+            <button class={s.panel === 'graphs' ? css.active : ''} onClick={() => togglePanel('graphs')} title="Graphs over time" aria-label="Graphs over time">∿</button>
+            <button class={s.panel === 'tools' ? css.active : ''} onClick={() => togglePanel('tools')} title="Experiments (G)" aria-label="Experiments">✦</button>
+            <button class={s.panel === 'settings' ? css.active : ''} onClick={() => togglePanel('settings')} title="World and settings" aria-label="World and settings">⚙</button>
+            <button class={s.panel === 'help' ? css.active : ''} onClick={() => togglePanel('help')} title="Controls (?)" aria-label="Controls">?</button>
           </div>
         </div>
       )}

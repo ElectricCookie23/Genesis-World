@@ -555,7 +555,7 @@ export function Memory() {
   const tab = TABS.find((t) => t[0] === s.memTab) ?? TABS[0]!;
   return (
     <div class={`${css.panel} ${css.side} ${css.wide}`}>
-      <div class={css.head}><h2>The record</h2><button class={css.close} onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head}><h2>The record</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         <div class={css.tabs}>
           {TABS.map(([id, name]) => <button key={id} class={id === s.memTab ? css.active : ''} onClick={() => update({ memTab: id })}>{name}</button>)}

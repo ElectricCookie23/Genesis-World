@@ -21,7 +21,7 @@ export function DiplomacyPanel() {
   const used = new Set(d ? d.ties.map((t) => t.kind) : []);
   return (
     <div class={`${css.panel} ${css.side}`} style={{ width: 'min(720px, 96vw)' }}>
-      <div class={css.head}><h2>Diplomacy</h2><span class={css.sub}>{d ? `${d.nations.length} ${d.nations.length === 1 ? 'country' : 'countries'}` : ''}</span><button class={css.close} onClick={() => update({ panel: 'peoples' })}>✕</button></div>
+      <div class={css.head}><h2>Diplomacy</h2><span class={css.sub}>{d ? `${d.nations.length} ${d.nations.length === 1 ? 'country' : 'countries'}` : ''}</span><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'peoples' })}>✕</button></div>
       <div class={css.scroll}>
         {!d && <p class={css.sub}>Asking the envoys.</p>}
         {d && d.nations.length < 2 && <p class={css.sub}>There are not yet two countries to have dealings with each other.</p>}
