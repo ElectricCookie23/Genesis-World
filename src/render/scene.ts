@@ -358,6 +358,8 @@ export class GenesisScene {
     this.vegetation.pigmentA = this.look.pigmentA;
     this.vegetation.pigmentB = this.look.pigmentB;
     for (const m of this.vegetation.meshes) this.scene.add(m);
+    // (a form's shadow is made again when its model arrives: the old one leaves the scene and the new one joins it)
+    this.vegetation.onShadow = (added, removed) => { if (removed) this.scene.remove(removed); this.scene.add(added); };
     void this.loadPlantModels();
     this.props = new Props(grid, this.data, this.erosion.texture, this.clouds.shadow);
     this.props.onMesh = (m) => this.scene.add(m);

@@ -12,6 +12,7 @@ import {
   uniform, varying, vec2, vec3,
 } from 'three/tsl';
 import { ign } from './flora';
+import { groundShadow } from './shadows';
 import type { Grid } from '../../sim/world';
 import type { CellSnapshot, SettlementInfo } from '../../shared/protocol';
 import { EXAG, uHazeTint, uMoonDir, uSeaKm, uSunDir, uTime } from '../common';
@@ -507,6 +508,9 @@ export function townPlots(pop: number, tech: number): number {
 /** Kinds that stand up from the ground without a height of their own in `HEIGHT`: someone walking goes round these too. */
 const ALSO_SOLID = new Set<string>(['wall', 'scaffold', 'crane']);
 
+/** How wide the shadow of each kind is, in the units its model is drawn in (the rest are about one unit across). */
+const SHADOW_WIDE: Partial<Record<Building, number>> = { hall: 1.6, tower: 0.75, dome: 1.4, factory: 1.9, rowhouse: 2.0, slab: 1.5, highrise: 1.0, mast: 0.45, skytower: 1.25, hangar: 2.2, arcology: 2.6, pod: 1.0, disc: 2.0, stepmound: 2.4, pyramid: 2.4, greatdome: 2.4 };
+
 /** How large the buildings of the late ages are drawn (the others are sized where they are placed). */
 const LATE_SIZE: Partial<Record<Building, number>> = { factory: 0.00056, rowhouse: 0.00042, slab: 0.00054, highrise: 0.0007, mast: 0.00042, skytower: 0.0008, hangar: 0.00066, arcology: 0.00105, needle: 0.00082, pod: 0.00044, disc: 0.00058 };
 
@@ -568,6 +572,8 @@ function plainBuilding(district: District, central: number, era: number, r: numb
 }
 
 export class Towns {
+  /** The shadow each kind of building lays on the ground. */
+  private shadows = new Map<Building, Copies>();
   /** The most any country of the world knows (from the simulation's report): no town is drawn in a later age than that. */
   worldTech = 0;
   /** How near the camera a building begins to be left out (set each frame from the camera's height). */
@@ -756,6 +762,12 @@ export class Towns {
       mesh.frustumCulled = false;
       this.meshes.push(mesh);
       this.slots.set(kind, { mesh, iDir, iQuat, iData, iTint, iLight, iForm, iWall, iStyle, cap: slotCap, n: 0 });
+      // what stands up lays a shadow on the ground (not the things that lie along it, nor boats)
+      if (HEIGHT[kind] !== undefined) {
+        const shadow = groundShadow(data, erosionTex, cloudShadow, iDir, iData, { tall: HEIGHT[kind]!, wide: SHADOW_WIDE[kind] ?? 1.1, dark: 0.7 }, slotCap);
+        this.shadows.set(kind, shadow);
+        this.meshes.push(shadow);
+      }
     }
   }
 
@@ -1165,6 +1177,8 @@ export class Towns {
 
   /** Rebuild the towns near the camera when it moves; boats move every frame. */
   update(focus: Vector3, dist: number, time: number, simYear = 0, yearsPerSecond = 0): void {
+    // (as many shadows as there were buildings a frame ago)
+    for (const [kind, shadow] of this.shadows) shadow.count = this.slots.get(kind)!.mesh.count;
     // (seen from a street the houses beside the eye are the view: only what the eye is all but touching is left out)
     this.uNear.value = Math.max(0.00015, Math.min(0.0011, dist * 0.3)) * (1 - this.afoot) + 0.000012 * this.afoot;
     const cells = this.cells;

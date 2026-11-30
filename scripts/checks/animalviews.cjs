@@ -16,7 +16,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await wait(4000);
   const sp = await p.evaluate(() => { const g = __genesis; const sp = [...g.state.species.values()].filter((x) => x.extinctYear < 0 && x.land > 0.5).sort((a, b) => b.pop - a.pop)[0]; g.scene.renderer.setSize(720, 460, false); g.update({ selectedSpecies: -1, panel: 'none', uiHidden: true }); return { id: sp.id, cell: sp.homeCell, uv: g.actions.mapPoint(sp.homeCell) }; });
   const lon = sp.uv[0] * Math.PI * 2 - Math.PI, lat = (0.5 - sp.uv[1]) * Math.PI;
-  await p.evaluate(([lon, lat]) => { const sc = __genesis.scene; sc.daySpeed = 0; sc.dayAngle = lon - 0.4; sc.cam.autoOrbit = 0; sc.cam.setImmediate(lon, lat, 0.08); }, [lon, lat]);
+  await p.evaluate(([lon, lat]) => { const sc = __genesis.scene; sc.daySpeed = 0; sc.dayAngle = lon - 1.1; sc.cam.autoOrbit = 0; sc.cam.setImmediate(lon, lat, 0.08); }, [lon, lat]);
   await wait(14000);
   const who = await p.evaluate(() => { const sc = __genesis.scene; const list = sc.creatures.individuals.filter((i) => i.medium === 1); if (!list.length) return null; sc.follow(list[0].key); sc.cam.zoomTo(0.012); return { n: list.length, size: list[0].size }; });
   console.log('following', JSON.stringify(who));

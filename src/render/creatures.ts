@@ -16,6 +16,7 @@ import type { Grid } from '../sim/world';
 import { buildRegions, type Regions } from '../sim/regions';
 import type { CellSnapshot, HerdSnapshot, SettlementInfo, SpeciesInfo } from '../shared/protocol';
 import { settlementSize } from './gfx/nations';
+import { groundShadow } from './gfx/shadows';
 import { EXAG, uSeaKm, uTime } from './common';
 import { dayAmount, surfaceLight } from './lighting';
 import type { GroundSampler } from './gfx/ground';
@@ -43,7 +44,7 @@ const ANIMAL_BASE = 0.00045, ANIMAL_SPAN = 0.0023;
 /** How large an animal is drawn among a town's houses, as a share of its size in the wild: the largest is then a little longer than a house. */
 const TOWN_SCALE = 0.26;
 
-interface Slot { mesh: Copies; iPos: InterleavedBufferAttribute; iQuat: InterleavedBufferAttribute; iData: InterleavedBufferAttribute; iTint: InterleavedBufferAttribute; used: number; }
+interface Slot { mesh: Copies; iPos: InterleavedBufferAttribute; iQuat: InterleavedBufferAttribute; iData: InterleavedBufferAttribute; iTint: InterleavedBufferAttribute; used: number; shadow: Copies; }
 
 /** True for the rare golden individuals. */
 export function isGolden(key: number): boolean {
@@ -108,7 +109,7 @@ export class CreatureLayer {
 
   private material: MeshBasicNodeMaterial;
 
-  constructor(private grid: Grid, budget: number, private ground: GroundSampler, data: PlanetData, erosionTex: Texture, cloudShadow: (p: any) => any) {
+  constructor(private grid: Grid, budget: number, private ground: GroundSampler, private data: PlanetData, private erosionTex: Texture, private cloudShadow: (p: any) => any) {
     this.material = makeCreatureMaterial(data, erosionTex, cloudShadow);
     this.budget = budget;
     this.regions = buildRegions(grid);
@@ -142,9 +143,12 @@ export class CreatureLayer {
     const mesh = new Copies(geo, this.material, CAP);
     mesh.count = 0;
     mesh.frustumCulled = false;
-    s = { mesh, iPos, iQuat, iData, iTint, used: 0 };
+    // each animal lays a shadow on the ground under it (a flier's is far below it)
+    const shadow = groundShadow(this.data, this.erosionTex, this.cloudShadow, iPos, iData, { tall: 0.45, wide: 0.6, dark: 0.5 }, CAP);
+    s = { mesh, iPos, iQuat, iData, iTint, used: 0, shadow };
     this.slots.set(id, s);
     this.onMesh?.(mesh);
+    this.onMesh?.(shadow);
     return s;
   }
 
@@ -292,7 +296,7 @@ export class CreatureLayer {
 
   clear(): void {
     this.individuals = [];
-    for (const s of this.slots.values()) s.mesh.count = 0;
+    for (const s of this.slots.values()) { s.mesh.count = 0; s.shadow.count = 0; }
   }
 
   /** Remove meshes of species that have died out. */
@@ -378,7 +382,7 @@ export class CreatureLayer {
     if (!this.cells) return;
     for (const s of this.slots.values()) s.used = 0;
     if (dist > 0.16 || !this.individuals.length) {
-      for (const s of this.slots.values()) s.mesh.count = 0;
+      for (const s of this.slots.values()) { s.mesh.count = 0; s.shadow.count = 0; }
       return;
     }
     const a = new Vector3(), b = new Vector3(), fwd = new Vector3(), up = new Vector3(), right = new Vector3();
@@ -475,6 +479,7 @@ export class CreatureLayer {
     }
     for (const s of this.slots.values()) {
       s.mesh.count = s.used;
+      s.shadow.count = s.used;
       if (s.used) {
         s.iPos.needsUpdate = true; // one shared buffer: this uploads all of the instance data
       }

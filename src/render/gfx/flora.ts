@@ -26,6 +26,7 @@ import type { Model } from './models';
 import { groundRadiusNode } from './terrain';
 import { eclipseLight } from './eclipse';
 import { settlementSize } from './nations';
+import { groundShadow, type ShadowShape } from './shadows';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -87,6 +88,13 @@ export const ign = (): N => { const sc: N = screenCoordinate; return sc.x.add(uD
 
 interface FullSlot { mesh: Copies; iDir: InterleavedBufferAttribute; iQuat: InterleavedBufferAttribute; iData: InterleavedBufferAttribute; iTint: InterleavedBufferAttribute; iTint2: InterleavedBufferAttribute; cap: number; n: number; /** how many may stand at once: fewer than `cap` for a model with many triangles */ limit: number; }
 
+/** The shadow each form of plant lays (the small ones lay none: grass and flowers are below notice). */
+const SHADOW: Partial<Record<Form, ShadowShape>> = {
+  broadleaf: { tall: 1.0, wide: 0.85, dark: 0.34 }, conifer: { tall: 1.1, wide: 0.55, dark: 0.34 }, umbrella: { tall: 1.0, wide: 1.0, dark: 0.34 },
+  palm: { tall: 1.1, wide: 0.7, dark: 0.4 }, bottle: { tall: 1.0, wide: 0.6, dark: 0.45 }, fan: { tall: 0.9, wide: 0.7, dark: 0.4 },
+  mushroom: { tall: 0.9, wide: 0.8, dark: 0.45 }, column: { tall: 1.0, wide: 0.4, dark: 0.45 }, shrub: { tall: 0.5, wide: 0.9, dark: 0.35 },
+};
+
 /** The most triangles one form's standing plants may add up to when the form is drawn from a made model. */
 const MODEL_TRIANGLES = 600_000;
 
@@ -134,7 +142,7 @@ export class Flora {
   private townsNear: number[] = [];
   private townsByGrass: number[] = [];
 
-  constructor(private grid: Grid, private data: PlanetData, erosionTex: Texture, private cloudShadow: (p: N) => N, maxInstances: number, fullCap = 1600, grassCap = 6000, private tile = DEFAULT_TILE) {
+  constructor(private grid: Grid, private data: PlanetData, private erosionTex: Texture, private cloudShadow: (p: N) => N, maxInstances: number, fullCap = 1600, grassCap = 6000, private tile = DEFAULT_TILE) {
     this.maxInstances = maxInstances;
     const radius = (dir: N): N => groundRadiusNode(data, erosionTex, dir);
     const rotate = (v: N, q: N): N => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2));
@@ -210,6 +218,7 @@ export class Flora {
       mesh.frustumCulled = false;
       this.meshes.push(mesh);
       this.full.set(form, { mesh, iDir, iQuat, iData, iTint, iTint2, cap, n: 0, limit: cap });
+      this.shade(form);
     }
 
     // ---------------- imposters: one draw call for every far plant
@@ -450,6 +459,7 @@ export class Flora {
     slot.mesh.geometry.dispose();
     slot.mesh.geometry = g;
     Object.assign(slot, inst);
+    this.shade(form);
     slot.n = 0;
     slot.mesh.count = 0;
     // a made model can have several times the triangles of the generated plant: fewer of them stand at once,
@@ -503,6 +513,23 @@ export class Flora {
   }
 
   /** Whether a plant at a direction stands: `h` is its own random number, `tree` whether it is one. */
+  /** The shadow each standing plant of a form lays on the ground (made again when the form's model changes). */
+  private shadows = new Map<Form, Copies>();
+  /** Called with a shadow mesh that has been made after the scene took the first ones, and with one that has gone. */
+  onShadow?: (added: Copies, removed?: Copies) => void;
+  private shade(form: Form): void {
+    const slot = this.full.get(form)!;
+    const shape = SHADOW[form];
+    const old = this.shadows.get(form);
+    if (!shape) return;
+    const mesh = groundShadow(this.data, this.erosionTex, this.cloudShadow, slot.iDir, slot.iData, shape, slot.cap);
+    this.shadows.set(form, mesh);
+    if (old) { const i = this.meshes.indexOf(old); if (i >= 0) this.meshes.splice(i, 1); old.geometry.dispose(); }
+    this.meshes.push(mesh);
+    if (this.onShadow && (old || this.ready)) this.onShadow(mesh, old);
+  }
+  private ready = false;
+
   /**
    * How much smaller a plant is drawn for the towns near it: 1 away from any town, about two fifths among its houses.
    * (Plants, like animals, are drawn several times larger than life; buildings are not, and a shade tree kept in a
@@ -708,9 +735,11 @@ export class Flora {
         }
       }
     }
-    for (const s of this.full.values()) {
+    for (const [form, s] of this.full) {
       s.mesh.count = s.n;
       s.iDir.needsUpdate = true; // one shared buffer: this uploads all of the instance data
+      const shadow = this.shadows.get(form);
+      if (shadow) shadow.count = s.n;
     }
     far.mesh.count = farN;
     far.iDir.needsUpdate = far.iData.needsUpdate = far.iTint.needsUpdate = far.iTint2.needsUpdate = true;
