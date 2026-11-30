@@ -6,12 +6,15 @@
 // loading a saved planet, the downloads (book, picture, film), which leave the page or the session, and the speeds
 // and the skip list: the world stands still while it is pressed. Stops after twenty-two minutes of pressing.
 // Usage: node monkeypage.cjs <out dir> [presses, default 400] [seed of the presses, default 1] [age to skip to, default 4]
+// SIZE=<width>x<height> sets the screen (default 1280x800); TOUCH=1 gives it a touch screen; EACH=1 prints every press.
 const { open } = require('./h.cjs');
 (async () => {
   const out = process.argv[2], presses = Number(process.argv[3] || 400), seed0 = Number(process.argv[4] || 1), era = Number(process.argv[5] || 4);
   let seed = seed0 >>> 0;
   const rnd = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const h = await open('webgl', '&noadapt&dsize=128&esize=128&eiter=60', [1280, 800]);
+  // (SIZE=390x844 presses at a phone's size; with TOUCH=1 as well the page takes itself for a phone)
+  const size = (process.env.SIZE || '1280x800').split('x').map(Number);
+  const h = await open('webgl', '&noadapt&dsize=128&esize=128&eiter=60', size);
   await h.page.waitForTimeout(9000);
   await h.page.evaluate((e) => { __genesis.update({ hintStep: 9 }); __genesis.actions.skipTo(e); }, era);
   const t0 = Date.now();
