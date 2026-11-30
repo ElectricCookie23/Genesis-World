@@ -404,6 +404,9 @@ export class CreatureLayer {
       this.place(src, time - lag + 0.4, b);
       fwd.copy(b).sub(a);
       const speed = fwd.length() / 0.4;
+      // Under water one cannot see far, and a shoal spread as widely as a herd on land left the diver alone in an
+      // empty sea: seen from below, the swimmers of the waters round about are drawn closer in about the camera.
+      if (this.underwater && ind.medium === 0 && focus) a.lerp(focus, 0.6).normalize();
       up.copy(a);
       fwd.addScaledVector(up, -fwd.dot(up));
       if (fwd.lengthSq() < 1e-14) fwd.copy(ind.e1);

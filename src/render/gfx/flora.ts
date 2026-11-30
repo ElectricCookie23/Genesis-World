@@ -83,7 +83,7 @@ export function plantLight(albedo: N, Nrm: N, P: N, thin: N, ao: N, shadow: N): 
     .add(albedo.mul(mix(vec3(1, 1, 1), albedo.div(max(max(albedo.x, albedo.y), albedo.z).max(0.05)), 0.6)).mul(sunColor).mul(through).mul(sunVis).mul(1.6));
 }
 
-const ign = (): N => { const sc: N = screenCoordinate; return sc.x.add(uDitherFrame).mul(0.06711056).add(sc.y.add(uDitherFrame).mul(0.00583715)).fract().mul(52.9829189).fract(); };
+export const ign = (): N => { const sc: N = screenCoordinate; return sc.x.add(uDitherFrame).mul(0.06711056).add(sc.y.add(uDitherFrame).mul(0.00583715)).fract().mul(52.9829189).fract(); };
 
 interface FullSlot { mesh: Copies; iDir: InterleavedBufferAttribute; iQuat: InterleavedBufferAttribute; iData: InterleavedBufferAttribute; iTint: InterleavedBufferAttribute; iTint2: InterleavedBufferAttribute; cap: number; n: number; /** how many may stand at once: fewer than `cap` for a model with many triangles */ limit: number; }
 

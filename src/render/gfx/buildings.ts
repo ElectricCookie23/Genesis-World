@@ -9,8 +9,9 @@ import {
 import { Copies, packAttributes } from './packed';
 import {
   abs, attribute, cameraPosition, cos, cross, dot, float, floor, fract, max, min, mix, normalGeometry, normalize, positionGeometry, positionWorld, sin, smoothstep, step,
-  varying, vec2, vec3,
+  uniform, varying, vec2, vec3,
 } from 'three/tsl';
+import { ign } from './flora';
 import type { Grid } from '../../sim/world';
 import type { CellSnapshot, SettlementInfo } from '../../shared/protocol';
 import { EXAG, uHazeTint, uMoonDir, uSeaKm, uSunDir, uTime } from '../common';
@@ -462,6 +463,8 @@ function plainBuilding(district: District, central: number, era: number, r: numb
 }
 
 export class Towns {
+  /** How near the camera a building begins to be left out (set each frame from the camera's height). */
+  readonly uNear = uniform(0.0006);
   readonly meshes: Copies[] = [];
   /** Most buildings drawn at once. */
   budget = 4000;
@@ -619,6 +622,10 @@ export class Towns {
       color = color.add(vLight.mul(litPane.mul(is(PART.windows))).mul(night).mul(1.8))
         .add(mix(vec3(3.4, 1.3, 0.25), vLight.mul(2.6), smoothstep(0.45, 0.75, tech)).mul(is(PART.flame)).mul(flicker).mul(night.mul(0.8).add(0.35)));
       material.colorNode = color;
+      // Whatever of a building is right at the camera is not drawn, as with plants: low over a town the view went
+      // inside a roof and showed the back of its walls.
+      material.alphaTest = 0.5;
+      material.opacityNode = step(ign().mul(0.999).add(0.0005), smoothstep(this.uNear.mul(0.4), this.uNear, cameraPosition.sub(positionWorld).length()));
       const mesh = new Copies(g, material, slotCap);
       mesh.count = 0;
       mesh.frustumCulled = false;
@@ -970,6 +977,7 @@ export class Towns {
 
   /** Rebuild the towns near the camera when it moves; boats move every frame. */
   update(focus: Vector3, dist: number, time: number, simYear = 0, yearsPerSecond = 0): void {
+    this.uNear.value = Math.max(0.00015, Math.min(0.0011, dist * 0.3));
     const cells = this.cells;
     const show = dist < 0.55 && !!cells && this.settlements.length > 0;
     if (!show) {
