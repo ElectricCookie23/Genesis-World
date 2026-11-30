@@ -4,12 +4,16 @@
 // centuries the same way. Whatever one has and the other has not, or holds differently, is printed by where it is.
 // A thing the save leaves out shows here as a difference at once or as a history that parts ways afterwards.
 // Usage: npx vite-node scripts/roundtrip.ts <seed> [years of history before saving, default 4000] [years after, default 300] [gridN, default 17]
+//    or: npx vite-node scripts/roundtrip.ts <seed> pre:<million years> <million years after> [gridN]   (before any history)
 import { Simulation } from '../src/sim/simulation';
 import { loadSimulation, packSave, saveSimulation } from '../src/sim/snapshot';
 const [seed = 'amber-reef-101', before = '4000', after = '300', n = '17'] = process.argv.slice(2);
 const a = new Simulation(seed, Number(n));
-for (let t = 0; t < 900e6 && !a.civ.historyLive; t += 15000) a.step(15000);
-for (let y = 0; y < Number(before); y += 25) a.step(25);
+// ("pre:60" saves sixty million years in, long before any history, and goes on in the steps the fast speeds take)
+const pre = before.startsWith('pre:') ? Number(before.slice(4)) * 1e6 : 0;
+if (pre) { for (let t = 0; t < pre; t += 15000) a.step(15000); }
+else { for (let t = 0; t < 900e6 && !a.civ.historyLive; t += 15000) a.step(15000); for (let y = 0; y < Number(before); y += 25) a.step(25); }
+const on = (x: Simulation, y: Simulation): void => { if (pre) for (let t = 0; t < Number(after) * 1e6; t += 15000) { x.step(15000); y.step(15000); } else for (let k = 0; k < Number(after); k++) { x.step(1); y.step(1); } };
 const diff = (x: unknown, y: unknown): Map<string, { count: number; eg: string }> => {
   const out = new Map<string, { count: number; eg: string }>();
   const note = (path: string, eg: string): void => { const key = path.replace(/\.[0-9]+(?=\.|$)/g, '[]').replace(/\.#[^.]+/g, '.#key'); const f = out.get(key); if (f) f.count++; else out.set(key, { count: 1, eg: `${path}: ${eg}` }); };
@@ -58,17 +62,17 @@ const show = (label: string, d: Map<string, { count: number; eg: string }>): voi
 for (const [kind, save] of [['a kept copy', packSave(saveSimulation(a, 'kept'))], ['a save', saveSimulation(a, 'whole')]] as const) {
   const b = new Simulation(seed, Number(n));
   loadSimulation(b, save);
-  console.log(`\n${seed}, ${before} years into its history (age ${a.civ.h.topEra}, ${a.civ.h.nations.length} countries, ${a.events.events.length} events), loaded from ${kind}`);
+  console.log(`\n${seed}, ${pre ? `${pre / 1e6} million years old` : `${before} years into its history`} (age ${a.civ.h.topEra}, ${a.civ.h.nations.length} countries, ${a.events.events.length} events), loaded from ${kind}`);
   show('at once', diff(a, b));
   if (kind === 'a kept copy') continue;
   const c = new Simulation(seed, Number(n));
   loadSimulation(c, saveSimulation(a, 'again'));
-  for (let y = 0; y < Number(after); y++) { b.step(1); c.step(1); }
-  show(`two loaded copies, ${after} years on`, diff(b, c));
+  on(b, c);
+  show(`two loaded copies, ${after}${pre ? " million" : ""} years on`, diff(b, c));
   // the world that was never saved goes on beside one that was loaded: last, because it moves the original
   const d = new Simulation(seed, Number(n));
   loadSimulation(d, saveSimulation(a, 'last'));
-  for (let y = 0; y < Number(after); y++) { a.step(1); d.step(1); }
-  show(`the original and a loaded copy, ${after} years on`, diff(a, d));
+  on(a, d);
+  show(`the original and a loaded copy, ${after}${pre ? " million" : ""} years on`, diff(a, d));
   console.log('digests', a.digest() === d.digest() ? 'agree' : 'DIFFER', '| events', a.events.events.length, 'and', d.events.events.length);
 }
