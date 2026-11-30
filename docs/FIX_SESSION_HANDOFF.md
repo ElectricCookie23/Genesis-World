@@ -1,5 +1,28 @@
 # Fix session handoff (GPU review follow-up)
 
+## PAUSED 2026-11-30, about 21:50 UTC (owner asked for a pause). Read this first.
+
+**Everything is committed and pushed; `main` and `claude/sweet-keller-8gmglc` are the same. Nothing is running.** The hourly "continue" task is switched off; switch it on again when the owner says resume (`update_trigger`, enabled true).
+
+### The owner's direction of 2026-11-30 (F45 in `docs/DECISIONS_FIX.md`), and where each part stands
+
+1. **Each age must look like itself, with a far future: done** (F46). Eleven late-age building kinds, the size cap lifted, towns drawn in the manner of their country and day, wider late cities. Pictures `docs/asset-previews/nov30-ages-before.jpg`, `nov30-ages-after.jpg`, `nov30-age-beyond-town.jpg`. Check: `scripts/checks/agesheet.cjs`.
+2. **Any age at once: done and on the published site** (F47). The Ages button; ten ready-made ages of `amber-reef-101` made by the publishing workflow (`scripts/makeworlds.ts`, 101 MB, not in the repository). Check: `scripts/checks/agespage.cjs` (needs `worlds/` beside the built page: run `npx vite-node scripts/makeworlds.ts amber-reef-101 <dist>/worlds`, about five minutes).
+3. **Faults on screen: begun.** Shadows on the ground are done (F48, `render/gfx/shadows.ts`). Towns on slopes are left to the build session, which is making the town's ground. Still open and mine: the list under "Looks wrong on screen" in `docs/OPEN_FINDINGS.md`.
+4. **Ground level: divided with the build session** (see the two notes near the top of HANDOFF.md). Theirs: standing in a town's street. Mine: open ground, and the section 5 cards becoming views.
+
+### LEFT UNVERIFIED AT THE PAUSE: standing on open ground
+
+The last change before the pause is **pushed but has not been seen working**. In `main.ts` the walking code now stands the visitor at eye height on open land as well as in a town (`WILD_EYE`, `onLand`, `standHere`, `afootInTown`; `scene.setAfoot` shrinks the reach within which plants and buildings are left out at the eye). It compiles and the tests pass, but `scripts/checks/wildwalk.cjs` was stopped before it gave a picture. **First thing on resuming: run it** (it opens the ready-made world of animals, stands, walks forward) and look at `ww-standing.png` and `ww-walked.png`. If walking is broken, the change is confined to the five edits in `main.ts` around `walkFrame` and `setWalking` and is easy to take back. The build session owns that code; tell them in HANDOFF.md what was changed (a note is there).
+
+### Queue after that
+
+1. Open ground at eye height made good: what the view shows among plants and animals, animals reacting to someone standing there (E44), the sea shore on foot.
+2. The section 5 cards as views: a citizen followed in the street (with the build session's street view), the anchor as the real place redrawn, the museum.
+3. The rest of "Looks wrong on screen": second sun, sea glint, the film's white field, the night-side dot.
+4. More of the far future drawn: factories' smoke, lit cables between towns, the moon base.
+5. A GPU look and a listen on the Mac of everything marked "fix session" under "Fixed in code, not yet confirmed on a GPU".
+
 ## Where things stand (2026-11-30): resumed after the pause; the Mac's open list worked down
 
 `main` moved 57 commits during the pause (the build session finished its part of the review, rebalanced the senses, and read the whole game by machine; see the top of HANDOFF.md). They are merged. What this session did on resuming, all from `docs/OPEN_FINDINGS.md` and the review's list (decisions F39 to F44 in `docs/DECISIONS_FIX.md`; pictures `docs/asset-previews/nov30-*.jpg`):

@@ -245,6 +245,13 @@ export class GenesisScene {
     }));
   }
 
+  /**
+   * The eye height of a visitor standing on the ground (0 when not): things right at the eye are left out of the
+   * picture only within a part of that height, not within the reach used from the air.
+   */
+  setAfoot(eye: number): void { this.afootEye = eye; }
+  private afootEye = 0;
+
   /** What the worker reports of the star system and of what a late people has put in the sky. */
   setSkyWorks(homeAu: number, bodies: SkyBody[], linked: boolean, shade: number, debris: number, closed: boolean): void {
     this.skyworks?.setSystem(homeAu, bodies, linked);
@@ -1157,6 +1164,10 @@ export class GenesisScene {
     // (their models are not fetched until the camera first comes close enough to see any of them)
     if (this.props && !this.propsAsked && this.cam.dist < this.props.uShow.value) { this.propsAsked = true; void this.loadPropModels(); }
     this.props?.update(this.cam.focusDir(this.tmpFocus), this.cam.dist);
+    if (this.afootEye > 0 && this.cam.afoot > 0.5) {
+      if (this.vegetation) this.vegetation.uNear.value = this.afootEye * 0.7;
+      if (this.towns) this.towns.uNear.value = Math.min(this.towns.uNear.value, this.afootEye * 0.5);
+    }
     const c = this.cam.camera;
     const far = c.position.length() + this.moonDistance + 4;
     c.far = far;
