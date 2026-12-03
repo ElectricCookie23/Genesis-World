@@ -226,12 +226,12 @@ export class Props {
         if (st.farms) {
           const patches = 5 + Math.floor(size * 12);
           for (let p = 0; p < patches; p++) {
-            const a = inland(p * 2.39996 + hash(st.id * 13) * 6.283), d = R * (1.1 + 0.5 * hash(st.id * 7 + p * 3));
+            const a = inland(p * 2.39996 + hash(st.id * 13) * 6.283), d = R * (1.1 + 0.5 * hash(st.id * 7 + p * 3)) * (st.tech >= 1 ? 1.45 : 1);
             const kind: Prop = hash(st.id * 3 + p) < 0.5 ? 'cropLeaf' : 'cropGrain';
-            const step = 0.00021 * boost, ca = Math.cos(a), sa = Math.sin(a);
-            for (let r = 0; r < 4; r++) for (let q = 0; q < 6; q++) {
-              const u = (q - 2.5) * step, v = (r - 1.5) * step * 1.4;
-              this.put(kind, ...at(Math.cos(a) * d + ca * v - sa * u, Math.sin(a) * d + sa * v + ca * u), 0.0003 * boost * (0.85 + 0.3 * hash(p * 97 + r * 13 + q)), a, hash(st.id + p * 31 + r * 7 + q));
+            const step = 0.00012 * boost, ca = Math.cos(a), sa = Math.sin(a);
+            for (let r = 0; r < 6; r++) for (let q = 0; q < 10; q++) {
+              const u = (q - 4.5) * step, v = (r - 2.5) * step * 1.4;
+              this.put(kind, ...at(Math.cos(a) * d + ca * v - sa * u, Math.sin(a) * d + sa * v + ca * u), 0.00008 * boost * (0.85 + 0.3 * hash(p * 97 + r * 13 + q)), a, hash(st.id + p * 31 + r * 7 + q));
             }
           }
           if (st.tech >= 0.3 && st.tech < 0.85) {

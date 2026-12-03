@@ -745,7 +745,9 @@ export class Towns {
       // of the same cast in its middle ages, and keep a memory of it under the pale composites of a late age
       const local: N = varying(attribute('iWall', 'vec3'));
       const wall: N = mix(mix(local, mix(vec3(0.56, 0.54, 0.5), local, 0.45), smoothstep(0.25, 0.6, tech)), mix(vec3(0.78, 0.8, 0.82).mul(vTint.mul(0.6).add(0.55)), local, 0.22), smoothstep(0.75, 0.98, tech))
-        .mul(fract(vData.y.mul(7.3)).mul(0.3).add(0.82));
+        .mul(fract(vData.y.mul(7.3)).mul(0.45).add(0.72))
+        // (some walls are faced in the country's own colour, more of them as its people learn to make it)
+        .mul(mix(vec3(1, 1, 1), vTint.mul(1.15).add(0.12), step(0.55, fract(vData.y.mul(23.9))).mul(smoothstep(0.3, 0.9, tech)).mul(0.75)));
       const roof: N = mix(vec3(0.42, 0.34, 0.18), vTint.mul(0.55).add(0.08), smoothstep(0.3, 0.55, tech));
       // windows: a grid on the wall; each pane is lit or dark for the whole night
       // (system E13) a people that wants many windows cuts them closer together
@@ -1210,8 +1212,9 @@ export class Towns {
     s.iWall.setXYZ(i, w[0]!, w[1]!, w[2]!);
     const look = this.style;
     s.iStyle.setXYZ(i, look[0]!, look[1]!, look[2]!);
-    const o = this.shape;
-    s.iShape.setXYZW(i, o[0]!, o[1]!, o[2]!, o[3]!);
+    // (half the buildings keep to the custom of the place; the rest try something else)
+    const o = this.shape, h = hash(seed * 913.7 + 1.3), h2 = hash(seed * 377.1 + 5.9);
+    s.iShape.setXYZW(i, o[0]! + (h - 0.5) * 0.35, o[1]! + (h2 - 0.4) * 0.3, o[2]! * (h2 < 0.35 ? 1 : 0.2), h < 0.5 ? o[3]! : Math.floor(h2 * 4));
   }
   private static q = new Quaternion();
   private static y = new Quaternion();
@@ -1305,7 +1308,6 @@ export class Towns {
         // ---- how these builders build, and with what (system E13)
         const arch = this.architectureFor(st.species);
         const stuff = arch ? this.materialAt(st, arch) : null;
-        this.shape = arch ? arch.shape : [0, 0, 0, 0];
         const plain = [1, 1, 0, 0];
         const shapedForm = arch ? [arch.rise, arch.girth, arch.lift, arch.wade] : plain;
         this.wallColour = stuff ? stuff.wall : [0.5, 0.38, 0.27];
@@ -1314,6 +1316,9 @@ export class Towns {
         // ---- the fashion of the day (system E14): each plot is built in the style of the years it was built in,
         // so the middle of an old town is old and its edge is new. Fashions are worked out a lifetime at a time.
         const culture = nat?.cultureId ?? st.species * 7919 + 5, lender = nat?.fashionFrom ?? -1, lent = nat?.fashionShare ?? 0;
+        // (one people builds most worlds' towns: each culture turns its outline and its windows its own way)
+        const base = arch ? arch.shape : [0, 0, 0, 0], own = (k: number): number => hash(culture * 3.17 + k * 11.3);
+        this.shape = [base[0]! + (own(1) - 0.5) * 0.4, base[1]! + own(2) * 0.25, base[2]! + (own(3) - 0.5) * 1.6, (base[3]! + Math.floor(own(4) * 4)) % 4];
         const fashions = new Map<number, { style: number[]; tint: number[] }>();
         const fashionAt = (year: number): { style: number[]; tint: number[] } => {
           const span = Math.floor(year / 40);
