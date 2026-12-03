@@ -1,7 +1,7 @@
 // Small things that mark a place: the bones of a creature that died out there, and the dark mouths
 // of caves on steep mountainsides.
 import {
-  BufferAttribute, BufferGeometry, CylinderGeometry, DynamicDrawUsage, IcosahedronGeometry, InstancedBufferAttribute, MeshBasicNodeMaterial, Quaternion,
+  BufferAttribute, BufferGeometry, CircleGeometry, CylinderGeometry, DynamicDrawUsage, IcosahedronGeometry, InstancedBufferAttribute, MeshBasicNodeMaterial, Quaternion,
   TorusGeometry, Vector3, type Texture,
 } from 'three/webgpu';
 import { Copies } from './packed';
@@ -33,15 +33,16 @@ export function buildRibcage(): BufferGeometry {
   return g;
 }
 
-/** A cave mouth: a rough rock arch around a black opening. About one unit wide, opening toward +z. */
+/** A cave mouth: an outcrop of rock with a dark opening in its face. About one unit wide, opening toward +z. */
 function buildCave(): BufferGeometry {
-  const arch = new TorusGeometry(0.5, 0.2, 5, 9, Math.PI).translate(0, 0, 0);
-  const dark = new CylinderGeometry(0.42, 0.42, 0.06, 9, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).rotateZ(Math.PI / 2).translate(0, 0, -0.08);
-  const parts = [arch, dark].map((p, k) => {
+  const rock = new IcosahedronGeometry(0.7, 1).scale(1, 0.95, 0.85).translate(0, 0, -0.55);
+  const arch = new TorusGeometry(0.46, 0.2, 5, 9, Math.PI);
+  const dark = new CircleGeometry(0.44, 9, 0, Math.PI).translate(0, 0, 0.08);
+  const parts = [rock, arch, dark].map((p, k) => {
     const q = p.index ? p.toNonIndexed() : p;
     q.deleteAttribute('uv');
     const n = q.attributes.position!.count;
-    const flag = new Float32Array(n).fill(k);
+    const flag = new Float32Array(n).fill(k === 2 ? 1 : 0);
     q.setAttribute('dark', new BufferAttribute(flag, 1));
     return q;
   });
@@ -118,7 +119,7 @@ export class Caves {
       else { const s = Math.sqrt(1 + b[8]! - b[0]! - b[4]!) * 2; q.set((b[6]! + b[2]!) / s, (b[7]! + b[5]!) / s, s / 4, (b[1]! - b[3]!) / s); }
       this.iDir.setXYZ(n, m.x, m.y, m.z);
       this.iQuat.setXYZW(n, q.x, q.y, q.z, q.w);
-      this.iData.setXY(n, 0.0011 * (0.7 + 0.6 * (((i * 40503) >>> 0) % 100) / 100), 0);
+      this.iData.setXY(n, 0.0006 * (0.7 + 0.6 * (((i * 40503) >>> 0) % 100) / 100), 0);
       n++;
     }
     this.mesh.count = n;

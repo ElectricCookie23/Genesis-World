@@ -9,6 +9,8 @@ import type { ErosionBake } from './erosion';
 import { uv, vec4 } from 'three/tsl';
 import { Pass, makeTarget } from './gpu';
 
+/** The ground's shape is read this many halvings down from the full eroded detail: at full sharpness it was jagged at a walker's size. */
+export const SHAPE_LEVEL = 2;
 const TILE_COARSE = 9;
 const TILE_FINE = 70;
 const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -18,6 +20,7 @@ export class GroundSampler {
   private readonly triList: Int32Array;
   private elevation: Float32Array;
   private seaLevel = 0;
+  private level: Float32Array | null = null;
   private detail: Float32Array | null = null;
   private detailSize = 0;
   private requested = false;
@@ -35,6 +38,9 @@ export class GroundSampler {
     this.triList = list;
     this.elevation = new Float32Array(count);
   }
+
+  /** How far each cell's ground has been levelled for a town, 0..1. */
+  setLevel(level: Float32Array): void { this.level = level; }
 
   setCells(elevation: Float32Array, seaLevel: number): void {
     this.elevation = elevation;
@@ -61,8 +67,15 @@ export class GroundSampler {
         for (let x = 0; x < n; x++) { const v = raw[(row * n + x) * 4]!; out[y * n + x] = half ? DataUtils.fromHalfFloat(v) : v; }
       }
       this.flipped = flipped;
-      this.detail = out;
-      this.detailSize = n;
+      // (halved as the card halves it for its own smaller copies)
+      let soft = out, m = n;
+      for (let k = 0; k < SHAPE_LEVEL; k++) {
+        const h = m >> 1, next = new Float32Array(h * h);
+        for (let y = 0; y < h; y++) for (let x = 0; x < h; x++) next[y * h + x] = (soft[2 * y * m + 2 * x]! + soft[2 * y * m + 2 * x + 1]! + soft[(2 * y + 1) * m + 2 * x]! + soft[(2 * y + 1) * m + 2 * x + 1]!) / 4;
+        soft = next; m = h;
+      }
+      this.detail = soft;
+      this.detailSize = m;
     } catch {
       this.requested = false;
     }
@@ -103,9 +116,9 @@ export class GroundSampler {
   }
 
   /** Elevation in km at a direction, interpolated across the triangle around the given nearest cell. */
-  elevationAt(x: number, y: number, z: number, cell: number): number {
+  elevationAt(x: number, y: number, z: number, cell: number, values = this.elevation): number {
     const { pos, tris } = this.grid;
-    const el = this.elevation;
+    const el = values;
     let best = el[cell]!, bestIn = -Infinity;
     for (let k = this.triStart[cell]!; k < this.triStart[cell + 1]!; k++) {
       const t = this.triList[k]!;
@@ -141,8 +154,9 @@ export class GroundSampler {
     const land = smooth(-0.25, 0.1, above);
     // (the same rule as `shapeAmplitudes` in gfx/terrain.ts: low land nearly level, hills and mountains in full relief)
     const hill = smooth(0.3, 2.0, above);
-    const coarse = (0.1 + 0.45 * smooth(0.2, 3.5, above)) * (0.3 + 0.7 * land) * (0.15 + 0.85 * hill);
-    const fine = (0.012 + 0.028 * land) * (0.25 + 0.75 * hill);
+    const flat = this.level ? this.elevationAt(x, y, z, cell, this.level) : 0;
+    const coarse = (0.1 + 0.45 * smooth(0.2, 3.5, above)) * (0.3 + 0.7 * land) * (0.08 + 0.92 * hill) * (1 - 0.97 * flat);
+    const fine = (0.012 + 0.028 * land) * (0.08 + 0.3 * hill) * (1 - 0.95 * flat);
     return elev + (this.triplanar(x, y, z, TILE_COARSE) - 0.5) * 2 * coarse + (this.triplanar(x, y, z, TILE_FINE) - 0.5) * 2 * fine;
   }
 

@@ -17,7 +17,7 @@ import { buildRegions, type Regions } from '../sim/regions';
 import type { CellSnapshot, HerdSnapshot, SettlementInfo, SpeciesInfo } from '../shared/protocol';
 import { settlementSize } from './gfx/nations';
 import { groundShadow } from './gfx/shadows';
-import { EXAG, uSeaKm, uTime } from './common';
+import { EXAG, uSeaKm, uTime, wildScale } from './common';
 import { dayAmount, surfaceLight } from './lighting';
 import type { GroundSampler } from './gfx/ground';
 import { addCreatureInstanceData, buildCreatureModel } from './gfx/creaturemesh';
@@ -41,8 +41,6 @@ const CAP = 384;
 // the terrain so they can be seen at all; these keep animals in proportion to the trees (a big animal's body is about
 // a third of a tall tree, where it used to equal one, which made herds look like giants among saplings).
 const ANIMAL_BASE = 0.00045, ANIMAL_SPAN = 0.0023;
-/** How large an animal is drawn among a town's houses, as a share of its size in the wild: the largest is then a little longer than a house. */
-const TOWN_SCALE = 0.26;
 
 interface Slot { mesh: Copies; iPos: InterleavedBufferAttribute; iQuat: InterleavedBufferAttribute; iData: InterleavedBufferAttribute; iTint: InterleavedBufferAttribute; used: number; shadow: Copies; }
 
@@ -135,6 +133,11 @@ export class CreatureLayer {
       genes = info.genes.slice();
       genes[G.LimbPairs] = 0; genes[G.Neck] = 0; genes[G.Horn] = 0; genes[G.Armor] = 0; genes[G.Ornament] = 0; genes[G.Tail] = 0.15;
       genes[G.Segments] = 1; genes[G.BodyRatio] = 0.8; genes[G.EyeCount] = 0.2; genes[G.Hue] = (genes[G.Hue]! + 0.12) % 1; genes[G.PatternType] = 0.3;
+    }
+    if (!larval && info.land > 0.5 && info.fly <= 0.45 && limbKind(genes[G.LimbType]!) < Limb.Legs) {
+      // (what has come to live on land stands on legs, short ones if its line had none: it was drawn as a fish lying on the ground)
+      genes = genes.slice();
+      genes[G.LimbType] = 0.55; genes[G.LimbPairs] = Math.max(0.5, genes[G.LimbPairs]!); genes[G.LimbLength] = Math.max(0.35, genes[G.LimbLength]!);
     }
     const model = buildCreatureModel(genes);
     const geo = model.geometry;
@@ -346,37 +349,6 @@ export class CreatureLayer {
 
   /** The camera is under the sea: swimmers are placed through the whole depth of the water. */
   underwater = false;
-  /** Living towns as x, y, z, radius (radians, before the buildings' own enlargement with distance). */
-  private towns = new Float32Array(0);
-  private townsNear: number[] = [];
-  /**
-   * Where the towns are. Animals are drawn several times larger than life so that they can be seen at all; a town's
-   * buildings are not. An animal that walks in among the houses is drawn to the houses' scale, or the smallest
-   * grazer stood as tall as a house and the largest as tall as a block of six floors.
-   */
-  setTowns(list: SettlementInfo[]): void {
-    const pos = this.grid.pos;
-    const live = list.filter((st) => st.ruined < 0);
-    if (this.towns.length !== live.length * 4) this.towns = new Float32Array(live.length * 4);
-    live.forEach((st, i) => {
-      this.towns[i * 4] = pos[st.cell * 3]!; this.towns[i * 4 + 1] = pos[st.cell * 3 + 1]!; this.towns[i * 4 + 2] = pos[st.cell * 3 + 2]!;
-      this.towns[i * 4 + 3] = 0.0025 + 0.02 * settlementSize(st.pop) * (0.25 + 0.75 * st.tech);
-    });
-  }
-
-  /** How much smaller an animal at this place is drawn for the towns near it: 1 away from any town, TOWN_SCALE among its houses. */
-  private amongHouses(p: Vector3, grow: number): number {
-    let f = 1;
-    const T = this.townsNear;
-    for (let i = 0; i < T.length; i += 4) {
-      const d = Math.hypot(p.x - T[i]!, p.y - T[i + 1]!, p.z - T[i + 2]!), r = T[i + 3]! * grow;
-      // full size beyond twice the town's radius, the houses' scale from a little outside its edge inward
-      const t = Math.max(0, Math.min(1, (d - r * 1.15) / (r * 0.85 + 1e-9)));
-      f = Math.min(f, TOWN_SCALE + (1 - TOWN_SCALE) * t * t * (3 - 2 * t));
-    }
-    return f;
-  }
-
   /** Move everyone and fill the instance buffers. */
   update(time: number, dist: number, sunDir: Vector3, focus?: Vector3): void {
     if (!this.cells) return;
@@ -390,12 +362,8 @@ export class CreatureLayer {
     const sea = 1 + uSeaKm.value * EXAG;
     // a little larger with distance so a herd still reads from above, then gone: from far off animals were only
     // specks scattered over land, ice and sea
-    const boost = 1 + Math.min(1.2, dist * 9);
+    const boost = (1 + Math.min(1.2, dist * 9)) * wildScale(dist);
     const farFade = Math.max(0, Math.min(1, (0.16 - dist) / 0.05));
-    // the towns near what is being looked at (the buildings grow with distance as plants do: see `Towns.update`)
-    const near = this.townsNear, T = this.towns, townGrow = 1 + Math.min(1.6, dist * 3.2);
-    near.length = 0;
-    if (focus) for (let i = 0; i < T.length; i += 4) if (T[i]! * focus.x + T[i + 1]! * focus.y + T[i + 2]! * focus.z > 0.95) near.push(T[i]!, T[i + 1]!, T[i + 2]!, T[i + 3]!);
     for (const ind of this.individuals) {
       const slot = this.slot(ind.larva ? -ind.species - 1 : ind.species);
       if (!slot || slot.used >= CAP) continue;
@@ -421,7 +389,7 @@ export class CreatureLayer {
       // in the moon's shadow, day animals stop and settle as if night had come
       const dark = this.moonBody.w > 0 && sun > 0 && eclipseAt(a, sunDir, this.moonBody, this.moonBody.w) < 0.35;
       const asleep = ind.night > 0.6 ? sun > 0.1 && !dark : ind.night < 0.3 ? sun < -0.15 || dark : dark;
-      const size = ind.size * boost * (ind.larva ? 0.5 : 1) * farFade * (near.length ? this.amongHouses(a, townGrow) : 1);
+      const size = ind.size * boost * (ind.larva ? 0.5 : 1) * farFade;
       if (size <= 0) continue;
       ind.fwd.copy(fwd);
       let r: number;

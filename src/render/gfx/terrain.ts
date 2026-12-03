@@ -1,3 +1,4 @@
+import { SHAPE_LEVEL } from './ground';
 // The planet's surface: quadtree cube-sphere geometry displaced by the baked height map plus
 // GPU-eroded detail, shaded per pixel with materials blended from slope, height, moisture and temperature.
 import { MeshBasicNodeMaterial, type Texture, type Vector3 } from 'three/webgpu';
@@ -43,23 +44,23 @@ export function setGroundRivers(rivers: RiverMap | null): void { groundRivers = 
  * detail (`amplitudes` in `TerrainSurface`), so plains look as textured as before; only their shape is calmer.
  * **The same rule is in `GroundSampler.heightAt` (gfx/ground.ts): change both together.**
  */
-export function shapeAmplitudes(elev: N): { coarse: N; fine: N } {
+export function shapeAmplitudes(elev: N, level: N): { coarse: N; fine: N } {
   const above = elev.sub(uSeaKm);
   const land = smoothstep(-0.25, 0.1, above);
   const hill = smoothstep(0.3, 2.0, above);
-  const coarse = mix(float(0.1), float(0.55), smoothstep(0.2, 3.5, above)).mul(mix(float(0.3), float(1), land)).mul(hill.mul(0.85).add(0.15));
-  const fine = mix(float(0.012), float(0.04), land).mul(hill.mul(0.75).add(0.25));
+  const coarse = mix(float(0.1), float(0.55), smoothstep(0.2, 3.5, above)).mul(mix(float(0.3), float(1), land)).mul(hill.mul(0.92).add(0.08)).mul(level.mul(-0.97).add(1));
+  const fine = mix(float(0.012), float(0.04), land).mul(hill.mul(0.3).add(0.08)).mul(level.mul(-0.95).add(1));
   return { coarse, fine };
 }
 
 export function groundRadiusNode(data: PlanetData, erosionTex: Texture, dir: N): N {
-  const s = (uvn: N): N => (texture(erosionTex, uvn) as any).level(0);
+  const s = (uvn: N): N => (texture(erosionTex, uvn) as any).level(SHAPE_LEVEL);
   const a = pow(abs(dir), vec3(4, 4, 4));
   const w = a.div(a.x.add(a.y).add(a.z));
   const tri = (scale: number): N => s(dir.zy.mul(scale)).r.mul(w.x).add(s(dir.xz.mul(scale)).r.mul(w.y)).add(s(dir.xy.mul(scale)).r.mul(w.z));
   const elev: N = (samplePlanet(data.height, dir) as any).level(0).r;
   const land = smoothstep(-0.25, 0.1, elev.sub(uSeaKm));
-  const shape = shapeAmplitudes(elev);
+  const shape = shapeAmplitudes(elev, (samplePlanet(data.level, dir) as any).level(0).r);
   const coarse = shape.coarse, fine = shape.fine;
   // A river runs in a bed. The hills and hummocks of the detail are smoothed away along it and the ground is cut
   // down a little, so the water lies in a shallow valley. (It was painted on whatever the detail did, and on a real
@@ -87,7 +88,7 @@ export class TerrainSurface {
 
     /** Eroded detail sampled on three planes and blended, so it never stretches. lod is set in the vertex stage. */
     const triplanar = (p: N, scale: number, w: N, lod: boolean): N => {
-      const s = (uvn: N) => (lod ? (texture(eros, uvn) as any).level(0) : texture(eros, uvn));
+      const s = (uvn: N) => (lod ? (texture(eros, uvn) as any).level(SHAPE_LEVEL) : texture(eros, uvn));
       return s(p.zy.mul(scale)).mul(w.x).add(s(p.xz.mul(scale)).mul(w.y)).add(s(p.xy.mul(scale)).mul(w.z));
     };
     const weights = (dir: N): N => { const a = pow(abs(dir), vec3(4, 4, 4)); return a.div(a.x.add(a.y).add(a.z)); };
@@ -103,7 +104,7 @@ export class TerrainSurface {
     const vDir: N = pn.dir;
     const vA: N = (samplePlanet(data.height, vDir) as any).level(0);
     const vw = weights(vDir);
-    const vAmp = shapeAmplitudes(vA.r);
+    const vAmp = shapeAmplitudes(vA.r, (samplePlanet(data.level, vDir) as any).level(0).r);
     const vH = vA.r
       .add(triplanar(vDir, TILE_COARSE, vw, true).r.sub(0.5).mul(2).mul(vAmp.coarse))
       .add(triplanar(vDir, TILE_FINE, vw, true).r.sub(0.5).mul(2).mul(vAmp.fine));

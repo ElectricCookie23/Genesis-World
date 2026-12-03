@@ -50,8 +50,8 @@ export function groundShadow(data: PlanetData, erosionTex: Texture, cloudShadow:
   const along = u.mul(reach.add(wide.mul(1.7))).sub(wide.mul(0.85));
   const flatPos: N = aDir.add(away.mul(along)).add(side.mul(v.mul(wide.mul(1.7))));
   const dir: N = normalize(flatPos);
-  // it lies on the ground wherever the ground goes, a little above it (a hair above, the ground itself hid most of it)
-  material.positionNode = dir.mul(groundRadiusNode(data, erosionTex, dir).add(size.mul(0.09)));
+  // it lies on the ground wherever the ground goes, a hair above it (higher, it was a dark sheet across every trunk seen from the ground)
+  material.positionNode = dir.mul(groundRadiusNode(data, erosionTex, dir).add(size.mul(0.015)));
   const vUv: N = varying(uv());
   const vUp: N = varying(sunUp);
   const vBase: N = varying(aDir);

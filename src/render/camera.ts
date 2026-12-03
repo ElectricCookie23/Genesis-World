@@ -12,14 +12,14 @@ const tmpEye = new Vector3();
 const tmpGaze = new Vector3();
 const tmpP = new Vector3();
 
-export const MIN_DIST = 0.006;
+export const MIN_DIST = 0.003;
 export const MAX_DIST = 60;
 /**
  * The height of the eye of someone standing in a street, in planet radii. A house is drawn about 0.0005 wide with
  * walls 0.00025 high (two rows of windows), so this is a little over half a storey: the eye of something the size
  * its doors are made for.
  */
-export const EYE_HEIGHT = 0.00007;
+export const EYE_HEIGHT = 0.000126;
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));

@@ -438,3 +438,23 @@ describe('architectural styles over time (E14)', () => {
     for (const v of turnHue([1, 1, 0.9], -0.12, 1.2)) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1); }
   });
 });
+
+describe('walls that can curve', () => {
+  it('cutting a building by height leaves no edge climbing further than asked, and the same surface', async () => {
+    const { buildBuilding, cutByHeight } = await import('../src/render/gfx/buildings');
+    const area = (g: ReturnType<typeof buildBuilding>): [number, number] => {
+      const q = g.index ? g.toNonIndexed() : g, p = q.getAttribute('position');
+      let sum = 0, climb = 0;
+      for (let i = 0; i < p.count; i += 3) {
+        const v = [0, 1, 2].map((k) => [p.getX(i + k), p.getY(i + k), p.getZ(i + k)]) as [number[], number[], number[]];
+        const a = v[1].map((x, k) => x - v[0][k]!), b = v[2].map((x, k) => x - v[0][k]!);
+        sum += Math.hypot(a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!) / 2;
+        climb = Math.max(climb, Math.abs(a[1]!), Math.abs(b[1]!), Math.abs(a[1]! - b[1]!));
+      }
+      return [sum, climb];
+    };
+    const whole = buildBuilding('highrise'), [before] = area(whole), [after, climb] = area(cutByHeight(whole, 0.6));
+    expect(climb).toBeLessThanOrEqual(0.6);
+    expect(after).toBeCloseTo(before, 3);
+  });
+});

@@ -4,11 +4,12 @@
 //
 // Nothing here belongs to the simulation: where each thing stands is worked out from the towns and the ground, the
 // same way every time. A kind whose model has not been added is simply not drawn.
+import { townPlots } from './buildings';
 import { BufferAttribute, BufferGeometry, DoubleSide, MeshBasicNodeMaterial, Quaternion, Vector3, type InterleavedBufferAttribute, type Texture } from 'three/webgpu';
 import { attribute, cameraPosition, cross, dot, float, length, normalGeometry, normalize, positionGeometry, positionWorld, sin, smoothstep, step, uniform, varying, vec3 } from 'three/tsl';
 import type { Grid } from '../../sim/world';
 import type { CellSnapshot, SettlementInfo } from '../../shared/protocol';
-import { EXAG, uSeaKm, uSunDir, uTime } from '../common';
+import { EXAG, uSeaKm, uSunDir, uTime, PLAN_UNIT, townBoost, townRadius, wildScale } from '../common';
 import { plantLight } from './flora';
 import type { Model } from './models';
 import { settlementSize } from './nations';
@@ -120,7 +121,8 @@ export class Props {
     const vColor: N = varying(attribute('color', 'vec3'));
     const vGlow: N = varying(attribute('glow', 'float'));
     const vSeed: N = varying(aData.y);
-    let color: N = plantLight(vColor, nW, positionWorld, float(0), float(1), this.cloudShadow(vBase));
+    // (the made model of grain comes without its colour)
+    let color: N = plantLight(kind === 'cropGrain' ? vec3(0.6, 0.43, 0.14) : vColor, nW, positionWorld, float(0), float(1), this.cloudShadow(vBase));
     if (kind === 'fire') {
       const night = float(1).sub(smoothstep(-0.12, 0.22, dot(normalize(vBase), uSunDir)));
       const flicker = sin(uTime.mul(9).add(vSeed.mul(50))).mul(0.18).add(sin(uTime.mul(23).add(vSeed.mul(17))).mul(0.1)).add(0.75);
@@ -181,8 +183,8 @@ export class Props {
   /** The camp's fire and tents, the fields and mill, the boats and the wreck of every town near the camera. */
   private aroundTowns(cells: CellSnapshot, focus: Vector3, dist: number): void {
     const pos = this.grid.pos, nb = this.grid.neighbors, sea = cells.seaLevel;
-    // drawn larger from far off, as the buildings are, so a town still reads from above
-    const boost = 1 + Math.min(1.6, dist * 3.2);
+    // drawn as much larger as the buildings are
+    const boost = townBoost(dist);
     const reach = Math.cos(Math.min(1.2, 0.08 + dist * 0.9));
     for (const st of this.towns) {
       const c = st.cell;
@@ -226,12 +228,12 @@ export class Props {
         if (st.farms) {
           const patches = 5 + Math.floor(size * 12);
           for (let p = 0; p < patches; p++) {
-            const a = inland(p * 2.39996 + hash(st.id * 13) * 6.283), d = R * (1.1 + 0.5 * hash(st.id * 7 + p * 3));
+            const a = inland(p * 2.39996 + hash(st.id * 13) * 6.283), d = Math.max(R, (3.5 + 0.5 * Math.sqrt(townPlots(st.pop, st.tech))) * PLAN_UNIT * 1.5) * (1.15 + 0.5 * hash(st.id * 7 + p * 3));
             const kind: Prop = hash(st.id * 3 + p) < 0.5 ? 'cropLeaf' : 'cropGrain';
-            const step = 0.00021 * boost, ca = Math.cos(a), sa = Math.sin(a);
-            for (let r = 0; r < 4; r++) for (let q = 0; q < 6; q++) {
-              const u = (q - 2.5) * step, v = (r - 1.5) * step * 1.4;
-              this.put(kind, ...at(Math.cos(a) * d + ca * v - sa * u, Math.sin(a) * d + sa * v + ca * u), 0.0003 * boost * (0.85 + 0.3 * hash(p * 97 + r * 13 + q)), a, hash(st.id + p * 31 + r * 7 + q));
+            const step = 0.00012 * boost, ca = Math.cos(a), sa = Math.sin(a);
+            for (let r = 0; r < 6; r++) for (let q = 0; q < 10; q++) {
+              const u = (q - 4.5) * step, v = (r - 2.5) * step * 1.4;
+              this.put(kind, ...at(Math.cos(a) * d + ca * v - sa * u, Math.sin(a) * d + sa * v + ca * u), 0.00008 * boost * (0.85 + 0.3 * hash(p * 97 + r * 13 + q)), a, hash(st.id + p * 31 + r * 7 + q));
             }
           }
           if (st.tech >= 0.3 && st.tech < 0.85) {
@@ -271,7 +273,7 @@ export class Props {
     for (let i = 0; i < count; i++) { const d = pos[i * 3]! * focus.x + pos[i * 3 + 1]! * focus.y + pos[i * 3 + 2]! * focus.z; if (d > bd) { bd = d; best = i; } }
     if (best < 0) return;
     const reach = Math.cos(0.035 + dist * 0.6);
-    const boost = 1 + Math.min(1.6, dist * 3.2);
+    const boost = (1 + Math.min(1.6, dist * 3.2)) * wildScale(dist);
     const seen = new Set<number>([best]), queue = [best];
     const rocks: Prop[] = ['rockA', 'rockB', 'rockC', 'rockD'];
     // living towns nearby keep their ground clear
@@ -279,7 +281,7 @@ export class Props {
     for (const st of this.towns) {
       if (st.ruined >= 0) continue;
       const x = pos[st.cell * 3]!, y = pos[st.cell * 3 + 1]!, z = pos[st.cell * 3 + 2]!;
-      if (x * focus.x + y * focus.y + z * focus.z > reach - 0.01) clear.push(x, y, z, (0.0025 + 0.02 * settlementSize(st.pop) * (0.25 + 0.75 * st.tech)) * boost * 1.2);
+      if (x * focus.x + y * focus.y + z * focus.z > reach - 0.01) clear.push(x, y, z, townRadius(settlementSize(st.pop), st.tech) * 1.2);
     }
     for (let qi = 0; qi < queue.length && qi < 500; qi++) {
       const c = queue[qi]!;

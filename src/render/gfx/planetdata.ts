@@ -21,6 +21,8 @@ export class PlanetData {
   readonly extra: CubeTexture;
   /** bytes: rgb = data overlay colour (temperature, rain, life or people), when one is switched on */
   readonly overlay: CubeTexture;
+  /** bytes: r = how far the ground has been levelled for a town */
+  readonly level: CubeTexture;
   private scratch: Float32Array;
   private frame = 0;
 
@@ -31,6 +33,7 @@ export class PlanetData {
     this.life = this.bake.create(false);
     this.extra = this.bake.create(false);
     this.overlay = this.bake.create(false);
+    this.level = this.bake.create(false);
     this.scratch = new Float32Array(grid.count);
   }
 
@@ -43,6 +46,8 @@ export class PlanetData {
     }
     this.bake.commit(this.overlay);
   }
+
+  setLevel(level: Float32Array): void { this.bake.fill(this.level, 0, level); this.bake.commit(this.level); }
 
   update(cells: CellSnapshot, plants: Map<number, PlantInfo>, full: boolean): void {
     const b = this.bake;
