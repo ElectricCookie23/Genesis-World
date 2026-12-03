@@ -1,4 +1,4 @@
-import type { ComponentChildren } from 'preact';
+import { Fragment, type ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Nation } from '../render/gfx/nations';
 import { CreatureSketch } from './sketch';
@@ -59,25 +59,69 @@ export function Num({ value, format }: { value: number; format: (n: number) => s
   return <>{format(shown)}</>;
 }
 
+/** The chronicle's chapters: the year each age was first reached anywhere, newest last ("The Age of Kilns begins"). */
+function chapters(events: SimEvent[], ids: number[]): { year: number; name: string }[] {
+  const out: { year: number; name: string }[] = [];
+  for (const id of ids) {
+    const e = events[id];
+    if (e && e.type === 'era' && / begins$/.test(e.title) && !e.data?.again) out.push({ year: e.simYear, name: e.title.replace(/^The /, '').replace(/ begins$/, '') });
+  }
+  return out.sort((x, y) => x.year - y.year);
+}
+
 export function Chronicle() {
   const s = useStore();
+  // what to list: everything, only the great events, or one country's story
+  const [show, setShow] = useState<'all' | 'great' | number>('all');
   // what was kept secret is listed only with the Truth switch on, or once it has come out (system E39)
   const out = new Set(s.revealed);
   const secret = s.hiddenIds.filter((id) => s.truth || out.has(id)).slice(-80);
-  const ids = [...s.chronicle.slice(-160), ...secret].sort((a, b) => b - a);
+  const nation = typeof show === 'number' ? s.realms.find((r) => r.id === show) : undefined;
+  const about = (e: SimEvent) => !!nation && (e.data?.nation === nation.id || e.title.includes(nation.name) || e.description.includes(nation.name));
+  const pool = show === 'all' ? s.chronicle.slice(-160) : s.chronicle;
+  const ids = [...pool, ...secret]
+    .filter((id) => { const e = s.events[id]; return !!e && (show === 'all' || (show === 'great' ? e.importance >= 2 : about(e))); })
+    .sort((a, b) => b - a).slice(0, 220);
+  const parts = chapters(s.events, s.chronicle);
+  const chapterOf = (year: number) => { let name = parts.length ? 'Before history' : ''; for (const c of parts) if (c.year <= year) name = c.name; return name; };
+  // the countries there have been, the living first, then the largest
+  const countries = [...s.realms].sort((a, b) => (a.ended < 0 ? 0 : 1) - (b.ended < 0 ? 0 : 1) || b.pop - a.pop);
+  let lastChapter = '';
   return (
     <div class={`${css.panel} ${css.side}`}>
       <div class={css.head}><h2>Chronicle</h2>{s.hiddenIds.length > 0 && <button class={css.link} style={{ marginRight: 0, color: s.truth ? '#c39bff' : undefined }} title="Show what was kept secret when it happened: thefts, killings and unread treaties" onClick={() => update({ truth: !s.truth })}>◈ Truth: {s.truth ? 'on' : 'off'}</button>}<button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.chronicleFilter} role="group" aria-label="What to list">
+        <button class={show === 'all' ? css.active : ''} aria-pressed={show === 'all'} onClick={() => setShow('all')}>Everything</button>
+        <button class={show === 'great' ? css.active : ''} aria-pressed={show === 'great'} onClick={() => setShow('great')}>Great events</button>
+        {countries.length > 0 && (
+          <select aria-label="Follow one country" value={typeof show === 'number' ? String(show) : ''} onChange={(e) => { const v = (e.target as HTMLSelectElement).value; setShow(v === '' ? 'all' : Number(v)); }}>
+            <option value="">One country…</option>
+            {countries.slice(0, 60).map((r) => <option key={r.id} value={String(r.id)}>{r.name}{r.ended >= 0 ? ' (gone)' : ''}</option>)}
+          </select>
+        )}
+      </div>
+      {nation && (
+        <div class={css.sub} style={{ padding: '0 16px 6px' }}>
+          The story of {nation.name}: founded {formatYear(nation.founded).toLowerCase()}{nation.ended >= 0 ? `, gone ${formatYear(nation.ended).toLowerCase()}` : `, ${nation.towns} towns now`}.{' '}
+          {nation.capital >= 0 && <button class={css.link} onClick={() => actions.openNation(nation.id)}>about it</button>}
+        </div>
+      )}
       <div class={css.scroll}>
-        {ids.length === 0 && <p class={css.sub}>Nothing has happened yet. Give it time.</p>}
+        {ids.length === 0 && <p class={css.sub}>{show === 'all' ? 'Nothing has happened yet. Give it time.' : 'Nothing of that kind yet.'}</p>}
         {ids.map((id) => {
           const e = s.events[id]!;
+          const ch = chapterOf(e.simYear);
+          const head = ch && ch !== lastChapter;
+          lastChapter = ch;
           return (
-            <button class={css.entry} key={id} onClick={() => update({ whyEvent: id })} style={{ color: eventColor(e.type) }}>
-              <i class={css.dot} />
-              <div class={css.when} style={{ color: '#ece7db' }}>{formatYear(e.simYear)}{(() => { const own = localDate(s.realms, e); return own ? ` · ${own}` : ''; })()}</div>
-              <div class={`${css.what} ${e.importance >= 3 ? css.big : ''}`} style={{ color: e.hidden ? '#d9c4ff' : '#ece7db' }}>{e.hidden && <span style={{ color: '#c39bff' }}>{out.has(e.id) ? 'kept secret, and since come out: ' : 'kept secret: '}</span>}{e.importance >= 3 ? e.title : e.description}</div>
-            </button>
+            <Fragment key={id}>
+              {head && <div class={css.chapter}>{ch}</div>}
+              <button class={css.entry} onClick={() => update({ whyEvent: id })} style={{ color: eventColor(e.type) }}>
+                <i class={css.dot} />
+                <div class={css.when} style={{ color: '#ece7db' }}>{formatYear(e.simYear)}{(() => { const own = localDate(s.realms, e); return own ? ` · ${own}` : ''; })()}</div>
+                <div class={`${css.what} ${e.importance >= 3 ? css.big : ''}`} style={{ color: e.hidden ? '#d9c4ff' : '#ece7db' }}>{e.hidden && <span style={{ color: '#c39bff' }}>{out.has(e.id) ? 'kept secret, and since come out: ' : 'kept secret: '}</span>}{e.importance >= 3 ? e.title : e.description}</div>
+              </button>
+            </Fragment>
           );
         })}
       </div>
