@@ -83,6 +83,8 @@ export class Props {
   private slots = new Map<Prop, Slot>();
   private cells?: CellSnapshot;
   private towns: SettlementInfo[] = [];
+  /** Is there a town's ground here, as its streets are drawn now? (Nothing is sown in a street.) */
+  inTown?: (x: number, y: number, z: number) => boolean;
   private dirty = true;
   private lastFocus = new Vector3(9, 9, 9);
   private lastDist = 0;
@@ -233,6 +235,7 @@ export class Props {
             const step = 0.00012 * boost, ca = Math.cos(a), sa = Math.sin(a);
             for (let r = 0; r < 6; r++) for (let q = 0; q < 10; q++) {
               const u = (q - 4.5) * step, v = (r - 2.5) * step * 1.4;
+              if (this.inTown && this.inTown(...at(Math.cos(a) * d + ca * v - sa * u, Math.sin(a) * d + sa * v + ca * u))) continue;
               this.put(kind, ...at(Math.cos(a) * d + ca * v - sa * u, Math.sin(a) * d + sa * v + ca * u), 0.00008 * boost * (0.85 + 0.3 * hash(p * 97 + r * 13 + q)), a, hash(st.id + p * 31 + r * 7 + q));
             }
           }

@@ -468,6 +468,8 @@ export class GenesisScene {
     }
     this.towns = new Towns(grid, this.data, this.erosion.texture, this.clouds.shadow, this.buildingBudget);
     this.towns.ground = this.ground;
+    const at = new Vector3();
+    if (this.props) this.props.inTown = (x, y, z) => (this.towns?.townAt(at.set(x, y, z).normalize()) ?? -1) >= 0;
     this.towns.species = this.speciesMap;
     for (const m of this.towns.meshes) this.scene.add(m);
     this.tornadoes = new Tornadoes(this.data, this.erosion.texture);
@@ -1198,6 +1200,8 @@ export class GenesisScene {
     if (this.towns && this.vegetation) { const a = this.vegetation.pigmentA, b = this.vegetation.pigmentB; (this.towns.uLeaf.value as Vector3).set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); }
     this.traffic?.update(this.cam.focusDir(this.tmpFocus), this.cam.dist);
     this.visitors?.update(this.time, this.cam.dist);
+    const port = this.traffic?.launch(this.time) ?? -1;
+    if (port >= 0) this.launchAt(port);
     this.terrain?.update(this.cam.camera.position);
     this.ocean?.update(this.renderer, this.cam.camera.position, this.time, this.keepSeaPatch);
     this.vegetation?.update(this.cam.focusDir(this.tmpFocus), this.cam.dist, this.cam.camera.position, this.renderer);

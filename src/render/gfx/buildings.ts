@@ -13,6 +13,7 @@ import {
   uniform, varying, vec2, vec3,
 } from 'three/tsl';
 import { ign } from './flora';
+import { streetTraffic, towerSigns } from './streetlife';
 import { groundShadow } from './shadows';
 import type { Grid } from '../../sim/world';
 import type { CellSnapshot, SettlementInfo } from '../../shared/protocol';
@@ -663,6 +664,8 @@ function plainBuilding(district: District, central: number, era: number, r: numb
 export class Towns {
   /** The shadow each kind of building lays on the ground. */
   private shadows = new Map<Building, Copies>();
+  /** Vehicles on the streets and signs on the towers, each with the kind whose data it is drawn from. */
+  private riders: [Building, Copies][] = [];
   /** The most any country of the world knows (from the simulation's report): no town is drawn in a later age than that. */
   worldTech = 0;
   /** How near the camera a building begins to be left out (set each frame from the camera's height). */
@@ -817,7 +820,7 @@ export class Towns {
       const wall: N = mix(mix(local, mix(vec3(0.56, 0.54, 0.5), local, 0.45), smoothstep(0.25, 0.6, tech)), mix(vec3(0.78, 0.8, 0.82).mul(vTint.mul(0.6).add(0.55)), local, 0.22), smoothstep(0.75, 0.98, tech))
         .mul(fract(vData.y.mul(7.3)).mul(0.45).add(0.72))
         // (some walls are faced in the country's own colour, more of them as its people learn to make it)
-        .mul(mix(vec3(1, 1, 1), vTint.mul(1.15).add(0.12), step(0.55, fract(vData.y.mul(23.9))).mul(smoothstep(0.3, 0.9, tech)).mul(0.75)));
+        .mul(mix(vec3(1, 1, 1), vTint.mul(1.15).add(0.12), step(0.55, fract(vData.y.mul(23.9))).mul(smoothstep(0.3, 0.9, tech)).mul(curved ? 0.75 : 0)));
       const roof: N = mix(vec3(0.42, 0.34, 0.18), vTint.mul(0.55).add(0.08), smoothstep(0.3, 0.55, tech));
       // windows: a grid on the wall; each pane is lit or dark for the whole night
       // (system E13) a people that wants many windows cuts them closer together
@@ -886,6 +889,10 @@ export class Towns {
       mesh.frustumCulled = false;
       this.meshes.push(mesh);
       this.slots.set(kind, { mesh, iDir, iQuat, iData, iTint, iLight, iForm, iWall, iStyle, iShape, cap: slotCap, n: 0 });
+      // what moves about the streets and towers of a late city is drawn from their own data
+      const shared = { iDir, iQuat, iData, iLight, iForm };
+      const rider = kind === 'road' ? streetTraffic(data, erosionTex, shared, slotCap) : kind === 'highrise' || kind === 'skytower' || kind === 'slab' ? towerSigns(data, erosionTex, shared, slotCap, HEIGHT[kind]!, kind === 'slab' ? 0.3 : 0) : null;
+      if (rider) { this.riders.push([kind, rider]); this.meshes.push(rider); }
       // what stands up lays a shadow on the ground (not the things that lie along it, nor boats)
       if (HEIGHT[kind] !== undefined) {
         const shadow = groundShadow(data, erosionTex, cloudShadow, iDir, iData, { tall: HEIGHT[kind]!, wide: SHADOW_WIDE[kind] ?? 1.1, dark: 0.7 }, slotCap);
@@ -1309,6 +1316,7 @@ export class Towns {
   update(focus: Vector3, dist: number, time: number, simYear = 0, yearsPerSecond = 0): void {
     // (as many shadows as there were buildings a frame ago)
     for (const [kind, shadow] of this.shadows) shadow.count = this.slots.get(kind)!.mesh.count;
+    for (const [kind, rider] of this.riders) rider.count = dist < (kind === 'road' ? 0.05 : 0.16) ? this.slots.get(kind)!.mesh.count : 0;
     // (seen from a street the houses beside the eye are the view: only what the eye is all but touching is left out)
     this.uNear.value = Math.max(0.00015, Math.min(0.0011, dist * 0.3)) * (1 - this.afoot) + 0.000012 * this.afoot;
     const cells = this.cells;
