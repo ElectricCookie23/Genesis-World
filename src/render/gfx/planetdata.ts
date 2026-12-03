@@ -49,42 +49,43 @@ export class PlanetData {
 
   setLevel(level: Float32Array): void { this.bake.fill(this.level, 0, level); this.bake.commit(this.level); }
 
+  /** What is left to bake of the latest snapshot, one step a frame (see `update`). */
+  private steps: (() => void)[] = [];
+
+  /**
+   * Bake a snapshot. All of it at once took 25 to 45 ms, every second or two: the picture stopped each time. A new
+   * world is baked at once; after that each channel and each upload waits for a frame of its own (`work`).
+   */
   update(cells: CellSnapshot, plants: Map<number, PlantInfo>, full: boolean): void {
-    const b = this.bake;
+    const b = this.bake, s = this.scratch, n = this.grid.count;
     this.frame++;
+    // (a change of the land that had not been baked yet is not lost to the next snapshot)
+    const land = full || cells.terrainChanged || this.landWaiting;
+    this.landWaiting = land;
+    const steps: (() => void)[] = [];
+    const fill = (tex: CubeTexture, ch: number, values: ArrayLike<number>, scale = 1, offset = 0): void => { steps.push(() => b.fill(tex, ch, values, scale, offset)); };
+    const made = (tex: CubeTexture, ch: number, value: (i: number) => number): void => { steps.push(() => { for (let i = 0; i < n; i++) s[i] = value(i); b.fill(tex, ch, s); }); };
+    const commit = (tex: CubeTexture): void => { steps.push(() => b.commit(tex)); };
     // terrain and climate
-    if (full || cells.terrainChanged) b.fill(this.height, 0, cells.elevation);
-    b.fill(this.height, 1, cells.temperature);
-    b.fill(this.height, 2, cells.moisture);
-    b.fill(this.height, 3, cells.snow);
-    b.commit(this.height);
-    b.fill(this.cover, 0, cells.vegetation);
-    b.fill(this.cover, 1, cells.canopy);
-    b.fill(this.cover, 2, cells.ash);
-    b.fill(this.cover, 3, cells.lava);
-    b.commit(this.cover);
-    b.fill(this.life, 0, cells.fields);
-    b.fill(this.life, 1, cells.reef, 0.5, 0.5);
-    b.fill(this.life, 2, cells.bloom);
-    b.fill(this.life, 3, cells.cloud);
-    b.commit(this.life);
-    const s = this.scratch;
-    const n = this.grid.count;
-    b.fill(this.extra, 0, cells.trail ?? cells.lights);
-    for (let i = 0; i < n; i++) { const p = plants.get(cells.flora[i]!); s[i] = p ? p.genes[PG.LeafHue]! : 0.5; }
-    b.fill(this.extra, 1, s);
-    for (let i = 0; i < n; i++) s[i] = Math.min(1, Math.hypot(cells.windE[i]!, cells.windN[i]!) * 0.7);
-    b.fill(this.extra, 2, s);
-    for (let i = 0; i < n; i++) s[i] = cells.elevation[i]! <= cells.seaLevel && cells.temperature[i]! < -3 ? 1 : 0;
-    b.fill(this.extra, 3, s);
-    b.commit(this.extra);
+    if (land) fill(this.height, 0, cells.elevation);
+    fill(this.height, 1, cells.temperature); fill(this.height, 2, cells.moisture); fill(this.height, 3, cells.snow); commit(this.height);
+    fill(this.cover, 0, cells.vegetation); fill(this.cover, 1, cells.canopy); fill(this.cover, 2, cells.ash); fill(this.cover, 3, cells.lava); commit(this.cover);
+    fill(this.life, 0, cells.fields); fill(this.life, 1, cells.reef, 0.5, 0.5); fill(this.life, 2, cells.bloom); fill(this.life, 3, cells.cloud); commit(this.life);
+    fill(this.extra, 0, cells.trail ?? cells.lights);
+    made(this.extra, 1, (i) => { const p = plants.get(cells.flora[i]!); return p ? p.genes[PG.LeafHue]! : 0.5; });
+    made(this.extra, 2, (i) => Math.min(1, Math.hypot(cells.windE[i]!, cells.windN[i]!) * 0.7));
+    made(this.extra, 3, (i) => (cells.elevation[i]! <= cells.seaLevel && cells.temperature[i]! < -3 ? 1 : 0));
+    commit(this.extra);
     // hot springs: the same scattered land cells that puff steam
-    if (full || cells.terrainChanged) {
-      for (let i = 0; i < n; i++) s[i] = cells.elevation[i]! > cells.seaLevel && ((i * 2654435761) >>> 0) % 2600 === 0 ? 1 : 0;
-      b.fill(this.overlay, 3, s);
-      b.commit(this.overlay);
-    }
+    if (land) { made(this.overlay, 3, (i) => (cells.elevation[i]! > cells.seaLevel && ((i * 2654435761) >>> 0) % 2600 === 0 ? 1 : 0)); commit(this.overlay); }
+    steps.push(() => { this.landWaiting = false; });
+    this.steps = steps;
+    if (full) while (this.steps.length) this.work();
   }
+  private landWaiting = false;
+
+  /** One step of what is left to bake. Called every frame. */
+  work(): void { this.steps.shift()?.(); }
 }
 
 export interface PlanetDataOverlay { setOverlay(colors: Float32Array): void }

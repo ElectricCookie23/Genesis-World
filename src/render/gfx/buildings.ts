@@ -1237,7 +1237,9 @@ export class Towns {
       this.drawWonders(focus, dist, simYear);
       return;
     }
-    const moved = this.lastDist < 0 || focus.distanceToSquared(this.lastFocus) > Math.pow(Math.min(0.03, dist * 0.15), 2) || Math.abs(Math.log(dist / Math.max(1e-6, this.lastDist))) > 0.2;
+    const moved = this.lastDist < 0 || focus.distanceToSquared(this.lastFocus) > Math.pow(Math.min(0.03, dist * 0.15), 2) || dist > this.lastDist * 1.22 || Math.abs(townBoost(dist) - townBoost(this.lastDist)) > 0.15
+      // (coming nearer, what stands is already there and keeps its size: made again only where more of it is drawn)
+      || (dist < 0.2) !== (this.lastDist < 0.2) || (dist < 0.05) !== (this.lastDist < 0.05);
     const { pos, neighbors, ncount } = this.grid;
     const { elevation, seaLevel } = cells!;
     const boost = townBoost(dist);
