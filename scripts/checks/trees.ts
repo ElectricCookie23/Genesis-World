@@ -1,13 +1,14 @@
 // A sheet of the trees of a few planets: a row for each planet, a column for each kind.
 // Usage: npx vite-node scripts/checks/trees.ts <out.svg> [planet seed ...]
 import { writeFileSync } from 'node:fs';
-import { TREES, buildPlant, treePlan } from '../../src/render/gfx/plantmesh';
+import { TREES, buildPlant, lowPlan, treePlan } from '../../src/render/gfx/plantmesh';
 import { hashSeed } from '../../src/sim/rng';
 const seeds = process.argv.slice(3), worlds = seeds.length ? seeds : ['amber-reef-101', 'iron-coast-77', 'slate-iris-707', 'coral-dune-303', 'violet-dune-7'];
 const W = 300, H = 330;
 let svg = '';
-worlds.forEach((seed, row) => TREES.forEach((form, col) => {
-  const world = hashSeed(seed) % 100000, plan = treePlan(form, world), g = buildPlant(form, 1, world), p = g.getAttribute('position'), c = g.getAttribute('color'), card = g.getAttribute('card'), idx = g.index!, tris: [number, string][] = [];
+const KINDS = process.env.LOW ? (['shrub', 'fern', 'mushroom', 'flower', 'tuft', 'fan'] as const) : TREES;
+worlds.forEach((seed, row) => KINDS.forEach((form, col) => {
+  const world = hashSeed(seed) % 100000, plan = KINDS === TREES ? treePlan(form, world) : { trunk: form, crown: lowPlan(form, world) }, g = buildPlant(form, 1, world), p = g.getAttribute('position'), c = g.getAttribute('color'), card = g.getAttribute('card'), idx = g.index!, tris: [number, string][] = [];
   const ox = col * W + W / 2, oy = row * H + H - 24, hue = (world % 360), s = 230;
   const at = (i: number): number[] => { const x = p.getX(i) * 0.82 - p.getZ(i) * 0.57, z = p.getX(i) * 0.57 + p.getZ(i) * 0.82; return [x, p.getY(i) * 0.97 - z * 0.22, z]; };
   for (let t = 0; t < idx.count; t += 3) {

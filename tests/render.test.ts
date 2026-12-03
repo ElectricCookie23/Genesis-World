@@ -13,7 +13,7 @@ describe('the trees of a planet', () => {
     const crowns = (world: number): string[] => TREES.map((f) => treePlan(f, world).crown), seen = new Set<string>();
     for (let world = 0; world < 400; world += 3) { expect(new Set(crowns(world)).size, `planet ${world}`).toBe(TREES.length); seen.add(TREES.map((f) => Object.values(treePlan(f, world)).join('+')).join()); }
     expect(seen.size).toBeGreaterThan(60);
-    for (const world of [1, 77, 5000, 99999]) for (const f of TREES) { const p = buildPlant(f, 1, world).getAttribute('position'); for (let i = 0; i < p.count; i++) { expect(Number.isFinite(p.getX(i) + p.getY(i) + p.getZ(i))).toBe(true); expect(Math.hypot(p.getX(i), p.getZ(i))).toBeLessThan(1.3); } }
+    for (const world of [1, 77, 5000, 99999]) for (const f of FORMS) { const p = buildPlant(f, 1, world).getAttribute('position'); for (let i = 0; i < p.count; i++) { expect(Number.isFinite(p.getX(i) + p.getY(i) + p.getZ(i))).toBe(true); expect(Math.hypot(p.getX(i), p.getZ(i))).toBeLessThan(1.3); } }
   });
 });
 

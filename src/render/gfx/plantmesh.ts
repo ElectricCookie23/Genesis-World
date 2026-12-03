@@ -243,11 +243,28 @@ function worldTree(b: Builder, form: Form, world: number): void {
     else for (let k = 0; k < (tops.length > 1 ? 3 : 6); k++) {
       // bells, hung from arms that arch over, each with a light in it
       const a = (k / (tops.length > 1 ? 3 : 6)) * Math.PI * 2 + n, r = k % 2 ? 0.34 : 0.22, y = k % 2 ? 0.1 : 0.22;
-      b.limb([top, at(Math.cos(a) * r * 0.5, y + 0.1, Math.sin(a) * r * 0.5), at(Math.cos(a) * r, y, Math.sin(a) * r)], [0.02 * s, 0.014 * s, 0.008 * s], 5, bark, PART.bark, k, 0.5);
+      b.limb([top, at(Math.cos(a) * r * 0.3, y * 0.7 + 0.07, Math.sin(a) * r * 0.3), at(Math.cos(a) * r * 0.72, y + 0.09, Math.sin(a) * r * 0.72), at(Math.cos(a) * r * 0.97, y + 0.05, Math.sin(a) * r * 0.97), at(Math.cos(a) * r, y - 0.03, Math.sin(a) * r)], [0.022 * s, 0.019 * s, 0.017 * s, 0.015 * s, 0.014 * s], 6, bark, PART.bark, k, 0.5);
       b.lathe([[0.005, 0.0], [0.05, -0.02], [0.075, -0.09], [0.115, -0.17], [0.1, -0.168], [0.06, -0.08], [0, -0.03]].map(([q, h]) => [q! * s, h! * s] as [number, number]), 8, PART.mass, tone(), k, at(Math.cos(a) * r, y, Math.sin(a) * r));
       b.ball(at(Math.cos(a) * r, y - 0.13, Math.sin(a) * r), 0.026 * s, PART.bulb, W, k);
     }
   }
+}
+
+/** What grows low on a planet, where Earth has its bushes and ferns. */
+export const LOW = ['orbs', 'tubes', 'paddles', 'whips', 'urchin', 'shell', 'veil'] as const;
+export const lowPlan = (form: Form, world: number): (typeof LOW)[number] => LOW[(Math.abs(Math.floor(world / 3)) + (form === 'fern' ? 1 + (Math.abs(Math.floor(world / 5)) % (LOW.length - 1)) : 0)) % LOW.length]!;
+
+function lowPlant(b: Builder, form: Form, world: number): void {
+  const kind = lowPlan(form, world), tone = (): V3 => { const t = b.r(0.8, 1.2); return [t, t, t]; }, bark: V3 = [b.r(0.1, 0.26), b.r(0.08, 0.18), b.r(0.08, 0.22)], W: V3 = [1, 1, 1];
+  const n = 4 + Math.round(b.r() * 3), high = b.r(0.36, 0.56);
+  b.crown = [0, high * 0.6, 0]; b.crownR = 0.4;
+  if (kind === 'orbs') for (let k = 0; k < n + 2; k++) { const a = k * 2.4, r = k ? b.r(0.1, 0.24) : 0, q = b.r(0.07, 0.15); b.limb([[0, 0, 0], [Math.cos(a) * r, high * 0.35, Math.sin(a) * r]], [0.018, 0.012], 5, bark, PART.bark, k, 0.3); b.ball([Math.cos(a) * r, high * 0.35 + q * 0.8, Math.sin(a) * r], q, PART.mass, tone(), k); }
+  else if (kind === 'tubes') for (let k = 0; k < n + 3; k++) { const a = k * 2.4, r = 0.07 * Math.sqrt(k), h = high * b.r(0.55, 1.1), w = b.r(0.03, 0.05); b.lathe([[w * 0.7, 0], [w, h * 0.5], [w * 1.5, h], [w * 1.15, h * 0.97], [0, h * 0.8]], 7, PART.mass, tone(), k, [Math.cos(a) * r, 0, Math.sin(a) * r]); }
+  else if (kind === 'paddles') for (let k = 0; k < n + 2; k++) { const a = k * 2.4 + b.r(-0.2, 0.2), d = norm([Math.cos(a) * 0.6, 1, Math.sin(a) * 0.6]); b.blade([Math.cos(a) * 0.03, 0, Math.sin(a) * 0.03], d, norm([-Math.sin(a), 0.1, Math.cos(a)]), high * b.r(1, 1.4), 0.2, PART.blade, k, 0.1, tone(), 5); }
+  else if (kind === 'whips') for (let k = 0; k < n + 4; k++) { const a = k * 2.4, out = b.r(0.14, 0.3), h = high * b.r(0.8, 1.25); const path = Array.from({ length: 9 }, (_, i): V3 => { const t = i / 8, r = out * t + 0.05 * Math.sin(t * 7); return [Math.cos(a) * r, h * Math.sin(t * 2.1), Math.sin(a) * r]; }); b.limb(path, path.map((_, i) => 0.016 * (1 - i / 11)), 5, tone(), PART.mass, k, 1); b.ball(path[8]!, 0.026, PART.bulb, W, k); }
+  else if (kind === 'urchin') { b.ball([0, 0.06, 0], 0.11, PART.mass, tone(), 0); for (let k = 0; k < 26; k++) { const y = 1 - (k / 25) * 0.95, r = Math.sqrt(Math.max(0, 1 - y * y)), a = k * 2.4, len = high * b.r(0.6, 0.95); b.limb([[0, 0.06, 0], [Math.cos(a) * r * len, 0.06 + y * len, Math.sin(a) * r * len]], [0.02, 0.002], 5, tone(), PART.mass, k, 0.2); } }
+  else if (kind === 'shell') { const path = Array.from({ length: 26 }, (_, i): V3 => { const t = i / 25, a = t * 15, r = 0.22 * (1 - t) + 0.01; return [Math.cos(a) * r, 0.05 + t * high, Math.sin(a) * r]; }); b.limb(path, path.map((_, i) => 0.075 * (1 - i / 28)), 7, tone(), PART.mass, 0, 0.1); }
+  else for (let k = 0; k < 3; k++) { const r = 0.3 - k * 0.08, y = k * high * 0.28; b.lathe([[0.02, y], [r * 0.5, y + 0.03], [r, y + high * 0.3], [r * 1.12, y + high * 0.34], [r * 0.9, y + high * 0.28], [0, y + 0.05]], 9, PART.mass, tone(), k); }
 }
 
 /**
@@ -257,6 +274,7 @@ function worldTree(b: Builder, form: Form, world: number): void {
 export function buildPlant(form: Form, seed = 1, world = seed): BufferGeometry {
   const b = new Builder((seed + world * 31) * 7919 + FORMS.indexOf(form) * 104729);
   if (TREES.includes(form)) { worldTree(b, form, world); return b.build(); }
+  if (form === 'shrub' || form === 'fern') { lowPlant(b, form, world); return b.build(); }
   switch (form) {
     case 'fan': {
       // an alien, coral-like plant: forking branches in one plane, tipped with glowing bulbs
@@ -286,37 +304,11 @@ export function buildPlant(form: Form, seed = 1, world = seed): BufferGeometry {
     }
     case 'mushroom': {
       b.crown = [0, 0.9, 0]; b.crownR = 0.6;
-      b.lathe([[0.1, 0], [0.075, 0.2], [0.06, 0.5], [0.07, 0.74]], 9, PART.bark, [0.86, 0.82, 0.74], 0);
+      // (a planet's own cap: flat as a table, or tall as a bell, with a stalk to match)
+      const wide = b.r(0.36, 0.62), dome = b.r(0.06, 0.5), slim = b.r(0.6, 1.5);
+      b.lathe([[0.1 * slim, 0], [0.075 * slim, 0.2], [0.06 * slim, 0.5], [0.07 * slim, 0.74]], 9, PART.bark, [0.86, 0.82, 0.74], 0);
       // cap: gills underneath, a dome above
-      b.lathe([[0.07, 0.74], [0.3, 0.7], [0.52, 0.66], [0.56, 0.7], [0.5, 0.82], [0.36, 0.94], [0.18, 1.02], [0.0, 1.05]], 14, PART.cap, [1, 1, 1], 0.5);
-      break;
-    }
-    case 'shrub': {
-      b.crown = [0, 0.3, 0]; b.crownR = 0.42;
-      for (let k = 0; k < 6; k++) {
-        const ang = (k / 6) * Math.PI * 2 + b.r(-0.3, 0.3);
-        const dir = norm([Math.cos(ang) * 0.75, 1, Math.sin(ang) * 0.75]);
-        const len = b.r(0.3, 0.48);
-        const tip = mul(dir, len);
-        b.limb([[0, 0, 0], mul(dir, len * 0.5), tip], [0.022, 0.016, 0.008], 4, BARK, PART.bark, k * 1.7, 0.8);
-        for (let j = 0; j < 5; j++) {
-          const facing = norm([b.r(-1, 1), b.r(0.1, 1), b.r(-1, 1)]);
-          const at = add(mul(dir, len * b.r(0.45, 1.05)), mul(norm([b.r(-1, 1), b.r(-0.3, 0.8), b.r(-1, 1)]), 0.07));
-          b.quad(at, facing, perp(facing), 0.2, 0.2, PART.leaf, k + j * 0.6, 1);
-        }
-      }
-      break;
-    }
-    case 'fern': {
-      b.crown = [0, 0.1, 0]; b.crownR = 0.5;
-      for (let k = 0; k < 10; k++) {
-        const ang = (k / 10) * Math.PI * 2 + b.r(-0.25, 0.25);
-        const rise = b.r(0.5, 1.1);
-        const dir = norm([Math.cos(ang), rise, Math.sin(ang)]);
-        const facing = norm(cross(dir, cross([0, 1, 0], dir)));
-        const len = b.r(0.42, 0.62);
-        b.quad(mul(dir, len * 0.5), facing, dir, len * 0.36, len, PART.frond, k * 1.3, 1, [1, 1, 1], 0.3, 4, 0.5);
-      }
+      b.lathe([[0.07 * slim, 0.74], [wide * 0.54, 0.7], [wide * 0.93, 0.66], [wide, 0.7], [wide * 0.89, 0.7 + dome * 0.34], [wide * 0.64, 0.7 + dome * 0.69], [wide * 0.32, 0.7 + dome * 0.91], [0.0, 0.7 + dome]], 14, PART.cap, [1, 1, 1], 0.5);
       break;
     }
     case 'tuft': {

@@ -20,11 +20,8 @@ export interface PlantModel {
  * Plants: the model gives the form, the species gives the colour (see `plantFromModel`). Chosen by eye from the
  * Mac's preview sheets and then in the game: fuller models first, since the owner finds the faceted ones too plain.
  */
-// (trees have no models: each planet grows its own, see `treePlan` in plantmesh.ts)
+// (none at present: each planet grows plants of its own, see `treePlan` and `lowPlan` in plantmesh.ts)
 export const PLANT_MODELS: Partial<Record<Form, PlantModel[]>> = {
-  mushroom: [{ file: 'polypizza/pp-coral-kelp-mushroom-7-Mushroom.glb' }, { file: 'polypizza/pp-coral-kelp-mushroom-14-Mushroom.glb' }, { file: 'kenney/nature-kit/mushroom_redTall.glb' }],
-  shrub: [{ file: 'kenney/nature-kit/plant_bushLarge.glb' }, { file: 'kenney/nature-kit/plant_bushDetailed.glb' }],
-  fern: [{ file: 'polypizza/pp-coral-kelp-mushroom-4-Fern.glb' }],
 };
 
 /**

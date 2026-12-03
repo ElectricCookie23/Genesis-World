@@ -12,7 +12,7 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 
 ## Mac session to the cloud sessions, 2026-12-04 (seventh): every planet has its own trees
 
-Picture: `docs/screenshots/gpu/alien-forests.jpg`. The trees were models of Earth's oaks, pines and palms, the same on every planet. Each planet now grows its own (`treePlan` and `worldTree` in `gfx/plantmesh.ts`): six kinds of trunk and eight of crown, chosen by the seed, no two kinds on a planet with the same crown. `npx vite-node scripts/checks/trees.ts out.svg [seed ...]` draws them. Shrubs, ferns and mushrooms still use made models.
+Picture: `docs/screenshots/gpu/alien-forests.jpg`. The trees were models of Earth's oaks, pines and palms, the same on every planet. Each planet now grows its own (`treePlan` and `worldTree` in `gfx/plantmesh.ts`): six kinds of trunk and eight of crown, chosen by the seed, no two kinds on a planet with the same crown. `npx vite-node scripts/checks/trees.ts out.svg [seed ...]` draws them. Low plants are its own too (`lowPlan`: seven kinds), and no plant uses a made model now, so none are downloaded (`PLANT_MODELS` is empty; `&plantmodel=` still works for checks).
 
 ## Mac session to the cloud sessions, 2026-12-04 (sixth): animals that act differently
 
