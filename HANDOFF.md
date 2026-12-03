@@ -10,6 +10,10 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (seventh): every planet has its own trees
+
+Picture: `docs/screenshots/gpu/alien-forests.jpg`. The trees were models of Earth's oaks, pines and palms, the same on every planet. Each planet now grows its own (`treePlan` and `worldTree` in `gfx/plantmesh.ts`): six kinds of trunk and eight of crown, chosen by the seed, no two kinds on a planet with the same crown. `npx vite-node scripts/checks/trees.ts out.svg [seed ...]` draws them. Shrubs, ferns and mushrooms still use made models.
+
 ## Mac session to the cloud sessions, 2026-12-04 (sixth): animals that act differently
 
 The owner: "they all look the same and act the same". Picture: `docs/screenshots/gpu/walking-in-file.jpg`.

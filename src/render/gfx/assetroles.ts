@@ -20,16 +20,9 @@ export interface PlantModel {
  * Plants: the model gives the form, the species gives the colour (see `plantFromModel`). Chosen by eye from the
  * Mac's preview sheets and then in the game: fuller models first, since the owner finds the faceted ones too plain.
  */
+// (trees have no models: each planet grows its own, see `treePlan` in plantmesh.ts)
 export const PLANT_MODELS: Partial<Record<Form, PlantModel[]>> = {
-  broadleaf: [{ file: 'polypizza/pp-trees-28-Tree.glb' }, { file: 'kenney/nature-kit/tree_oak.glb' }, { file: 'kenney/nature-kit/tree_detailed.glb' }],
-  conifer: [{ file: 'polypizza/pp-pine-palm-9-Pine_Tree.glb' }, { file: 'kenney/nature-kit/tree_pineTallA_detailed.glb' }, { file: 'kenney/nature-kit/tree_pineTallA.glb' }],
-  umbrella: [{ file: 'polypizza/pp-trees-16-Tree.glb' }],
-  // (the leaning palm has a third of the triangles of the others and the better outline)
-  palm: [{ file: 'polypizza/pp-pine-palm-5-Palm_Tree.glb' }, { file: 'polypizza/pp-pine-palm-4-Palm_Tree.glb' }, { file: 'kenney/nature-kit/tree_palmDetailedTall.glb' }],
-  // no bottle tree was found; the curling stem with globes of light is the strangest tree collected, and this is the form for strange trees
-  bottle: [{ file: 'polypizza/pp-trees-21-Tree_Light.glb', wood: 'purple', foliage: 'bulb' }],
   mushroom: [{ file: 'polypizza/pp-coral-kelp-mushroom-7-Mushroom.glb' }, { file: 'polypizza/pp-coral-kelp-mushroom-14-Mushroom.glb' }, { file: 'kenney/nature-kit/mushroom_redTall.glb' }],
-  column: [{ file: 'kenney/nature-kit/cactus_tall.glb' }],
   shrub: [{ file: 'kenney/nature-kit/plant_bushLarge.glb' }, { file: 'kenney/nature-kit/plant_bushDetailed.glb' }],
   fern: [{ file: 'polypizza/pp-coral-kelp-mushroom-4-Fern.glb' }],
 };

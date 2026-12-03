@@ -147,7 +147,7 @@ class Builder {
   }
 
   /** A surface of revolution around the y axis from a profile of (radius, height) pairs. */
-  lathe(profile: [number, number][], sides: number, part: number, colour: V3, phase: number): void {
+  lathe(profile: [number, number][], sides: number, part: number, colour: V3, phase: number, at: V3 = [0, 0, 0]): void {
     // turned shapes are drawn rounder than they are asked for: the corners of a nine-sided stalk or a fourteen-sided
     // cap showed, and triangles here cost next to nothing
     sides = Math.round(sides * 1.8);
@@ -162,7 +162,7 @@ class Builder {
       for (let k = 0; k <= sides; k++) {
         const ang = (k / sides) * Math.PI * 2;
         const c = Math.cos(ang), s = Math.sin(ang);
-        const p: V3 = [r * c, y, r * s];
+        const p: V3 = [at[0] + r * c, at[1] + y, at[2] + r * s];
         ring.push(this.vertex(p, norm([(ty / nl) * c, -tr / nl, (ty / nl) * s]), colour, k / sides, i / (profile.length - 1), part, part === PART.cap && -tr / nl < -0.3 ? 0.45 : 1, Math.max(0, y) ** 2, phase, 0.1));
       }
       rings.push(ring);
@@ -188,144 +188,76 @@ const BARK: V3 = [0.15, 0.105, 0.08];
 const PALE_BARK: V3 = [0.34, 0.3, 0.25];
 const DARK_BARK: V3 = [0.085, 0.065, 0.055];
 
-interface TreeSpec {
-  height: number; trunkR: number; lean: number; levels: number; children: number[]; angle: number; ratio: number; firstBranch: number;
-  /** positive droops, negative reaches upward */
-  gravity: number; leafPart: number; leafSize: number; leaves: number; bark: V3; flatCrown: number; twist: number;
+/** The parts a planet's trees are put together from: how they stand, and what they spread to the light. */
+export const TRUNKS = ['stem', 'braid', 'stilts', 'coil', 'splay', 'beads'] as const;
+export const CROWNS = ['globes', 'plates', 'cup', 'ribbons', 'rings', 'spikes', 'fins', 'bells'] as const;
+/** The forms that are trees, and so are a planet's own. */
+export const TREES: readonly Form[] = ['broadleaf', 'conifer', 'umbrella', 'palm', 'bottle', 'column'];
+
+/** The trunk and crown each kind of tree has on a world: no two kinds have the same crown there. */
+export function treePlan(form: Form, world: number): { trunk: (typeof TRUNKS)[number]; crown: (typeof CROWNS)[number] } {
+  const k = TREES.indexOf(form), n = Math.abs(Math.floor(world));
+  // (a step that shares no factor with the number of crowns goes through all of them before it repeats)
+  return { trunk: TRUNKS[(Math.floor(n / 7) + k * 5) % TRUNKS.length]!, crown: CROWNS[(n + k * [1, 3, 5, 7][Math.floor(n / 11) % 4]!) % CROWNS.length]! };
 }
 
-function tree(b: Builder, spec: TreeSpec): void {
-  const grow = (base: V3, dir: V3, length: number, radius: number, level: number, phase: number): void => {
-    // (rounder than they were: seven-sided trunks and four-sided twigs showed their corners from close, and models
-    // cost next to nothing to draw)
-    const segs = level === 0 ? 8 : level === 1 ? 5 : 3;
-    const sides = level === 0 ? 11 : level === 1 ? 7 : 5;
-    const path: V3[] = [base];
-    // the trunk flares where it meets the ground
-    const radii: number[] = [level === 0 ? radius * 1.35 : radius];
-    let d = dir, p = base;
-    const bendAxis = perp(dir);
-    for (let s = 1; s <= segs; s++) {
-      d = norm(add(rotateAbout(d, bendAxis, (level === 0 ? spec.lean : 0.14) * b.r(-1, 1)), [0, -spec.gravity * 0.1 * level, 0]));
-      p = add(p, mul(d, length / segs));
-      path.push(p);
-      // boughs thin toward their ends and twigs run out to a point: at half thickness they ended in square-cut stubs
-      radii.push(radius * (1 - (s / segs) * (level === spec.levels ? 0.96 : level === 0 ? 0.55 : 0.72)));
+function worldTree(b: Builder, form: Form, world: number): void {
+  const { trunk, crown } = treePlan(form, world), W: V3 = [1, 1, 1];
+  const bark: V3 = [b.r(0.09, 0.3), b.r(0.08, 0.2), b.r(0.08, 0.26)], tone = (): V3 => { const t = b.r(0.82, 1.2); return [t, t, t]; };
+  const tall = b.r(0.5, 0.72), thick = b.r(0.032, 0.05);
+  b.crown = [0, tall + 0.18, 0]; b.crownR = 0.45;
+  // ---- how it stands: where the crown goes is where the stems end
+  let tops: V3[] = [[0, tall, 0]];
+  const stem = (path: V3[], r: number, end = 0.5, sides = 8, phase = 0): void => b.limb(path, path.map((_, i) => r * (i === 0 ? 1.5 : 1 - (1 - end) * (i / (path.length - 1)))), sides, bark, PART.bark, phase, 0.1);
+  if (trunk === 'braid') {
+    for (let k = 0; k < 3; k++) stem(Array.from({ length: 13 }, (_, i): V3 => { const t = i / 12, a = t * 7 + (k * Math.PI * 2) / 3, r = 0.075 * (1 - t * 0.75); return [Math.cos(a) * r, t * tall, Math.sin(a) * r]; }), thick * 0.75, 0.6, 6);
+  } else if (trunk === 'stilts') {
+    const knee = tall * 0.55;
+    for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2 + b.r(-0.2, 0.2); stem(Array.from({ length: 6 }, (_, i): V3 => { const t = i / 5, r = 0.24 * Math.pow(1 - t, 1.6); return [Math.cos(a) * r, Math.sin(t * Math.PI * 0.5) * knee, Math.sin(a) * r]; }), thick * 0.6, 0.8, 6, k); }
+    stem([[0, knee * 0.94, 0], [0, (knee + tall) / 2, 0], [0, tall, 0]], thick, 0.7);
+  } else if (trunk === 'coil') {
+    stem(Array.from({ length: 19 }, (_, i): V3 => { const t = i / 18, a = t * 9, r = 0.11 * Math.sin(Math.PI * Math.min(1, t * 1.08)); return [Math.cos(a) * r, t * tall, Math.sin(a) * r]; }), thick, 0.5);
+  } else if (trunk === 'splay') {
+    tops = [0, 1, 2].map((k) => { const a = k * 2.1 + b.r(-0.3, 0.3), out = b.r(0.2, 0.3); return [Math.cos(a) * out, tall * b.r(0.8, 1.15), Math.sin(a) * out] as V3; });
+    for (const [k, t] of tops.entries()) stem([[0, 0, 0], [t[0] * 0.12, t[1] * 0.35, t[2] * 0.12], [t[0] * 0.55, t[1] * 0.75, t[2] * 0.55], t], thick * 0.85, 0.5, 7, k);
+  } else if (trunk === 'beads') {
+    const n = 5; for (let k = 0; k < n; k++) { const y = (k / n) * tall, h = tall / n, r = thick * (2 - k * 0.22); b.lathe([[r * 0.45, y], [r, y + h * 0.3], [r, y + h * 0.65], [r * 0.45, y + h]], 8, PART.bark, bark, 0); }
+  } else stem([[0, 0, 0], [0.03, tall * 0.35, 0.01], [-0.02, tall * 0.7, 0.02], [0, tall, 0]], thick, 0.55, 9);
+  // ---- what it spreads to the light, one on every stem (smaller when there are several)
+  // (and each planet's are of their own size: broad or narrow, squat or drawn out)
+  const s = (tops.length > 1 ? 0.62 : 1) * b.r(0.82, 1.15), high = b.r(0.75, 1.45), many = b.r();
+  for (const [n, top] of tops.entries()) {
+    const at = (x: number, y: number, z: number): V3 => [top[0] + x * s, top[1] + y * s, top[2] + z * s];
+    if (crown === 'globes') for (let k = 0; k < 6; k++) { const a = k * 2.4, r = k ? 0.2 : 0; b.ball(at(Math.cos(a) * r, 0.06 + k * 0.055, Math.sin(a) * r), s * b.r(0.12, 0.19), PART.mass, tone(), n); }
+    else if (crown === 'plates') { const count = 3 + Math.round(many * 3); b.limb([top, at(0, count * 0.11 * high, 0)], [thick * 0.5 * s, 0.01], 6, bark, PART.bark, 0, 0.1); for (let k = 0; k < count; k++) { const r = 0.42 * (1 - (k / count) * 0.8) * s, y = k * 0.11 * s * high; b.lathe([[0.01, y - 0.015], [r, y + 0.012], [r * 1.02, y + 0.03], [r * 0.5, y + 0.055], [0.0, y + 0.06]], 9, PART.mass, tone(), k, top); } }
+    else if (crown === 'cup') b.lathe([[0.02, -0.02], [0.14, 0.03], [0.3, 0.18], [0.4, 0.38], [0.37, 0.39], [0.26, 0.2], [0.1, 0.07], [0, 0.06]].map(([r, y]) => [r! * s, y! * s * high] as [number, number]), 11, PART.mass, tone(), n, top);
+    else if (crown === 'ribbons') for (let k = 0; k < 15; k++) { const a = k * 2.4, d = norm([Math.cos(a), b.r(0.3, 1.1), Math.sin(a)]); b.blade(top, d, norm(cross(d, [Math.sin(a), 0, -Math.cos(a)])), s * b.r(0.55, 0.8), 0.09 * s, PART.blade, k, b.r(0.8, 1.3), tone(), 7); }
+    else if (crown === 'rings') for (let k = 0; k < 3; k++) {
+      const r = (0.34 - k * 0.09) * s, y = 0.04 + k * 0.15, tilt = b.r(-0.3, 0.3);
+      b.limb(Array.from({ length: 19 }, (_, i): V3 => { const a = (i / 18) * Math.PI * 2; return at((Math.cos(a) * r) / s, y + Math.sin(a) * tilt * 0.3, (Math.sin(a) * r) / s); }), Array(19).fill(0.052 * s) as number[], 7, tone(), PART.mass, k, 0.2);
+      for (let q = 0; q < 3; q++) { const a = q * 2.09 + k; b.limb([at(0, y - 0.06, 0), at((Math.cos(a) * r) / s, y + Math.sin(a) * tilt * 0.3, (Math.sin(a) * r) / s)], [0.014, 0.012], 5, bark, PART.bark, k, 0.2); }
+      if (k === 2) b.limb([at(0, 0, 0), at(0, y, 0)], [thick * 0.5, 0.012], 6, bark, PART.bark, k, 0.1);
     }
-    // (children are placed along the limb as it was grown, before the extra rings below are added)
-    const cPath = path.slice(), cRadii = radii.slice();
-    // a trunk spreads into its roots: wide at the soil, drawn in just above it
-    if (level === 0) { path.splice(1, 0, add(base, mul(sub(path[1]!, base), 0.28))); radii.splice(1, 0, radius * 1.08); radii[0] = radius * 1.8; }
-    // and every limb is closed off with a short rounded end: an open tube end showed as a square-cut stub
-    if (level < spec.levels) { path.push(add(p, mul(d, radii[radii.length - 1]! * 1.1))); radii.push(radii[radii.length - 1]! * 0.08); }
-    b.limb(path, radii, sides, spec.bark, PART.bark, phase, level === 0 ? 0 : 0.6 + 0.4 * level);
-    if (level >= spec.levels) {
-      // leaves at the end of the last twigs
-      for (let k = 0; k < spec.leaves; k++) {
-        const along = b.r(0.45, 1);
-        const at = path[Math.min(path.length - 1, Math.round(along * segs))]!;
-        const off: V3 = [b.r(-1, 1), b.r(-0.5, 1) * (1 - spec.flatCrown), b.r(-1, 1)];
-        const centre = add(at, mul(norm(off), spec.leafSize * b.r(0.2, 0.7)));
-        const facing = norm(lerp(norm([b.r(-1, 1), b.r(0.2, 1), b.r(-1, 1)]), [0, 1, 0], spec.flatCrown));
-        const lw = spec.leafSize * b.r(0.8, 1.25), lh = spec.leafSize * b.r(0.8, 1.25);
-        b.quad(centre, facing, perp(facing), lw, lh, spec.leafPart, phase + k * 0.7, 1);
-        // a second card across the first: a single card seen edge-on is a thin spike, and from most angles a crown
-        // of single cards looks like paper; crossed, each cluster has some body from every side
-        const across = perp(facing);
-        b.quad(centre, across, facing, lw * 0.85, lh * 0.85, spec.leafPart, phase + k * 0.7 + 0.3, 1);
-      }
-      return;
+    else if (crown === 'spikes') for (let k = 0; k < 22; k++) { const y = 1 - (k / 21) * 1.25, r = Math.sqrt(Math.max(0, 1 - y * y)), a = k * 2.4, len = b.r(0.3, 0.44), d: V3 = [Math.cos(a) * r, y, Math.sin(a) * r]; b.limb([at(0, 0.02, 0), at(d[0] * len * 0.5, 0.02 + d[1] * len * 0.5 * high, d[2] * len * 0.5), at(d[0] * len, 0.02 + d[1] * len * high, d[2] * len)], [0.05 * s, 0.034 * s, 0.003], 6, tone(), PART.mass, k, 0.2); }
+    else if (crown === 'fins') for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; b.limb(Array.from({ length: 8 }, (_, i): V3 => { const t = i / 7, q = t * Math.PI * 0.85; return at(Math.cos(a) * 0.36 * Math.sin(q), t * 0.5 * high - 0.04, Math.sin(a) * 0.36 * Math.sin(q)); }), Array.from({ length: 8 }, (_, i) => s * (0.015 + 0.085 * Math.sin((i / 7) * Math.PI))), 7, tone(), PART.mass, k, 0.2); }
+    else for (let k = 0; k < (tops.length > 1 ? 3 : 6); k++) {
+      // bells, hung from arms that arch over, each with a light in it
+      const a = (k / (tops.length > 1 ? 3 : 6)) * Math.PI * 2 + n, r = k % 2 ? 0.34 : 0.22, y = k % 2 ? 0.1 : 0.22;
+      b.limb([top, at(Math.cos(a) * r * 0.5, y + 0.1, Math.sin(a) * r * 0.5), at(Math.cos(a) * r, y, Math.sin(a) * r)], [0.02 * s, 0.014 * s, 0.008 * s], 5, bark, PART.bark, k, 0.5);
+      b.lathe([[0.005, 0.0], [0.05, -0.02], [0.075, -0.09], [0.115, -0.17], [0.1, -0.168], [0.06, -0.08], [0, -0.03]].map(([q, h]) => [q! * s, h! * s] as [number, number]), 8, PART.mass, tone(), k, at(Math.cos(a) * r, y, Math.sin(a) * r));
+      b.ball(at(Math.cos(a) * r, y - 0.13, Math.sin(a) * r), 0.026 * s, PART.bulb, W, k);
     }
-    const n = spec.children[level] ?? 2;
-    for (let k = 0; k < n; k++) {
-      const t = level === 0 ? spec.firstBranch + (1 - spec.firstBranch) * ((k + b.r(0.1, 0.9)) / n) : b.r(0.35, 1);
-      const idx = Math.min(cPath.length - 2, Math.floor(t * segs));
-      const f = t * segs - idx;
-      const at = lerp(cPath[idx]!, cPath[idx + 1]!, Math.max(0, Math.min(1, f)));
-      const parentDir = norm(sub(cPath[idx + 1]!, cPath[idx]!));
-      const around = spec.twist * k + b.r(-0.4, 0.4) + level * 1.3;
-      const out = rotateAbout(perp(parentDir), parentDir, around);
-      const childDir = norm(add(mul(parentDir, Math.cos(spec.angle)), mul(out, Math.sin(spec.angle))));
-      grow(at, childDir, length * spec.ratio * b.r(0.8, 1.15) * (level === 0 ? 1 - t * 0.35 : 1), cRadii[idx]! * 0.6, level + 1, phase + k * 1.9 + level * 3.1);
-    }
-  };
-  grow([0, 0, 0], [0, 1, 0], spec.height, spec.trunkR, 0, 0);
+  }
 }
 
-/** Build the model for one growth form. Models stand on the origin and are about one unit tall. */
-export function buildPlant(form: Form, seed = 1): BufferGeometry {
-  const b = new Builder(seed * 7919 + FORMS.indexOf(form) * 104729);
+/**
+ * Build the model for one growth form. Models stand on the origin and are about one unit tall. `world` is the number of the
+ * planet: its trees are its own (`treePlan`), where they were the oaks, pines and palms of Earth on every one.
+ */
+export function buildPlant(form: Form, seed = 1, world = seed): BufferGeometry {
+  const b = new Builder((seed + world * 31) * 7919 + FORMS.indexOf(form) * 104729);
+  if (TREES.includes(form)) { worldTree(b, form, world); return b.build(); }
   switch (form) {
-    case 'broadleaf':
-      b.crown = [0, 0.78, 0]; b.crownR = 0.5;
-      tree(b, { height: 0.62, trunkR: 0.044, lean: 0.12, levels: 2, children: [5, 3], angle: 0.85, ratio: 0.62, firstBranch: 0.45, gravity: -0.6, leafPart: PART.leaf, leafSize: 0.24, leaves: 5, bark: BARK, flatCrown: 0.15, twist: 2.4 });
-      break;
-    case 'umbrella':
-      b.crown = [0, 0.95, 0]; b.crownR = 0.55;
-      // the crown is a shallow dome, not a single flat layer: leaf cards lying dead level showed as paper discs from
-      // above and as rows of dashes from the side (and in the imposter baked from the side)
-      tree(b, { height: 0.7, trunkR: 0.037, lean: 0.18, levels: 2, children: [4, 3], angle: 1.1, ratio: 0.7, firstBranch: 0.72, gravity: 0.5, leafPart: PART.leaf, leafSize: 0.22, leaves: 7, bark: DARK_BARK, flatCrown: 0.6, twist: 1.6 });
-      break;
-    case 'conifer': {
-      b.crown = [0, 0.6, 0]; b.crownR = 0.6;
-      const trunk: V3[] = [], radii: number[] = [];
-      for (let i = 0; i <= 6; i++) { trunk.push([b.r(-0.01, 0.01), (i / 6) * 1.06, b.r(-0.01, 0.01)]); radii.push(0.042 * (1 - (i / 6) * 0.93)); }
-      b.limb(trunk, radii, 6, BARK, PART.bark, 0, 0);
-      // the leading shoot: two crossed cards that close the top of the crown over the tip of the trunk
-      b.quad([0, 1.07, 0], [1, 0, 0], [0, 1, 0], 0.11, 0.3, PART.needle, 9.1, 0.85, [1, 1, 1], 0.5, 2, 0.1);
-      b.quad([0, 1.07, 0], [0, 0, 1], [0, 1, 0], 0.11, 0.3, PART.needle, 9.6, 0.85, [1, 1, 1], 0.5, 2, 0.1);
-      const whorls = 10;
-      for (let w = 0; w < whorls; w++) {
-        const t = 0.14 + (w / (whorls - 1)) * 0.8;
-        const y = t * 1.15;
-        const reach = 0.44 * (1 - t) + 0.07;
-        const count = w < 6 ? 6 : 5;
-        for (let k = 0; k < count; k++) {
-          const ang = (k / count) * Math.PI * 2 + w * 0.9;
-          const out: V3 = [Math.cos(ang), -0.25, Math.sin(ang)];
-          const centre: V3 = [out[0] * reach * 0.55, y - reach * 0.12, out[2] * reach * 0.55];
-          // two crossed needle cards along each drooping bough
-          b.quad(centre, [0, 1, 0], norm(out), reach * 0.5, reach * 1.1, PART.needle, w + k * 1.3, 0.7, [1, 1, 1], 0.5, 2, 0.25);
-          b.quad(centre, norm(cross(norm(out), [0, 1, 0])), norm(out), reach * 0.34, reach * 1.1, PART.needle, w + k * 1.3 + 0.5, 0.7, [1, 1, 1], 0.5, 2, 0.25);
-        }
-      }
-      break;
-    }
-    case 'palm': {
-      b.crown = [0.12, 1.0, 0]; b.crownR = 0.5;
-      const trunk: V3[] = [], radii: number[] = [];
-      for (let i = 0; i <= 8; i++) { const t = i / 8; trunk.push([0.16 * t * t, t * 0.95, 0.03 * Math.sin(t * 3)]); radii.push(0.04 * (1 - t * 0.35) * (1 + 0.12 * Math.sin(t * 40))); }
-      b.limb(trunk, radii, 7, PALE_BARK, PART.bark, 0, 0);
-      const top = trunk[trunk.length - 1]!;
-      for (let k = 0; k < 11; k++) {
-        const ang = (k / 11) * Math.PI * 2 + b.r(-0.2, 0.2);
-        const rise = b.r(0.15, 0.75);
-        const dir = norm([Math.cos(ang), rise, Math.sin(ang)]);
-        const facing = norm(cross(dir, cross([0, 1, 0], dir)));
-        b.quad(add(top, mul(dir, 0.28)), facing, dir, 0.2, 0.6, PART.frond, k * 1.7, 1, [1, 1, 1], 0.35, 4, 0.55 + (1 - rise) * 0.5);
-      }
-      b.ball(add(top, [0, -0.02, 0]), 0.06, PART.flesh, [1, 1, 1], 0);
-      break;
-    }
-    case 'bottle': {
-      b.crown = [0, 0.95, 0]; b.crownR = 0.42;
-      const trunk: V3[] = [], radii: number[] = [];
-      const profile = [0.13, 0.19, 0.22, 0.2, 0.15, 0.1, 0.07];
-      for (let i = 0; i < profile.length; i++) { trunk.push([0, (i / (profile.length - 1)) * 0.72, 0]); radii.push(profile[i]!); }
-      b.limb(trunk, radii, 9, PALE_BARK, PART.bark, 0, 0);
-      for (let k = 0; k < 6; k++) {
-        const ang = (k / 6) * Math.PI * 2 + b.r(-0.3, 0.3);
-        const dir = norm([Math.cos(ang) * 0.8, 0.7, Math.sin(ang) * 0.8]);
-        const base: V3 = [0, 0.7, 0];
-        const tip = add(base, mul(dir, b.r(0.2, 0.32)));
-        b.limb([base, lerp(base, tip, 0.5), tip], [0.045, 0.03, 0.012], 5, PALE_BARK, PART.bark, k * 2.1, 0.8);
-        for (let j = 0; j < 4; j++) {
-          const facing = norm([b.r(-1, 1), b.r(0.3, 1), b.r(-1, 1)]);
-          b.quad(add(tip, mul(norm([b.r(-1, 1), b.r(-0.2, 1), b.r(-1, 1)]), 0.06)), facing, perp(facing), 0.2, 0.2, PART.leaf, k + j, 1);
-        }
-      }
-      break;
-    }
     case 'fan': {
       // an alien, coral-like plant: forking branches in one plane, tipped with glowing bulbs
       b.crown = [0, 0.6, 0]; b.crownR = 0.6;
@@ -357,22 +289,6 @@ export function buildPlant(form: Form, seed = 1): BufferGeometry {
       b.lathe([[0.1, 0], [0.075, 0.2], [0.06, 0.5], [0.07, 0.74]], 9, PART.bark, [0.86, 0.82, 0.74], 0);
       // cap: gills underneath, a dome above
       b.lathe([[0.07, 0.74], [0.3, 0.7], [0.52, 0.66], [0.56, 0.7], [0.5, 0.82], [0.36, 0.94], [0.18, 1.02], [0.0, 1.05]], 14, PART.cap, [1, 1, 1], 0.5);
-      break;
-    }
-    case 'column': {
-      b.crown = [0, 0.6, 0]; b.crownR = 0.7;
-      const col = (base: V3, h: number, r: number, phase: number) => {
-        const path: V3[] = [], radii: number[] = [];
-        for (let i = 0; i <= 5; i++) { const t = i / 5; path.push(add(base, [0, t * h, 0])); radii.push(r * (i === 5 ? 0.55 : 0.92 + 0.08 * Math.sin(t * 3.1))); }
-        b.limb(path, radii, 10, [1, 1, 1], PART.flesh, phase, 0.05, 5);
-        b.ball(add(base, [0, h, 0]), r * 0.6, PART.flesh, [1, 1, 1], phase);
-      };
-      col([0, 0, 0], 1.0, 0.12, 0);
-      for (const [ang, y, h] of [[0.4, 0.38, 0.42], [3.3, 0.5, 0.3]] as [number, number, number][]) {
-        const out: V3 = [Math.cos(ang) * 0.24, y, Math.sin(ang) * 0.24];
-        b.limb([[Math.cos(ang) * 0.08, y - 0.05, Math.sin(ang) * 0.08], [out[0] * 0.8, y - 0.03, out[2] * 0.8], out], [0.07, 0.075, 0.08], 8, [1, 1, 1], PART.flesh, ang, 0.05, 4);
-        col(out, h, 0.08, ang);
-      }
       break;
     }
     case 'shrub': {

@@ -6,7 +6,16 @@ import { describe, expect, it } from 'vitest';
 import { GENE_COUNT } from '../src/sim/genetics';
 import { addCreatureInstanceData, buildCreatureModel } from '../src/render/gfx/creaturemesh';
 import { MAX_VERTEX_ATTRIBUTES, MAX_VERTEX_BUFFERS, vertexBufferCount } from '../src/render/gfx/packed';
-import { FORMS, addPlantInstanceData, buildPlant } from '../src/render/gfx/plantmesh';
+import { FORMS, TREES, addPlantInstanceData, buildPlant, treePlan } from '../src/render/gfx/plantmesh';
+
+describe('the trees of a planet', () => {
+  it('are its own: no two kinds alike there, and another planet has others', () => {
+    const crowns = (world: number): string[] => TREES.map((f) => treePlan(f, world).crown), seen = new Set<string>();
+    for (let world = 0; world < 400; world += 3) { expect(new Set(crowns(world)).size, `planet ${world}`).toBe(TREES.length); seen.add(TREES.map((f) => Object.values(treePlan(f, world)).join('+')).join()); }
+    expect(seen.size).toBeGreaterThan(60);
+    for (const world of [1, 77, 5000, 99999]) for (const f of TREES) { const p = buildPlant(f, 1, world).getAttribute('position'); for (let i = 0; i < p.count; i++) { expect(Number.isFinite(p.getX(i) + p.getY(i) + p.getZ(i))).toBe(true); expect(Math.hypot(p.getX(i), p.getZ(i))).toBeLessThan(1.3); } }
+  });
+});
 
 describe('model vertex buffers', () => {
   it('every plant form fits with its per-plant data', () => {

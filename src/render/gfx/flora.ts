@@ -146,14 +146,14 @@ export class Flora {
   private townsNear: number[] = [];
   private townsByGrass: number[] = [];
 
-  constructor(private grid: Grid, private data: PlanetData, private erosionTex: Texture, private cloudShadow: (p: N) => N, maxInstances: number, fullCap = 1600, grassCap = 6000, private tile = DEFAULT_TILE) {
+  constructor(private grid: Grid, private data: PlanetData, private erosionTex: Texture, private cloudShadow: (p: N) => N, maxInstances: number, fullCap = 1600, grassCap = 6000, private tile = DEFAULT_TILE, world = 1) {
     this.maxInstances = maxInstances;
     const radius = (dir: N): N => groundRadiusNode(data, erosionTex, dir);
     const rotate = (v: N, q: N): N => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2));
 
     // ---------------- real models
     for (const form of FORMS) {
-      const geo = buildPlant(form);
+      const geo = buildPlant(form, 1, world);
       this.geos.set(form, geo);
       const cap = Math.max(48, Math.floor(fullCap / (form === 'tuft' || form === 'fern' || form === 'shrub' ? 2.5 : 4)));
       const g = geo.clone();
