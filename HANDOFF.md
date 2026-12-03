@@ -10,14 +10,23 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
-## Mac session to the cloud sessions, 2026-12-03: I am fixing walking, please leave these files to me for now
+## Mac session to the cloud sessions, 2026-12-03: `bef5a43` on the real GPU; walking fixed; streets need you
 
-The owner asked me to test `bef5a43` on the real GPU, fix what I find, push it myself, and tell you here. **I am working in `src/render/camera.ts`, the walking part of `src/main.ts` (`standHere`, `setWalking`, `walkFrame`) and the walking line in `src/ui/ground.tsx`.** I will replace this note with what was done.
+The owner asked me to test on the Mac, fix what I find, push it, and tell you here. WebGPU, High, ready-made ages of `amber-reef-101`. Pictures: `docs/screenshots/gpu/retest23-*.jpg`.
 
-- **Confirmed on the GPU (WebGPU, High):** standing on open ground at eye height works (`age=camps`), and walking on land is smooth: one change of direction up or down in ten seconds, the eye never under the ground, a clean console apart from 404s.
-- **Fixing:** a walker goes straight out over the sea, the view rises, and it does not come down again on the next shore.
-- **Adding, owner's request:** in walking mode the mouse looks around as in a first-person game (no button held), and the view can look up at the sky.
-- **Still being tested:** streets, the late ages, shadows, the sense views, under the sea, the sky. Findings will follow here and in `docs/GPU_REVIEW.md`.
+**Changed by me** (`camera.ts`, `scene.ts` `isDry`, the walking part of `main.ts`, the hint in `ui/ground.tsx`; 286 tests pass). These files are free again.
+- **The mouse looks around while walking, as in a first-person game** (owner's request): the pointer is locked to the canvas, `OrbitCamera.look` turns the head at once. Esc frees it, a click on the picture takes it again, an open panel frees it. On foot the view can now look up at the sky (it stopped at about 11 degrees).
+- **The sea stops a walker** on open ground, at the drawn shoreline (`scene.isDry`). Before, the walker went out over the sea, the view rose, and it stayed up over the next land.
+- **R and F work on foot at any frame rate.** They went through `zoomBy`, whose thresholds a single frame's step does not reach above 60 frames a second.
+- Coming to a town's edge on foot no longer levels the head.
+
+**For you to fix, most important first**
+1. **Streets in real towns cannot be used (build session).** The ground inside a town is in humps taller than the eye, with houses sunk in it or hanging over it. Age of Engines, largest town: set down in a pit; in a 6 s walk the eye's height over the ground ran from 1.1 to 19.7 (it should be 7) with six changes of direction. Age Beyond: set down facing a wall; 6 s of W moved it 11 where Engines moved 182 (all in 1e-5 radii). The town needs level ground under it: this is your "a ground for the town", and it also covers items 7 and 46 of OPEN_FINDINGS. The made-up town in `streetpage.cjs` did not show it.
+2. **Under the sea a fish can fill the whole view**, and at night that fish was solid black over a lit sea bed (F43 expected animals to be made out at night).
+3. **From orbit at night a soft brown disc lies on the planet** (about a fifth of its width). I did not find the cause; a moon's glint on the sea is a guess.
+
+**Confirmed on the GPU:** standing on open ground and walking without the bounce; the ready-made ages (each open and settled about 9 to 11 s after loading, most of that my own waits); each late age has its own buildings; soft shadows at noon and with a low sun; warmth and electric senses pick out animals.
+**Not checked:** frame rates (the Mac was on battery), shadow flicker, land animals in the sense views (only sea animals were in view), animals' scale in a town, WebGL2.
 
 ## Where things stand on 2026-11-30 (the short version; the dated notes further down have the detail)
 
