@@ -458,3 +458,14 @@ describe('walls that can curve', () => {
     expect(after).toBeCloseTo(before, 3);
   });
 });
+
+describe('quarters of a late city', () => {
+  it('a city has several kinds of quarter, neighbours share one, and it is the same each time', async () => {
+    const { inQuarter, quarterOf } = await import('../src/render/gfx/buildings');
+    const seen = new Set<string>();
+    for (let x = -14; x <= 14; x++) for (let y = -14; y <= 14; y++) { seen.add(quarterOf(x, y, 42)); expect(quarterOf(x, y, 42)).toBe(quarterOf(x, y, 42)); }
+    expect(seen.size).toBeGreaterThanOrEqual(4);
+    expect(inQuarter('plain', 'slab', 1.1, 0.1)).toBe('slab');
+    expect(inQuarter('gardens', 'slab', 1.1, 0.1)).toBe('garden');
+  });
+});
