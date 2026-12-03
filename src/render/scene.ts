@@ -45,6 +45,7 @@ import { RiverMap } from './gfx/rivermap';
 import { Precipitation } from './gfx/weather';
 import { Satellites } from './gfx/satellites';
 import { ERAS } from '../sim/history/eras';
+import { MachineCities } from './gfx/machinecities';
 import { Traffic } from './gfx/traffic';
 import { Visitors, type VisitKind } from './gfx/visitors';
 import { SkyWorks, type SkyBody } from './gfx/skyworks';
@@ -309,6 +310,11 @@ export class GenesisScene {
     this.visitors?.show(kind, d, this.surfaceRadius(d.x, d.y, d.z), seconds, this.time);
   }
   private traffic?: Traffic;
+  machineCities?: MachineCities;
+  private townCells: number[] = [];
+
+  /** How many cities the machines have built for themselves. */
+  setMachineCities(count: number): void { this.machineCities?.set(count, this.lastCells, this.townCells); }
   private visitors?: Visitors;
 
   showRogue(seconds: number): void {
@@ -424,6 +430,8 @@ export class GenesisScene {
     this.props = new Props(grid, this.data, this.erosion.texture, this.clouds.shadow);
     this.props.onMesh = (m) => this.scene.add(m);
     this.traffic = new Traffic(grid, this.data, this.erosion.texture);
+    this.machineCities = new MachineCities(grid, this.data, this.erosion.texture);
+    this.scene.add(this.machineCities.mesh);
     this.visitors = new Visitors();
     this.scene.add(this.traffic.mesh, this.visitors.group);
     this.particles = new ParticleSystem(grid);
@@ -540,6 +548,7 @@ export class GenesisScene {
     this.riverMap?.update(cells, performance.now(), first);
     this.towns?.setCells(cells);
     this.caves?.setCells(cells);
+    this.lastCells = cells;
     this.planet.update(cells, first);
     if (this.overlayOn) this.data?.setOverlay(this.planet.cellColors);
     this.vegetation?.setCells(cells);
@@ -598,6 +607,7 @@ export class GenesisScene {
   get tradeRoutesShown(): number { const m = this.tradeRoutes?.mesh; return m && m.visible ? (m.geometry.index?.count ?? 0) / 6 / 24 : 0; }
   setSettlements(list: SettlementInfo[], known?: NationInfo[]): void {
     this.civ?.setSettlements(list, known);
+    this.townCells = list.filter((t) => t.ruined < 0).map((t) => t.cell);
     this.vegetation?.setTowns(list);
     this.props?.setTowns(list);
     this.traffic?.setTowns(list);
@@ -1297,6 +1307,7 @@ export class GenesisScene {
     if (this.ground) this.ground.youth = uYouth.value;
     if (this.towns && this.vegetation) { const a = this.vegetation.pigmentA, b = this.vegetation.pigmentB; (this.towns.uLeaf.value as Vector3).set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); }
     this.traffic?.update(this.cam.focusDir(this.tmpFocus), this.cam.dist);
+    this.machineCities?.update(this.cam.dist);
     this.visitors?.update(this.time, this.cam.dist);
     const port = this.traffic?.launch(this.time) ?? -1;
     if (port >= 0) this.launchAt(port);

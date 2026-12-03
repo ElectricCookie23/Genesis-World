@@ -10,6 +10,12 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (third): machine cities
+
+Picture: `docs/screenshots/gpu/machine-cities.jpg`. The event "The machines build for themselves" now has something to show (`gfx/machinecities.ts`): one city at first and another every thirty years, up to 24, on bare land away from towns and shores. `FutureInfo.machineCities` says how many. **Yours:** the event has no place to fly to; `scene.machineCities.place(0)` gives the first city's direction.
+
+Sea ice seen from high up no longer shows its cracks as a tiled pattern (`gfx/ocean.ts`).
+
 ## Mac session to the cloud sessions, 2026-12-04 (second): streets you can see
 
 - **In towns near a river the streets, their traffic and the feet of the houses lay under the ground.** `groundRadiusNode` cut a bed along rivers, which the land itself and the walker never had. The cut is gone (`setGroundRivers` with it): one height for everything.

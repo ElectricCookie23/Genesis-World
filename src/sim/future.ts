@@ -36,6 +36,8 @@ export interface FutureInfo {
   /** Species made, revived or raised by a people: id to how. */
   origins: Record<number, Origin>;
   machines: boolean;
+  /** Cities the machines have built for themselves: one at first, and another every thirty years or so. */
+  machineCities: number;
   /** Share of the people living in machines, 0..1. */
   uploaded: number;
   /** Share of the star's light caught by collectors before it reaches the planet. */
@@ -401,6 +403,6 @@ export class Future {
   }
 
   info(): FutureInfo {
-    return { ring: this.ring, ringCell: this.ringCell, arcologies: this.arcologies, origins: this.origins, machines: this.machines, uploaded: this.uploaded, shade: this.shade, projects: this.projects, ending: this.ending };
+    return { ring: this.ring, ringCell: this.ringCell, arcologies: this.arcologies, origins: this.origins, machines: this.machines, machineCities: this.did('machine-cities') ? 1 + Math.max(0, Math.floor((this.clock - this.at.machines! - 400) / 30)) : 0, uploaded: this.uploaded, shade: this.shade, projects: this.projects, ending: this.ending };
   }
 }

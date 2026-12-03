@@ -219,7 +219,12 @@ export class OceanSurface {
     const e1: N = texture(erosionTex, dir.zy.mul(9)).mul(w.x).add(texture(erosionTex, dir.xz.mul(9)).mul(w.y)).add(texture(erosionTex, dir.xy.mul(9)).mul(w.z));
     const e2: N = texture(erosionTex, dir.zy.mul(70)).mul(w.x).add(texture(erosionTex, dir.xz.mul(70)).mul(w.y)).add(texture(erosionTex, dir.xy.mul(70)).mul(w.z));
     const ice = smoothstep(0.35, 0.6, iceRaw.add(e1.r.sub(0.5).mul(0.5)));
-    const leads = pow(float(1).sub(abs(e2.r.mul(2).sub(1))), 10).mul(0.8);
+    // (seen from high up, the fine cracks were one small picture laid side by side like tiles: they fade into an even tint
+    // there, and long cracks that bend as they go, read from the same picture turned and bent, take their place)
+    const high: N = smoothstep(0.03, 0.14, cameraPosition.sub(positionWorld).length());
+    const bent: N = vec3(dir.y.mul(1.7).add(dir.x), dir.z.mul(1.3).sub(dir.y), dir.x.mul(1.1).add(dir.z.mul(0.8))).mul(4.3).add(e1.r.mul(0.22));
+    const long: N = texture(erosionTex, bent.xy).r.mul(0.6).add(texture(erosionTex, bent.zx.mul(1.37)).r.mul(0.4));
+    const leads = mix(pow(float(1).sub(abs(e2.r.mul(2).sub(1))), 10).mul(0.8), float(0.1), high).add(pow(float(1).sub(abs(long.mul(2).sub(1))), 22).mul(0.55).mul(high)).min(0.85);
     const iceColor: N = mix(vec3(0.9, 0.94, 0.98), vec3(0.25, 0.6, 0.9), leads).mul(whiteLit);
     color = mix(color, iceColor, ice);
 

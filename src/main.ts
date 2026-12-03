@@ -1615,6 +1615,7 @@ async function boot(): Promise<void> {
         const fresh = state.cosmos && msg.messages.length > state.skyMessages.length ? { id: msg.messages.length - 1, until: performance.now() + 60000 } : state.skyMessage;
         scene.setMimics(msg.strange.mimics);
         // the sky: the system's other worlds as lights, the collectors round the star, the wreckage of a closed sky
+        scene.setMachineCities(msg.future.machineCities);
         scene.setSkyWorks(msg.cosmos.au, msg.cosmos.bodies, !!msg.link, msg.future.shade, msg.industry.debris, msg.industry.skyClosedUntil > (state.stats?.simYear ?? 0));
         update({ cosmos: msg.cosmos, strange: msg.strange, future: msg.future, industry: msg.industry, link: msg.link ?? null, skyMessages: msg.messages, archives: msg.archives, skyMessage: fresh && fresh.until > performance.now() ? fresh : null });
         break;
