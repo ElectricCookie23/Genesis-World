@@ -4,11 +4,12 @@
 //
 // Nothing here belongs to the simulation: where each thing stands is worked out from the towns and the ground, the
 // same way every time. A kind whose model has not been added is simply not drawn.
+import { townPlots } from './buildings';
 import { BufferAttribute, BufferGeometry, DoubleSide, MeshBasicNodeMaterial, Quaternion, Vector3, type InterleavedBufferAttribute, type Texture } from 'three/webgpu';
 import { attribute, cameraPosition, cross, dot, float, length, normalGeometry, normalize, positionGeometry, positionWorld, sin, smoothstep, step, uniform, varying, vec3 } from 'three/tsl';
 import type { Grid } from '../../sim/world';
 import type { CellSnapshot, SettlementInfo } from '../../shared/protocol';
-import { EXAG, uSeaKm, uSunDir, uTime, townBoost, townRadius, wildScale } from '../common';
+import { EXAG, uSeaKm, uSunDir, uTime, PLAN_UNIT, townBoost, townRadius, wildScale } from '../common';
 import { plantLight } from './flora';
 import type { Model } from './models';
 import { settlementSize } from './nations';
@@ -120,7 +121,8 @@ export class Props {
     const vColor: N = varying(attribute('color', 'vec3'));
     const vGlow: N = varying(attribute('glow', 'float'));
     const vSeed: N = varying(aData.y);
-    let color: N = plantLight(vColor, nW, positionWorld, float(0), float(1), this.cloudShadow(vBase));
+    // (the made model of grain comes without its colour)
+    let color: N = plantLight(kind === 'cropGrain' ? vec3(0.6, 0.43, 0.14) : vColor, nW, positionWorld, float(0), float(1), this.cloudShadow(vBase));
     if (kind === 'fire') {
       const night = float(1).sub(smoothstep(-0.12, 0.22, dot(normalize(vBase), uSunDir)));
       const flicker = sin(uTime.mul(9).add(vSeed.mul(50))).mul(0.18).add(sin(uTime.mul(23).add(vSeed.mul(17))).mul(0.1)).add(0.75);
@@ -226,7 +228,7 @@ export class Props {
         if (st.farms) {
           const patches = 5 + Math.floor(size * 12);
           for (let p = 0; p < patches; p++) {
-            const a = inland(p * 2.39996 + hash(st.id * 13) * 6.283), d = R * (1.1 + 0.5 * hash(st.id * 7 + p * 3)) * (st.tech >= 1 ? 1.45 : 1);
+            const a = inland(p * 2.39996 + hash(st.id * 13) * 6.283), d = Math.max(R, (3.5 + 0.5 * Math.sqrt(townPlots(st.pop, st.tech))) * PLAN_UNIT * 1.5) * (1.15 + 0.5 * hash(st.id * 7 + p * 3));
             const kind: Prop = hash(st.id * 3 + p) < 0.5 ? 'cropLeaf' : 'cropGrain';
             const step = 0.00012 * boost, ca = Math.cos(a), sa = Math.sin(a);
             for (let r = 0; r < 6; r++) for (let q = 0; q < 10; q++) {

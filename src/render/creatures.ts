@@ -134,6 +134,11 @@ export class CreatureLayer {
       genes[G.LimbPairs] = 0; genes[G.Neck] = 0; genes[G.Horn] = 0; genes[G.Armor] = 0; genes[G.Ornament] = 0; genes[G.Tail] = 0.15;
       genes[G.Segments] = 1; genes[G.BodyRatio] = 0.8; genes[G.EyeCount] = 0.2; genes[G.Hue] = (genes[G.Hue]! + 0.12) % 1; genes[G.PatternType] = 0.3;
     }
+    if (!larval && info.land > 0.5 && info.fly <= 0.45 && limbKind(genes[G.LimbType]!) < Limb.Legs) {
+      // (what has come to live on land stands on legs, short ones if its line had none: it was drawn as a fish lying on the ground)
+      genes = genes.slice();
+      genes[G.LimbType] = 0.55; genes[G.LimbPairs] = Math.max(0.5, genes[G.LimbPairs]!); genes[G.LimbLength] = Math.max(0.35, genes[G.LimbLength]!);
+    }
     const model = buildCreatureModel(genes);
     const geo = model.geometry;
     // all per-animal data shares one buffer (WebGPU allows 8 vertex buffers per draw)

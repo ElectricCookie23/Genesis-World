@@ -262,7 +262,7 @@ export class Flora {
       const vBase: N = varying(base);
       const vUp: N = varying(aDir), vRight: N = varying(right), vToCam: N = varying(toCam);
       // r = baked shade, g = how much of the pixel is tinted (leaf or flesh), b = glowing parts
-      const albedo: N = mix(vec3(0.3, 0.23, 0.17), vTint, tex.g).mul(tex.r.mul(1.1)).add(vTint2.mul(tex.b).mul(0.5));
+      const albedo: N = mix(vec3(0.17, 0.11, 0.08), vTint, tex.g).mul(tex.r.mul(1.1)).add(vTint2.mul(tex.b).mul(0.5));
       const Nb: N = normalize(vUp.mul(0.55).add(vToCam.mul(0.45)).add(vRight.mul(quv.x.sub(0.5)).mul(0.9)));
       const shadow: N = this.cloudShadow(vBase);
       const night = float(1).sub(smoothstep(-0.12, 0.22, dot(normalize(vBase), uSunDir)));
@@ -350,7 +350,7 @@ export class Flora {
       material.opacityNode = cutout(card);
       const mesh = new Mesh(this.geos.get('broadleaf')!, material);
       // (turned side on: seen from above, a crown of two clumps one behind the other was a snowman)
-      mesh.rotation.y = Math.PI / 2;
+      mesh.rotation.y = Math.PI / 3;
       scene.add(mesh);
       const W = this.tile * FORMS.length, H = this.tile * VIEWS;
       const atlas = new Uint8Array(W * H * 4);
