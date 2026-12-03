@@ -61,6 +61,8 @@ export interface UIState {
   notice: string;
   /** The ready-made world and its ages (null if there is none), and what is being fetched just now. */
   ready: import('../game/readyworlds').ReadyWorld | null;
+  /** The welcome card is showing (first visit, or asked for from Controls). */
+  welcome: boolean;
   readyBusy: string;
   tool: string;
   slowOnEvents: boolean;
@@ -211,6 +213,7 @@ export const state: UIState = {
   milestone: null,
   notice: '',
   ready: null,
+  welcome: false,
   readyBusy: '',
   tool: '',
   slowOnEvents: true,
@@ -342,6 +345,10 @@ export const actions = {
   skipTo: (_to: number | string) => {},
   /** Begin in an age of the ready-made world (its key in the list). */
   beginIn: (_key: string) => {},
+  /** Fly to something worth seeing: the greatest city, a herd, the latest great event, somewhere wild, or out to space. */
+  goTo: (_what: 'city' | 'herd' | 'event' | 'wild' | 'space') => {},
+  /** Close the welcome card for good (it does not come back on this browser unless asked for). */
+  dismissWelcome: () => {},
   drawMap: (_canvas: HTMLCanvasElement) => {},
   mapClick: (_u: number, _v: number) => {},
   /** Where a cell lies on the flat map, as fractions of its width and height. */

@@ -27,6 +27,8 @@
 .stats b { font-weight: 400; text-align: right; font-variant-numeric: tabular-nums; }
 .stats span { opacity: 0.58; }
 .bar {
+  /* (above the narration and the timeline strip, so that a menu opened from it is not crossed by their text) */
+  z-index: 4;
   position: absolute; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom));
   display: flex; gap: 2px; padding: 5px; align-items: center; max-width: calc(100vw - 16px); box-sizing: border-box;
 }
@@ -221,3 +223,33 @@
 }
 @keyframes sheet { from { transform: translateY(40%); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .side, .card, .toast, .narration, .hint { animation-duration: 0.01s; } }
+
+/* ---- the menus on the bar ("Go to", "More"): a list that opens upward from its button */
+.menu {
+  position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); min-width: 250px; padding: 6px;
+  display: flex; flex-direction: column; gap: 1px; background: rgba(10, 12, 18, 0.94); animation: fade 0.18s ease both; z-index: 5;
+}
+.bar .menu button {
+  height: auto; padding: 8px 12px; text-align: left; display: flex; flex-direction: column; gap: 2px; opacity: 0.85; white-space: normal;
+}
+.bar .menu button:disabled { opacity: 0.35; cursor: default; background: none; }
+.bar .menu button .sub { font-size: 10.5px; }
+
+/* ---- the welcome card on a first visit */
+.welcomeBack {
+  position: fixed; inset: 0; display: grid; place-items: center; background: rgba(4, 5, 9, 0.45); pointer-events: auto; z-index: 20;
+  animation: fade 0.5s ease both; padding: 16px; box-sizing: border-box;
+}
+.welcome { width: min(640px, 100%); padding: 26px 28px 20px; box-sizing: border-box; text-align: center; background: rgba(10, 12, 18, 0.78); max-height: 100%; overflow-y: auto; }
+.welcome h1 { font: 500 clamp(28px, 4vw, 40px)/1.1 'Cormorant Garamond', serif; margin: 6px 0 10px; }
+.welcome > .sub { font-size: 12.5px; line-height: 1.55; opacity: 0.75; max-width: 520px; margin: 0 auto 18px; }
+.welcomeKicker { font: 500 12px 'Cormorant Garamond', serif; letter-spacing: 0.42em; opacity: 0.7; }
+.welcomeGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+.welcomeChoice {
+  all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 10px; text-align: left;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); transition: background 0.2s, border-color 0.2s;
+}
+.welcomeChoice:hover, .welcomeChoice:focus-visible { background: rgba(255, 255, 255, 0.11); border-color: rgba(255, 255, 255, 0.28); }
+.welcomeChoice b { font: 500 19px/1.15 'Cormorant Garamond', serif; }
+.welcomeChoice span { font-size: 11.5px; line-height: 1.5; opacity: 0.68; }
+@media (max-width: 560px) { .welcomeGrid { grid-template-columns: 1fr; } .welcome { padding: 20px 16px 14px; } }

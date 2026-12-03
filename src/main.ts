@@ -60,14 +60,17 @@ const store = {
 
 async function boot(): Promise<void> {
   const params = new URLSearchParams(location.search);
-  const seed = params.get('seed') || randomSeedCode((Math.random() * 2 ** 32) >>> 0);
+  // (an age asked for with no seed is an age of the ready-made world: `&age=sails` alone used to start a new random
+  // world from nothing and ignore the age)
+  const seed = params.get('seed') || (params.get('age') ? READY_SEED : randomSeedCode((Math.random() * 2 ** 32) >>> 0));
   if (!params.get('seed')) {
     params.set('seed', seed);
     history.replaceState(null, '', `${location.pathname}?${params.toString()}`);
   }
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mobile = matchMedia('(pointer: coarse)').matches || innerWidth < 720;
-  update({ seed, mobile, hintStep: store.get('genesis:hints') === '1' ? 99 : 0 });
+  // (a first visit is welcomed; opening a ready-made age from the address, the visitor knows what they came for)
+  update({ seed, mobile, hintStep: store.get('genesis:hints') === '1' ? 99 : 0, welcome: store.get('genesis:welcomed') !== '1' && !params.get('age') && !params.has('slot') });
   progress(0.1);
 
   const canvas = document.getElementById('view') as HTMLCanvasElement;
@@ -124,6 +127,8 @@ async function boot(): Promise<void> {
   let arriving = -1;
   /** The same speed, kept for the end of the opening, which sets the speed the page starts at. */
   let arrivedAt = -1;
+  /** On arriving in a ready-made age with towns, fly to its greatest city once they are known. */
+  let showCityOnArrival = false;
   /** The name of a language the panel was asked to open before the list of languages had arrived. */
   let pendingTongue = '';
   /** A festival asked for from a panel: whose, which, and until when (page clock) its lights are shown whatever the day. */
@@ -139,7 +144,7 @@ async function boot(): Promise<void> {
     const made = await readyWorld(READY_SEED);
     update({ ready: made });
     const age = wanted && seed === READY_SEED ? made?.ages.find((a) => a.key === wanted) : undefined;
-    if (age) { pendingLoad = await loadReadyAge(seed, age); arriving = arrivedAt = age.towns > 0 ? HISTORY_SPEED - 1 : HISTORY_SPEED + 1; }
+    if (age) { pendingLoad = await loadReadyAge(seed, age); arriving = arrivedAt = age.towns > 0 ? HISTORY_SPEED - 1 : HISTORY_SPEED + 1; showCityOnArrival = age.towns > 0; }
     update({ slots: ((await get('genesis:slots')) as SlotInfo[] | undefined) ?? [] });
   } catch { /* storage unavailable: play without saves */ }
   // the other future: a second simulation started from a fork of this one, running alongside
@@ -162,6 +167,37 @@ async function boot(): Promise<void> {
     scene.cam.flyTo(grid.lon[cell]!, grid.lat[cell]!, dist ?? Math.min(scene.cam.dist, 1.2));
     scene.cam.idle = 0;
   };
+  actions.goTo = (what) => {
+    const cells = scene.vegetationCells();
+    update({ panel: 'none' });
+    if (what === 'space') { const f = scene.cam.focusDir(new Vector3()); scene.cam.flyTo(Math.atan2(f.z, f.x), Math.asin(Math.max(-1, Math.min(1, f.y))), 2.6); return; }
+    if (what === 'city') {
+      const st = [...state.settlements].filter((t) => t.ruined < 0).sort((a, b) => b.pop - a.pop)[0];
+      if (st) { actions.flyToCell(st.cell, 0.02); update({ notice: `${st.name}, the greatest city on this world.` }); window.setTimeout(() => update({ notice: '' }), 5000); }
+      return;
+    }
+    if (what === 'herd') {
+      const sp = [...state.species.values()].filter((x) => x.extinctYear < 0 && x.land > 0.5).sort((a, b) => b.pop - a.pop)[0] ?? [...state.species.values()].filter((x) => x.extinctYear < 0).sort((a, b) => b.pop - a.pop)[0];
+      if (sp) { actions.flyToCell(sp.homeCell, 0.03); update({ selectedSpecies: sp.id, whyEvent: -1 }); }
+      return;
+    }
+    if (what === 'event') {
+      for (let i = state.chronicle.length - 1; i >= 0; i--) { const ev = state.events[state.chronicle[i]!]; if (ev && ev.cellId >= 0) { actions.flyToCell(ev.cellId, 0.25); update({ whyEvent: ev.id }); return; } }
+      return;
+    }
+    // somewhere wild: the greenest land that no town stands near
+    if (!cells) return;
+    const towns = state.settlements.filter((t) => t.ruined < 0).map((t) => t.cell);
+    let best = -1, bv = -1;
+    for (let i = Math.floor(Math.random() * 7); i < grid.count; i += 7) {
+      if (cells.elevation[i]! < cells.seaLevel + 0.1) continue;
+      if (towns.some((t) => Math.abs(grid.lon[t]! - grid.lon[i]!) + Math.abs(grid.lat[t]! - grid.lat[i]!) < 0.1)) continue;
+      const v = cells.vegetation[i]! + Math.random() * 0.3;
+      if (v > bv) { bv = v; best = i; }
+    }
+    if (best >= 0) actions.flyToCell(best, 0.02);
+  };
+  actions.dismissWelcome = () => { store.set('genesis:welcomed', '1'); update({ welcome: false }); };
   actions.selectSpecies = (id) => {
     const sp = state.species.get(id);
     update({ selectedSpecies: id, whyEvent: -1 });
@@ -527,7 +563,7 @@ async function boot(): Promise<void> {
     if (seed !== state.ready.seed) { const q = new URLSearchParams(location.search); q.set('seed', state.ready.seed); q.set('age', key); q.delete('slot'); q.delete('fresh'); location.search = q.toString(); return; }
     update({ readyBusy: `Opening the ${age.name}…` });
     void loadReadyAge(seed, age, (share) => update({ readyBusy: `Opening the ${age.name}… ${Math.round(share * 100)}%` }))
-      .then((save) => { setSpeed(age.towns > 0 ? HISTORY_SPEED - 1 : HISTORY_SPEED + 1); send({ type: 'load', save }); update({ readyBusy: '', panel: 'none', notice: `${age.name}: the world as it stood in the first year of that age.` }); window.setTimeout(() => update({ notice: '' }), 6000); })
+      .then((save) => { setSpeed(age.towns > 0 ? HISTORY_SPEED - 1 : HISTORY_SPEED + 1); showCityOnArrival = age.towns > 0; send({ type: 'load', save }); update({ readyBusy: '', panel: 'none', notice: `${age.name}: the world as it stood in the first year of that age.` }); window.setTimeout(() => update({ notice: '' }), 6000); })
       .catch((err) => { update({ readyBusy: '', notice: `That age could not be opened: ${err instanceof Error ? err.message : String(err)}` }); window.setTimeout(() => update({ notice: '' }), 8000); });
   };
   actions.skipTo = (to) => send(typeof to === 'string' ? { type: 'warp', years: 1.5e9, untilMark: to, through: true } : to < 0 ? { type: 'warp', stop: true } : { type: 'warp', years: 1.5e9, untilEra: to });
@@ -1632,6 +1668,8 @@ async function boot(): Promise<void> {
         scene.applyCells(msg.cells, true);
         scene.applyStats(msg.stats);
         update({ stats: msg.stats });
+        // arriving in a ready-made age with towns, the view goes to its greatest city as soon as the towns are known
+        if (showCityOnArrival) { showCityOnArrival = false; const tryCity = (n: number) => { if (state.settlements.some((t) => t.ruined < 0)) actions.goTo('city'); else if (n > 0) window.setTimeout(() => tryCity(n - 1), 700); }; window.setTimeout(() => tryCity(12), 900); }
         break;
       case 'skipStopped': {
         const to = ERAS[msg.era]?.name ?? 'that age', got = ERAS[msg.reached]?.name ?? 'where they were';

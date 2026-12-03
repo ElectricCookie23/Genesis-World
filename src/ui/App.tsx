@@ -7,6 +7,8 @@ import { Microscope, Pulse } from './strange';
 import { FilmOverlay, Memory } from './memory';
 import { Ground, GroundHud } from './ground';
 import { Ages } from './ages';
+import { GoToMenu, MoreMenu } from './menus';
+import { Welcome } from './welcome';
 import { bigNumber, formatYear } from './format';
 import { LEFT_REACH, narrationPlace } from './layout';
 import { DynastyPanel } from './dynasty';
@@ -48,7 +50,7 @@ export function App() {
           <div class={`${css.panel} ${css.top}`}>
             <div class={css.title}>GENESIS <Pulse /></div>
             <div class={css.year}>{st ? formatYear(st.simYear) : ''}</div>
-            <div class={css.sub}>{st ? [st.settlements > 0 ? (st.maxTech >= 0.6 ? 'age of cities' : st.maxTech >= 0.3 ? 'age of villages' : 'first fires') : STAGE[st.stage] ?? '', ERA[st.era] ?? ''].filter(Boolean).join(' · ') : ''}</div>
+            <div class={css.sub}>{st ? [st.history && st.settlements > 0 ? ERAS[Math.max(0, Math.min(ERAS.length - 1, st.topEra ?? 0))]!.name : st.settlements > 0 ? 'first fires' : STAGE[st.stage] ?? '', ERA[st.era] ?? ''].filter(Boolean).join(' · ') : ''}</div>
           </div>
           <GoalMarker />
           {/* the side panels open over this corner: the box steps aside for them */}
@@ -104,34 +106,19 @@ export function App() {
               </button>
             ))}
             <button class={s.panel === 'ages' ? css.active : ''} onClick={() => togglePanel('ages')} title="Begin in any age, at once">Ages</button>
-            {st?.skipTo != null
-              // (short, so that the bar is no wider while skipping than it is otherwise: where it is skipping to is in its
-              // tooltip, and in Settings with the year it has reached)
-              ? <button class={css.active} style={{ maxWidth: '92px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} onClick={() => actions.skipTo(-1)} title={`Skipping ahead to ${typeof st.skipTo === 'string' ? BEFORE_HISTORY.find((b) => b.key === st.skipTo)?.name.toLowerCase() : `the ${ERAS[st.skipTo]!.name}`}. Press to stop.`}>■ stop skip</button>
-              : (
-                <select title="Skip ahead to an age" value="" style={{ background: 'none', color: 'inherit', border: 'none', font: 'inherit', opacity: 0.8, cursor: 'pointer', maxWidth: '92px' }}
-                  onChange={(e) => { const el = e.target as HTMLSelectElement, v = el.value; el.value = ''; if (v !== '') actions.skipTo(/^\d+$/.test(v) ? +v : v); }}>
-                  <option value="">skip to…</option>
-                  {!st?.history && BEFORE_HISTORY.map((b) => !st?.reached?.includes(b.key) && <option value={b.key} style={{ color: '#000' }}>{b.name}</option>)}
-                  {ERAS.map((e, i) => !(st?.history && (st.topEra ?? 0) >= i) && <option value={i} style={{ color: '#000' }}>{i === 0 ? 'Dawn of history' : e.name}</option>)}
-                </select>
-              )}
+            {st?.skipTo != null && <button class={css.active} onClick={() => actions.skipTo(-1)} title="Stop skipping ahead">stop skip</button>}
+            <GoToMenu />
+            <button class={s.panel === 'tools' ? css.active : ''} onClick={() => togglePanel('tools')} title="Change something and see what follows (G)">Experiments</button>
             <i class={css.sep} />
             <button class={s.panel === 'chronicle' ? css.active : ''} onClick={() => togglePanel('chronicle')} title="Chronicle (C)">Chronicle</button>
             <button class={s.panel === 'tree' ? css.active : ''} onClick={() => togglePanel('tree')} title="Tree of life (T)">Tree</button>
-            <button class={s.panel === 'guide' ? css.active : ''} onClick={() => togglePanel('guide')} title="Field guide and memorial">Guide</button>
             {st && st.settlements > 0 && <button class={s.panel === 'peoples' ? css.active : ''} onClick={() => togglePanel('peoples')} title="Settlements and peoples">Peoples</button>}
-            <button class={s.panel === 'archive' ? css.active : ''} onClick={() => togglePanel('archive')} title="The record: archive, atlas, braid, ancestry (A)">Record</button>
             <button class={s.panel === 'ground' ? css.active : ''} onClick={() => togglePanel('ground')} title="On the ground: a citizen, an anchor, a museum, a battle, an animal's senses, walking (B)">Ground</button>
-            <button class={s.panel === 'goals' ? css.active : ''} onClick={() => togglePanel('goals')} title="Goals, if you want some (J)">Goals</button>
-            <button class={s.panel === 'system' ? css.active : ''} onClick={() => togglePanel('system')} title="The star system (S)" aria-label="The star system">☉</button>
-            <button class={s.panel === 'graphs' ? css.active : ''} onClick={() => togglePanel('graphs')} title="Graphs over time" aria-label="Graphs over time">∿</button>
-            <button class={s.panel === 'tools' ? css.active : ''} onClick={() => togglePanel('tools')} title="Experiments (G)" aria-label="Experiments">✦</button>
-            <button class={s.panel === 'settings' ? css.active : ''} onClick={() => togglePanel('settings')} title="World and settings" aria-label="World and settings">⚙</button>
-            <button class={s.panel === 'help' ? css.active : ''} onClick={() => togglePanel('help')} title="Controls (?)" aria-label="Controls">?</button>
+            <MoreMenu />
           </div>
         </div>
       )}
+      {s.welcome && !s.opening && !s.film && <Welcome />}
       {s.film && <FilmOverlay />}
       {!s.film && !s.opening && <GroundHud />}
       {s.notice && <div class={`${css.panel} ${css.notice}`}>{s.notice}</div>}

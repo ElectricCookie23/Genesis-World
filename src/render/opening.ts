@@ -47,6 +47,8 @@ export class Opening {
     s.moon.visible = true;
     s.moon.scale.setScalar(s.look?.moonSize ?? 1);
     s.cam.enabled = true;
+    // (skipped, the opening ends where it would have: in orbit, not out where it starts, with the planet a speck)
+    if (s.cam.dist > 2.6) s.cam.setImmediate(0.6 + OPENING_SECONDS * 0.022, 0.35, 2.5);
     s.cam.idle = 100;
     s.daySpeed = 1;
     if (!this.chronicleShown) {
