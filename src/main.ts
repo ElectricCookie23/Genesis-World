@@ -217,13 +217,17 @@ async function boot(): Promise<void> {
     if (best >= 0) actions.flyToCell(best, 0.02);
   };
   uiHooks.panelOpened = () => { if (state.uiSounds) music.ui('open'); };
-  actions.dismissWelcome = () => { store.set('genesis:welcomed', '1'); update({ welcome: false }); };
+  /** The speed the page was to start at, while it waits for the visitor to choose how to play (-1 when it does not). */
+  let heldAt = -1;
+  const letGo = () => { if (heldAt > 0 && state.speedIndex === 0) setSpeed(heldAt); heldAt = -1; };
+  actions.dismissWelcome = () => { store.set('genesis:welcomed', '1'); update({ welcome: false }); letGo(); };
   // the three ways to play (asked at every start; changed from the button at the top left)
   actions.setMode = (m) => {
     if (m) store.set('genesis:mode', m);
     const was = state.mode;
     store.set('genesis:welcomed', '1');
     update({ mode: m, welcome: false, handsOff: m === 'watch', tool: '', director: m === 'watch' });
+    letGo();
     if (m === 'watch') { update({ hintStep: 99, panel: state.panel === 'tools' ? 'none' : state.panel }); if (state.speedIndex < 4) setSpeed(5); }
     else if (m === 'experiment') { update({ panel: 'tools' }); if (state.speedIndex === 0) setSpeed(3); }
     else if (m === 'play') { if (state.panel === 'tools') update({ panel: 'none' }); if (state.speedIndex === 0) setSpeed(3); }
@@ -1425,10 +1429,13 @@ async function boot(): Promise<void> {
     update({ opening: false, skipVisible: false });
     // (the page starts at 100x, except when it opens on a ready-made age: see `arriving`)
     setSpeed(arrivedAt >= 0 ? arrivedAt : 4);
+    // time waits for the choice of how to play: the first life on the planet came and went behind the card that asks
+    if (state.welcome && arrivedAt < 0 && !params.has('skip')) { heldAt = state.speedIndex; setSpeed(0); }
     window.setTimeout(() => update({ chronicleLine: '' }), 7000);
     // three short hints on a first visit
     if (state.hintStep < 3) {
       const next = () => {
+        if (state.welcome) { window.setTimeout(next, 6500); return; }
         update({ hintStep: state.hintStep + 1 });
         if (state.hintStep < 3) window.setTimeout(next, 6500);
         else store.set('genesis:hints', '1');

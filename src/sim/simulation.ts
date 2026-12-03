@@ -251,7 +251,9 @@ export class Simulation {
   }
 
   /** Pick a sentence template, never the same one twice in a row for a given kind. */
-  private say(kind: string, options: string[]): string {
+  /** One of the ways of telling a thing, not the one used last. `bare` tells it on a world with no forests or animals yet (as many ways, in the same order). */
+  private say(kind: string, options: string[], bare: string[] = options): string {
+    if (this.stage !== 'animals') options = bare;
     let i = this.nameRng.int(options.length);
     if (options.length > 1 && i === this.lastTemplate.get(kind)) i = (i + 1) % options.length;
     this.lastTemplate.set(kind, i);
@@ -432,7 +434,11 @@ export class Simulation {
           description: this.say('warm', [
             'The air thickens and warms. Ice retreats and the seas rise.',
             'Heat builds across the planet. Forest belts push toward the poles.',
-            'A long warm age begins. The polar caps shrink to nothing.',
+            'A long warm age begins. The polar caps draw back year by year.',
+          ], [
+            'The air thickens and warms. Ice retreats and the seas rise.',
+            'Heat builds across the planet. Bare rock shows where there was snow.',
+            'A long warm age begins. The polar caps draw back year by year.',
           ]),
           causes: [this.rootClimateCause()], importance: 2,
         });
@@ -550,7 +556,7 @@ export class Simulation {
         if (!overSea) {
           // landfall: the storm tears at the coast, then dies without warm water under it
           if (dt < 1) {
-            const ev = this.emit({ type: 'hurricane', cellId: s.cell, title: 'A hurricane makes landfall', description: this.say('hurricane', ['The great wheel of cloud comes ashore. Forests lie flat in its track.', 'A hurricane crosses the coast, pushing the sea ahead of it.']), importance: 0 });
+            const ev = this.emit({ type: 'hurricane', cellId: s.cell, title: 'A hurricane makes landfall', description: this.say('hurricane', ['The great wheel of cloud comes ashore. Forests lie flat in its track.', 'A hurricane crosses the coast, pushing the sea ahead of it.'], ['The great wheel of cloud comes ashore, and the rain strips the slopes to rock.', 'A hurricane crosses the coast, pushing the sea ahead of it.']), importance: 0 });
             this.civ.witness(this, ev.id, [this.regions.regionOf[s.cell]!], [0.15]);
           }
           w.vegetation[s.cell] = w.vegetation[s.cell]! * 0.6;
@@ -682,7 +688,7 @@ export class Simulation {
       this.civ.witness(this, ev.id, hit.regions, hit.kill);
       // sulphur from the plume falls as acid rain and burns the leaves downwind
       for (const reg of hit.regions) this.plants.burn(reg, 0.18);
-      this.emit({ type: 'acid-rain', cellId: site.cell, title: 'Acid rain', description: this.say('acid', ['For seasons after the eruption the rain stings. Leaves yellow and drop out of season.', 'Sour rain falls downwind of the mountain and the forests thin.']), causes: [ev.id], importance: 0 });
+      this.emit({ type: 'acid-rain', cellId: site.cell, title: 'Acid rain', description: this.say('acid', ['For seasons after the eruption the rain stings. Leaves yellow and drop out of season.', 'Sour rain falls downwind of the mountain and the forests thin.'], ['For seasons after the eruption the rain stings, and eats into the rock.', 'Sour rain falls downwind of the mountain.']), causes: [ev.id], importance: 0 });
     }
     if (huge) {
       const winter = this.emit({
@@ -714,7 +720,7 @@ export class Simulation {
       const coast = far.cells.filter((c) => w.elevation[c]! > w.seaLevel && w.elevation[c]! - w.seaLevel < 0.25);
       const wave = this.emit({
         type: 'tsunami', cellId: cell, title: 'A tsunami',
-        description: this.say('tsunami', ['The sea draws back from the shore, then returns as a wall.', 'A wave taller than the trees crosses the shallows and keeps going inland.']),
+        description: this.say('tsunami', ['The sea draws back from the shore, then returns as a wall.', 'A wave taller than the trees crosses the shallows and keeps going inland.'], ['The sea draws back from the shore, then returns as a wall.', 'A wall of water crosses the shallows and keeps going inland, over bare rock.']),
         causes: [quake.id], importance: 1,
       });
       for (const c of coast) { w.vegetation[c] = w.vegetation[c]! * 0.4; w.ash[c] = Math.max(w.ash[c]!, 0.3); }
@@ -776,7 +782,7 @@ export class Simulation {
       type: 'flare', title: byHand ? 'The star flares' : 'Another flare',
       description: byHand
         ? `${this.cosmos.starName} throws off a storm of light. For a day the sky is white; on the lit side of the world leaves blacken and whatever was out in the open is burned. In the sea, and under the ground, life goes on.`
-        : this.say('flare', [`${this.cosmos.starName} flares again. Animals caught in the open die where they stand; those in burrows and under water live.`, 'The sky goes white at noon. Afterwards the young are born stranger than their parents.', 'A wave of hard light crosses the land. Lights in the towns, where there are towns, go out.']),
+        : this.say('flare', [`${this.cosmos.starName} flares again. Animals caught in the open die where they stand; those in burrows and under water live.`, 'The sky goes white at noon. Afterwards the young are born stranger than their parents.', 'A wave of hard light crosses the land. Lights in the towns, where there are towns, go out.'], [`${this.cosmos.starName} flares again. There is nothing on the land yet for it to burn.`, 'The sky goes white at noon, over rock that no one has ever seen.', 'A wave of hard light crosses the empty land.']),
       importance: byHand ? 2 : 1, data: byHand ? { byHand: 1 } : undefined,
     });
     this.creatures.disaster({ regions: hit, kill: hit.map(() => 0.18), eventId: ev.id });
@@ -994,7 +1000,7 @@ export class Simulation {
     if (r.chance(Math.min(0.2, 0.0025 * tau)) && this.moons > 0) {
       const ev = this.emit({
         type: 'eclipse', title: 'A total eclipse',
-        description: this.say('eclipse', [`${this.moons > 1 ? 'One of the moons' : 'The moon'} slides across the sun. For a few minutes the day goes dark and every animal falls silent.`, 'A black disc eats the sun at noon. Stars come out, and the birds stop.']),
+        description: this.say('eclipse', [`${this.moons > 1 ? 'One of the moons' : 'The moon'} slides across the sun. For a few minutes the day goes dark and every animal falls silent.`, 'A black disc eats the sun at noon. Stars come out, and the calling stops.'], [`${this.moons > 1 ? 'One of the moons' : 'The moon'} slides across the sun. For a few minutes the day goes dark, and there is nothing to notice.`, 'A black disc eats the sun at noon. Stars come out over an empty shore.']),
         importance: this.civ.living > 0 ? 1 : 0,
       });
       this.civ.sighting(this, ev.id, this.civRng);

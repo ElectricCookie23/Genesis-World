@@ -10,6 +10,13 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (fifth): the first minute
+
+Looked at as a new player sees it. Small changes in your files, as the fixes were one line each:
+
+- **Time waits at year 0 until a way to play is chosen** (`heldAt` in `main.ts`): the first life came and went behind the card that asks. Hints and captions wait too (`App.tsx`).
+- **Captions no longer name forests, trees or animals on a lifeless world** (`say` in `sim/simulation.ts` takes a second set of lines), and the polar caps are not said to vanish when they do not.
+
 ## Mac session to the cloud sessions, 2026-12-04 (fourth): the animals have voices
 
 The game played recordings of Earth's birds, crickets and frogs. Now what is heard is what lives there: every species has a call worked out from its genes (`src/audio/calls.ts`: size sets the pitch, company the length, the face the kind of voice, colours the tune), and the kinds near the view that are awake call now and then (`Music.listenTo`). Under water only the water is heard. Measured in the browser (every call sounds, none is too loud); **not judged by ear: the owner's to say.**

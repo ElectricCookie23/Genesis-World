@@ -142,7 +142,7 @@ export function App() {
           {s.other && s.panel === 'none' && <Futures />}
           {s.panel === 'none' && !s.mobile && <TimelineStrip />}
           {s.selectedSpecies < 0 && !s.creature && s.whyEvent < 0 && <TrialCard />}
-          {s.hintStep < HINTS.length && s.panel === 'none' && !s.milestone && !s.eraBanner && (
+          {s.hintStep < HINTS.length && !s.welcome && s.panel === 'none' && !s.milestone && !s.eraBanner && (
             <div class={`${css.panel} ${css.hint}`} key={s.hintStep}><b>{HINTS[s.hintStep]![0]}</b>{HINTS[s.hintStep]![1]}</div>
           )}
           {/* The bar, in three groups spread across the bottom (owner, 2026-12-03: "spread apart so it's more obvious
@@ -186,7 +186,7 @@ export function App() {
       {s.notice && <div class={`${css.panel} ${css.notice}`}>{s.notice}</div>}
       {/* on a phone a panel is a sheet over the lower screen, and on a computer a panel may reach the middle of it: the
           narration is shown only in the room they leave (`narrationPlace`) */}
-      {s.chronicleLine && !s.milestone && !s.film && !s.walking && !s.skyView && clear && <div class={css.narration} style={placed} key={s.chronicleLine}>{s.chronicleLine}</div>}
+      {s.chronicleLine && !s.welcome && !s.milestone && !s.film && !s.walking && !s.skyView && clear && <div class={css.narration} style={placed} key={s.chronicleLine}>{s.chronicleLine}</div>}
       {!s.opening && !s.chronicleLine && !s.milestone && last && s.panel !== 'chronicle' && clear && !hidden && (st?.simYear ?? 0) - last.simYear < 4e6 && (
         <div class={css.narration} style={placed} key={last.id}><small>{formatYear(last.simYear).toUpperCase()}</small>{last.description}</div>
       )}
