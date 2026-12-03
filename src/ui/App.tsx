@@ -99,22 +99,32 @@ export function App() {
           {s.hintStep < HINTS.length && s.panel === 'none' && (
             <div class={`${css.panel} ${css.hint}`} key={s.hintStep}><b>{HINTS[s.hintStep]![0]}</b>{HINTS[s.hintStep]![1]}</div>
           )}
-          <div class={`${css.panel} ${css.bar}`}>
-            {SPEEDS.map((sp, i) => (
-              <button class={i === s.speedIndex ? css.active : ''} onClick={() => actions.setSpeed(i)} title={`${sp.label} (${i === 0 ? 'Space' : i})`} aria-label={i === 0 ? 'Pause' : `Speed: ${sp.label}`} aria-pressed={i === s.speedIndex}>
-                {i === 0 ? '❚❚' : sp.label}
-              </button>
-            ))}
-            <button class={s.panel === 'ages' ? css.active : ''} onClick={() => togglePanel('ages')} title="Begin in any age, at once">Ages</button>
-            {st?.skipTo != null && <button class={css.active} onClick={() => actions.skipTo(-1)} title="Stop skipping ahead">stop skip</button>}
-            <GoToMenu />
-            <button class={s.panel === 'tools' ? css.active : ''} onClick={() => togglePanel('tools')} title="Change something and see what follows (G)">Experiments</button>
-            <i class={css.sep} />
-            <button class={s.panel === 'chronicle' ? css.active : ''} onClick={() => togglePanel('chronicle')} title="Chronicle (C)">Chronicle</button>
-            <button class={s.panel === 'tree' ? css.active : ''} onClick={() => togglePanel('tree')} title="Tree of life (T)">Tree</button>
-            {st && st.settlements > 0 && <button class={s.panel === 'peoples' ? css.active : ''} onClick={() => togglePanel('peoples')} title="Settlements and peoples">Peoples</button>}
-            <button class={s.panel === 'ground' ? css.active : ''} onClick={() => togglePanel('ground')} title="On the ground: a citizen, an anchor, a museum, a battle, an animal's senses, walking (B)">Ground</button>
-            <MoreMenu />
+          {/* The bar, in three groups spread across the bottom (owner, 2026-12-03: "spread apart so it's more obvious
+              and easier to use"), as simulators tend to: the clock on the left, the things to do large in the middle,
+              the things to read on the right. */}
+          <div class={css.bar}>
+            <div class={`${css.panel} ${css.dock} ${css.dockTime}`} role="group" aria-label="Time">
+              <span class={css.dockLabel}>time</span>
+              {SPEEDS.map((sp, i) => (
+                <button class={i === s.speedIndex ? css.active : ''} onClick={() => actions.setSpeed(i)} title={`${sp.label} (${i === 0 ? 'Space' : i})`} aria-label={i === 0 ? 'Pause' : `Speed: ${sp.label}`} aria-pressed={i === s.speedIndex}>
+                  {i === 0 ? '❚❚' : sp.label}
+                </button>
+              ))}
+              {st?.skipTo != null && <button class={css.active} onClick={() => actions.skipTo(-1)} title="Stop skipping ahead">stop skip</button>}
+            </div>
+            <div class={`${css.panel} ${css.dock} ${css.dockPlay}`} role="group" aria-label="Play">
+              <button class={s.panel === 'ages' ? css.active : ''} onClick={() => togglePanel('ages')} title="Begin in any age, at once"><i aria-hidden="true">⌛</i>Ages</button>
+              <GoToMenu />
+              <button class={s.panel === 'tools' ? css.active : ''} onClick={() => togglePanel('tools')} title="Change something and see what follows (G)"><i aria-hidden="true">⚗</i>Experiments</button>
+              <button class={s.panel === 'ground' ? css.active : ''} onClick={() => togglePanel('ground')} title="On the ground: a citizen, an anchor, a museum, a battle, an animal's senses, walking (B)"><i aria-hidden="true">⛰</i>Ground</button>
+            </div>
+            <div class={`${css.panel} ${css.dock} ${css.dockRead}`} role="group" aria-label="Read">
+              <span class={css.dockLabel}>read</span>
+              <button class={s.panel === 'chronicle' ? css.active : ''} onClick={() => togglePanel('chronicle')} title="Chronicle (C)">Chronicle</button>
+              <button class={s.panel === 'tree' ? css.active : ''} onClick={() => togglePanel('tree')} title="Tree of life (T)">Tree</button>
+              {st && st.settlements > 0 && <button class={s.panel === 'peoples' ? css.active : ''} onClick={() => togglePanel('peoples')} title="Settlements and peoples">Peoples</button>}
+              <MoreMenu />
+            </div>
           </div>
         </div>
       )}

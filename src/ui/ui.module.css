@@ -32,18 +32,31 @@
 .bar {
   /* (above the narration and the timeline strip, so that a menu opened from it is not crossed by their text) */
   z-index: 4;
-  position: absolute; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom));
-  display: flex; gap: 2px; padding: 5px; align-items: center; max-width: calc(100vw - 16px); box-sizing: border-box;
+  position: absolute; left: 16px; right: 16px; bottom: max(14px, env(safe-area-inset-bottom));
+  display: flex; gap: 12px; align-items: flex-end; justify-content: space-between; pointer-events: none;
 }
+.dock { position: relative; display: flex; gap: 2px; padding: 5px; align-items: center; }
+.dockLabel {
+  position: absolute; top: -17px; left: 12px; font-size: 9.5px; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.5;
+  text-shadow: 0 1px 6px #000; pointer-events: none;
+}
+.dockRead .dockLabel { left: auto; right: 12px; }
 .bar button, .iconbtn {
   all: unset; cursor: pointer; min-width: 40px; height: 38px; padding: 0 9px; text-align: center; border-radius: 8px; box-sizing: border-box;
-  font: inherit; color: #ece7db; opacity: 0.62; transition: background 0.2s, opacity 0.2s; white-space: nowrap;
+  font: inherit; color: #ece7db; opacity: 0.66; transition: background 0.2s, opacity 0.2s; white-space: nowrap;
 }
 .bar button:hover, .iconbtn:hover { opacity: 1; background: rgba(255, 255, 255, 0.07); }
 .bar button.active { opacity: 1; background: rgba(255, 255, 255, 0.16); }
+/* the things to do: larger, an emblem over each name, so that they are found first */
+.dockPlay { padding: 6px; gap: 4px; }
+.dockPlay > button, .dockPlay > div > button {
+  height: 54px; min-width: 92px; padding: 0 14px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  font-size: 13.5px; opacity: 0.85;
+}
+.dockPlay i { font-style: normal; font-size: 17px; line-height: 1; opacity: 0.9; }
 .sep { width: 1px; height: 22px; background: rgba(255, 255, 255, 0.12); margin: 0 5px; }
 .narration {
-  position: absolute; left: 50%; bottom: calc(84px + var(--bar-lift, 0px)); transform: translateX(-50%); width: min(760px, 88vw); text-align: center;
+  position: absolute; left: 50%; bottom: calc(124px + var(--bar-lift, 0px)); transform: translateX(-50%); width: min(760px, 88vw); text-align: center;
   font: italic 500 clamp(17px, 2.2vw, 24px)/1.35 'Cormorant Garamond', serif; text-shadow: 0 1px 14px #000d, 0 0 3px #000;
   animation: rise 1.6s ease both; pointer-events: none;
 }
@@ -54,14 +67,14 @@
 }
 .skip:hover { opacity: 1; }
 .side {
-  position: absolute; top: var(--panel-top, 96px); right: 16px; bottom: calc(76px + var(--bar-lift, 0px)); width: min(380px, calc(100vw - 32px)); display: flex; flex-direction: column;
+  position: absolute; top: var(--panel-top, 96px); right: 16px; bottom: calc(94px + var(--bar-lift, 0px)); width: min(380px, calc(100vw - 32px)); display: flex; flex-direction: column;
   animation: slideIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; overflow: hidden;
 }
 .sideLeft { right: auto; left: 16px; animation-name: slideInLeft; }
 .wide { width: min(720px, calc(100vw - 32px)); }
 /* a side panel only as tall as what is in it (the map, the graphs, the microscope), and never so tall that it runs
    down under the time bar: on a low screen it scrolls instead */
-.short { bottom: auto; max-height: calc(100vh - var(--panel-top, 96px) - 76px - var(--bar-lift, 0px)); overflow-y: auto; box-sizing: border-box; }
+.short { bottom: auto; max-height: calc(100vh - var(--panel-top, 96px) - 92px - var(--bar-lift, 0px)); overflow-y: auto; box-sizing: border-box; }
 .head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 8px; }
 .head h2 { margin: 0; font: 500 20px 'Cormorant Garamond', serif; letter-spacing: 0.04em; }
 .close { all: unset; cursor: pointer; opacity: 0.6; padding: 4px 8px; font-size: 14px; }
@@ -155,6 +168,10 @@
 .topRow .top { position: static; }
 .goalMarker { cursor: pointer; display: block; padding: 8px 12px 7px; font: inherit; font-size: 11px; color: inherit; text-align: left; width: 210px; box-sizing: border-box; }
 .goalMarker:hover { opacity: 0.85; }
+.goalMarker > span { display: block; }
+.goalKicker { font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.6; }
+.goalHide { all: unset; cursor: pointer; float: right; padding: 0 2px; font-size: 11px; letter-spacing: 0; }
+.goalHide:hover { opacity: 1; color: #fff; }
 .notice { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); padding: 7px 14px; font-size: 11px; z-index: 6; background: rgba(10, 12, 18, 0.82); }
 @keyframes beat { 0%, 100% { transform: scale(0.72); opacity: 0.55; } 12% { transform: scale(1.25); opacity: 1; } 24% { transform: scale(0.85); opacity: 0.7; } 36% { transform: scale(1.1); opacity: 0.95; } }
 .pulse { float: right; display: inline-flex; align-items: center; gap: 5px; letter-spacing: 0; font: 400 10.5px/1.6 'JetBrains Mono', ui-monospace, monospace; }
@@ -175,10 +192,11 @@
    There the speeds take one row and the panels a second, and everything that stands on the bar stands 46 pixels
    higher (`--bar-lift`: one row of buttons and the gap under it). */
 @media (min-width: 721px) and (max-width: 1240px) {
-  :root { --bar-lift: 46px; }
-  /* (a width said outright: a bar placed by its middle is otherwise given half the screen to fit in, and wrapped into four rows) */
-  .bar { width: min(720px, calc(100vw - 16px)); flex-wrap: wrap; justify-content: center; row-gap: 2px; }
-  .bar .sep { flex-basis: 100%; width: auto; height: 0; margin: 0; background: none; }
+  :root { --bar-lift: 96px; }
+  /* (the things to do take a row of their own, above the clock on the left and the reading on the right) */
+  .bar { flex-wrap: wrap; row-gap: 22px; }
+  .dockPlay { order: -1; margin: 0 auto; }
+  .bar::after { content: ''; order: -1; flex-basis: 100%; height: 0; }
 }
 /* On a screen that wide but very low (a phone on its side) a panel between the title and a two-row bar would be a
    slit: there it starts at the top of the screen instead, over the title if it is wide enough to reach it. */
@@ -192,11 +210,17 @@
   .stats { position: static; grid-template-columns: auto auto auto auto; gap: 0 9px; padding: 6px 10px; font-size: 11px; }
   .top { padding: 8px 12px; min-width: 0; }
   /* seventeen buttons do not fit across a phone held upright: the speeds take one row and the panels wrap under them */
-  .bar { width: calc(100vw - 16px); flex-wrap: wrap; justify-content: center; row-gap: 2px; }
+  .bar { left: 8px; right: 8px; flex-direction: column; align-items: stretch; gap: 4px; }
+  .dock { flex-wrap: wrap; justify-content: center; }
+  .dockLabel { display: none; }
+  .dockPlay { order: -1; }
+  .dockPlay > button, .dockPlay > div > button { min-width: 0; height: 52px; padding: 0 6px; font-size: 12.5px; }
+  .dockPlay > button, .dockPlay > div { flex: 1 1 0; }
+  .dockPlay > div > button { width: 100%; }
   /* (44 pixels high as well as wide: the size a finger needs) */
   /* (and little room to either side of its label: with more, the seven speeds are a few pixels wider than a phone and their labels ran into each other) */
-  .bar button { min-width: 44px; height: 44px; padding: 0 4px; flex: 1 0 auto; }
-  .bar .sep { flex-basis: 100%; width: auto; height: 0; margin: 0; background: none; }
+  .dockTime button, .dockRead button { min-width: 44px; height: 44px; padding: 0 4px; flex: 1 0 auto; }
+  .dockRead > div { flex: 1 0 auto; } .dockRead > div > button { width: 100%; }
   .side, .sideLeft, .card {
     /* (the full width whatever a panel asks for itself: eight of them ask for 96 in a hundred of the screen, which on a phone left a strip of the time bar showing down the right-hand side) */
     left: 0; right: 0; top: auto; bottom: 0; width: 100% !important; max-height: 62vh; height: 62vh; border-radius: 16px 16px 0 0; animation-name: sheet; z-index: 5;
@@ -212,7 +236,7 @@
      it had no bottom edge, which on a phone left it at the top of the screen, over the title and the year) */
   .short { bottom: 0; height: auto; max-height: 78vh; overflow-y: auto; }
   /* (clear of the time bar, which is four rows deep on a phone) */
-  .narration { bottom: 200px; }
+  .narration { bottom: 230px; }
   .split { grid-template-columns: 1fr; }
 }
 /* Under a finger the cross that closes a panel is 44 points each way instead of 24 by 29: the room is added round it
@@ -232,6 +256,7 @@
   position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); min-width: 250px; padding: 6px;
   display: flex; flex-direction: column; gap: 1px; background: rgba(10, 12, 18, 0.94); animation: fade 0.18s ease both; z-index: 5;
 }
+.dockRead .menu { left: auto; right: 0; transform: none; }
 .bar .menu button {
   height: auto; padding: 8px 12px; text-align: left; display: flex; flex-direction: column; gap: 2px; opacity: 0.85; white-space: normal;
 }

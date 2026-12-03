@@ -7,7 +7,7 @@ import { actions, togglePanel, useStore, type Panel } from './store';
 import css from './ui.module.css';
 
 /** A button that opens a small list above the bar; the list closes on a choice, on Escape and on a click elsewhere. */
-function Menu({ label, title, items }: { label: string; title: string; items: { key: string; text: string; sub?: string; on: () => void; active?: boolean; disabled?: boolean }[] }) {
+function Menu({ label, title, items, icon }: { label: string; title: string; icon?: string; items: { key: string; text: string; sub?: string; on: () => void; active?: boolean; disabled?: boolean }[] }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -20,7 +20,7 @@ function Menu({ label, title, items }: { label: string; title: string; items: { 
   }, [open]);
   return (
     <div ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
-      <button class={open || items.some((i) => i.active) ? css.active : ''} onClick={() => setOpen(!open)} title={title} aria-haspopup="menu" aria-expanded={open}>{label} ▴</button>
+      <button class={open || items.some((i) => i.active) ? css.active : ''} onClick={() => setOpen(!open)} title={title} aria-haspopup="menu" aria-expanded={open}>{icon && <i aria-hidden="true">{icon}</i>}{label} ▴</button>
       {open && (
         <div class={`${css.panel} ${css.menu}`} role="menu">
           {items.map((i) => (
@@ -40,7 +40,7 @@ export function GoToMenu() {
   const towns = st ? st.settlements > 0 : false;
   const animals = st?.stage === 'animals';
   return (
-    <Menu label="Go to" title="Fly to something worth seeing" items={[
+    <Menu label="Go to" icon="➚" title="Fly to something worth seeing" items={[
       { key: 'city', text: 'The greatest city', sub: towns ? 'the largest town there is' : 'no one has built one yet', on: () => actions.goTo('city'), disabled: !towns },
       { key: 'herd', text: 'A herd of animals', sub: animals ? 'down to the ground among them' : 'there are no animals yet', on: () => actions.goTo('herd'), disabled: !animals },
       { key: 'event', text: 'The latest great event', sub: 'where the chronicle last had news', on: () => actions.goTo('event') },

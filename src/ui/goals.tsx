@@ -25,7 +25,7 @@ export function Goals() {
             <div class={`${css.goal} ${here ? css.goalDone : ''}`} key={goal.id}>
               <div class={css.goalTitle}>
                 <b>{here ? '✓ ' : ''}{goal.title}</b>
-                <button class={css.link} style={{ marginRight: 0 }} onClick={() => actions.trackGoal(s.goalTracked === goal.id ? '' : goal.id)}>
+                <button class={css.link} style={{ marginRight: 0 }} onClick={() => actions.trackGoal(s.goalTracked === goal.id ? 'off' : goal.id)}>
                   {s.goalTracked === goal.id ? 'following' : 'follow'}
                 </button>
               </div>
@@ -50,16 +50,24 @@ export function Goals() {
   );
 }
 
-/** The goal being followed, as a small box beside the title (under it on a phone). */
+/** The goal being followed, as a small box beside the title (under it on a phone). With none chosen, the
+ *  nearest goal not yet reached is offered, so a new player has something to aim at; ✕ puts the box away
+ *  (the Goals panel brings it back). */
 export function GoalMarker() {
   const s = useStore();
-  const g = s.goals.find((x) => x.goal.id === s.goalTracked);
+  if (s.goalTracked === 'off' || s.welcome) return null;
+  const chosen = s.goals.find((x) => x.goal.id === s.goalTracked);
+  const g = chosen ?? s.goals.filter((x) => !x.here).sort((a, b) => b.result.progress - a.result.progress)[0];
   if (!g) return null;
+  const open = () => update({ panel: s.panel === 'goals' ? 'none' : 'goals' });
   return (
-    <button class={`${css.panel} ${css.goalMarker}`} onClick={() => update({ panel: s.panel === 'goals' ? 'none' : 'goals' })} title="Open goals">
+    <div class={`${css.panel} ${css.goalMarker}`} role="button" tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.key === 'Enter') open(); }} title="Open goals">
+      <span class={css.goalKicker}>{chosen ? 'following' : 'next goal'}
+        <button class={css.goalHide} aria-label="Hide the goal" title="Hide (the Goals panel brings it back)" onClick={(e) => { e.stopPropagation(); actions.trackGoal('off'); }}>✕</button>
+      </span>
       <span>{g.here ? '✓ ' : ''}{g.goal.title}</span>
       <span class={css.goalMeter}><i style={{ width: `${Math.round((g.here ? 1 : g.result.progress) * 100)}%` }} /></span>
-      <span class={css.sub}>{g.result.note}</span>
-    </button>
+      <span class={css.sub}>{g.here ? 'reached' : g.result.note}</span>
+    </div>
   );
 }

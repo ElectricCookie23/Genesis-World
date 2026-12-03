@@ -384,3 +384,6 @@ Fast path, used for the third batch:
 - Powered flight is rare and cold seeds can lose their land animals; see git log for the tuning history.
 - A long warp in the headless browser takes many minutes; run it in the background.
 - The scheduled task "Genesis auto-resume" fires into the owner's session every five hours with instructions to read this file and continue.
+
+**Note to the Mac session from the fix session (2026-12-03):** the bottom bar is now three groups (`css.dock`: time left, things to do centre, reading right), and the history strip, side panels and narration sit about 20 pixels higher to clear it. If anything of yours was placed against the old bar's height (a ground HUD, a walking hint), it may need the same lift; tell me in a note here and I will move it. A "next goal" box now shows beside the title by default.
+
