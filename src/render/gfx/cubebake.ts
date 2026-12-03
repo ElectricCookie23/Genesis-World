@@ -161,6 +161,18 @@ export class CubeBake {
   }
 
   /** Upload a cube map after its channels were filled. */
+  /** What the graphics card reads from a channel of a map in a direction: between the four texels round it. */
+  at(tex: CubeTexture, channel: number, x: number, y: number, z: number): number {
+    const entry = this.textures.find((t) => t.tex === tex)!, n = this.size;
+    const ax = Math.abs(x), ay = Math.abs(y), az = Math.abs(z), m = Math.max(ax, ay, az);
+    const face = ax === m ? (x > 0 ? 0 : 1) : ay === m ? (y > 0 ? 2 : 3) : z > 0 ? 4 : 5;
+    const u = (face === 0 ? -z : face === 1 ? z : face === 5 ? -x : x) / m, v = (face === 2 ? z : face === 3 ? -z : -y) / m;
+    const px = Math.max(0, Math.min(n - 1, (u * 0.5 + 0.5) * n - 0.5)), py = Math.max(0, Math.min(n - 1, (v * 0.5 + 0.5) * n - 0.5));
+    const i = Math.min(n - 2, Math.floor(px)), j = Math.min(n - 2, Math.floor(py)), fx = px - i, fy = py - j;
+    const data = entry.faces[face]!.image.data as Float32Array | Uint8Array, o = (j * n + i) * 4 + channel, row = n * 4;
+    return ((data[o]! * (1 - fx) + data[o + 4]! * fx) * (1 - fy) + (data[o + row]! * (1 - fx) + data[o + row + 4]! * fx) * fy) / (entry.float ? 1 : 255);
+  }
+
   commit(tex: CubeTexture): void {
     const entry = this.textures.find((t) => t.tex === tex)!;
     for (const f of entry.faces) f.needsUpdate = true;

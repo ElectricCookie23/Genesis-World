@@ -69,3 +69,16 @@ describe('walking', () => {
     for (const h of flat.slice(30)) expect(h).toBeCloseTo(EYE, 6);
   });
 });
+
+describe('craters of a young world', () => {
+  it('are bowls with raised rims, and leave most of the land as it was', async () => {
+    const { craterHeight } = await import('../src/render/gfx/ground');
+    let low = 0, high = 0, sum = 0, flat = 0;
+    const n = 20000;
+    for (let i = 0; i < n; i++) { const y = 1 - (2 * (i + 0.5)) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996, h = craterHeight(Math.cos(a) * r, y, Math.sin(a) * r); low = Math.min(low, h); high = Math.max(high, h); sum += h; if (Math.abs(h) < 0.0002) flat++; }
+    expect(low).toBeLessThan(-0.004);
+    expect(high).toBeGreaterThan(0.001);
+    expect(Math.abs(sum / n)).toBeLessThan(0.004);
+    expect(flat / n).toBeGreaterThan(0.15);
+  });
+});

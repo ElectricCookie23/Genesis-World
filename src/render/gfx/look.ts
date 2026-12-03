@@ -3,10 +3,13 @@
 import { Vector3 } from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { RNG, hashSeed } from '../../sim/rng';
+import { REAL_PLANETS, type RealPlanet } from './exoplanets';
 
 export type StarType = 'red' | 'orange' | 'yellow' | 'white' | 'blue-white';
 
 export interface WorldLook {
+  /** The real planet this world's star is taken from (none is known yet that circles a white or blue-white star and could be like this). */
+  twin?: RealPlanet;
   star: StarType;
   starName: string;
   /** Colour of direct starlight (linear RGB, about unit brightness). */
@@ -55,6 +58,14 @@ type RGB = [number, number, number];
 const mixRGB = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const jitter = (c: RGB, r: RNG, amount: number): RGB => [Math.max(0, c[0] * (1 + (r.next() - 0.5) * amount)), Math.max(0, c[1] * (1 + (r.next() - 0.5) * amount)), Math.max(0, c[2] * (1 + (r.next() - 0.5) * amount))];
 
+/** The colour of something this hot (linear RGB, the brightest part 1), as an eye that has grown used to it would see it. */
+export function starLight(kelvin: number): RGB {
+  const t = kelvin / 100;
+  const g = t <= 66 ? 99.47 * Math.log(t) - 161.12 : 288.12 * Math.pow(t - 60, -0.0755), b = t >= 66 ? 255 : t <= 19 ? 0 : 138.52 * Math.log(t - 10) - 305.04, red = t <= 66 ? 255 : 329.7 * Math.pow(t - 60, -0.1332);
+  const c = [red, g, b].map((v) => Math.pow(Math.max(0, Math.min(255, v)) / 255, 2.2)) as RGB;
+  return mixRGB(c, [1, 1, 1], 0.22);
+}
+
 /** Everything about a world's look follows from its seed, so a seed code reproduces it exactly. */
 export function worldLook(seed: string): WorldLook {
   const r = new RNG(hashSeed(`look:${seed}`));
@@ -68,10 +79,13 @@ export function worldLook(seed: string): WorldLook {
     white: { name: 'a white star', color: [1.0, 0.98, 0.96], size: 0.85, power: 1.12 },
     'blue-white': { name: 'a blue-white star', color: [0.78, 0.88, 1.0], size: 0.65, power: 1.22 },
   };
-  const starColor = STARS[star].color;
+  // a star of this kind that is known to have a planet like this one, where there is one
+  const known = REAL_PLANETS.filter((p) => (star === 'red' ? p.star < 3300 : star === 'orange' ? p.star >= 3300 && p.star < 4500 : star === 'yellow' && p.star >= 4500));
+  const twin = known.length ? new RNG(hashSeed(`twin:${seed}`)).pick(known) : undefined;
+  const starColor = twin ? starLight(twin.star) : STARS[star].color;
   // the sky's bodies are rolled on their own stream, so the colours of a world do not depend on them
   const sk = new RNG(hashSeed(`sky:${seed}`));
-  const size = STARS[star].size * sk.range(0.85, 1.2), power = STARS[star].power * sk.range(0.9, 1.1);
+  const rolled = STARS[star].size * sk.range(0.85, 1.2), size = twin ? Math.max(0.7, Math.min(4.2, twin.sun)) : rolled, power = STARS[star].power * sk.range(0.9, 1.1);
   const kinds = Object.keys(STARS) as StarType[];
   const mate = STARS[kinds[sk.int(kinds.length)]!];
   // half of all pairs are close, and rise and set together
@@ -128,6 +142,7 @@ export function worldLook(seed: string): WorldLook {
   // aurora colours come from the gases that glow: oxygen green and violet, or reds and pinks without it
   const oxygenRich = sky.name.includes('oxygen') || sky.name.includes('teal') || sky.name.includes('green');
   return {
+    ...(twin ? { twin } : {}),
     star, starName: STARS[star].name,
     starColor: jitter(starColor, r, 0.06).map((c) => c * power) as RGB, starSize: size,
     star2Color: mate.color, star2Size: sk.range(0.5, 1.1) * Math.min(size, mate.size), star2Angle, star2Lift: sk.range(-0.12, 0.2),

@@ -1,11 +1,9 @@
-import { SHAPE_LEVEL } from './ground';
+import { CRATERS, SHAPE_LEVEL } from './ground';
 // The planet's surface: quadtree cube-sphere geometry displaced by the baked height map plus
 // GPU-eroded detail, shaded per pixel with materials blended from slope, height, moisture and temperature.
 import { MeshBasicNodeMaterial, type Texture, type Vector3 } from 'three/webgpu';
-import {
-  abs, atan, cameraPosition, cross, dot, exp, float, fract, max, min, mix, normalize, positionWorld, pow, reflect, select, sin, smoothstep, sqrt, step, texture, varying, vec2, vec3,
-} from 'three/tsl';
-import { EXAG, uExposure, uUnderwater, uFossil, uFungal, uImpact, uOverlay, uHazeAmount, uHazeTint, uMolten, uMoonDir, uRing, uSeaKm, uSun2, uSun2Dir, uSunDir, uTime } from '../common';
+import { abs, atan, cameraPosition, cross, dot, exp, float, floor, Fn, fract, If, max, min, mix, normalize, positionWorld, pow, reflect, select, sin, smoothstep, sqrt, step, texture, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { EXAG, uExposure, uUnderwater, uFossil, uFungal, uImpact, uOverlay, uHazeAmount, uHazeTint, uMolten, uMoonDir, uRing, uSeaKm, uSun2, uSun2Dir, uSunDir, uTime, uYouth } from '../common';
 import { cloudShadowAt } from '../clouds';
 import type { ErosionBake } from './erosion';
 import { uLook } from './look';
@@ -73,8 +71,54 @@ export function groundRadiusNode(data: PlanetData, erosionTex: Texture, dir: N):
     bed = smoothstep(width.mul(6).add(0.0018), width, away).mul(smoothstep(0.0, 0.02, RV.a)).mul(land);
   }
   const h = elev.add(tri(TILE_COARSE).sub(0.5).mul(2).mul(coarse).mul(float(1).sub(bed.mul(0.85)))).add(tri(TILE_FINE).sub(0.5).mul(2).mul(fine).mul(float(1).sub(bed))).sub(bed.mul(0.018));
-  return float(1).add(h.mul(EXAG));
+  return float(1).add(cratered(h, elev, dir).mul(EXAG));
 }
+
+/** A number from a cell's place, the same on every card and on the page (`craterHeight` in gfx/ground.ts). */
+const hash3 = (c: N, k: number): N => {
+  const p: N = fract(c.add(k).mul(0.1031)).toVar();
+  // (kept small: a card's numbers have seven figures, and with larger ones the craters lay an eye's height off)
+  p.addAssign(dot(p, p.yzx.add(3.33)));
+  return fract(p.x.add(p.y).mul(p.z));
+};
+/**
+ * Craters, as the land of a young world has them. Three sizes, each covering as much ground as the others: on the Moon
+ * and Mars there are about four times as many craters for every halving of their width. A bowl a fifth as deep as it is
+ * wide, a raised rim, and a peak in the middle of the great ones. Returns the slope they give the ground (xyz) and how
+ * dark or bright their floors and what was thrown out of them are (w); or, with `shape`, the height (x, planet radii).
+ * **The same shape is in `craterHeight` (gfx/ground.ts): change both together.**
+ */
+const craterField = (shape: boolean): N => (Fn as any)(([dir, camDist]: [N, N]) => {
+  const sum: N = (vec4 as any)(0, 0, 0, 0).toVar();
+  If(uYouth.greaterThan(0.01), () => {
+    CRATERS.forEach((scale, size) => {
+      const p: N = dir.mul(scale), corner: N = floor(p.sub(0.5));
+      // (the small ones are not drawn where a pixel is as wide as they are)
+      const seen: N = shape || size === 0 ? float(1) : smoothstep(60 / scale, 30 / scale, camDist);
+      for (let k = 0; k < 8; k++) {
+        const cell: N = corner.add(vec3(k & 1, (k >> 1) & 1, k >> 2)).toVar();
+        const a: N = hash3(cell, 100).toVar(), b: N = hash3(cell, 131).toVar();
+        const away: N = p.sub(cell.add(vec3(a, b, hash3(cell, 177)).sub(0.5).mul(0.5)).add(0.5)).toVar();
+        const r: N = b.mul(0.24).add(0.16), d: N = away.length().div(r).toVar();
+        const there: N = step(hash3(cell, 213), 0.6).mul(step(d, 2.4)).mul(seen);
+        const inside: N = step(d, 1), rim: N = exp(d.sub(1).div(0.2).pow2().negate()), peak: N = size === 0 ? exp(d.div(0.16).pow2().negate()) : float(0);
+        if (shape) sum.addAssign((vec4 as any)(d.mul(d).sub(1).mul(0.4).mul(inside).add(rim.mul(0.08)).add(peak.mul(0.12)).mul(r).div(scale).mul(there), 0, 0, 0));
+        else {
+          const tilt: N = d.mul(0.8).mul(inside).sub(d.sub(1).mul(4).mul(rim)).sub(d.mul(9.4).mul(peak));
+          sum.addAssign((vec4 as any)(away.normalize().mul(tilt), smoothstep(1.05, 0.6, d).mul(-0.2).add(rim.mul(0.12)).add(step(0.72, a).mul(smoothstep(2.4, 1, d)).mul(float(1).sub(inside)).mul(0.3))).mul(there));
+        }
+      }
+    });
+  });
+  return sum;
+});
+const craters: N = craterField(false), craterShape: N = craterField(true);
+/** The ground (km) with its craters: none in the sea, and none that lets the sea in. */
+const cratered = (h: N, elev: N, dir: N): N => {
+  const floorAt: N = uSeaKm.add(0.02), dry: N = smoothstep(0.02, 0.25, elev.sub(uSeaKm));
+  const cut: N = h.add(craterShape(dir, float(0)).x.mul(uYouth).mul(dry).div(EXAG));
+  return select(h.greaterThan(floorAt), max(cut, floorAt), h);
+};
 
 export class TerrainSurface {
   readonly sphere: QuadSphere;
@@ -105,9 +149,10 @@ export class TerrainSurface {
     const vA: N = (samplePlanet(data.height, vDir) as any).level(0);
     const vw = weights(vDir);
     const vAmp = shapeAmplitudes(vA.r, (samplePlanet(data.level, vDir) as any).level(0).r);
-    const vH = vA.r
+    const vPlain: N = vA.r
       .add(triplanar(vDir, TILE_COARSE, vw, true).r.sub(0.5).mul(2).mul(vAmp.coarse))
       .add(triplanar(vDir, TILE_FINE, vw, true).r.sub(0.5).mul(2).mul(vAmp.fine));
+    const vH: N = cratered(vPlain, vA.r, vDir);
     // skirts hang below the surface by a fraction of the patch width
     material.positionNode = vDir.mul(float(1).add(vH.mul(EXAG)).sub(pn.skirt.mul(pn.size).mul(0.06)));
 
@@ -148,7 +193,9 @@ export class TerrainSurface {
     const e3: N = triplanar(dir, TILE_MICRO, w, false);
     const grad: N = macro.add(detailGrad(e1, TILE_COARSE, amp.coarse)).add(detailGrad(e2, TILE_FINE, amp.fine).mul(fineFade))
       .add(detailGrad(e3, TILE_MICRO, float(0.0045)).mul(microFade));
-    const Nrm: N = normalize(dir.sub(grad.sub(dir.mul(dot(grad, dir)))));
+    // (worn away by water, and buried by snow and by anything that grows)
+    const pits: N = craters(dir, camDist).mul(uYouth).mul(smoothstep(0.0, 0.12, above)).mul(float(1).sub(smoothstep(0.1, 0.4, B.r))).mul(float(1).sub(smoothstep(0.6, 2.5, A.a).mul(0.8))).toVar();
+    const Nrm: N = normalize(dir.sub(grad.add(pits.xyz).sub(dir.mul(dot(grad.add(pits.xyz), dir)))));
     const slope: N = float(1).sub(dot(Nrm, dir)).clamp(0, 1);
     const steep: N = smoothstep(0.05, 0.2, slope);
 
@@ -184,6 +231,7 @@ export class TerrainSurface {
     const plates = smoothstep(0.47, 0.5, abs(e2.r.sub(0.5)).add(0.42));
     ground = mix(ground, mix(vec3(0.9, 0.88, 0.84), vec3(0.62, 0.6, 0.58), plates), saltAmt);
     let albedo: N = mix(ground, rock, max(steep, smoothstep(3.0, 5.0, above).mul(0.75)));
+    albedo = albedo.mul(pits.w.add(1).clamp(0.45, 1.6));
     // where water has run, the ground is darker and smoother
     albedo = albedo.mul(float(1).sub(e1.a.mul(0.3)));
     // living ground cover in this world's own pigments

@@ -66,11 +66,16 @@ export class PlanetData {
     const fill = (tex: CubeTexture, ch: number, values: ArrayLike<number>, scale = 1, offset = 0): void => { steps.push(() => b.fill(tex, ch, values, scale, offset)); };
     const made = (tex: CubeTexture, ch: number, value: (i: number) => number): void => { steps.push(() => { for (let i = 0; i < n; i++) s[i] = value(i); b.fill(tex, ch, s); }); };
     const commit = (tex: CubeTexture): void => { steps.push(() => b.commit(tex)); };
+    // (a world's air is still filling with water in its first half million years, and from space it had no weather at
+    // all: a planet with seas is mostly cloud)
+    let cloud = 0;
+    for (let i = 0; i < n; i++) cloud += cells.cloud[i]!;
+    const thicker = Math.max(1, Math.min(3.5, (0.22 * n) / Math.max(1, cloud)));
     // terrain and climate
     if (land) fill(this.height, 0, cells.elevation);
     fill(this.height, 1, cells.temperature); fill(this.height, 2, cells.moisture); fill(this.height, 3, cells.snow); commit(this.height);
     fill(this.cover, 0, cells.vegetation); fill(this.cover, 1, cells.canopy); fill(this.cover, 2, cells.ash); fill(this.cover, 3, cells.lava); commit(this.cover);
-    fill(this.life, 0, cells.fields); fill(this.life, 1, cells.reef, 0.5, 0.5); fill(this.life, 2, cells.bloom); fill(this.life, 3, cells.cloud); commit(this.life);
+    fill(this.life, 0, cells.fields); fill(this.life, 1, cells.reef, 0.5, 0.5); fill(this.life, 2, cells.bloom); fill(this.life, 3, cells.cloud, thicker); commit(this.life);
     fill(this.extra, 0, cells.trail ?? cells.lights);
     made(this.extra, 1, (i) => { const p = plants.get(cells.flora[i]!); return p ? p.genes[PG.LeafHue]! : 0.5; });
     made(this.extra, 2, (i) => Math.min(1, Math.hypot(cells.windE[i]!, cells.windN[i]!) * 0.7));

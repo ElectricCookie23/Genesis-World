@@ -87,6 +87,8 @@ export const uPlumeWind = [0, 1, 2, 3].map(() => uniform(new Vector4(0, 0, 0, 1)
 export const uDitherFrame = uniform(0);
 /** Scene brightness multiplier chosen by the auto exposure. */
 export const uExposure = uniform(1);
+/** How young the land is, 1..0: craters from the time the world formed are still on it, and weather wears them away. */
+export const uYouth = uniform(0);
 /** Ground mist near the camera, 0..1. */
 export const uFog = uniform(0);
 /** A rainbow opposite the star, 0..1. */
