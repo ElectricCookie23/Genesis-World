@@ -13,7 +13,7 @@ const young = () => { const sim = new Simulation(SEED, N, grid); sim.step(1000);
 // one world grown until animals are well established, shared by copies
 let grown: SaveState | null = null;
 const living = () => {
-  if (!grown) { const s = new Simulation(SEED, N, grid); s.civ.step = () => undefined; /* (a world with no people of its own: each test brings its towns) */ for (let y = 0; y < 90e6; y += 15000) s.step(15000); grown = saveSimulation(s); }
+  if (!grown) { const s = new Simulation(SEED, N, grid); s.civ.step = () => undefined; s.strange.hiveMind = () => undefined; /* (no people and no great mind of its own: each test brings what it needs) */ for (let y = 0; y < 90e6; y += 15000) s.step(15000); grown = saveSimulation(s); }
   const sim = new Simulation(SEED, N, grid); loadSimulation(sim, grown); return sim;
 };
 const ofType = (sim: Simulation, type: string) => sim.events.events.filter((e) => e.type === type);
