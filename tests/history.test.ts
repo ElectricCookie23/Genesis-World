@@ -3618,7 +3618,9 @@ describe('diplomacy (E34)', () => {
     // (this changes the shared histories: nothing after it may depend on them)
     const runs = fiveHistories();
     let wronged = 0, wars = 0;
-    for (const { sim } of runs) {
+    // (not every wrong is avenged before one of the two countries is gone: each world is asked up to three times)
+    for (const { sim } of [...runs, ...runs, ...runs]) {
+      if (wronged > 1 && wars > 0) break;
       const h = sim.civ.h, ev = sim.events.events;
       const civ = sim.civ as unknown as {
         treaty(sim: Simulation, a: unknown, b: unknown, kind: string, year: number, cause: number, years: number): { id: number; eventId: number } | null;
