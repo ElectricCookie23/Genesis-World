@@ -334,3 +334,18 @@
 .trendDown { color: #f08f7a; opacity: 0.9; }
 .faint { opacity: 0.45; }
 
+/* ---- the Experiments: each change a card with its emblem, chosen with one click anywhere on it */
+.tool {
+  all: unset; cursor: pointer; display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; width: 100%; box-sizing: border-box;
+  padding: 8px 10px; margin: 0 0 4px; border-radius: 10px; border: 1px solid transparent; transition: background 0.2s, border-color 0.2s, transform 0.12s;
+}
+.tool:hover { background: rgba(255, 255, 255, 0.06); }
+.tool:active { transform: scale(0.985); }
+.tool > i { font-style: normal; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: rgba(255, 255, 255, 0.06); color: var(--accent); font-size: 16px; }
+.tool > span { display: flex; flex-direction: column; gap: 1px; }
+.tool > span b { font-weight: 500; }
+.tool > em { font-style: normal; font-size: 11px; opacity: 0.55; white-space: nowrap; }
+.toolOn { background: var(--accent-soft); border-color: rgba(233, 201, 141, 0.4); }
+.toolOn > i { background: var(--accent); color: #1a1408; }
+.toolOn > em { opacity: 1; color: #fff1d6; }
+

@@ -434,6 +434,16 @@ const TOOL_GROUPS: [string, string, [string, string, string][]][] = [
   ]],
 ];
 
+/** A short name and an emblem for each group of tools (the tabs along the top of the panel), and an emblem for each tool. */
+const GROUP_TAB: Record<string, [string, string]> = {
+  Astronomical: ['Sky', '\u2604\uFE0E'], Geological: ['Rock', '\u25B2'], Environmental: ['Climate', '\u2744\uFE0E'], Ecological: ['Life', '\u273F\uFE0E'], Genetic: ['Inheritance', '\u29D6'],
+};
+const TOOL_MARK: Record<string, string> = {
+  meteor: '\u2604\uFE0E', comet: '\u2726', shatter: '\u25D0', rogue: '\u25CF', burst: '\u2737', tilt: '\u29B5',
+  mountain: '\u25B2', flip: '\u21C5', iceage: '\u2744\uFE0E', heat: '\u2600\uFE0E', flood: '\u2248', lightning: '\u03DF', shield: '\u25C8',
+  plague: '\u273A', life: '\u273F\uFE0E', generay: '\u2622\uFE0E', monolith: '\u25C6',
+};
+
 const DESIGN_GENES: [number, string, number][] = [
   [G.Size, 'size', 0.4], [G.LimbType, 'fins · legs · wings', 0.6], [G.LimbPairs, 'limb pairs', 0.5], [G.LimbLength, 'limb length', 0.5],
   [G.Neck, 'neck', 0.2], [G.Tail, 'tail', 0.4], [G.Horn, 'horns', 0.1], [G.Armor, 'armour', 0.1], [G.Water, 'water or land', 0.05],
@@ -671,33 +681,47 @@ export function FlatMap() {
 
 export function Experiments() {
   const s = useStore();
+  // one group of tools at a time, chosen by the tabs along the top ('' for all of them, one after another)
+  const [group, setGroup] = useState('');
+  const shown = TOOL_GROUPS.filter(([g]) => !group || g === group);
   return (
     <div class={`${css.panel} ${css.side}`}>
       <div class={css.head}><h2>Experiments</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none', tool: '' })}>✕</button></div>
+      {!s.handsOff && (
+        <div class={css.chronicleFilter} role="tablist" aria-label="Kinds of change">
+          <button role="tab" aria-selected={!group} class={!group ? css.active : ''} onClick={() => setGroup('')}>All</button>
+          {TOOL_GROUPS.map(([g]) => (
+            <button role="tab" key={g} aria-selected={group === g} class={group === g ? css.active : ''} onClick={() => setGroup(g)} title={g}>
+              <span aria-hidden="true" style={{ marginRight: '5px', color: 'var(--accent)' }}>{GROUP_TAB[g]?.[1]}</span>{GROUP_TAB[g]?.[0] ?? g}
+            </button>
+          ))}
+        </div>
+      )}
       <div class={css.scroll}>
-        <p class={css.sub} style={{ margin: '0 0 6px' }}>Change one thing and watch what follows from it. The chronicle records every change you make and traces its effects.</p>
+        <p class={css.sub} style={{ margin: '0 0 6px' }}>Change one thing and watch what follows from it. Choose a change, then click the planet where it should happen. The chronicle records it and traces what it leads to.</p>
         <div class={css.row}>
           <span>Hands-off mode<br /><span class={css.sub}>Lock every tool and let the world run untouched.</span></span>
           <button class={css.btn} onClick={() => update({ handsOff: !s.handsOff, tool: '' })}>{s.handsOff ? 'on' : 'off'}</button>
         </div>
-        {!s.handsOff && TOOL_GROUPS.map(([group, about, tools]) => (
-          <div key={group}>
-            <div class={css.toolGroup}><b>{group}</b><span class={css.sub}>{about}</span></div>
+        {!s.handsOff && shown.map(([g, about, tools]) => (
+          <div key={g}>
+            <div class={css.toolGroup}><b>{g}</b><span class={css.sub}>{about}</span></div>
             {tools.map(([id, name, what]) => (
-              <div class={css.row} key={id}>
-                <span>{name}<br /><span class={css.sub}>{what}</span></span>
-                <button class={css.btn} style={{ opacity: s.tool === id ? 1 : 0.8 }} onClick={() => update({ tool: s.tool === id ? '' : id })}>{s.tool === id ? 'cancel' : 'aim'}</button>
-              </div>
+              <button class={`${css.tool} ${s.tool === id ? css.toolOn : ''}`} key={id} aria-pressed={s.tool === id} onClick={() => update({ tool: s.tool === id ? '' : id })}>
+                <i aria-hidden="true">{TOOL_MARK[id] ?? '\u2022'}</i>
+                <span><b>{name}</b><span class={css.sub}>{what}</span></span>
+                <em>{s.tool === id ? 'click the planet · cancel' : 'choose'}</em>
+              </button>
             ))}
-            {group === 'Genetic' && (
-              <div class={css.row}>
-                <span>Design a species<br /><span class={css.sub}>Choose its traits, release it, and see whether it lasts.</span></span>
-                <button class={css.btn} onClick={() => update({ panel: 'designer' })}>open</button>
-              </div>
+            {g === 'Genetic' && (
+              <button class={css.tool} onClick={() => update({ panel: 'designer' })}>
+                <i aria-hidden="true">{'\u270E\uFE0E'}</i>
+                <span><b>Design a species</b><span class={css.sub}>Choose its traits, release it, and see whether it lasts.</span></span>
+                <em>open</em>
+              </button>
             )}
           </div>
         ))}
-        {s.tool && <p class={css.sub}>Click a spot on the planet to use it there.</p>}
       </div>
     </div>
   );
