@@ -1,8 +1,8 @@
 {
  "made": "2026-12-03",
  "source": "OpenAlex (https://openalex.org): peer-reviewed journal articles and reviews, best match first, cited 30 times or more (5 for narrow topics), health sciences left out",
- "count": 1530,
- "topics": 116,
+ "count": 1568,
+ "topics": 123,
  "works": [
   {
    "doi": "10.1093/mnras/stx2844",
@@ -4246,6 +4246,1052 @@
    "licence": null,
    "openalex": "https://openalex.org/W2093219900",
    "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1111/j.1365-2966.2012.21328.x",
+   "title": "Tidal disruption of satellites and formation of narrow rings",
+   "authors": [
+    "Z. M. Leinhardt",
+    "Gordon I. Ogilvie",
+    "Henrik N. Latter",
+    "Eiichiro Kokubo"
+   ],
+   "more_authors": 0,
+   "year": 2012,
+   "journal": "Monthly Notices of the Royal Astronomical Society",
+   "kind": "article",
+   "cited_by": 37,
+   "match": "strong",
+   "field": "Planets and orbits",
+   "topics": [
+    "Roche limit tidal disruption satellite ring formation"
+   ],
+   "systems": [
+    "sim/moons.ts (what a broken moon becomes)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1111/j.1365-2966.2012.21328.x",
+   "licence": null,
+   "openalex": "https://openalex.org/W2156311586",
+   "discipline": "Earth and Planetary Sciences"
+  },
+  {
+   "doi": "10.3847/2041-8205/828/1/l8",
+   "title": "FORMATION OF CENTAURS’ RINGS THROUGH THEIR PARTIAL TIDAL DISRUPTION DURING PLANETARY ENCOUNTERS",
+   "authors": [
+    "Ryuki Hyodo",
+    "S. Charnoz",
+    "Hidenori Genda",
+    "Keiji Ohtsuki"
+   ],
+   "more_authors": 0,
+   "year": 2016,
+   "journal": "The Astrophysical Journal Letters",
+   "kind": "article",
+   "cited_by": 47,
+   "match": "strong",
+   "field": "Planets and orbits",
+   "topics": [
+    "Roche limit tidal disruption satellite ring formation"
+   ],
+   "systems": [
+    "sim/moons.ts (what a broken moon becomes)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.3847/2041-8205/828/1/l8",
+   "licence": null,
+   "openalex": "https://openalex.org/W2512005199",
+   "discipline": "Earth and Planetary Sciences"
+  },
+  {
+   "doi": "10.1006/icar.1995.1026",
+   "title": "Accretion in the Roche Zone: Coexistence of Rings and Ringmoons",
+   "authors": [
+    "R. M. Canup",
+    "L. W. Esposito"
+   ],
+   "more_authors": 0,
+   "year": 1995,
+   "journal": "Icarus",
+   "kind": "article",
+   "cited_by": 101,
+   "match": "strong",
+   "field": "Planets and orbits",
+   "topics": [
+    "Roche limit tidal disruption satellite ring formation"
+   ],
+   "systems": [
+    "sim/moons.ts (what a broken moon becomes)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2094294117",
+   "discipline": "Earth and Planetary Sciences"
+  },
+  {
+   "doi": "10.1016/j.icarus.2016.09.012",
+   "title": "Ring formation around giant planets by tidal disruption of a single passing large Kuiper belt object",
+   "authors": [
+    "Ryuki Hyodo",
+    "S. Charnoz",
+    "Keiji Ohtsuki",
+    "Hidenori Genda"
+   ],
+   "more_authors": 0,
+   "year": 2016,
+   "journal": "Icarus",
+   "kind": "article",
+   "cited_by": 69,
+   "match": "strong",
+   "field": "Planets and orbits",
+   "topics": [
+    "Roche limit tidal disruption satellite ring formation"
+   ],
+   "systems": [
+    "sim/moons.ts (what a broken moon becomes)"
+   ],
+   "free_to_read": true,
+   "free_url": "http://arxiv.org/abs/1609.02396",
+   "licence": null,
+   "openalex": "https://openalex.org/W2519659280",
+   "discipline": "Earth and Planetary Sciences"
+  },
+  {
+   "doi": "10.3847/1538-3881/aaf23a",
+   "title": "Three Dynamical Evolution Regimes for Coupled Ring-satellite Systems and Implications for the Formation of the Uranian Satellite Miranda",
+   "authors": [
+    "Andrew J Hesselbrock",
+    "David Andrew Minton"
+   ],
+   "more_authors": 0,
+   "year": 2019,
+   "journal": "The Astronomical Journal",
+   "kind": "article",
+   "cited_by": 30,
+   "match": "strong",
+   "field": "Planets and orbits",
+   "topics": [
+    "Roche limit tidal disruption satellite ring formation"
+   ],
+   "systems": [
+    "sim/moons.ts (what a broken moon becomes)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.3847/1538-3881/aaf23a",
+   "licence": "cc-by",
+   "openalex": "https://openalex.org/W2893313847",
+   "discipline": "Earth and Planetary Sciences",
+   "abstract": "In coupled ring-satellite systems, satellites exchange angular momentum with both the primary through tides and the ring through Lindblad torques, and may exchange material with the ring through accretion and tidal disruption. Here we show that these coupled ring-satellite systems fall into three distinct dynamical regimes, which we refer to as “Boomerang,” “Slingshot,” and “Torque-dependent.” These regimes are determined by the relative locations of the fluid Roche limit, the synchronous orbit, and the maximum orbit in which Lindblad torques can perturb a satellite. Satellites that accrete from rings in the Boomerang regime remain interior to the synchronous orbit, and may be driven back toward the primary by tides. Satellites that accrete from rings in the Slingshot regime form exterior to the synchronous orbit, and are always driven away from the primary. Satellites that accrete from rings in the Torque-dependent regime may exhibit either Boomerang or Slingshot behavior, depending on ring and satellite masses. We consider both known and hypothesized ring-satellite systems in the solar system, and identify which of these three regimes they fall into. We determine that Uranus exists within the Torque-dependent regime. Using the RING-MOONS code, which models the dynamical evolution of coupled ring-satellite systems, we show that the Uranian satellite Miranda may have accreted from a massive ancient Roche-interior ring and followed a Slingshot-like dynamical path to its present orbit beyond the synchronous orbit, while satellites that accreted after Miranda followed Boomerang-like evolutionary paths and remained interior to the synchronous orbit."
+  },
+  {
+   "doi": "10.1016/j.icarus.2008.10.019",
+   "title": "Did Saturn's rings form during the Late Heavy Bombardment?",
+   "authors": [
+    "S. Charnoz",
+    "Alessandro Morbidelli",
+    "Luke Dones",
+    "Julien J. Salmon"
+   ],
+   "more_authors": 0,
+   "year": 2008,
+   "journal": "Icarus",
+   "kind": "article",
+   "cited_by": 136,
+   "match": "weak",
+   "field": "Planets and orbits",
+   "topics": [
+    "Roche limit tidal disruption satellite ring formation"
+   ],
+   "systems": [
+    "sim/moons.ts (what a broken moon becomes)"
+   ],
+   "free_to_read": true,
+   "free_url": "http://arxiv.org/abs/0809.5073",
+   "licence": null,
+   "openalex": "https://openalex.org/W2077013113",
+   "discipline": "Earth and Planetary Sciences"
+  },
+  {
+   "doi": "10.1016/j.icarus.2024.116223",
+   "title": "Rapid formation of binary asteroid systems post rotational failure: A recipe for making atypically shaped satellites",
+   "authors": [
+    "John Wimarsson",
+    "Zhen Xiang",
+    "Fabio Ferrari",
+    "Martin Jutzi",
+    "Gustavo Madeira",
+    "Sabina D. Raducan"
+   ],
+   "more_authors": 1,
+   "year": 2024,
+   "journal": "Icarus",
+   "kind": "article",
+   "cited_by": 22,
+   "match": "weak",
+   "field": "Planets and orbits",
+   "topics": [
+    "Roche limit tidal disruption satellite ring formation"
+   ],
+   "systems": [
+    "sim/moons.ts (what a broken moon becomes)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1016/j.icarus.2024.116223",
+   "licence": "cc-by",
+   "openalex": "https://openalex.org/W4400843828",
+   "discipline": "Earth and Planetary Sciences",
+   "abstract": "Binary asteroid formation is a highly complex process, which has been highlighted with recent observations of satellites with unexpected shapes, such as the oblate Dimorphos by the NASA DART mission and the contact binary Selam by NASA’s Lucy mission. There is no clear consensus on which dynamical mechanisms determine the final shape of these objects. In turn, we explore a formation pathway where spin-up and rotational failure of a rubble pile asteroid lead to mass-shedding and a wide circumasteroidal debris disk in which the satellite forms. Using a combination of smooth-particle hydrodynamical and N-body simulations, we study the dynamical evolution in detail. We find that a debris disk containing matter corresponding to a few percent of the primary asteroid mass extending beyond the fluid Roche limit can consistently form both oblate and bilobate satellites via a series of tidal encounters with the primary body and mergers with other gravitational aggregates. Principally, satellites end up prolate (elongated) and on synchronous orbits, accreting mainly in a radial direction while tides from the primary asteroid keep the shape intact. However, close encounters and mergers can break the orbital state, leading to orbital migration and deformation. Satellite–satellite impacts occurring in this regime have lower impact velocities than merger-driven moon formation in e.g. planetary rings, leading to soft impacts between differently sized, non-spherical bodies. The resulting post-merger shape of the satellite is highly dependent on the impact geometry. Only moons having experienced a prior mild or catastrophic tidal disruption during a close encounter with the primary asteroid can become oblate spheroids, which is consistent with the predominantly prolate observed population of binary asteroid satellites."
+  },
+  {
+   "doi": "10.1007/s11214-025-01189-z",
+   "title": "The Age and Origin of Saturn’s Rings",
+   "authors": [
+    "Aurélien Crida",
+    "P. R. Estrada",
+    "P. D. Nicholson",
+    "Carl D. Murray"
+   ],
+   "more_authors": 0,
+   "year": 2025,
+   "journal": "Space Science Reviews",
+   "kind": "review",
+   "cited_by": 12,
+   "match": "strong",
+   "field": "Planets and orbits",
+   "topics": [
+    "origin and age of Saturn rings"
+   ],
+   "systems": [
+    "sim/moons.ts (rings thin and rain away)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1007/s11214-025-01189-z",
+   "licence": "cc-by",
+   "openalex": "https://openalex.org/W4412088555",
+   "discipline": "Earth and Planetary Sciences",
+   "abstract": "The origin of Saturn’s rings is a long standing mystery in planetary science, for which the age of this system is a critical constraint. After having clarified what the age of the rings may mean, this article reviews several aspects of this question. We discuss the exposure age, which was recently found to be on the order a few 100 Myrs based on the rings’ composition and their bombardment rate by micrometeoroids. The derivation of this age is explained, and the possible caveats are discussed, including the idea of a putative phenomenon of cleaning of the rings. We address the age of structures such as the Cassini division, plateaux, ramps, and how they are constrained by interactions with satellites and the effects of bombardment. We then address the dynamical evolution of the rings, due to viscosity, micrometeoroid bombardment, and satellite torques. Initially massive rings are found to viscously spread and lose mass quickly and then converge to the present mass in billions of years. However, the dynamical effects of micrometeoroid bombardment can take the reins over viscosity and may wipe the rings out efficiently. Naturally, consideration of ring origin also motivates us to review the ring formation models existing in the literature, and discuss their implications on the composition and age of the rings, in particular in the frame of large tidal dissipation inside Saturn. Finally, putting together and synthesizing these results, we conclude that a fully consistent picture for the origin and age of Saturn’s rings has yet to be established and more work remains to be done to resolve this important question."
+  },
+  {
+   "doi": "10.1016/0019-1035(91)90045-u",
+   "title": "A recent cometary origin for Saturn's rings?",
+   "authors": [
+    "Luke Dones"
+   ],
+   "more_authors": 0,
+   "year": 1991,
+   "journal": "Icarus",
+   "kind": "article",
+   "cited_by": 116,
+   "match": "strong",
+   "field": "Planets and orbits",
+   "topics": [
+    "origin and age of Saturn rings"
+   ],
+   "systems": [
+    "sim/moons.ts (rings thin and rain away)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2069628246",
+   "discipline": "Earth and Planetary Sciences"
+  },
+  {
+   "doi": "10.1038/s41550-019-0876-y",
+   "title": "Are Saturn’s rings actually young?",
+   "authors": [
+    "Aurélien Crida",
+    "S. Charnoz",
+    "Hsiang‐Wen Hsu",
+    "Luke Dones"
+   ],
+   "more_authors": 0,
+   "year": 2019,
+   "journal": "Nature Astronomy",
+   "kind": "article",
+   "cited_by": 60,
+   "match": "strong",
+   "field": "Planets and orbits",
+   "topics": [
+    "origin and age of Saturn rings"
+   ],
+   "systems": [
+    "sim/moons.ts (rings thin and rain away)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://insu.hal.science/insu-03586613",
+   "licence": "cc-by",
+   "openalex": "https://openalex.org/W2973959018",
+   "discipline": "Earth and Planetary Sciences"
+  },
+  {
+   "doi": "10.1016/j.icarus.2016.07.020",
+   "title": "Cassini microwave observations provide clues to the origin of Saturn's C ring",
+   "authors": [
+    "Zhimeng Zhang",
+    "Alexander G. Hayes",
+    "M. A. Janssen",
+    "P. D. Nicholson",
+    "Jeffrey N. Cuzzi",
+    "Imke de Pater"
+   ],
+   "more_authors": 3,
+   "year": 2016,
+   "journal": "Icarus",
+   "kind": "article",
+   "cited_by": 47,
+   "match": "weak",
+   "field": "Planets and orbits",
+   "topics": [
+    "origin and age of Saturn rings"
+   ],
+   "systems": [
+    "sim/moons.ts (rings thin and rain away)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2509248200",
+   "discipline": "Earth and Planetary Sciences"
+  },
+  {
+   "doi": "10.1007/bf00649769",
+   "title": "On the formation of Saturn's rings",
+   "authors": [
+    "Kari A. Lumme"
+   ],
+   "more_authors": 0,
+   "year": 1972,
+   "journal": "Astrophysics and Space Science",
+   "kind": "article",
+   "cited_by": 9,
+   "match": "strong",
+   "field": "Planets and orbits",
+   "topics": [
+    "origin and age of Saturn rings"
+   ],
+   "systems": [
+    "sim/moons.ts (rings thin and rain away)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W1967713847",
+   "discipline": "Earth and Planetary Sciences"
+  },
+  {
+   "doi": "10.1016/j.icarus.2017.04.008",
+   "title": "Exposure age of Saturn's A and B rings, and the Cassini Division as suggested by their non-icy material content",
+   "authors": [
+    "Zhimeng Zhang",
+    "Alexander G. Hayes",
+    "M. A. Janssen",
+    "P. D. Nicholson",
+    "Jeffrey N. Cuzzi",
+    "Imke de Pater"
+   ],
+   "more_authors": 1,
+   "year": 2017,
+   "journal": "Icarus",
+   "kind": "article",
+   "cited_by": 60,
+   "match": "strong",
+   "field": "Planets and orbits",
+   "topics": [
+    "origin and age of Saturn rings"
+   ],
+   "systems": [
+    "sim/moons.ts (rings thin and rain away)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2607532784",
+   "discipline": "Earth and Planetary Sciences"
+  },
+  {
+   "doi": "10.1016/s0032-0633(97)00059-7",
+   "title": "Arcs and clumps in the Encke division of Saturn's rings",
+   "authors": [
+    "C. Ferrari",
+    "A. Brahic"
+   ],
+   "more_authors": 0,
+   "year": 1997,
+   "journal": "Planetary and Space Science",
+   "kind": "article",
+   "cited_by": 11,
+   "match": "strong",
+   "field": "Planets and orbits",
+   "topics": [
+    "origin and age of Saturn rings"
+   ],
+   "systems": [
+    "sim/moons.ts (rings thin and rain away)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2057544149",
+   "discipline": "Earth and Planetary Sciences"
+  },
+  {
+   "doi": "10.1016/j.icarus.2010.05.030",
+   "title": "Long-term and large-scale viscous evolution of dense planetary rings",
+   "authors": [
+    "Julien J. Salmon",
+    "S. Charnoz",
+    "Aurélien Crida",
+    "A. Brahic"
+   ],
+   "more_authors": 0,
+   "year": 2010,
+   "journal": "Icarus",
+   "kind": "article",
+   "cited_by": 97,
+   "match": "weak",
+   "field": "Planets and orbits",
+   "topics": [
+    "origin and age of Saturn rings"
+   ],
+   "systems": [
+    "sim/moons.ts (rings thin and rain away)"
+   ],
+   "free_to_read": true,
+   "free_url": "http://arxiv.org/abs/1006.0633",
+   "licence": null,
+   "openalex": "https://openalex.org/W1965512831",
+   "discipline": "Earth and Planetary Sciences"
+  },
+  {
+   "doi": "10.3847/psj/ad29f4",
+   "title": "The Bombardment History of the Giant Planet Satellites",
+   "authors": [
+    "W. F. Bottke",
+    "David Vokrouhlický",
+    "David Nesvorný",
+    "Raphael Marschall",
+    "Alessandro Morbidelli",
+    "Rogerio Deienno"
+   ],
+   "more_authors": 4,
+   "year": 2024,
+   "journal": "The Planetary Science Journal",
+   "kind": "article",
+   "cited_by": 34,
+   "match": "weak",
+   "field": "Planets and orbits",
+   "topics": [
+    "origin and age of Saturn rings"
+   ],
+   "systems": [
+    "sim/moons.ts (rings thin and rain away)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.3847/psj/ad29f4",
+   "licence": "cc-by",
+   "openalex": "https://openalex.org/W4393431038",
+   "discipline": "Earth and Planetary Sciences",
+   "abstract": "The origins of the giant planet satellites are debated, with scenarios including formation from a protoplanetary disk, sequential assembly from massive rings, and recent accretion after major satellite–satellite collisions. Here, we test their predictions by simulating outer solar system bombardment and calculating the oldest surface ages on each moon. Our crater production model assumes the projectiles originated from a massive primordial Kuiper Belt (PKB) that experienced substantial changes from collisional evolution, which transformed its size frequency distribution into a wavy shape, and Neptune’s outward migration, which ejected most PKB objects onto destabilized orbits. The latter event also triggered an instability among the giant planets some tens of Myr after the solar nebula dispersed. We find all giant planet satellites are missing their earliest crater histories, with the likely source being impact resetting events. Iapetus, Hyperion, Phoebe, and Oberon have surface ages that are a few Myr to a few tens of Myr younger than when Neptune entered the PKB (i.e., they are 4.52–4.53 Gyr old). The remaining midsized satellites of Saturn and Uranus, as well as the small satellites located between Saturn’s rings and Dione, have surfaces that are younger still by many tens to many hundreds of Myr (4.1–4.5 Gyr old). A much wider range of surface ages are found for the large moons Callisto, Ganymede, Titan, and Europa (4.1, 3.4, 1.8, and 0.18 Gyr old, respectively). At present, we favor the midsized and larger moons forming within protoplanetary disks, with the other scenarios having several challenges to overcome."
+  },
+  {
+   "doi": "10.1086/ahr.111.4.961",
+   "title": "Early Modern Space Travel and the English Man in the Moon",
+   "authors": [
+    "David Cressy"
+   ],
+   "more_authors": 0,
+   "year": 2006,
+   "journal": "The American Historical Review",
+   "kind": "article",
+   "cited_by": 103,
+   "match": "weak",
+   "field": "Planets and orbits",
+   "topics": [
+    "origin and age of Saturn rings"
+   ],
+   "systems": [
+    "sim/moons.ts (rings thin and rain away)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2070302899",
+   "discipline": "Arts and Humanities"
+  },
+  {
+   "doi": "10.1038/ngeo2916",
+   "title": "An ongoing satellite–ring cycle of Mars and the origins of Phobos and Deimos",
+   "authors": [
+    "Andrew J Hesselbrock",
+    "David Andrew Minton"
+   ],
+   "more_authors": 0,
+   "year": 2017,
+   "journal": "Nature Geoscience",
+   "kind": "article",
+   "cited_by": 89,
+   "match": "strong",
+   "field": "Planets and orbits",
+   "topics": [
+    "ring-moon cycle Mars satellites Phobos"
+   ],
+   "systems": [
+    "sim/moons.ts (a moon re-forming from its ring)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2600366792",
+   "discipline": "Earth and Planetary Sciences"
+  },
+  {
+   "doi": "10.1007/s12524-018-0919-3",
+   "title": "Polygonal Impact Craters in the Thaumasia Minor, Mars: Role of Pre-existing Faults in Their Formation",
+   "authors": [
+    "Dipayan Dasgupta",
+    "Abhik Kundu",
+    "Keyur De",
+    "Nilanjan Dasgupta"
+   ],
+   "more_authors": 0,
+   "year": 2018,
+   "journal": "Journal of the Indian Society of Remote Sensing",
+   "kind": "article",
+   "cited_by": 12,
+   "match": "weak",
+   "field": "Planets and orbits",
+   "topics": [
+    "satellite system formation multiple moons terrestrial planets"
+   ],
+   "systems": [
+    "shared/recipe.ts (how many moons a world has)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2902564915",
+   "discipline": "Earth and Planetary Sciences"
+  },
+  {
+   "doi": "10.1016/j.icarus.2023.115564",
+   "title": "Rapid solidification of Earth’s magma ocean limits early lunar recession",
+   "authors": [
+    "Jun Korenaga"
+   ],
+   "more_authors": 0,
+   "year": 2023,
+   "journal": "Icarus",
+   "kind": "article",
+   "cited_by": 27,
+   "match": "strong",
+   "field": "Planets and orbits",
+   "topics": [
+    "tidal dissipation lunar recession ocean tides"
+   ],
+   "systems": [
+    "sim/moons.ts (tides from the moons)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1016/j.icarus.2023.115564",
+   "licence": "cc-by",
+   "openalex": "https://openalex.org/W4362608181",
+   "discipline": "Earth and Planetary Sciences",
+   "abstract": "The early evolution of the Earth–Moon system prescribes the tidal environment of the Hadean Earth and holds the key to the formation mechanism of the Moon and its thermal evolution. Estimating its early state by backtracking from the present, however, suffers from substantial uncertainties associated with ocean tides. Tidal evolution during the solidification of Earth’s magma ocean, on the other hand, has the potential to provide robust constraints on the Earth–Moon system before the appearance of a water ocean. Here we show that energy dissipation in a solidifying magma ocean results in considerably more limited lunar recession than previously thought, and that the Moon was probably still at the distance of ∼7–9 Earth radii at the end of solidification. This limited early recession aggravates the often overlooked difficulty of modeling tidal dissipation in Earth’s first billion years, but it also offers a new possibility of resolving the lunar inclination problem by allowing the operation of multiple excitation mechanisms."
+  },
+  {
+   "doi": "10.1007/s10569-016-9702-3",
+   "title": "Secular tidal changes in lunar orbit and Earth rotation",
+   "authors": [
+    "J. G. Williams",
+    "D. H. Boggs"
+   ],
+   "more_authors": 0,
+   "year": 2016,
+   "journal": "Celestial Mechanics and Dynamical Astronomy",
+   "kind": "article",
+   "cited_by": 87,
+   "match": "strong",
+   "field": "Planets and orbits",
+   "topics": [
+    "tidal dissipation lunar recession ocean tides"
+   ],
+   "systems": [
+    "sim/moons.ts (tides from the moons)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2472183474",
+   "discipline": "Earth and Planetary Sciences"
+  },
+  {
+   "doi": "10.1051/0004-6361/202243445",
+   "title": "The resonant tidal evolution of the Earth-Moon distance",
+   "authors": [
+    "Mohammad A Farhat",
+    "Pierre Auclair-Desrotour",
+    "Gwenaël Boué",
+    "J. Laskar"
+   ],
+   "more_authors": 0,
+   "year": 2022,
+   "journal": "Astronomy and Astrophysics",
+   "kind": "article",
+   "cited_by": 136,
+   "match": "weak",
+   "field": "Planets and orbits",
+   "topics": [
+    "tidal dissipation lunar recession ocean tides"
+   ],
+   "systems": [
+    "sim/moons.ts (tides from the moons)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1051/0004-6361/202243445",
+   "licence": "cc-by",
+   "openalex": "https://openalex.org/W4283812622",
+   "discipline": "Earth and Planetary Sciences",
+   "abstract": "Due to tidal interactions in the Earth-Moon system, the spin of the Earth slows down and the Moon drifts away. This recession of the Moon can now be measured with great precision, but it was noticed more than fifty years ago that simple tidal models extrapolated back in time lead to an age of the Moon that is largely incompatible with the geochronological and geochemical evidence. In order to evade this problem, more elaborate models have been proposed, taking into account the oceanic tidal dissipation. However, these models have not been able to fit both the estimated lunar age and the present rate of lunar recession simultaneously. In the present work, we present a physical model that reconciles these two constraints and yields a unique solution for the tidal history. This solution fits the available geological proxies for the history of the Earth-Moon system well and it consolidates the cyclostratigraphic method. Our work extends the lineage of earlier works on the analytical treatment of fluid tides on varying bounded surfaces that is further coupled with solid tidal deformations. This allows us to take into account the time-varying continental configuration on Earth by considering hemispherical and global ocean models. The resulting evolution of the Earth-Moon system involves multiple crossings of resonances in the oceanic dissipation that are associated with significant and rapid variations in the lunar orbital distance, the length of an Earth day and the Earth’s obliquity."
+  },
+  {
+   "doi": "10.2307/2256720",
+   "title": "The Intertidal Ecology of Cardigan Bay",
+   "authors": [
+    "Ronald G. Evans"
+   ],
+   "more_authors": 0,
+   "year": 1947,
+   "journal": "Journal of Ecology",
+   "kind": "article",
+   "cited_by": 57,
+   "match": "strong",
+   "field": "Life and ecology",
+   "topics": [
+    "intertidal zonation tidal range ecology"
+   ],
+   "systems": [
+    "sim/moons.ts (shore life and the tides)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2331794440",
+   "discipline": "Earth and Planetary Sciences"
+  },
+  {
+   "doi": "10.1017/s0025315400014168",
+   "title": "The Intertidal Ecology of Selected Localities in the Plymouth Neighbourhood",
+   "authors": [
+    "Ronald G. Evans"
+   ],
+   "more_authors": 0,
+   "year": 1947,
+   "journal": "Journal of the Marine Biological Association of the United Kingdom",
+   "kind": "article",
+   "cited_by": 93,
+   "match": "strong",
+   "field": "Life and ecology",
+   "topics": [
+    "intertidal zonation tidal range ecology"
+   ],
+   "systems": [
+    "sim/moons.ts (shore life and the tides)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2049956401",
+   "discipline": "Earth and Planetary Sciences"
+  },
+  {
+   "doi": "10.2307/2257088",
+   "title": "The Intertidal Ecology of Some Localities on the Atlantic Coast of France",
+   "authors": [
+    "Ronald G. Evans"
+   ],
+   "more_authors": 0,
+   "year": 1957,
+   "journal": "Journal of Ecology",
+   "kind": "article",
+   "cited_by": 29,
+   "match": "strong",
+   "field": "Life and ecology",
+   "topics": [
+    "intertidal zonation tidal range ecology"
+   ],
+   "systems": [
+    "sim/moons.ts (shore life and the tides)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2313071914",
+   "discipline": "Earth and Planetary Sciences"
+  },
+  {
+   "doi": "10.3390/jmse12081399",
+   "title": "Ecology of Intertidal Rocky Shores Related to Examples of Coastal Geology across Phanerozoic Time",
+   "authors": [
+    "Markes E. Johnson"
+   ],
+   "more_authors": 0,
+   "year": 2024,
+   "journal": "Journal of Marine Science and Engineering",
+   "kind": "review",
+   "cited_by": 12,
+   "match": "strong",
+   "field": "Life and ecology",
+   "topics": [
+    "intertidal zonation tidal range ecology"
+   ],
+   "systems": [
+    "sim/moons.ts (shore life and the tides)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.3390/jmse12081399",
+   "licence": "cc-by",
+   "openalex": "https://openalex.org/W4401594892",
+   "discipline": "Earth and Planetary Sciences",
+   "abstract": "The boundary between land and sea is among the most extensive and extreme ecological barriers on planet Earth. Intertidal organisms living at this junction are subject to potentially lethal conditions related to desiccation, temperature fluctuations, and wave shock. Although difficult to quantify at a global level, rocky coasts account for between a third and three-quarters of all shorelines today. Resistant to coastal erosion, rocky coasts also exhibit adaptations by marine invertebrates and marine algae within intertidal zones that are geographically widespread. Biotic composition is variable depending on the tidal range at any given place and on climatic differences between tropical and more temperate latitudes. Contemporary granite shores having low recession rates with well-established biotic zones are reviewed in three regions: Mount Desert Island in Maine, USA (44° N latitude), Mahé and Praslin islands in Seychelles (4°30′ S Latitude), and Lizard Island off the coast of Queensland, Australia (14°40′ S Latitude). The zonal composition and overall biotic diversity at these locations are compared, as well as the fossilization potential of key biota. Over the Phanerozoic time period during the last 538 million years, the ratio between land and ocean varied as a function of plate tectonics depending on the maximum dispersal or coalescence of continents and on relative changes in global sea level. Fossil biotas from a dozen paleoislands with dominant rocky shores that range from 485 million to 125,000 years in age are reviewed to show diversification through time, taking into account episodic mass extinctions. Relationships between storm tracks and volcanic eruptions that factor into physical disruptions are also considered as means of rapid burial and preservation. Themes related to rocky-shore ecology and paleoecology benefit from the cross-fertilization of ideas by marine biologists and marine paleontologists. It is hoped this review may attract a cohort of new students to these allied fields of study, especially in Asia, Africa, and South America."
+  },
+  {
+   "doi": "10.3354/meps274031",
+   "title": "Comparison of simple techniques for estimating chlorophyll a concentration in the intertidal zone using high spectral-resolution field-spectrometer data",
+   "authors": [
+    "V. Carrère",
+    "Nicolas Spilmont",
+    "Dominique Davoult"
+   ],
+   "more_authors": 0,
+   "year": 2004,
+   "journal": "Marine Ecology Progress Series",
+   "kind": "article",
+   "cited_by": 61,
+   "match": "strong",
+   "field": "Life and ecology",
+   "topics": [
+    "intertidal zonation tidal range ecology"
+   ],
+   "systems": [
+    "sim/moons.ts (shore life and the tides)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.3354/meps274031",
+   "licence": null,
+   "openalex": "https://openalex.org/W2037143261",
+   "discipline": "Earth and Planetary Sciences"
+  },
+  {
+   "doi": "10.1086/599321",
+   "title": "A Mechanistic Model to Study the Thermal Ecology of a Southeastern Pacific Dominant Intertidal Mussel and Implications for Climate Change",
+   "authors": [
+    "Gerhard R. Finke",
+    "Francisco Bozinovic",
+    "Sergio Andrés Navarrete"
+   ],
+   "more_authors": 0,
+   "year": 2009,
+   "journal": "Physiological and Biochemical Zoology",
+   "kind": "article",
+   "cited_by": 18,
+   "match": "strong",
+   "field": "Life and ecology",
+   "topics": [
+    "intertidal zonation tidal range ecology"
+   ],
+   "systems": [
+    "sim/moons.ts (shore life and the tides)"
+   ],
+   "free_to_read": true,
+   "free_url": "http://americanae.aecid.es/americanae/es/registros/registro.do?tipoRegistro=MTD&idBib=3450760",
+   "licence": "cc-by-nc-nd",
+   "openalex": "https://openalex.org/W2004511119",
+   "discipline": "Environmental Science"
+  },
+  {
+   "doi": "10.3354/meps08768",
+   "title": "Tidal influences on fish distributions on tropical eastern Pacific rocky shores (Colombia)",
+   "authors": [
+    "Gustavo Adolfo Castellanos-Galindo",
+    "Uwe Krumme",
+    "TJ Willis"
+   ],
+   "more_authors": 0,
+   "year": 2010,
+   "journal": "Marine Ecology Progress Series",
+   "kind": "article",
+   "cited_by": 35,
+   "match": "weak",
+   "field": "Life and ecology",
+   "topics": [
+    "intertidal zonation tidal range ecology"
+   ],
+   "systems": [
+    "sim/moons.ts (shore life and the tides)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.3354/meps08768",
+   "licence": null,
+   "openalex": "https://openalex.org/W1995888398",
+   "discipline": "Agricultural and Biological Sciences"
+  },
+  {
+   "doi": "10.3389/fmars.2018.00412",
+   "title": "Intertidal Biogeographic Subprovinces: Local and Regional Factors Shaping Fish Assemblages",
+   "authors": [
+    "Ryan Carlos de Andrades",
+    "Fabíola Seabra Machado",
+    "José Amorim Reis‐Filho",
+    "Raphael Mariano Macieira",
+    "Tommaso Giarrizzo"
+   ],
+   "more_authors": 0,
+   "year": 2018,
+   "journal": "Frontiers in Marine Science",
+   "kind": "article",
+   "cited_by": 29,
+   "match": "strong",
+   "field": "Life and ecology",
+   "topics": [
+    "intertidal zonation tidal range ecology"
+   ],
+   "systems": [
+    "sim/moons.ts (shore life and the tides)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.3389/fmars.2018.00412",
+   "licence": "cc-by",
+   "openalex": "https://openalex.org/W2900267604",
+   "discipline": "Agricultural and Biological Sciences",
+   "abstract": "Intertidal zones shelter a wealth of species and natural resources, provide important ecological services, and sustain several economic activities in coastal communities. However, the tidepool fish species that inhabit the intertidal zone are subject to a wide array of impacts due to the human presence and their accessibility, creating a challenge for the mitigation of habitat loss, in particular in tropical regions where the ecology and distribution of species are poorly known. In this study, we investigated tidepool fish species distribution patterns systematically across ca. 4,900 km of tropical Brazilian coastline (00–21° latitude) in order to verify the latitudinal trends and environmental variables influencing tidepool communities. A total of 5,113 fish specimens belonging to 67 taxa were collected at the 19 sites, revealing four distinct biogeographic subprovinces: Amazon Estuary (AE), Northern Mangrove (NM), Northeastern Semiarid (NS), and Tropical Warm (TW). Distance-based linear modeling evidenced in sequence water salinity, tidal range, shape of rocky shore formation, algae cover, distance to subtidal zone, latitude and rainfall as the most important environmental variables to shape biogeographic subprovinces. Fish species such as Bathygobius soporator, Bathygobius geminatus, Labrisomus nuchipinnis, and Scartella cristata presented wide distribution, occupying more than one subprovince. The trophic structure of the tidepool fishes also varied among subprovinces, with carnivores being associated with the AE subprovince, omnivores with the NM, and herbivores dominating the NS and TW. These findings reinforce the determining role of local and regional factors in the geographic distribution of fish and, in particular, highlight a new arrangement for the intertidal subprovinces of the tropical Brazilian shoreline, which may provide a valuable tool for the more effective management and conservation of this vulnerable ecosystem at the land-ocean interface."
+  },
+  {
+   "doi": "10.1111/j.1469-185x.1984.tb00412.x",
+   "title": "ECOLOGY AND EVOLUTION OF MATING SYSTEMS OF FIDDLER CRABS (GENUS UCA)",
+   "authors": [
+    "John H. Christy",
+    "Michael Salmon"
+   ],
+   "more_authors": 0,
+   "year": 1984,
+   "journal": "Biological reviews/Biological reviews of the Cambridge Philosophical Society",
+   "kind": "review",
+   "cited_by": 270,
+   "match": "weak",
+   "field": "Life and ecology",
+   "topics": [
+    "intertidal zonation tidal range ecology"
+   ],
+   "systems": [
+    "sim/moons.ts (shore life and the tides)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2131676821",
+   "discipline": "Agricultural and Biological Sciences"
+  },
+  {
+   "doi": "10.1016/j.rsase.2022.100798",
+   "title": "Topography and morphodynamic study of intertidal mudflats along the eastern coast of the Gulf of Khambhat, India using remote sensing techniques",
+   "authors": [
+    "Ankrati Jain",
+    "R. Ramakrishnan",
+    "A V Thomaskutty",
+    "Ritesh Agrawal",
+    "Ajay Singh Rajawat",
+    "Hitesh Solanki"
+   ],
+   "more_authors": 0,
+   "year": 2022,
+   "journal": "Remote Sensing Applications Society and Environment",
+   "kind": "article",
+   "cited_by": 18,
+   "match": "strong",
+   "field": "Life and ecology",
+   "topics": [
+    "intertidal zonation tidal range ecology"
+   ],
+   "systems": [
+    "sim/moons.ts (shore life and the tides)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W4282913195",
+   "discipline": "Earth and Planetary Sciences"
+  },
+  {
+   "doi": "10.1006/anbo.1996.0128",
+   "title": "Mangrove Zonation: An Examination of Data from Seventeen Riverine Estuaries in Tropical Australia",
+   "authors": [
+    "John S. Bunt"
+   ],
+   "more_authors": 0,
+   "year": 1996,
+   "journal": "Annals of Botany",
+   "kind": "article",
+   "cited_by": 93,
+   "match": "weak",
+   "field": "Life and ecology",
+   "topics": [
+    "intertidal zonation tidal range ecology"
+   ],
+   "systems": [
+    "sim/moons.ts (shore life and the tides)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2148134710",
+   "discipline": "Environmental Science"
+  },
+  {
+   "doi": "10.2983/035.037.0514",
+   "title": "Distribution and Condition of Intertidal Eastern Oyster (Crassostrea virginica) Reefs in Apalachicola Bay Florida Based on High-Resolution Satellite Imagery",
+   "authors": [
+    "Raymond E. Grizzle",
+    "Krystin M. Ward",
+    "Laura Geselbracht",
+    "Anne Birch"
+   ],
+   "more_authors": 0,
+   "year": 2018,
+   "journal": "Journal of Shellfish Research",
+   "kind": "article",
+   "cited_by": 20,
+   "match": "strong",
+   "field": "Life and ecology",
+   "topics": [
+    "intertidal zonation tidal range ecology"
+   ],
+   "systems": [
+    "sim/moons.ts (shore life and the tides)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2906240779",
+   "discipline": "Agricultural and Biological Sciences"
+  },
+  {
+   "doi": "10.1002/tafs.10488",
+   "title": "Differential use of tidal delta, shoreline, and neritic habitats by natural- and hatchery-origin juvenile Chinook Salmon",
+   "authors": [
+    "Eric M. Beamer",
+    "Casimir A. Rice",
+    "Joshua W. Chamberlin",
+    "Rich A. Henderson",
+    "Daniel P. Lomax",
+    "Correigh M. Greene"
+   ],
+   "more_authors": 0,
+   "year": 2024,
+   "journal": "Transactions of the American Fisheries Society",
+   "kind": "article",
+   "cited_by": 7,
+   "match": "weak",
+   "field": "Life and ecology",
+   "topics": [
+    "intertidal zonation tidal range ecology"
+   ],
+   "systems": [
+    "sim/moons.ts (shore life and the tides)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1002/tafs.10488",
+   "licence": "cc-by",
+   "openalex": "https://openalex.org/W4404903799",
+   "discipline": "Environmental Science",
+   "abstract": "Objective Conservation and recovery efforts for depressed populations of wild Chinook Salmon Oncorhynchus tshawytscha are improved by detailed classifications of basic natural history traits for juveniles across habitats. The Skagit River system in northern Puget Sound provides a unique opportunity to study the estuarine ecology of Chinook Salmon since it is home to the healthiest remaining natural-origin Puget Sound Chinook Salmon spawning populations, and despite major anthropogenic habitat changes, the system still has extensive areas of estuarine habitat. Methods We evaluated density and length of juvenile natural- and hatchery-origin Chinook Salmon across tidal delta, shallow intertidal, intertidal–subtidal, and neritic habitats in the Skagit River estuary from February to November 2002. Result Juvenile Chinook Salmon were captured in all habitats and months sampled, and clear seasonal transitions through habitats were observed, as were habitat and seasonal differences in fish density, length, and relative abundance of hatchery-origin versus natural-origin fish. Natural-origin fish showed a protracted seasonal distribution across all habitats, and the relative abundance of hatchery-origin fish was lowest in the tidal delta and highest in the neritic zone. Mean fork length increased as fish moved downstream and offshore, and hatchery-origin fish were consistently larger than natural-origin fish in all habitats and months. Hatchery-origin fish from multiple source populations were recovered in Skagit Bay, but only individuals from the Skagit River were captured in tidal delta and shallow intertidal habitats, and the likelihood of capture in Skagit Bay was inversely related to the distance from the basin of origin. Conclusion These results confirm that an extensive and diverse range of estuarine habitats is used by juvenile Chinook Salmon through much of the year. Contrasts between hatchery- and natural-origin fish suggest that estuaries—especially shallow fringing habitats in the tidal delta and along marine shorelines—are differentially important for natural-origin fish and that the potential for interactions between hatchery- and natural-origin fish differs depending on the habitat and time of year."
+  },
+  {
+   "doi": "10.1002/dep2.190",
+   "title": "Observed and modelled tidal bar sedimentology reveals preservation bias against mud in estuarine stratigraphy",
+   "authors": [
+    "Lisanne Braat",
+    "H.J. Pierik",
+    "Wout M. van Dijk",
+    "Wietse I. van de Lageweg",
+    "Muriel Brückner",
+    "Bas van der Meulen"
+   ],
+   "more_authors": 1,
+   "year": 2022,
+   "journal": "The Depositional Record",
+   "kind": "article",
+   "cited_by": 6,
+   "match": "weak",
+   "field": "Life and ecology",
+   "topics": [
+    "intertidal zonation tidal range ecology"
+   ],
+   "systems": [
+    "sim/moons.ts (shore life and the tides)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1002/dep2.190",
+   "licence": "cc-by",
+   "openalex": "https://openalex.org/W4226429088",
+   "discipline": "Earth and Planetary Sciences",
+   "abstract": "Mud plays a pivotal role in estuarine ecology and morphology. However, field data on the lateral and vertical depositional record of mud are rare. Furthermore, numerical morphodynamic models often ignore mud due to long computational times and simplifications of mixed depositional processes. This study aims to understand the spatial distribution, formative conditions and preservation of mud deposits in the intertidal zone of bars in high‐energy sand‐dominated estuaries, and to elucidate the effects of mud on morphology, ecology and stratigraphic architecture. To meet these objectives, field data (historic bathymetry, bio‐morphological maps and sediment cores of the shoal of Walsoorden, Western Scheldt estuary, the Netherlands) were combined with complementary hydro‐morphodynamic numerical modelling (Delft3D). Based on the field observations, two types of mud deposits were distinguished: (1) mudflat deposits, which are thick (>10 cm) mud beds at the surface associated with high elevations and low accumulation rates; and (2) mud drapes, which are thin (millimetre to centimetre) buried laminae that form and preserve at a wide range of elevations and energy conditions. Model results show that deposition on mudflats occurs just after high‐tide slack water in areas shielded from high flood velocities, suggesting that mud accumulation is mostly controlled by elevation, flow velocity and flow direction. Mud accumulation increases shoal elevation, sometimes to supratidal levels. This reduces flow over the shoal, which in turn reduces chute channel formation, stabilises bar morphology and decreases local tidal prism. These effects further promote mud deposition and vegetation settling. Although observations show that mud cover at the surface is relatively high (20%–40% of the intertidal area), mud constitutes only a small percentage of the total estuary volume (ca 5%) revealing that only a small fraction is preserved in the stratigraphy. Due to this mismatch between surface and subsurface expression of mud, interpretations of estuarine stratigraphy risk underestimating the influence of mud at the surface on morphodynamics and habitats."
+  },
+  {
+   "doi": "10.1163/15685381-00002943",
+   "title": "Contrasted influences of moon phases on the reproduction and movement patterns of four amphibian species inhabiting different habitats in central Italy",
+   "authors": [
+    "Leonardo Vignoli",
+    "Manuela D‘Amen",
+    "Francesca Della Rocca",
+    "Marco Alberto Bologna",
+    "Luca Maria Luiselli"
+   ],
+   "more_authors": 0,
+   "year": 2014,
+   "journal": "Amphibia-Reptilia",
+   "kind": "article",
+   "cited_by": 20,
+   "match": "weak",
+   "field": "Life and ecology",
+   "topics": [
+    "lunar cycle moonlight animal behaviour spawning"
+   ],
+   "systems": [
+    "sim/moons.ts (moonlight and the night)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2087775179",
+   "discipline": "Agricultural and Biological Sciences"
+  },
+  {
+   "doi": "10.1016/j.cub.2014.06.032",
+   "title": "Platynereis dumerilii",
+   "authors": [
+    "Florian Raible",
+    "Kristin Tessmar‐Raible"
+   ],
+   "more_authors": 0,
+   "year": 2014,
+   "journal": "Current Biology",
+   "kind": "article",
+   "cited_by": 15,
+   "match": "weak",
+   "field": "Life and ecology",
+   "topics": [
+    "lunar cycle moonlight animal behaviour spawning"
+   ],
+   "systems": [
+    "sim/moons.ts (moonlight and the night)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W4233107515",
+   "discipline": "Earth and Planetary Sciences"
   },
   {
    "doi": "10.1088/2041-8205/815/1/l12",

@@ -4200,8 +4200,11 @@ export class Civilization {
             causes: [n.eventId, abroad.eventId].filter((x) => x >= 0), importance: towns.length + abroad.towns >= 8 ? 2 : 1, speciesIds: [n.species], data: { nation: abroad.id, other: n.id, person: claimer.id },
           });
           this.note(claimer, ev.id); this.note(old, ev.id);
-          for (const st of towns) { st.nation = abroad.id; sim.cellLog.note(st.cell, year, Log.Owner, abroad.id); }
-          abroad.towns += towns.length;
+          // every town it holds now, not only those it held at the start of the year: a country joined to this one
+          // earlier in the same year brought towns that the list taken then does not have
+          const held = this.settlements.filter((st) => st.ruined < 0 && st.nation === n.id);
+          for (const st of held) { st.nation = abroad.id; sim.cellLog.note(st.cell, year, Log.Owner, abroad.id); }
+          abroad.towns += held.length;
           // what either country knew, the united one knows
           const land = new Set(abroad.land);
           for (let i = 0; i < WEB.length; i++) if (abroad.know.way[i]! < 0 && n.know.way[i]! >= 0 && wayFor(i, land) >= 0) { abroad.know.way[i] = wayFor(i, land); abroad.know.year[i] = year; }

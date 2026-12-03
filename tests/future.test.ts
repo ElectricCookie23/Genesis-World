@@ -1,3 +1,10 @@
+import { vi } from 'vitest';
+// These worlds were tuned under a Sun-like star and test the far future, not what a star does (tests/recipe.test.ts):
+// keep them under the star they were written for.
+vi.mock('../src/shared/recipe', async (orig) => {
+  const real = await orig<typeof import('../src/shared/recipe')>();
+  return { ...real, worldRecipe: () => real.recipeOf('yellow') };
+});
 // Beyond the space age (expansion section 8, E71 to E80).
 import { describe, expect, it } from 'vitest';
 import { Simulation } from '../src/sim/simulation';

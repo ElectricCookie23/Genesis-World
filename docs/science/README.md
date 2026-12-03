@@ -1,11 +1,11 @@
 # The science library
 
-Genesis is an educational game: however alien its world, the rules that run it should be the rules science has found. This library is the basis for those rules: **1,530 peer-reviewed journal articles and reviews** across 116 topics, from the formation of planets to the spread of writing, each tied to the part of the game whose logic it supports.
+Genesis is an educational game: however alien its world, the rules that run it should be the rules science has found. This library is the basis for those rules: **1,568 peer-reviewed journal articles and reviews** across 123 topics, from the formation of planets to the spread of writing, each tied to the part of the game whose logic it supports.
 
 - Made 2026-12-03 from [OpenAlex](https://openalex.org), an open index of the scholarly literature, by `scripts/science/fetch.py` (topics in `scripts/science/topics.mjs`; run again to refresh or extend).
 - For each topic: journal articles and reviews that best match its search, cited at least 30 times by later work (5 for a narrow topic), outside the health sciences.
-- **1,131 are strong matches** (the title names the topic); 399 are weaker matches, found by the abstract, kept as wider reading and marked `"match": "weak"`.
-- 846 can be read free (`free_url`). 227 carry their abstract, only where the licence allows reuse (CC BY, CC BY-SA, CC0); the rest are listed by citation only.
+- **1,154 are strong matches** (the title names the topic); 414 are weaker matches, found by the abstract, kept as wider reading and marked `"match": "weak"`.
+- 865 can be read free (`free_url`). 237 carry their abstract, only where the licence allows reuse (CC BY, CC BY-SA, CC0); the rest are listed by citation only.
 - Every record: DOI, title, authors, year, journal, citation count, discipline, topic, and the game system it supports (`library.json`).
 
 **How it is meant to be used.** When a rule in the simulation is written or changed, the sources for its system below are where its numbers and its logic should come from, and the decision notes (`docs/DECISIONS_FIX.md`, `HANDOFF.md`) should name the source used. An alien world may have different starting conditions (two suns, no moon, a stilled core); what follows from them should be what physics, chemistry and biology say would follow.
@@ -15,7 +15,8 @@ Genesis is an educational game: however alien its world, the rules that run it s
 | Field | Articles | Strong matches |
 |---|---:|---:|
 | Stars and their light | 147 | 110 |
-| Planets and orbits | 134 | 99 |
+| Planets and orbits | 156 | 113 |
+| Life and ecology | 16 | 9 |
 | Impacts | 31 | 21 |
 | Inside the planet | 56 | 41 |
 | Rock and land | 140 | 120 |
@@ -147,6 +148,36 @@ For each system, the five strongest-matched, most-cited sources (the full list i
 - Zechmeister et al. (2009). [The M dwarf planet search programme at the ESO VLT + UVES: A search for terrestrial planets in the habitable zone of M dwarfs](https://doi.org/10.1051/0004-6361/200912479). *Astronomy and Astrophysics*. Cited 154 · free to read.
 - Johnstone et al. (2015). [THE EVOLUTION OF STELLAR ROTATION AND THE HYDROGEN ATMOSPHERES OF HABITABLE-ZONE TERRESTRIAL PLANETS](https://doi.org/10.1088/2041-8205/815/1/l12). *The Astrophysical Journal Letters*. Cited 153 · free to read.
 
+**sim/moons.ts (what a broken moon becomes)** — 7 sources; searched as: Roche limit tidal disruption satellite ring formation
+
+- Canup et al. (1995). [Accretion in the Roche Zone: Coexistence of Rings and Ringmoons](https://doi.org/10.1006/icar.1995.1026). *Icarus*. Cited 101.
+- Hyodo et al. (2016). [Ring formation around giant planets by tidal disruption of a single passing large Kuiper belt object](https://doi.org/10.1016/j.icarus.2016.09.012). *Icarus*. Cited 69 · free to read.
+- Hyodo et al. (2016). [FORMATION OF CENTAURS’ RINGS THROUGH THEIR PARTIAL TIDAL DISRUPTION DURING PLANETARY ENCOUNTERS](https://doi.org/10.3847/2041-8205/828/1/l8). *The Astrophysical Journal Letters*. Cited 47 · free to read.
+- Leinhardt et al. (2012). [Tidal disruption of satellites and formation of narrow rings](https://doi.org/10.1111/j.1365-2966.2012.21328.x). *Monthly Notices of the Royal Astronomical Society*. Cited 37 · free to read.
+- Hesselbrock et al. (2019). [Three Dynamical Evolution Regimes for Coupled Ring-satellite Systems and Implications for the Formation of the Uranian Satellite Miranda](https://doi.org/10.3847/1538-3881/aaf23a). *The Astronomical Journal*. Cited 30 · free to read.
+
+**sim/moons.ts (rings thin and rain away)** — 10 sources; searched as: origin and age of Saturn rings
+
+- Dones (1991). [A recent cometary origin for Saturn's rings?](https://doi.org/10.1016/0019-1035(91)90045-u). *Icarus*. Cited 116.
+- Crida et al. (2019). [Are Saturn’s rings actually young?](https://doi.org/10.1038/s41550-019-0876-y). *Nature Astronomy*. Cited 60 · free to read.
+- Zhang et al. (2017). [Exposure age of Saturn's A and B rings, and the Cassini Division as suggested by their non-icy material content](https://doi.org/10.1016/j.icarus.2017.04.008). *Icarus*. Cited 60.
+- Crida et al. (2025). [The Age and Origin of Saturn’s Rings](https://doi.org/10.1007/s11214-025-01189-z). *Space Science Reviews*. Cited 12 · free to read.
+- Ferrari et al. (1997). [Arcs and clumps in the Encke division of Saturn's rings](https://doi.org/10.1016/s0032-0633(97)00059-7). *Planetary and Space Science*. Cited 11.
+
+**sim/moons.ts (a moon re-forming from its ring)** — 1 sources; searched as: ring-moon cycle Mars satellites Phobos
+
+- Hesselbrock et al. (2017). [An ongoing satellite–ring cycle of Mars and the origins of Phobos and Deimos](https://doi.org/10.1038/ngeo2916). *Nature Geoscience*. Cited 89.
+
+**shared/recipe.ts (how many moons a world has)** — 1 sources; searched as: satellite system formation multiple moons terrestrial planets
+
+- Dasgupta et al. (2018). [Polygonal Impact Craters in the Thaumasia Minor, Mars: Role of Pre-existing Faults in Their Formation](https://doi.org/10.1007/s12524-018-0919-3). *Journal of the Indian Society of Remote Sensing*. Cited 12.
+
+**sim/moons.ts (tides from the moons)** — 3 sources; searched as: tidal dissipation lunar recession ocean tides
+
+- Williams et al. (2016). [Secular tidal changes in lunar orbit and Earth rotation](https://doi.org/10.1007/s10569-016-9702-3). *Celestial Mechanics and Dynamical Astronomy*. Cited 87.
+- Korenaga (2023). [Rapid solidification of Earth’s magma ocean limits early lunar recession](https://doi.org/10.1016/j.icarus.2023.115564). *Icarus*. Cited 27 · free to read.
+- Farhat et al. (2022). [The resonant tidal evolution of the Earth-Moon distance](https://doi.org/10.1051/0004-6361/202243445). *Astronomy and Astrophysics*. Cited 136 · free to read.
+
 **world types to come** — 28 sources; searched as: habitable zone terrestrial planets, orbital eccentricity climate habitability exoplanet, tidal heating exomoon habitability, tidally locked exoplanet climate
 
 - Merlis et al. (2010). [Atmospheric Dynamics of Earth‐Like Tidally Locked Aquaplanets](https://doi.org/10.3894/james.2010.2.13). *Journal of Advances in Modeling Earth Systems*. Cited 214 · free to read.
@@ -222,6 +253,21 @@ For each system, the five strongest-matched, most-cited sources (the full list i
 - Meadows et al. (2018). [Exoplanet Biosignatures: Understanding Oxygen as a Biosignature in the Context of Its Environment](https://doi.org/10.1089/ast.2017.1727). *Astrobiology*. Cited 412 · free to read.
 - Hays et al. (2017). [Biosignature Preservation and Detection in Mars Analog Environments](https://doi.org/10.1089/ast.2016.1627). *Astrobiology*. Cited 310 · free to read.
 - Catling et al. (2018). [Exoplanet Biosignatures: A Framework for Their Assessment](https://doi.org/10.1089/ast.2017.1737). *Astrobiology*. Cited 281 · free to read.
+
+### Life and ecology
+
+**sim/moons.ts (shore life and the tides)** — 14 sources; searched as: intertidal zonation tidal range ecology
+
+- Evans (1947). [The Intertidal Ecology of Selected Localities in the Plymouth Neighbourhood](https://doi.org/10.1017/s0025315400014168). *Journal of the Marine Biological Association of the United Kingdom*. Cited 93.
+- Carrère et al. (2004). [Comparison of simple techniques for estimating chlorophyll a concentration in the intertidal zone using high spectral-resolution field-spectrometer data](https://doi.org/10.3354/meps274031). *Marine Ecology Progress Series*. Cited 61 · free to read.
+- Evans (1947). [The Intertidal Ecology of Cardigan Bay](https://doi.org/10.2307/2256720). *Journal of Ecology*. Cited 57.
+- Evans (1957). [The Intertidal Ecology of Some Localities on the Atlantic Coast of France](https://doi.org/10.2307/2257088). *Journal of Ecology*. Cited 29.
+- Andrades et al. (2018). [Intertidal Biogeographic Subprovinces: Local and Regional Factors Shaping Fish Assemblages](https://doi.org/10.3389/fmars.2018.00412). *Frontiers in Marine Science*. Cited 29 · free to read.
+
+**sim/moons.ts (moonlight and the night)** — 2 sources; searched as: lunar cycle moonlight animal behaviour spawning
+
+- Vignoli et al. (2014). [Contrasted influences of moon phases on the reproduction and movement patterns of four amphibian species inhabiting different habitats in central Italy](https://doi.org/10.1163/15685381-00002943). *Amphibia-Reptilia*. Cited 20.
+- Raible et al. (2014). [Platynereis dumerilii](https://doi.org/10.1016/j.cub.2014.06.032). *Current Biology*. Cited 15.
 
 ### Impacts
 
