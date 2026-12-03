@@ -17,7 +17,7 @@ import { streetTraffic, towerSigns, trains } from './streetlife';
 import { groundShadow } from './shadows';
 import type { Grid } from '../../sim/world';
 import type { CellSnapshot, SettlementInfo } from '../../shared/protocol';
-import { EXAG, uHazeTint, uMoonDir, uSeaKm, uSunDir, uTime, PLAN_UNIT, townBoost } from '../common';
+import { EXAG, uHazeTint, uMoonDir, uMoonLight, uSeaKm, uSunDir, uTime, PLAN_UNIT, townBoost } from '../common';
 import { secondSun } from '../lighting';
 import { uLook } from './look';
 import { settlementSize, type Nation, type Unrest } from './nations';
@@ -875,7 +875,7 @@ export class Towns {
       const sunColor: N = mix(vec3(uLook.dusk), vec3(uLook.star), smoothstep(-0.05, 0.4, sunH));
       const sunVis = smoothstep(-0.08, 0.1, sunH).mul(cloudShadow(vBase)).mul(eclipseLight(vBase));
       const sky: N = mix(vec3(uHazeTint), vec3(0.6, 0.6, 0.6), 0.45).mul(0.4).mul(day).mul(dot(nW, up).mul(0.35).add(0.65));
-      const moon: N = vec3(uLook.moon).mul(0.05).mul(max(dot(nW, M), 0).mul(0.7).add(0.3)).mul(smoothstep(-0.1, 0.25, dot(up, M))).mul(night);
+      const moon: N = vec3(uLook.moon).mul(uMoonLight.mul(0.05)).mul(max(dot(nW, M), 0).mul(0.7).add(0.3)).mul(smoothstep(-0.1, 0.25, dot(up, M))).mul(night);
       const V: N = normalize(cameraPosition.sub(positionWorld));
       const glint = (max as any)(dot(V.add(L).normalize(), nW), 0).pow(60).mul(glass).mul(sunVis).mul(1.2);
       let color: N = albedo.mul(sunColor.mul(max(dot(nW, L), 0).mul(0.85).add(0.15)).mul(sunVis).mul(1.1).add(secondSun(nW, up)).add(sky).add(moon).add(vec3(0.012, 0.016, 0.022))).add(sunColor.mul(glint));

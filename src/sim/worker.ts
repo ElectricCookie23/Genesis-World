@@ -500,6 +500,7 @@ function stats(s: Simulation): WorldStats {
     cyclones: s.storms.filter((x) => x.hurricane || x.eternal).map((x) => x.cell),
     moons: s.moons,
     ring: s.ring,
+    sky: s.sky.info(s.simYear),
     binary: s.binary,
     eccentricity: s.eccentricity,
     flaring: s.flareUntil > s.simYear,

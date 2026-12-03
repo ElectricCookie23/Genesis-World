@@ -110,10 +110,14 @@ const FIGURES: { key: keyof Omit<Reading, 'year'>; label: string; fmt: (n: numbe
   { key: 'land', label: 'Plants on land', fmt: (n) => `${(n * 100).toFixed(0)}%`, diff: (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n * 100).toFixed(1)} pts`, colour: '#b7e07a', good: 1 },
   { key: 'species', label: 'Animal species', fmt: (n) => n.toFixed(0), diff: (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(0)}`, colour: '#8fe3a0', good: 1 },
   { key: 'pop', label: 'Animals alive', fmt: bigNumber, diff: (n) => `${n >= 0 ? '+' : '−'}${bigNumber(Math.abs(n))}`, colour: '#e9e4d8', good: 1 },
+  { key: 'tide', label: 'Tides (ours = 1)', fmt: (n) => `×${n.toFixed(n < 10 ? 2 : 0)}`, diff: (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(2)}`, colour: '#7fc8ff', good: 1 },
+  { key: 'moons', label: 'Moons', fmt: (n) => n.toFixed(0), diff: (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(0)}`, colour: '#d9d4ff', good: 1 },
   { key: 'towns', label: 'Settlements', fmt: (n) => n.toFixed(0), diff: (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(0)}`, colour: '#ffd59a', good: 1 },
 ];
 /** Which figures each kind of change moves first. */
 const WATCH: Record<string, string[]> = {
+  shatter: ['moons', 'tide', 'temp', 'species'],
+  moon: ['moons', 'tide', 'temp', 'species'],
   Astronomical: ['temp', 'ice', 'species', 'pop'],
   Cosmic: ['temp', 'oxygen', 'species', 'pop'],
   Geological: ['temp', 'land', 'species', 'pop'],
@@ -165,7 +169,7 @@ export function TrialCard() {
   const info = toolInfo(t.tool);
   const now = t.samples[t.samples.length - 1] ?? t.before;
   const since = Math.max(0, now.year - t.year);
-  const watch = new Set([...(WATCH[t.group] ?? ['temp', 'species']), ...(t.before.towns > 0 ? ['towns'] : [])]);
+  const watch = new Set([...(WATCH[t.tool] ?? WATCH[t.group] ?? ['temp', 'species']), ...(t.before.towns > 0 ? ['towns'] : [])]);
   // what has followed: events that name the experiment among their causes, and the events that name those
   const ev = s.events;
   const followed: number[] = [];

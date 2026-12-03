@@ -412,11 +412,12 @@
 /* the figures at the top right open the graphs */
 .stats { cursor: pointer; }
 .stats:hover { border-color: rgba(233, 201, 141, 0.35); }
+.orbitHead { grid-column: 1 / -1; margin-top: 5px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 9.5px; letter-spacing: 0.2em; text-transform: uppercase; color: #9fc7ff; opacity: 0.85 !important; }
 .statsMore { grid-column: 1 / -1; text-align: right; font-size: 10.5px; color: var(--accent); opacity: 0.8 !important; margin-top: 2px; }
 
 /* ---- great events down the side (in place of the black bars and the words across the middle) */
 .feed {
-  position: absolute; right: 16px; top: calc(max(14px, env(safe-area-inset-top)) + 196px); width: min(320px, calc(100vw - 32px));
+  position: absolute; right: 16px; top: calc(max(14px, env(safe-area-inset-top)) + var(--feed-drop, 196px)); width: min(320px, calc(100vw - 32px));
   display: flex; flex-direction: column; gap: 8px; z-index: 3; pointer-events: none; max-height: calc(100vh - 340px); overflow: hidden;
 }
 /* (with a side panel open on the right and an experiment on the left, the latest event shows at the top in the middle) */

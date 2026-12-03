@@ -46,6 +46,11 @@ export interface IndustryInfo {
   debris: number;
   /** The year the sky opens again after a cascade, or -1. */
   skyClosedUntil: number;
+  /** The orbit tracker: when the first launch went up, how many machines are up, the crashes counted, and the cascades that shut the sky. */
+  launchedAt: number;
+  satellites: number;
+  collisions: number;
+  cascades: number;
   moonBase: boolean;
   council: { since: number; members: number; decisions: string[] } | null;
   defence: boolean;
@@ -83,6 +88,10 @@ export class Industry {
   // ---- E67
   debris = 0;
   skyClosedUntil = -1;
+  launchedAt = -1;
+  satellites = 0;
+  collisions = 0;
+  cascades = 0;
   // ---- E68, E69, E70
   moonBase = false;
   council: { since: number; members: number; decisions: string[] } | null = null;
@@ -160,11 +169,16 @@ export class Industry {
       else {
         if (this.skyClosedUntil >= 0) {
           this.skyClosedUntil = -1; this.debris = 0.2;
-          sim.emit({ type: 'sky-reopens', title: 'The sky is open again', description: 'Enough of the wreckage has fallen and burned. The first launch in generations goes up through a gap the tables say is safe, and comes back.', causes: [this.noted['cascade'] ?? -1].filter((x) => x >= 0), importance: 2 });
+          // (a closed sky is shown on the orbit tracker; its opening is a line in the chronicle, not a headline)
+          if (this.cascades === 1) sim.emit({ type: 'sky-reopens', title: 'The sky is open again', description: 'Enough of the wreckage has fallen and burned. The first launch in generations goes up through a gap the tables say is safe, and comes back.', causes: [this.noted['cascade'] ?? -1].filter((x) => x >= 0), importance: 0 });
           delete this.noted['cascade'];
         }
+        if (this.launchedAt < 0) this.launchedAt = year;
         // every launch leaves something behind
         this.debris = Math.min(1.5, this.debris + (dt / 400) * (0.5 + this.rng.next()));
+        this.satellites = Math.round(40 + 4000 * Math.min(1, (year - this.launchedAt) / 300) * (0.6 + this.debris * 0.4));
+        // small crashes happen all the time once the orbits are crowded: counted on the tracker, not news
+        if (this.debris > 0.3) this.collisions += Math.max(0, Math.round((this.debris - 0.3) * dt * 0.4 * this.rng.next()));
         if (this.debris > 0.7 && this.rng.chance(Math.min(0.5, (this.debris - 0.7) * dt / 300))) this.cascade(sim);
       }
     }
@@ -241,10 +255,16 @@ export class Industry {
   }
 
   /** Wreckage in orbit strikes wreckage until the whole shell is closed. */
-  cascade(sim: Simulation): SimEvent {
+  cascade(sim: Simulation): SimEvent | null {
     const years = this.rng.range(150, 600);
     this.skyClosedUntil = sim.simYear + years;
-    const ev = sim.emit({ type: 'debris-cascade', title: 'The sky closes', description: 'Two dead machines meet in orbit, and their pieces meet others. Within a year there is a shell of wreckage round the world moving faster than any shot, and nothing that goes up through it comes back. They can see the stars. They cannot reach them.', causes: [sim.milestones.get('space-age') ?? -1].filter((x) => x >= 0), importance: 3, data: { years } });
+    this.cascades++;
+    this.collisions += 20 + this.rng.int(200);
+    this.satellites = Math.round(this.satellites * 0.15);
+    // Crashes in orbit go on happening for as long as there are machines up, and the orbit tracker counts them. Only
+    // the first cascade is told in the chronicle, quietly: it was a headline every few seconds at speed.
+    if (this.cascades > 1) return null;
+    const ev = sim.emit({ type: 'debris-cascade', title: 'Wreckage closes the sky', description: 'Two dead machines meet in orbit, and their pieces meet others. Within a year there is a shell of wreckage round the world moving faster than any shot, and nothing that goes up through it comes back. They can see the stars. They cannot reach them.', causes: [sim.milestones.get('space-age') ?? -1].filter((x) => x >= 0), importance: 1, data: { years } });
     this.noted['cascade'] = ev.id;
     return ev;
   }
@@ -262,6 +282,6 @@ export class Industry {
   }
 
   info(): IndustryInfo {
-    return { deposits: this.deposits, electric: this.electric, warming: this.warming, firstBroadcast: this.firstBroadcast, firstMessage: this.firstMessage, network: this.network, debris: this.debris, skyClosedUntil: this.skyClosedUntil, moonBase: this.moonBase, council: this.council, defence: this.defence, deflected: this.deflected };
+    return { deposits: this.deposits, electric: this.electric, warming: this.warming, firstBroadcast: this.firstBroadcast, firstMessage: this.firstMessage, network: this.network, debris: this.debris, skyClosedUntil: this.skyClosedUntil, launchedAt: this.launchedAt, satellites: this.satellites, collisions: this.collisions, cascades: this.cascades, moonBase: this.moonBase, council: this.council, defence: this.defence, deflected: this.deflected };
   }
 }

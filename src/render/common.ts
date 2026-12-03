@@ -17,6 +17,9 @@ export const uTime = uniform(0);
 export const uSeaKm = uniform(0);
 /** Tide strength in km of water. */
 export const uTideKm = uniform(0.035);
+/** How much moonlight the nights have: 1 for a moon like ours, less for a small or far one, a glimmer of ring-shine
+ *  or starlight with none (src/sim/moons.ts). The tide above follows the moons too. */
+export const uMoonLight = uniform(1);
 /** Opening sequence controls. */
 export const uMolten = uniform(0);
 export const uAtmo = uniform(1);

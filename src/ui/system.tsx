@@ -178,7 +178,7 @@ export function System() {
         ))}
         {s.stats && (
           <div class={css.goal}>
-            <div class={css.goalTitle}><b>The sky of this world</b><span class={css.sub}>{s.stats.binary ? 'two suns' : 'one sun'} · {s.stats.moons === 0 ? 'no moon' : s.stats.moons === 1 ? 'one moon' : 'two moons'}{s.stats.ring ? ' · a ring' : ''}</span></div>
+            <div class={css.goalTitle}><b>The sky of this world</b><span class={css.sub}>{s.stats.binary ? 'two suns' : 'one sun'} · {['no moon', 'one moon', 'two moons', 'three moons', 'four moons'][s.stats.moons] ?? `${s.stats.moons} moons`}{s.stats.ring ? ' · a ring' : ''}{s.stats.sky ? ` · tides ${s.stats.sky.tide < 0.9 ? 'slack' : s.stats.sky.tide < 3 ? 'like ours' : s.stats.sky.tide < 15 ? 'strong' : 'huge'} (×${(s.stats.sky.tide / 1.46).toFixed(1)})` : ''}</span></div>
             <div class={css.cosmicFacts}>
               <span>axis</span><b>{((s.stats.tilt * 180) / Math.PI).toFixed(0)}°{s.stats.moons === 0 ? ', wandering' : ', steady'}</b>
               <span>orbit</span><b>{(s.stats.eccentricity ?? 0) > 0 ? `stretched (${(s.stats.eccentricity ?? 0).toFixed(1)}): bright and dim ages` : 'nearly round'}</b>

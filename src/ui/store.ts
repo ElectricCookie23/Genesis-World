@@ -31,10 +31,10 @@ export interface OtherFuture { stats: WorldStats | null; events: SimEvent[]; for
 
 export type Mode = '' | 'play' | 'experiment' | 'watch';
 /** The figures an experiment is judged by. */
-export interface Reading { year: number; temp: number; oxygen: number; ice: number; species: number; pop: number; towns: number; land: number }
+export interface Reading { year: number; temp: number; oxygen: number; ice: number; species: number; pop: number; towns: number; land: number; tide: number; moons: number }
 export interface FeedItem { key: string; kind: 'moment' | 'age' | 'trial'; title: string; text: string; year: number; eventId: number; until: number; tone?: string }
 export interface Trial { key: number; tool: string; name: string; group: string; year: number; eventId: number; before: Reading; samples: Reading[] }
-export const readingOf = (st: WorldStats): Reading => ({ year: st.simYear, temp: st.meanTemp, oxygen: st.oxygen, ice: st.iceFraction, species: st.livingSpecies, pop: st.population, towns: st.settlements, land: st.landCover });
+export const readingOf = (st: WorldStats): Reading => ({ year: st.simYear, temp: st.meanTemp, oxygen: st.oxygen, ice: st.iceFraction, species: st.livingSpecies, pop: st.population, towns: st.settlements, land: st.landCover, tide: (st.sky?.tide ?? 1.46) / 1.46, moons: st.moons });
 
 export interface UIState {
   stats: WorldStats | null;

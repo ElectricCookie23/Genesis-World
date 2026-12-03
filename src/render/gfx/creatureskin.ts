@@ -7,7 +7,7 @@ import {
   abs, attribute, cameraPosition, cos, cross, dot, float, floor, fract, frontFacing, length, max, mix, normalGeometry, normalize, positionGeometry, positionWorld,
   pow, reflect, select, sin, smoothstep, sqrt, step, varying, vec2, vec3,
 } from 'three/tsl';
-import { SENSE_MARK, uHazeTint, uMoonDir, uSenseMark, uSunDir, uTime, uUnderwater } from '../common';
+import { SENSE_MARK, uHazeTint, uMoonDir, uMoonLight, uSenseMark, uSunDir, uTime, uUnderwater } from '../common';
 import { secondSun } from '../lighting';
 import { COVER, RIG, ZONE } from './creaturemesh';
 import { uLook } from './look';
@@ -169,7 +169,7 @@ export function makeCreatureMaterial(data: PlanetData, erosionTex: Texture, clou
   const through = pow(max(dot(V, L.negate()), 0), 2).mul(max(ndl.negate(), 0).mul(0.6).add(0.4)).mul(thin);
   const sky: N = mix(vec3(uHazeTint), vec3(0.6, 0.6, 0.6), 0.45).mul(0.4).mul(day).mul(dot(Nrm, up).mul(0.35).add(0.65));
   const moonUp = smoothstep(-0.1, 0.25, dot(up, M));
-  const moon: N = vec3(uLook.moon).mul(0.05).mul(max(dot(Nrm, M), 0).mul(0.7).add(0.3)).mul(moonUp).mul(night);
+  const moon: N = vec3(uLook.moon).mul(uMoonLight.mul(0.05)).mul(max(dot(Nrm, M), 0).mul(0.7).add(0.3)).mul(moonUp).mul(night);
   const H: N = normalize(V.add(L));
   // kept low: at full strength wet and armoured skins showed hard white streaks, like painted plastic
   const spec = pow(max(dot(Nrm, H), 0), mix(float(10), float(200), gloss)).mul(gloss).mul(gloss.mul(1.1).add(0.2)).mul(sunVis);

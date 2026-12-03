@@ -10,7 +10,7 @@ import {
   Break, Fn, If, Loop, abs, cameraFar, cameraNear, cameraPosition, cos, dot, exp, float, int, length, max, min, mix, normalize, perspectiveDepthToViewZ,
   positionView, positionWorld, pow, screenCoordinate, screenUV, select, sin, smoothstep, sqrt, texture, texture3D, uniform, vec2, vec3, vec4, viewportDepthTexture, atan, log,
 } from 'three/tsl';
-import { EXAG, uDitherFrame, uBolts, uCloudAmount, uHazeTint, uMoonDir, uPlumeWind, uPlumes, uSteam, uSunDir, uTime } from '../common';
+import { EXAG, uDitherFrame, uBolts, uCloudAmount, uHazeTint, uMoonDir, uMoonLight, uPlumeWind, uPlumes, uSteam, uSunDir, uTime } from '../common';
 import { uLook } from './look';
 import { samplePlanet } from './planetdata';
 import { eclipseLight } from './eclipse';
@@ -283,7 +283,7 @@ export class VolumetricClouds {
             const sunLit = sunColor.mul(sunVis).mul(tl).mul(phase).mul(powder).mul(1.55);
             const skyLit = mix(vec3(uHazeTint), vec3(1, 1, 1), 0.55).mul(day).mul(hN.mul(0.7).add(0.3)).mul(0.42).mul(ecl.mul(0.8).add(0.2));
             const moonUp = smoothstep(-0.1, 0.25, dot(dir, M));
-            const moonLit = vec3(uLook.moon).mul(0.05).mul(hN.mul(0.75).add(0.25)).mul(moonUp).mul(float(1).sub(day)).mul(dot(rd, M).mul(0.3).add(1));
+            const moonLit = vec3(uLook.moon).mul(uMoonLight.mul(0.05)).mul(hN.mul(0.75).add(0.25)).mul(moonUp).mul(float(1).sub(day)).mul(dot(rd, M).mul(0.3).add(1));
             const glow = vec3(0.006, 0.009, 0.012);
             // Inside a storm a flash fills the cloud; from orbit it is a flicker. At full strength from far away it
             // bloomed into a hard white ball on the cloud belt (seen on a real GPU on the night side).

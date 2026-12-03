@@ -3,7 +3,7 @@ import { CRATERS, SHAPE_LEVEL } from './ground';
 // GPU-eroded detail, shaded per pixel with materials blended from slope, height, moisture and temperature.
 import { MeshBasicNodeMaterial, type Texture, type Vector3 } from 'three/webgpu';
 import { abs, atan, cameraPosition, cross, dot, exp, float, floor, Fn, fract, If, max, min, mix, normalize, positionWorld, pow, reflect, select, sin, smoothstep, sqrt, step, texture, varying, vec2, vec3, vec4 } from 'three/tsl';
-import { EXAG, uExposure, uUnderwater, uFossil, uFungal, uImpact, uOverlay, uHazeAmount, uHazeTint, uMolten, uMoonDir, uRing, uSeaKm, uSun2, uSun2Dir, uSunDir, uTime, uYouth } from '../common';
+import { EXAG, uExposure, uUnderwater, uFossil, uFungal, uImpact, uOverlay, uHazeAmount, uHazeTint, uMolten, uMoonDir, uMoonLight, uRing, uSeaKm, uSun2, uSun2Dir, uSunDir, uTime, uYouth } from '../common';
 import { cloudShadowAt } from '../clouds';
 import type { ErosionBake } from './erosion';
 import { uLook } from './look';
@@ -322,7 +322,7 @@ export class TerrainSurface {
     const skyLight = mix(vec3(uLook.sky), vec3(0.6, 0.6, 0.6), 0.4).mul(0.2).mul(day).mul(dot(Nrm, dir).mul(0.4).add(0.6)).mul(ao).mul(eclipse.mul(0.75).add(0.25));
     // the moon lights the night side in its own tint; airglow and starlight keep the rest from going black
     const moonUp = smoothstep(-0.1, 0.25, dot(dir, M));
-    const moonLight = vec3(uLook.moon).mul(0.05).mul(max(dot(Nrm, M), 0).mul(0.8).add(0.2)).mul(moonUp).mul(float(1).sub(day)).mul(ao.mul(0.6).add(0.4));
+    const moonLight = vec3(uLook.moon).mul(uMoonLight.mul(0.05)).mul(max(dot(Nrm, M), 0).mul(0.8).add(0.2)).mul(moonUp).mul(float(1).sub(day)).mul(ao.mul(0.6).add(0.4));
     // From orbit the unlit land is given a little more of it than from the ground, so continents stand out from the
     // sea on the night side (three GPU checks in a row found the two the same black away from the city lights).
     const airglow = vec3(0.006, 0.01, 0.009).add(vec3(uLook.sky).mul(0.005)).mul(smoothstep(0.3, 1.5, camDist).mul(3).add(1));

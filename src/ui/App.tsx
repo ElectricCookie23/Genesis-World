@@ -98,6 +98,15 @@ export function App() {
               <span>species</span><b><Num value={st.livingSpecies} format={(n) => n.toFixed(0)} /><Trend dir={tSp} /></b>
               <span>animals</span><b><Num value={st.population} format={bigNumber} /><Trend dir={tPop} /></b>
               {st.settlements > 0 && <><span>settlements</span><b><Num value={st.settlements} format={(n) => n.toFixed(0)} /><Trend dir={tTowns} /></b></>}
+              {(() => { document.documentElement.style.setProperty('--feed-drop', s.industry && s.industry.launchedAt >= 0 ? '300px' : '196px'); return null; })()}
+              {/* the orbit tracker, once this world has launched anything: crashes up there are counted here, not announced */}
+              {s.industry && s.industry.launchedAt >= 0 && <>
+                <span class={css.orbitHead}>orbit</span>
+                <span>machines up</span><b>{bigNumber(s.industry.satellites)}</b>
+                <span>crashes</span><b>{bigNumber(s.industry.collisions)}</b>
+                <span>wreckage</span><b>{s.industry.debris < 0.35 ? 'light' : s.industry.debris < 0.7 ? 'crowded' : 'dangerous'}</b>
+                <span>sky</span><b>{s.industry.skyClosedUntil > st.simYear ? `closed, ${Math.round(s.industry.skyClosedUntil - st.simYear)} yr` : 'open'}{s.industry.cascades > 0 ? ` · shut ${s.industry.cascades}×` : ''}</b>
+              </>}
               <span class={css.faint}>{s.backend}</span><b class={css.faint}>{s.fps.toFixed(0)} fps<i class={css.trend} /></b>
               <span class={css.statsMore}>graphs ›</span>
             </div>

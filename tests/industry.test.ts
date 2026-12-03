@@ -145,7 +145,9 @@ describe('E67 debris and a closed sky', () => {
     const clock = sim.future.clock;
     expect(clock).toBeGreaterThan(0);
     const ev = sim.industry.cascade(sim);
-    expect(ev.type).toBe('debris-cascade');
+    // (only the first cascade is told; later ones are counted on the orbit tracker)
+    if (ev) expect(ev.type).toBe('debris-cascade');
+    expect(sim.industry.cascades).toBeGreaterThan(0);
     expect(sim.industry.skyClosed(sim.simYear)).toBe(true);
     const until = sim.industry.skyClosedUntil;
     run(sim, 100);

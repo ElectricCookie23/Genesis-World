@@ -409,7 +409,7 @@ export const TOOL_GROUPS: [string, string, [string, string, string][]][] = [
   ['Astronomical', 'the sky and the orbit', [
     ['meteor', 'Meteor', 'Shockwave, crater, impact winter.'],
     ['comet', 'Send a comet', 'Put a comet on a path past the world. Peoples will remember it.'],
-    ['shatter', 'Break up the moon', 'The moon becomes a ring. Its shadow lays a cold stripe along the equator.'],
+    ['shatter', 'Break up the moon', 'The largest moon is broken. How close its pieces pass the world decides what follows: a ring with a cold shadow on the equator, a ring that gathers into a new moon, a rain of rock and then a moon again, or pieces lost to space. The tides fall with it, and the nights go dark.'],
     ['rogue', 'Rogue planet', 'A wandering world passes through the system. The orbit shifts, the axis rocks, comets fall.'],
     ['burst', 'Gamma-ray burst', 'A dying star\'s beam strikes the side of the world you click.'],
     ['tilt', 'Tilt the axis', 'Change the seasons for good.'],

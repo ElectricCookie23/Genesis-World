@@ -119,3 +119,43 @@ export function recipeOf(star: StarType, starRoll = 0.5): WorldRecipe {
   const twoMoons = star === 'red' ? 0.12 : 0.35;
   return { star, starClass: k, starRoll, lifeScale, binaryChance: k.companions * STABLE_PAIR, flareRate, flareFade, tiltRange, noMoon, twoMoons };
 }
+
+/** A moon as the seed makes it: its size (radius, about 1 for a moon like Earth's) and its distance (planet radii; Earth's
+ *  Moon is at 60). */
+export interface MoonBody { size: number; dist: number }
+
+/**
+ * How many moons a world is born with, from one roll (0..1), and what they are.
+ * Rocky planets gather moons from the debris of giant impacts (Canup & Asphaug 2001, 10.1038/35089010; several impacts,
+ * Rufu et al. 2017, 10.1038/ngeo2866), so most have one or two and some none; around a small star the planet is close
+ * in, its hold on a moon weak, and stellar tides draw moons away (Tokadjian & Piro 2020, 10.3847/1538-3881/abb29e).
+ * The distances spread wide: a moon forms near the Roche limit and is pushed outward by the tides it raises, over
+ * billions of years (lunar recession, Farhat et al. 2022, 10.1051/0004-6361/202243445).
+ */
+export function moonSystem(seed: string, star: StarType, roll: number): MoonBody[] {
+  const cut: Record<StarType, number[]> = {
+    red: [0.45, 0.85, 0.96, 1],
+    orange: [0.18, 0.66, 0.87, 0.97],
+    yellow: [0.1, 0.65, 0.88, 0.97],
+    white: [0.12, 0.62, 0.86, 0.96],
+    'blue-white': [0.15, 0.62, 0.86, 0.96],
+  };
+  let n = 4;
+  for (let k = 0; k < 4; k++) if (roll < cut[star][k]!) { n = k; break; }
+  const r = new RNG(hashSeed(`moons:${seed}`));
+  const out: MoonBody[] = [];
+  for (let k = 0; k < n; k++) {
+    const size = k === 0 ? r.range(0.55, 1.6) : r.range(0.25, 0.75);
+    // log-uniform between eight and seventy planet radii (closer moons are young, or doomed)
+    const dist = 12 * Math.pow(60 / 12, r.next());
+    out.push({ size, dist });
+  }
+  return out.sort((a, b) => b.size - a.size);
+}
+
+/** The pull of the tides, Earth's (Moon and Sun) being about 1.46: each moon's mass over the cube of its distance, and the star's. */
+export function tideOf(moons: MoonBody[]): number {
+  let t = 0.46;
+  for (const m of moons) t += Math.pow(m.size, 3) * Math.pow(60 / m.dist, 3);
+  return Math.min(300, t);
+}

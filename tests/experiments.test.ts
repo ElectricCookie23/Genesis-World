@@ -48,7 +48,7 @@ describe('the cosmos, made alien', () => {
   });
   it('a moonless axis wanders; a caught moon holds it', () => {
     const sim = fresh();
-    sim.moons = 0;
+    sim.sky.list = []; sim.moons = 0;
     const t0 = sim.climate.tilt;
     sim.step(2_000_000);
     expect(Math.abs(sim.climate.tilt - t0)).toBeGreaterThan(0.001);

@@ -38,6 +38,7 @@ import { applyLook, uLook, worldLook, type WorldLook } from './gfx/look';
 import { PlanetData } from './gfx/planetdata';
 import { ErosionBake } from './gfx/erosion';
 import { dumpUniforms, guardUniforms, summariseCells } from './diagnose';
+import { MoonBreak } from './gfx/moonbreak';
 import { TerrainSurface, setGroundRivers } from './gfx/terrain';
 import { GroundSampler } from './gfx/ground';
 import { RiverMap } from './gfx/rivermap';
@@ -57,7 +58,7 @@ import { ArmyMarches, TradeRoutes, type Route } from './gfx/routes';
 import type { Nation } from './gfx/nations';
 import { hashSeed as seedHash } from '../sim/rng';
 import type { HerdSnapshot, PlantInfo, SpeciesInfo } from '../shared/protocol';
-import { EXAG, MOON_DISTANCE, uWaterFog, uYouth, uBolts, uFlash, uRing, uSun2, uSun2Dir, uUnderwater, uGradeTint, uHazeAmount, uHazeTint, uMoonDir, uSeaKm, uSkyAngle, uSunDir, uTime, uOceanFill, uOverlay, uAtmo, uImpact, uPlumes, uPlumeWind, uFog, uRainbow, uShimmer, uHatch, uFungal, uFossil } from './common';
+import { EXAG, MOON_DISTANCE, uWaterFog, uYouth, uBolts, uFlash, uRing, uSun2, uSun2Dir, uUnderwater, uGradeTint, uHazeAmount, uHazeTint, uMoonDir, uMoonLight, uTideKm, uSeaKm, uSkyAngle, uSunDir, uTime, uOceanFill, uOverlay, uAtmo, uImpact, uPlumes, uPlumeWind, uFog, uRainbow, uShimmer, uHatch, uFungal, uFossil } from './common';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 
@@ -138,6 +139,18 @@ export class GenesisScene {
   private plantsForBake = new Map<number, PlantInfo>();
   particles?: ParticleSystem;
   private moon2?: Mesh;
+  /** Third and fourth moons, for worlds born with them or given them (src/sim/moons.ts). */
+  private moon3?: Mesh;
+  private moon4?: Mesh;
+  /** Which of the sim's moons (by id) each drawn moon is: the first, at the far path, then moon2, moon3, moon4. */
+  private moonSlots: (number | null)[] = [null, null, null, null];
+  private moonBreak?: MoonBreak;
+  /** The start year of the last breakup seen, so each is played once; and whether any stats have come yet. */
+  private breakSeen = Number.NaN;
+  private skySeen = false;
+  private skyRing = 0;
+  private ringDraw = 0;
+  private readonly uRingAmt = uniform(0);
   private ringMesh?: Mesh;
   private monolithMesh?: InstancedMesh;
   /** A comet in the sky (expansion E47): shown for a while after the chronicle reports one. */
@@ -395,13 +408,18 @@ export class GenesisScene {
     this.moon.scale.setScalar(this.look.moonSize);
     this.moonAngle = this.look.moonStart;
     this.moon2.visible = false;
+    this.moon3 = createMoon(4242);
+    this.moon4 = createMoon(9191);
+    this.moon3.visible = this.moon4.visible = false;
+    this.moonBreak = new MoonBreak(this.scene);
+    this.moonBreak.onBreak = () => this.flash(0.35, 0.1, 1.6);
     // ring system (after the moon is shattered)
     const ringMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: DoubleSide });
     const rr = length(positionLocal.xy);
     const bands = mx_fractal_noise_float(vec3(rr.mul(38), 0.3, 0.7), 4, 2.3, 0.6).mul(0.5).add(0.5);
     const lit = dot(normalize(positionWorld), uSunDir).mul(0.25).add(0.85);
     ringMat.colorNode = vec3(0.86, 0.8, 0.7).mul(bands.mul(0.6).add(0.5)).mul(lit);
-    ringMat.opacityNode = smoothstep(1.42, 1.5, rr).mul(smoothstep(2.3, 2.15, rr)).mul(bands.mul(0.8).add(0.15)).mul(0.75);
+    ringMat.opacityNode = smoothstep(1.42, 1.5, rr).mul(smoothstep(2.3, 2.15, rr)).mul(bands.mul(0.8).add(0.15)).mul(this.uRingAmt.mul(0.75));
     this.ringMesh = new Mesh(new RingGeometry(1.4, 2.3, 160, 6), ringMat);
     this.ringMesh.rotation.x = -Math.PI / 2;
     this.ringMesh.visible = false;
@@ -445,7 +463,7 @@ export class GenesisScene {
     for (const [r, x, y, z] of [[0.36, 0.42, 1.15, 0.1], [0.33, -0.36, 1.2, 0.24], [0.34, -0.08, 1.1, -0.42], [0.28, 0.2, 1.05, 0.45]] as const) this.oldTree.add(new Mesh(clump(r, x, y, z), treeMat));
     this.oldTree.add(new Mesh(new ConeGeometry(0.16, 1.1, 6).translate(0, 0.5, 0), dark));
     this.oldTree.visible = false;
-    for (const m of [this.moon2, this.ringMesh, this.monolithMesh, this.boneMesh, this.oldTree]) { m.frustumCulled = false; this.scene.add(m); }
+    for (const m of [this.moon2, this.moon3, this.moon4, this.ringMesh, this.monolithMesh, this.boneMesh, this.oldTree]) { m.frustumCulled = false; this.scene.add(m); }
     this.rivers = new Rivers(grid);
     this.scene.add(this.rivers.mesh);
     // the old ribbons sit on the old faceted ground; rivers return as part of the new surface
@@ -1004,10 +1022,13 @@ export class GenesisScene {
     this.satellites?.set(stats.maxTech >= 0.9 && stats.settlements > 0 ? Math.min(1, (stats.maxTech - 0.9) * 12 + 0.3) : 0);
     if (this.clouds && this.grid) { const g = this.grid; this.clouds.setCyclones((stats.cyclones ?? []).slice(0, 4).map((c) => [g.pos[c * 3]!, g.pos[c * 3 + 1]!, g.pos[c * 3 + 2]!])); }
     this.moons = stats.moons;
-    this.moon.visible = stats.moons >= 1 && this.moon.visible;
-    if (stats.moons === 0) this.moon.visible = false;
-    if (this.moon2) this.moon2.visible = stats.moons >= 2;
-    if (this.ringMesh) this.ringMesh.visible = stats.ring;
+    if (stats.sky) this.applySky(stats.sky);
+    else {
+      this.moon.visible = stats.moons >= 1 && this.moon.visible;
+      if (stats.moons === 0) this.moon.visible = false;
+      if (this.moon2) this.moon2.visible = stats.moons >= 2;
+      this.skyRing = stats.ring ? 1 : 0;
+    }
     // a people's works in orbit (E71): a tether standing on the equator, then a ring round the world
     {
       const level = stats.orbitalRing ?? 0;
@@ -1028,7 +1049,6 @@ export class GenesisScene {
         this.orbitalRing.visible = level > 1;
       }
     }
-    uRing.value = stats.ring ? 1 : 0;
     uSun2.value = stats.binary ? 1 : 0;
     if (this.monolithMesh && this.grid && this.monolithMesh.count !== stats.monoliths.length) {
       const m = new Matrix4();
@@ -1044,6 +1064,40 @@ export class GenesisScene {
         m.decompose(this.oldTree.position, this.oldTree.quaternion, this.oldTree.scale);
       }
     }
+  }
+
+  /** The moons as the sim has them: each drawn moon keeps the same sim moon for as long as it lasts, so that when one
+   *  breaks the others stay where they were; and a breakup the sim has just begun is played out (src/render/gfx/moonbreak.ts). */
+  private applySky(sky: NonNullable<WorldStats['sky']>): void {
+    const meshes = [this.moon, this.moon2, this.moon3, this.moon4];
+    const ids = new Set(sky.moons.map((m) => m.id));
+    const b = sky.breakup;
+    const fresh = b && b.start !== this.breakSeen && this.skySeen && b.since < 5e6;
+    if (b) this.breakSeen = b.start;
+    if (fresh && this.moonBreak) {
+      const slot = this.moonSlots.indexOf(b.moon);
+      const mesh = meshes[slot] ?? this.moon;
+      const ang = slot <= 0 ? this.moonAngle : Math.atan2(mesh.position.z, mesh.position.x);
+      if (mesh.visible) this.moonBreak.start(b.outcome, mesh, ang, slot <= 0 ? (this.look?.moonTilt ?? 0.09) : (this.look?.moon2Tilt ?? 0.4), hashSeed(`break:${b.start}`));
+    }
+    for (let k = 0; k < 4; k++) { const id = this.moonSlots[k]; if (id != null && !ids.has(id)) this.moonSlots[k] = null; }
+    for (const m of sky.moons) if (!this.moonSlots.includes(m.id)) { const free = this.moonSlots.indexOf(null); if (free >= 0) this.moonSlots[free] = m.id; }
+    for (let k = 0; k < 4; k++) {
+      const mesh = meshes[k];
+      if (!mesh) continue;
+      const m = sky.moons.find((x) => x.id === this.moonSlots[k]);
+      // (the breaking moon is kept in view while it shakes; MoonBreak hides it when it goes)
+      if (this.moonBreak?.holdsMoon && mesh.visible && !m) continue;
+      mesh.visible = !!m;
+      if (m) mesh.scale.setScalar(k === 0 ? m.size : Math.min(0.9, m.size));
+    }
+    this.skySeen = true;
+    this.skyRing = sky.ring;
+    // tides follow the moons (a moon like ours and the sun make about 1.46), and the nights' light their sizes
+    uTideKm.value = 0.035 * Math.max(0.3, Math.min(3, sky.tide / 1.46));
+    let light = 0;
+    for (const m of sky.moons) light += m.size * m.size * Math.min(4, Math.pow(60 / m.dist, 2));
+    uMoonLight.value = Math.max(0.06 + 0.4 * sky.ring, Math.min(1.6, light));
   }
 
   frame(dt: number): void {
@@ -1086,6 +1140,20 @@ export class GenesisScene {
       this.moon2.position.set(Math.cos(a2) * 3.4, Math.sin(t2) * Math.sin(a2) * 3.4, Math.sin(a2) * 3.4 * Math.cos(t2));
       (uMoonBody2.value as Vector4).set(this.moon2.position.x, this.moon2.position.y, this.moon2.position.z, MOON_RADIUS * this.moon2.scale.x);
     }
+    if (this.moon3?.visible) { const a = this.moonAngle * 1.6 + 2.4; this.moon3.position.set(Math.cos(a) * 4.4, Math.sin(0.25) * Math.sin(a) * 4.4, Math.sin(a) * 4.4); }
+    if (this.moon4?.visible) { const a = this.moonAngle * 3.1 + 4; this.moon4.position.set(Math.cos(a) * 2.75, Math.sin(0.15) * Math.sin(a) * 2.75, Math.sin(a) * 2.75); }
+    // the tides and the night's light follow whichever moon pulls hardest (with the far moon gone, a nearer one)
+    if (!this.moon.visible) {
+      let best: Mesh | null = null, pull = 0;
+      for (const m of [this.moon2, this.moon3, this.moon4]) if (m?.visible) { const p = Math.pow(m.scale.x, 3) / Math.pow(m.position.length(), 3); if (p > pull) { pull = p; best = m; } }
+      if (best) (uMoonDir.value as Vector3).copy(best.position).normalize();
+    }
+    // a breakup being played out, and the ring drawn in with it
+    const drawn = this.moonBreak ? this.moonBreak.frame(dt, this.moonAngle) : 0;
+    const ringShow = this.moonBreak?.running && this.moonBreak.makesRing ? drawn * Math.max(0.3, this.skyRing) : this.skyRing;
+    this.uRingAmt.value = Math.min(1, ringShow * 1.1);
+    if (this.ringMesh) this.ringMesh.visible = ringShow > 0.02;
+    uRing.value = Math.min(1, ringShow);
     // the companion sun trails the main one by a wide angle
     const s2 = this.dayAngle + (this.look?.star2Angle ?? 0.9);
     (uSun2Dir.value as Vector3).set(cd * Math.cos(s2), Math.sin(this.declination) + (this.look?.star2Lift ?? 0.15), cd * Math.sin(s2)).normalize();

@@ -7,7 +7,7 @@ import {
   screenUV, select, sin, smoothstep, texture, vec2, vec3, vec4, viewportDepthTexture, viewportSharedTexture, cameraNear, cameraFar, perspectiveDepthToViewZ,
 } from 'three/tsl';
 import { secondSun } from '../lighting';
-import { EXAG, uHatch, uImpact, uOverlay, uHazeAmount, uHazeTint, uMoonDir, uOceanFill, uSeaGlow, uSeaKm, uSunDir, uTideKm, uTime, uUnderwater } from '../common';
+import { EXAG, uHatch, uImpact, uOverlay, uHazeAmount, uHazeTint, uMoonDir, uMoonLight, uOceanFill, uSeaGlow, uSeaKm, uSunDir, uTideKm, uTime, uUnderwater } from '../common';
 import { OceanFFT } from './fft';
 import { uLook } from './look';
 import { samplePlanet, type PlanetData } from './planetdata';
@@ -161,7 +161,7 @@ export class OceanSurface {
     body = mix(body, mix(body, vec3(uLook.pigmentA), 0.45).mul(1.3), C.b.mul(0.55));
     const moonUp = smoothstep(-0.1, 0.25, dot(dir, M));
     const night = float(1).sub(day);
-    const moonAmb: N = vec3(uLook.moon).mul(0.05).mul(moonUp).mul(night);
+    const moonAmb: N = vec3(uLook.moon).mul(uMoonLight.mul(0.05)).mul(moonUp).mul(night);
     const ambient: N = mix(vec3(uHazeTint), vec3(0.6, 0.6, 0.6), 0.4).mul(0.3).mul(day).mul(eclipse.mul(0.75).add(0.25)).add(moonAmb.mul(0.6)).add(vec3(0.004, 0.007, 0.008));
     const bodyLit: N = body.mul(sunColor.mul(sunVis).mul(max(dot(Nw, L), 0).mul(0.6).add(0.4)).mul(0.95).add(secondSun(Nw, dir)).add(ambient));
     let water: N = behind.mul(transmit).add(bodyLit.mul(vec3(1, 1, 1).sub(transmit)));
@@ -192,7 +192,7 @@ export class OceanSurface {
     const glint = pow(nh, power).mul(power.add(8)).mul(0.0398).mul(sunVis).mul(smoothstep(0.0, 0.06, dot(Nrm, L))).mul(mix(float(1), float(0.4), far)).min(mix(float(60), float(1.6), far));
     const Hm: N = normalize(V.add(M));
     const moonGlint = pow(max(dot(Nrm, Hm), 0), power).mul(power.add(8)).mul(0.0398).mul(moonUp).mul(night).mul(0.045).min(3);
-    let color: N = mix(water, sky, fresnel).add(sunColor.mul(glint).mul(fresnel.mul(4).add(0.25).min(1))).add(vec3(uLook.moon).mul(moonGlint));
+    let color: N = mix(water, sky, fresnel).add(sunColor.mul(glint).mul(fresnel.mul(4).add(0.25).min(1))).add(vec3(uLook.moon).mul(moonGlint).mul(uMoonLight));
 
     // ---- foam: where waves fold over, in storms, and along the shore
     // from far away single whitecaps cannot be seen: they become a faint paling of rough water

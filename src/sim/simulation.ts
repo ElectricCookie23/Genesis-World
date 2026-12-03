@@ -22,7 +22,8 @@ import { Strange } from './strange';
 import { Future } from './future';
 import { Forecasts } from './forecast';
 import { Industry } from './industry';
-import { worldRecipe, type WorldRecipe } from '../shared/recipe';
+import { moonSystem, worldRecipe, type WorldRecipe } from '../shared/recipe';
+import { Moons } from './moons';
 
 /** Sim years covered by one full ecological step (one tick at Epoch speed). */
 export const ECO_YEARS = 15000;
@@ -133,6 +134,9 @@ export class Simulation {
   /** Moons in the sky (0 after the moon is shattered into a ring). */
   moons = 1;
   ring = false;
+  /** The moons themselves, their tides, the ring and any breakup under way (src/sim/moons.ts). */
+  sky!: Moons;
+  private skyRng!: RNG;
   /** This world circles two suns. */
   binary = false;
   /** What the seed decides about this world's star and sky, from the science library (src/shared/recipe.ts). */
@@ -195,7 +199,9 @@ export class Simulation {
     this.binary = this.rng.fork('suns').chance(this.recipe.binaryChance);
     // moons: around a small star the planet is close in, its hold on a moon is weak and stellar tides pull moons away
     const moonRoll = this.rng.fork('moons').next();
-    this.moons = this.bornMoons = moonRoll < this.recipe.noMoon ? 0 : moonRoll < 1 - this.recipe.twoMoons ? 1 : 2;
+    this.sky = new Moons(moonSystem(seed, this.recipe.star, moonRoll));
+    this.skyRng = this.rng.fork('sky');
+    this.moons = this.bornMoons = this.sky.list.length;
     // hydrothermal vents: undersea volcanic sites
     for (const v of this.geology.volcanoes) if (this.world.elevation[v.cell]! < -0.5) this.plants.vents.add(this.regions.regionOf[v.cell]!);
     // every world has some: where no volcano stands deep enough (most worlds had none at all), the deep sea floor
@@ -341,6 +347,7 @@ export class Simulation {
     this.strange.step(this, dt);
     this.industry.step(this, dt);
     this.future.step(this, dt);
+    this.sky.step(this, dt, this.skyRng);
     this.forecast.step(this, dt);
     // the linked world keeps the same years, then the two may notice each other
     if (this.neighbor) { this.neighbor.step(dt); exchange(this, this.neighbor); }
@@ -840,12 +847,8 @@ export class Simulation {
       if (w.elevation[cell]! > w.seaLevel) this.civ.witness(this, ev.id, [region], [0.2]);
     }
     else if (tool === 'shatter') {
-      if (this.moons > 0) {
-        this.moons = 0;
-        this.ring = true;
-        c.ringShadow = 5;
-        ev = note('The moon is broken', 'The moon comes apart in silence. Within an age its wreckage has spread into a bright ring, and a band of permanent shadow lies along the equator.');
-      }
+      ev = this.sky.shatter(this, this.rng.fork(`shatter:${Math.floor(this.simYear)}`), true) ?? null;
+      this.moons = this.sky.list.length;
     }
     else if (tool === 'generay') { this.creatures.irradiate(region, this.lifeRng, 4); ev = note('A dose of radiation', 'Hard radiation is turned on one region. Everything born there afterwards carries more changes than its parents did: most of them harmful, a few not.'); /* (a town in that region is not spared it: a tenth of its people sicken and die) */ this.civ.witness(this, ev.id, [region], [0.1]); }
     else if (tool === 'rogue') ev = this.cosmos.flyby(this, true);
@@ -903,9 +906,11 @@ export class Simulation {
       this.eccentricity = Math.min(0.6, this.eccentricity + 0.3);
       ev = note('The orbit is stretched', 'The world is pulled onto a long oval round its star. From now on it swings through ages of fierce light and ages of dimness, every four hundred thousand years, and life must follow the swing or fall behind it.');
     } else if (tool === 'moon') {
-      if (this.moons < 2) {
-        this.moons++;
-        ev = note('A moon is caught', `A wandering body is caught and held. The world has ${this.moons === 1 ? 'a moon' : 'two moons'} now: new tides run on its coasts, new light lies on its nights, and its axis is steadied.`);
+      if (this.moons < 4) {
+        const r = this.rng.fork(`moon:${Math.floor(this.simYear)}`);
+        const m = this.sky.add(this.moons ? r.range(0.25, 0.7) : r.range(0.6, 1.2), 12 * Math.pow(60 / 12, r.next()));
+        this.moons = this.sky.list.length;
+        ev = note('A moon is caught', `A wandering body is caught and held${m.size < 0.5 ? ', a small one' : ''}. The world has ${['no moon', 'a moon', 'two moons', 'three moons', 'four moons'][this.moons]} now: new tides run on its coasts, new light lies on its nights, and its axis is steadied.`);
       }
     } else if (tool === 'core') {
       if (!this.coreDead) {
@@ -1046,7 +1051,7 @@ export class Simulation {
         : this.moons === 0
           ? this.emit({ type: 'second-moon', title: 'A moon at last', description: 'A wandering lump of rock strays too close and cannot leave. A world that never had a moon has one now, and its seas learn to keep time.', importance: 3 })
           : this.emit({ type: 'second-moon', title: 'A wanderer passes', description: 'A wandering lump of rock comes between the moons, is pulled this way and that, and is thrown back into the dark.', importance: 3 });
-      if (this.moons < 2) this.moons++;
+      if (this.moons < 2) { this.sky.add(r.range(0.2, 0.5), r.range(25, 60)); this.moons = this.sky.list.length; }
       this.civ.sighting(this, ev.id, this.civRng);
     }
     // coral bleaches when the water gets too hot

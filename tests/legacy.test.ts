@@ -129,6 +129,8 @@ describe('E99 a message to the stars', () => {
     const sim = fresh();
     const cell = land(sim, 20);
     sim.intervene('shatter', cell);
+    // (what a broken moon becomes depends on its pieces: this one is given its ring at once, with a long life)
+    sim.sky.ring = 1; sim.sky.ringLife = 150e6; sim.ring = true;
     town(sim, 1, cell, 1.05, 'Zohan');
     sim.step(1);
     expect(sim.legacy.messages[0]!.text).toContain('a ring where its moon used to be');
