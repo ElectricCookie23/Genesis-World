@@ -128,6 +128,22 @@ export function smoothField(grid: World['grid'], field: Float32Array, passes: nu
   }
 }
 
+/**
+ * How Earth's land stands above its sea and its sea floor lies below it, in km, at even steps from the shore to the
+ * highest peak and the deepest trench (ETOPO: docs/REAL_DATA.md). Most land is low and most sea is deep, because the
+ * crust of a rocky planet comes in two kinds; the shelf is a little wider here, since a cell is a hundred kilometres.
+ */
+const LAND = [0.01, 0.07, 0.14, 0.21, 0.31, 0.42, 0.58, 0.85, 1.23, 2.1, 5.9], SEA = [0.01, 0.25, 1.9, 3.1, 3.65, 4.05, 4.4, 4.7, 5.03, 5.4, 8.2];
+const along = (curve: number[], t: number): number => { const x = t * (curve.length - 1), i = Math.min(curve.length - 2, Math.floor(x)); return curve[i]! + (curve[i + 1]! - curve[i]!) * (x - i); };
+
+/** Give land and sea the heights and depths of a real rocky planet, each place keeping its rank: coasts stay where they are. */
+function realRelief(elev: Float32Array, rng: RNG): void {
+  // (some worlds are flatter and some more rugged than Earth, their seas shallower or deeper)
+  const high = rng.range(0.75, 1.5), deep = rng.range(0.75, 1.1);
+  const order = Array.from(elev.keys()).sort((a, b) => elev[a]! - elev[b]!), sea = order.findIndex((i) => elev[i]! > 0), land = order.length - sea;
+  order.forEach((i, k) => { elev[i] = k < sea ? -deep * along(SEA, 1 - (k + 0.5) / sea) : high * along(LAND, (k - sea + 0.5) / land); });
+}
+
 export function generateTerrain(world: World, rng: RNG): GeologyState {
   const { grid } = world;
   const { pos, count } = grid;
@@ -194,10 +210,11 @@ export function generateTerrain(world: World, rng: RNG): GeologyState {
     if (e > 0) e = Math.pow(e, 1.18) * 0.82;
     elev[i] = e;
   }
-  const oceanFraction = rng.range(0.56, 0.72);
+  const oceanFraction = rng.range(0.6, 0.76);
   const sorted = Float32Array.from(elev).sort();
   const sea = sorted[Math.floor(count * oceanFraction)]!;
   for (let i = 0; i < count; i++) elev[i] = elev[i]! - sea;
+  realRelief(elev, rng.fork('relief'));
   world.seaLevel = 0;
   for (const h of hotspots) {
     let best = 0, bd = -2;

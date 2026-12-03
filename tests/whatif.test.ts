@@ -73,7 +73,9 @@ describe('E55 the counterfactual engine', () => {
 
 describe('E56 the butterfly tracker', () => {
   it('one small herd spared: the difference starts small and spreads', () => {
-    const cf = run({ kind: 'herd', title: 'One small herd is spared', year: save.simYear, cell: land, count: 40 }, 6e6);
+    // (where the commonest animal lives: a herd set down in empty country only dies there)
+    const common = sim.creatures.species.filter((s) => s.extinctYear < 0).sort((a, b) => b.pop - a.pop)[0]!, at = sim.regions.centre[common.home]!;
+    const cf = run({ kind: 'herd', title: 'One small herd is spared', year: save.simYear, cell: at, count: 40 }, 6e6);
     const st = cf.state();
     expect(st.done).toBe(true);
     const first = st.spread[0]!.share, last = st.spread[st.spread.length - 1]!.share;
@@ -88,7 +90,7 @@ describe('E56 the butterfly tracker', () => {
     let hot = 0; for (const v of maps.heat[0]!) if (v > 10) hot++;
     expect(hot).toBeLessThan(sim.grid.count * 0.35);
     // and the same experiment gives the same answer
-    const again = run({ kind: 'herd', title: 'One small herd is spared', year: save.simYear, cell: land, count: 40 }, 6e6);
+    const again = run({ kind: 'herd', title: 'One small herd is spared', year: save.simYear, cell: at, count: 40 }, 6e6);
     expect(again.state().spread).toEqual(st.spread);
   });
 });

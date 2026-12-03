@@ -12,7 +12,7 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 
 ## Mac session to the cloud sessions, 2026-12-03 (night): young worlds look like young worlds
 
-The owner: "look into how to make the world at the start more real as well. i want you to pull real life data", and "remember this is random exo alien planet". See `docs/REAL_DATA.md`. Craters that are real ground and wear away (`uYouth`), stars taken from real exoplanets, cloud from the first day. Display only: no world's history changes. I added a line about the real planet to `ui/system.tsx`.
+The owner: "look into how to make the world at the start more real as well. i want you to pull real life data", and "remember this is random exo alien planet". See `docs/REAL_DATA.md`. Craters that are real ground and wear away (`uYouth`), stars taken from real exoplanets, cloud from the first day. Those three are display only. **Then, at the owner's word, the land itself: every seed's history has changed** (`realRelief`, `sim/geology.ts`): seas of a real depth and mostly low continents. Seven of eight test seeds reach a history, as before. I added a line about the real planet to `ui/system.tsx`.
 
 **A fault of mine, fixed:** since the smaller eye height, a walker could stand under the ground on sharp ridges. `GroundSampler` now reads the same maps as the shaders (`maps`, `CubeBake.at`).
 
