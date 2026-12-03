@@ -779,6 +779,42 @@ export class Simulation {
       else for (const sp of this.plants.species) { if (sp.extinctYear < 0 && sp.cover > 1) for (let k = 0; k < 12; k++) this.plants.seed(this.lifeRng.int(this.regions.count), sp.id, 0.03); }
       ev = note('Life is seeded', 'Spores and seeds are scattered onto every shore and plain. Most will find nowhere to grow. Some will.');
     }
+    // (six more, added at the owner's word of 2026-12-03, "add more features in experiments": each is made of what
+    // the world already does by itself, an eruption, a quake, the sea's level, the land's height, what grows)
+    else if (tool === 'volcano') {
+      const vol = this.geology.volcanoes;
+      if (vol.length) {
+        const p = this.grid.pos;
+        let best = vol[0]!, bd = Infinity;
+        for (const v of vol) { const d = (p[v.cell * 3]! - p[cell * 3]!) ** 2 + (p[v.cell * 3 + 1]! - p[cell * 3 + 1]!) ** 2 + (p[v.cell * 3 + 2]! - p[cell * 3 + 2]!) ** 2; if (d < bd) { bd = d; best = v; } }
+        const n = this.events.events.length;
+        this.eruption(best, 0.62);
+        ev = this.events.events[n] ?? null;
+      }
+    } else if (tool === 'quake') {
+      const n = this.events.events.length;
+      this.earthquake(cell, 0.95);
+      ev = this.events.events[n] ?? null;
+      if (ev) this.civ.witness(this, ev.id, [region], [0.12]);
+    } else if (tool === 'sink') {
+      const { cells, dist } = cellsWithin(this.grid, cell, 4);
+      for (let k = 0; k < cells.length; k++) w.elevation[cells[k]!] = w.elevation[cells[k]!]! - 1.8 * Math.pow(1 - dist[k]! / 5, 1.5);
+      this.terrainDirty = true;
+      ev = note('The land is lowered', 'A block of crust sinks as if the ground under it had been taken away. Hills become a basin; where it falls below the sea, the sea comes in.');
+      this.civ.witness(this, ev.id, [region], [0.15]);
+    } else if (tool === 'drain') { this.seaBias -= 0.16; ev = note('The sea is lowered', 'The sea draws back from every shore at once. Shallows become plains, islands are joined to the mainland, and what could not cross before can walk across now.'); }
+    else if (tool === 'bloom') {
+      const reg = this.regions;
+      for (let k = reg.cellStart[region]!; k < reg.cellStart[region + 1]!; k++) { const i = reg.cellList[k]!; if (w.elevation[i]! > w.seaLevel) { w.vegetation[i] = Math.max(w.vegetation[i]!, 0.85); w.ash[i] = 0; } }
+      for (const sp of this.plants.species) if (sp.extinctYear < 0 && sp.cover > 1) this.plants.seed(region, sp.id, 0.05);
+      ev = note('The land blooms', 'Rain falls kindly on one region, season after season, and everything that can grow there does. Food is easy; let us see who makes the most of it.');
+    } else if (tool === 'drought') {
+      const reg = this.regions;
+      for (let k = reg.cellStart[region]!; k < reg.cellStart[region + 1]!; k++) { const i = reg.cellList[k]!; if (w.elevation[i]! > w.seaLevel) w.vegetation[i] = w.vegetation[i]! * 0.25; }
+      ev = note('A drought', 'The rains stop coming to one region. Rivers shrink to pools, the green goes brown, and everything that eats must go further for less.');
+      this.creatures.disaster({ regions: [region], kill: [0.2], eventId: ev.id });
+      this.civ.witness(this, ev.id, [region], [0.08]);
+    }
     if (ev) {
       this.interventions.push(ev.id);
       this.civ.sighting(this, ev.id, this.civRng);

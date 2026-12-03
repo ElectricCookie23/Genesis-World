@@ -416,17 +416,23 @@ const TOOL_GROUPS: [string, string, [string, string, string][]][] = [
   ['Geological', 'the rock and what lies under it', [
     ['mountain', 'Raise mountains', 'Lift the land where you click. Winds and rivers change with it.'],
     ['flip', 'Flip the magnetic poles', 'The field turns over. Auroras wander, travellers lose their way, more young are born changed.'],
+    ['volcano', 'Wake a volcano', 'The volcano nearest where you click erupts: ash, lava, a colder year, and new land where it meets the sea.'],
+    ['quake', 'Earthquake', 'The ground lurches. Under or beside the sea it raises a tsunami.'],
+    ['sink', 'Sink the land', 'Lower the ground where you click. Below sea level the sea comes in.'],
   ]],
   ['Environmental', 'climate, sea and fire', [
     ['iceage', 'Cool the world', 'Take nine degrees out of the air. Ice spreads, seas fall.'],
     ['heat', 'Warm the world', 'Add nine degrees to the air. Ice melts, seas rise.'],
     ['flood', 'Raise the sea', 'Lowlands drown. What lives there must move.'],
+    ['drain', 'Lower the sea', 'Shallows become land: islands join the mainland and animals can walk where they swam.'],
     ['lightning', 'Wildfire', 'One bolt on dry land. See what grows back.'],
     ['shield', 'Sheltered region', 'A control: keep disasters out of one region for three million years.'],
   ]],
   ['Ecological', 'what lives where', [
     ['plague', 'Disease outbreak', 'Sickness among the most crowded animals there.'],
     ['life', 'Seed life', 'Start life early on a bare world, or scatter every plant across it.'],
+    ['bloom', 'Make it bloom', 'Kind rains on one region: it turns green and food is easy. Who takes the most of it?'],
+    ['drought', 'Drought', 'The rains stop in one region. Plants wither, and what eats them must move or go hungry.'],
   ]],
   ['Genetic', 'what is inherited', [
     ['generay', 'Radiation', 'Raise the rate of mutation in everything living there.'],
@@ -440,7 +446,7 @@ const GROUP_TAB: Record<string, [string, string]> = {
 };
 const TOOL_MARK: Record<string, string> = {
   meteor: '\u2604\uFE0E', comet: '\u2726', shatter: '\u25D0', rogue: '\u25CF', burst: '\u2737', tilt: '\u29B5',
-  mountain: '\u25B2', flip: '\u21C5', iceage: '\u2744\uFE0E', heat: '\u2600\uFE0E', flood: '\u2248', lightning: '\u03DF', shield: '\u25C8',
+  mountain: '\u25B2', flip: '\u21C5', volcano: '\u25B4', quake: '\u2307', sink: '\u25BC', drain: '\u2913', bloom: '\u2766\uFE0E', drought: '\u2600\uFE0E', iceage: '\u2744\uFE0E', heat: '\u2600\uFE0E', flood: '\u2248', lightning: '\u03DF', shield: '\u25C8',
   plague: '\u273A', life: '\u273F\uFE0E', generay: '\u2622\uFE0E', monolith: '\u25C6',
 };
 
