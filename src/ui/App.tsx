@@ -10,7 +10,7 @@ import { Ground, GroundHud } from './ground';
 import { Ages } from './ages';
 import { GoToMenu, MoreMenu } from './menus';
 import { VisitCard } from './visit';
-import { Welcome } from './welcome';
+import { EventFeed, GAME_NAME, ModeChooser, ModeSwitch, TrialCard } from './modes';
 import { bigNumber, formatYear } from './format';
 import { LEFT_REACH, narrationPlace } from './layout';
 import { DynastyPanel } from './dynasty';
@@ -20,7 +20,7 @@ import { LegendsPanel } from './legends';
 import { MarketPanel } from './market';
 import { DiplomacyPanel } from './diplomacy';
 import { SitePanel } from './site';
-import { Chronicle, CreatureCard, CrossSection, Designer, FlatMap, Experiments, Graphs, Guide, Futures, Help, NationLabels, NationPanel, Num, Peoples, Settings, SpeciesCard, TimelineStrip, Tree, Why } from './panels';
+import { Chronicle, CreatureCard, CrossSection, FlatMap, Experiments, Graphs, Guide, Futures, Help, NationLabels, NationPanel, Num, Peoples, Settings, SpeciesCard, TimelineStrip, Tree, Why } from './panels';
 import css from './ui.module.css';
 
 const STAGE: Record<string, string> = { barren: 'lifeless', microbes: 'microbes', algae: 'algae seas', animals: 'living world' };
@@ -77,22 +77,21 @@ export function App() {
   const last = s.chronicle.length ? s.events[s.chronicle[s.chronicle.length - 1]!] : undefined;
   return (
     <div class={css.root} style={zoom !== 1 ? { zoom, width: `${100 / zoom}vw`, height: `${100 / zoom}vh`, right: 'auto', bottom: 'auto' } : undefined}>
-      {/* a great moment is framed as a film frames one: black bars come in from above and below while it is told, and go */}
-      {s.milestone && !s.opening && <div class={css.letterbox} key={`lb${s.milestone.id}`} aria-hidden="true"><i /><i /></div>}
       {!s.opening && s.overlay === 'nations' && <NationLabels />}
       {!s.opening && s.skyMessage && !hidden && <SkyMessage />}
       {!s.opening && (
         <div class={`${css.fade} ${hidden ? css.hidden : ''}`}>
           <div class={css.topRow}>
           <div class={`${css.panel} ${css.top}`}>
-            <div class={css.title}>GENESIS <Pulse /></div>
+            <div class={css.title}>{GAME_NAME.toUpperCase()} <Pulse /></div>
             <div class={css.year}>{st ? formatYear(st.simYear) : ''}</div>
             <div class={css.sub}>{st ? [st.history && st.settlements > 0 ? ERAS[Math.max(0, Math.min(ERAS.length - 1, st.topEra ?? 0))]!.name : st.settlements > 0 ? 'first fires' : STAGE[st.stage] ?? '', ERA[st.era] ?? ''].filter(Boolean).join(' · ') : ''}</div>
+            <ModeSwitch />
           </div>
-          <GoalMarker />
+          {s.mode !== 'watch' && <GoalMarker />}
           {/* the side panels open over this corner: the box steps aside for them */}
           {st && s.panel === 'none' && (
-            <div class={`${css.panel} ${css.stats}`}>
+            <div class={`${css.panel} ${css.stats}`} role="button" tabIndex={0} title="Open the graphs" onClick={() => togglePanel('graphs')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePanel('graphs'); } }}>
               <span>mean temp</span><b><Num value={st.meanTemp} format={(n) => `${n.toFixed(1)} °C`} /><Trend dir={tTemp} good={0} /></b>
               <span>oxygen</span><b><Num value={st.oxygen * 100} format={(n) => `${n.toFixed(1)}%`} /><Trend dir={tOx} good={0} /></b>
               <span>ice</span><b><Num value={st.iceFraction * 100} format={(n) => `${n.toFixed(0)}%`} /><Trend dir={tIce} good={0} /></b>
@@ -100,6 +99,7 @@ export function App() {
               <span>animals</span><b><Num value={st.population} format={bigNumber} /><Trend dir={tPop} /></b>
               {st.settlements > 0 && <><span>settlements</span><b><Num value={st.settlements} format={(n) => n.toFixed(0)} /><Trend dir={tTowns} /></b></>}
               <span class={css.faint}>{s.backend}</span><b class={css.faint}>{s.fps.toFixed(0)} fps<i class={css.trend} /></b>
+              <span class={css.statsMore}>graphs ›</span>
             </div>
           )}
           </div>
@@ -108,7 +108,6 @@ export function App() {
           {s.panel === 'help' && <Help />}
           {s.panel === 'tools' && <Experiments />}
           {s.panel === 'settings' && <Settings />}
-          {s.panel === 'designer' && <Designer />}
           {s.panel === 'map' && <FlatMap />}
           {s.panel === 'section' && <CrossSection />}
           {s.panel === 'guide' && <Guide />}
@@ -133,6 +132,7 @@ export function App() {
           {s.creature && s.selectedSpecies < 0 && s.whyEvent < 0 && <CreatureCard />}
           {s.other && s.panel === 'none' && <Futures />}
           {s.panel === 'none' && !s.mobile && <TimelineStrip />}
+          {s.selectedSpecies < 0 && !s.creature && s.whyEvent < 0 && <TrialCard />}
           {s.hintStep < HINTS.length && s.panel === 'none' && !s.milestone && !s.eraBanner && (
             <div class={`${css.panel} ${css.hint}`} key={s.hintStep}><b>{HINTS[s.hintStep]![0]}</b>{HINTS[s.hintStep]![1]}</div>
           )}
@@ -150,14 +150,17 @@ export function App() {
               {st?.skipTo != null && <button class={css.active} onClick={() => actions.skipTo(-1)} title="Stop skipping ahead">stop skip</button>}
             </div>
             <div class={`${css.panel} ${css.dock} ${css.dockPlay}`} role="group" aria-label="Play">
+              {s.mode === 'experiment' && <button class={s.panel === 'tools' ? css.active : ''} onClick={() => togglePanel('tools')} title="Change something and see what follows (G)"><i aria-hidden="true">{"\u2697\uFE0E"}</i>Experiments</button>}
+              {s.mode === 'play' && <button class={s.panel === 'goals' ? css.active : ''} onClick={() => togglePanel('goals')} title="The goals of this game"><i aria-hidden="true">{"\u2691"}</i>Goals</button>}
               <button class={s.panel === 'ages' ? css.active : ''} onClick={() => togglePanel('ages')} title="Begin in any age, at once (E)"><i aria-hidden="true">{"\u231B\uFE0E"}</i>Ages</button>
               <GoToMenu />
-              <button class={s.panel === 'tools' ? css.active : ''} onClick={() => togglePanel('tools')} title="Change something and see what follows (G)"><i aria-hidden="true">{"\u2697\uFE0E"}</i>Experiments</button>
+              {s.mode === 'play' && <button class={s.panel === 'tools' ? css.active : ''} onClick={() => togglePanel('tools')} title="Change something and see what follows (G)"><i aria-hidden="true">{"\u2697\uFE0E"}</i>Experiments</button>}
               <button class={s.panel === 'ground' ? css.active : ''} onClick={() => togglePanel('ground')} title="On the ground: a citizen, an anchor, a museum, a battle, an animal's senses, walking (B)"><i aria-hidden="true">⛰</i>Ground</button>
             </div>
             <div class={`${css.panel} ${css.dock} ${css.dockRead}`} role="group" aria-label="Read">
               <span class={css.dockLabel}>read</span>
               <button class={s.panel === 'chronicle' ? css.active : ''} onClick={() => togglePanel('chronicle')} title="Chronicle (C)">Chronicle</button>
+              <button class={s.panel === 'graphs' ? css.active : ''} onClick={() => togglePanel('graphs')} title="Graphs of the world's figures">Graphs</button>
               <button class={s.panel === 'tree' ? css.active : ''} onClick={() => togglePanel('tree')} title="Tree of life (T)">Tree</button>
               {st && st.settlements > 0 && <button class={s.panel === 'peoples' ? css.active : ''} onClick={() => togglePanel('peoples')} title="Settlements and peoples">Peoples</button>}
               <MoreMenu />
@@ -165,26 +168,13 @@ export function App() {
           </div>
         </div>
       )}
-      {s.welcome && !s.opening && !s.film && <Welcome />}
+      {/* (outside the part that fades, so that great events still come in while the controls are put away) */}
+      {!s.opening && !s.film && !s.walking && !s.postcard && <EventFeed />}
+      {s.welcome && !s.opening && !s.film && <ModeChooser />}
       {s.film && <FilmOverlay />}
       {!s.film && !s.opening && <GroundHud />}
       {!s.film && !s.opening && <VisitCard />}
       {s.notice && <div class={`${css.panel} ${css.notice}`}>{s.notice}</div>}
-      {s.eraBanner && !s.milestone && !s.opening && (
-        <div key={`${s.eraBanner.title}${s.eraBanner.year}`} style={{ position: 'fixed', left: '50%', top: '13%', transform: 'translateX(-50%)', textAlign: 'center', pointerEvents: 'none', maxWidth: '92vw', textShadow: '0 2px 18px #000c' }}>
-          <div style={{ font: '500 11px/1 system-ui, sans-serif', letterSpacing: '0.32em', opacity: 0.7 }}>{s.eraBanner.nation.toUpperCase()}</div>
-          <div style={{ font: "500 clamp(26px, 4.4vw, 46px)/1.15 'Cormorant Garamond', serif", margin: '8px 0 6px', borderTop: '1px solid #fff5', borderBottom: '1px solid #fff5', padding: '8px 22px' }}>{s.eraBanner.title}</div>
-          <div style={{ font: "italic 400 16px/1.3 'Cormorant Garamond', serif", opacity: 0.85 }}>{s.eraBanner.own}{s.earthNotes ? `, ${s.eraBanner.earth}` : ''}</div>
-        </div>
-      )}
-      {s.milestone && (
-        <div class={css.toast} key={s.milestone.id}>
-          <div class={css.toastGlow} aria-hidden="true" />
-          <div class={css.k}>{formatYear(s.milestone.simYear).toUpperCase()}</div>
-          <h1>{s.milestone.title}</h1>
-          <p>{s.milestone.description}</p>
-        </div>
-      )}
       {/* on a phone a panel is a sheet over the lower screen, and on a computer a panel may reach the middle of it: the
           narration is shown only in the room they leave (`narrationPlace`) */}
       {s.chronicleLine && !s.milestone && !s.film && !s.walking && !s.skyView && clear && <div class={css.narration} style={placed} key={s.chronicleLine}>{s.chronicleLine}</div>}

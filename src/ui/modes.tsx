@@ -1,0 +1,235 @@
+// The ways to play, chosen at every start and changed at any time from the button at the top left (owner,
+// 2026-12-03: "split the game to go into a game mode, or just experiment mode or just hands off mode ... You should
+// always be prompted at the start ... You can still switch later"). And the two things every mode shares: great
+// events coming in as cards down the side of the screen (no black bars, nothing across the middle), and, after an
+// experiment, a card that says what was done, what to expect, and what has changed since, in figures and in graphs.
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { actions, togglePanel, update, useStore, type Mode, type Reading, type Trial } from './store';
+import { TOOL_GROUPS, TOOL_MARK } from './panels';
+import { bigNumber, formatYear } from './format';
+import { years } from './words';
+import css from './ui.module.css';
+
+export const GAME_NAME = 'Exo Planet Simulator';
+
+export const MODES: { id: Exclude<Mode, ''>; name: string; mark: string; short: string; long: string }[] = [
+  { id: 'play', name: 'Game', mark: '⚑', short: 'goals to reach', long: 'Guide a world toward goals: the first life, the first land animals, a thinking species, a people that reaches the stars. The next goal is always shown, with what it needs.' },
+  { id: 'experiment', name: 'Experiment', mark: '⚗︎', short: 'change it, see what follows', long: 'Make the star flare, warm the air, wake a volcano or break the moon. After each change a card shows what to expect and how the world is answering, in figures and graphs.' },
+  { id: 'watch', name: 'Hands-off', mark: '◎', short: 'watch it unfold', long: 'Nothing is touched. Time runs fast, the camera goes to whatever happens, and great events come in down the side.' },
+];
+
+/** Asked at every start: which way to play. */
+export function ModeChooser() {
+  const s = useStore();
+  const last = s.mode || 'play';
+  return (
+    <div class={css.welcomeBack}>
+      <div class={`${css.panel} ${css.welcome}`} role="dialog" aria-modal="true" aria-labelledby="mode-q">
+        <div class={css.welcomeKicker}><span>{GAME_NAME.toUpperCase()}</span></div>
+        <h1 id="mode-q">How do you want to explore this world?</h1>
+        <div class={css.welcomeRule} aria-hidden="true" />
+        <p class={css.sub}>An alien planet whose rock, weather and life change by themselves, by the same laws as on Earth. Every species, war and invention has a cause you can trace. You can change mode at any time from the button at the top left.</p>
+        <div class={css.modeGrid}>
+          {MODES.map((m) => (
+            <button key={m.id} class={`${css.welcomeChoice} ${css.modeChoice}`} onClick={() => actions.setMode(m.id)} autoFocus={m.id === last}>
+              <i aria-hidden="true">{m.mark}</i>
+              <b>{m.name} mode</b>
+              <em>{m.short}</em>
+              <span>{m.long}</span>
+            </button>
+          ))}
+        </div>
+        <div class={css.modeAlso}>
+          <button class={css.link} onClick={() => { actions.setMode('watch'); togglePanel('ages'); }}>or begin in an age already alive</button>
+          <span class={css.sub}>world {s.seed}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The mode the visitor is in, by name, and a list to change it. */
+export function ModeSwitch() {
+  const s = useStore();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: Event) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('pointerdown', off); window.addEventListener('keydown', esc);
+    return () => { window.removeEventListener('pointerdown', off); window.removeEventListener('keydown', esc); };
+  }, [open]);
+  const now = MODES.find((m) => m.id === s.mode);
+  return (
+    <div class={css.modeSwitch} ref={box}>
+      <button class={css.modeButton} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} title="Change how you play">
+        <i aria-hidden="true">{now?.mark ?? '⚑'}</i>{now ? `${now.name} mode` : 'Choose a mode'}<span aria-hidden="true" class={css.caret}>▾</span>
+      </button>
+      {open && (
+        <div class={`${css.panel} ${css.modeMenu}`} role="menu">
+          {MODES.map((m) => (
+            <button key={m.id} role="menuitemradio" aria-checked={m.id === s.mode} class={m.id === s.mode ? css.active : ''} onClick={() => { setOpen(false); actions.setMode(m.id); }}>
+              <i aria-hidden="true">{m.mark}</i><b>{m.name}</b><span class={css.sub}>{m.short}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Great events, as cards down the side: each says when, what, and offers its causes and where it happened. */
+export function EventFeed() {
+  const s = useStore();
+  if (!s.feed.length) return null;
+  const left = s.panel !== 'none';
+  return (
+    <div class={`${css.feed} ${left ? css.feedLeft : ''}`} aria-label="Great events">
+      {s.feed.slice(0, left || s.mobile ? 1 : 4).map((f) => (
+        <div class={`${css.panel} ${css.feedCard} ${f.kind === 'age' ? css.feedAge : ''}`} key={f.key}>
+          <div class={css.feedKick}>{f.kind === 'age' ? 'A NEW AGE' : 'GREAT EVENT'} · {formatYear(f.year).toUpperCase()}</div>
+          <b>{f.title}</b>
+          {f.text && <p>{f.text}</p>}
+          <div class={css.feedActions}>
+            {f.eventId >= 0 && <button class={css.link} onClick={() => update({ whyEvent: f.eventId })}>why it happened</button>}
+            {f.eventId >= 0 && s.events[f.eventId] && s.events[f.eventId]!.cellId >= 0 && <button class={css.link} onClick={() => actions.flyToCell(s.events[f.eventId]!.cellId)}>go there</button>}
+            <button class={css.close} aria-label="Dismiss" onClick={() => update({ feed: s.feed.filter((x) => x.key !== f.key) })}>✕</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The figures an experiment is watched by, with how to show them and which way is good for life. */
+const FIGURES: { key: keyof Omit<Reading, 'year'>; label: string; fmt: (n: number) => string; diff: (n: number) => string; colour: string; good: number }[] = [
+  { key: 'temp', label: 'Mean temperature', fmt: (n) => `${n.toFixed(1)} °C`, diff: (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)} °C`, colour: '#ffb26b', good: 0 },
+  { key: 'ice', label: 'Ice cover', fmt: (n) => `${(n * 100).toFixed(0)}%`, diff: (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n * 100).toFixed(1)} pts`, colour: '#cfe8ff', good: 0 },
+  { key: 'oxygen', label: 'Oxygen', fmt: (n) => `${(n * 100).toFixed(1)}%`, diff: (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n * 100).toFixed(2)} pts`, colour: '#a8e6ff', good: 0 },
+  { key: 'land', label: 'Plants on land', fmt: (n) => `${(n * 100).toFixed(0)}%`, diff: (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n * 100).toFixed(1)} pts`, colour: '#b7e07a', good: 1 },
+  { key: 'species', label: 'Animal species', fmt: (n) => n.toFixed(0), diff: (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(0)}`, colour: '#8fe3a0', good: 1 },
+  { key: 'pop', label: 'Animals alive', fmt: bigNumber, diff: (n) => `${n >= 0 ? '+' : '−'}${bigNumber(Math.abs(n))}`, colour: '#e9e4d8', good: 1 },
+  { key: 'towns', label: 'Settlements', fmt: (n) => n.toFixed(0), diff: (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(0)}`, colour: '#ffd59a', good: 1 },
+];
+/** Which figures each kind of change moves first. */
+const WATCH: Record<string, string[]> = {
+  Astronomical: ['temp', 'ice', 'species', 'pop'],
+  Cosmic: ['temp', 'oxygen', 'species', 'pop'],
+  Geological: ['temp', 'land', 'species', 'pop'],
+  Environmental: ['temp', 'ice', 'land', 'species'],
+  Ecological: ['land', 'species', 'pop'],
+};
+
+export function toolInfo(tool: string): { name: string; what: string; group: string } {
+  for (const [group, , tools] of TOOL_GROUPS) for (const [id, name, what] of tools) if (id === tool) return { name, what, group };
+  return { name: tool, what: '', group: '' };
+}
+
+/** A readable line graph: its range on the left, its years along the bottom, the moment of a change marked. */
+export function Chart({ values, years: ys, colour, fmt, mark, label, height = 70 }: { values: number[]; years: number[]; colour: string; fmt: (n: number) => string; mark?: number[]; label: string; height?: number }) {
+  if (values.length < 2) return <div class={css.chartEmpty}>filling in…</div>;
+  const W = 320, H = height, L = 0, T = 6, B = 14;
+  const lo = Math.min(...values), hi = Math.max(...values), span = Math.max(1e-9, hi - lo);
+  const y0 = ys[0]!, y1 = ys[ys.length - 1]!, ySpan = Math.max(1e-9, y1 - y0);
+  const px = (y: number) => L + ((y - y0) / ySpan) * (W - L);
+  const py = (v: number) => T + (1 - (v - lo) / span) * (H - T - B);
+  const pts = values.map((v, i) => `${px(ys[i]!).toFixed(1)},${py(v).toFixed(1)}`).join(' ');
+  const first = values[0]!, last = values[values.length - 1]!;
+  return (
+    <figure class={css.chart} role="img" aria-label={`${label}: from ${fmt(first)} to ${fmt(last)}, lowest ${fmt(lo)}, highest ${fmt(hi)}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ height: `${H}px` }}>
+        <line x1="0" x2={W} y1={T} y2={T} class={css.chartGrid} />
+        <line x1="0" x2={W} y1={H - B} y2={H - B} class={css.chartGrid} />
+        {(mark ?? []).filter((m) => m >= y0 && m <= y1).map((m) => <line key={m} x1={px(m)} x2={px(m)} y1={T - 4} y2={H - B} class={css.chartMark} />)}
+        <polyline points={pts} fill="none" stroke={colour} stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" />
+        <circle cx={px(y1)} cy={py(last)} r="3" fill={colour} />
+      </svg>
+      <figcaption>
+        <span>{fmt(hi)}<br />{fmt(lo)}</span>
+        <span>{formatYear(y0).toLowerCase()} → {formatYear(y1).toLowerCase()}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+/** After an experiment: what was done, what to expect, how the world has answered, and what has followed from it. */
+export function TrialCard() {
+  const s = useStore();
+  const [pick, setPick] = useState(0);
+  // (on a phone it starts folded to its title, above the bar: one tap opens it)
+  const [open, setOpen] = useState(!s.mobile);
+  const trials = s.trials;
+  if (!trials.length || s.panel === 'tools' && s.mobile) return null;
+  const t: Trial = trials[Math.min(pick, trials.length - 1)]!;
+  const info = toolInfo(t.tool);
+  const now = t.samples[t.samples.length - 1] ?? t.before;
+  const since = Math.max(0, now.year - t.year);
+  const watch = new Set([...(WATCH[t.group] ?? ['temp', 'species']), ...(t.before.towns > 0 ? ['towns'] : [])]);
+  // what has followed: events that name the experiment among their causes, and the events that name those
+  const ev = s.events;
+  const followed: number[] = [];
+  if (t.eventId >= 0) {
+    const first = new Set([t.eventId]);
+    for (let i = t.eventId + 1; i < ev.length && followed.length < 8; i++) {
+      const e = ev[i];
+      if (!e || e.importance < 1) continue;
+      if (e.causes.some((c) => first.has(c))) { followed.push(i); first.add(i); }
+    }
+  }
+  return (
+    <section class={`${css.panel} ${css.trial}`} aria-label="Your experiment">
+      <div class={css.trialHead}>
+        <i aria-hidden="true">{TOOL_MARK[t.tool] ?? '•'}</i>
+        <div><div class={css.feedKick}>YOUR EXPERIMENT · {since < 1 ? 'JUST NOW' : `${years(since).toUpperCase()} AGO`}</div><b>{info.name}</b></div>
+        <button class={css.close} aria-label={open ? 'Fold' : 'Unfold'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '–' : '+'}</button>
+        <button class={css.close} aria-label="Close" onClick={() => update({ trials: [] })}>✕</button>
+      </div>
+      {open && (
+        <div class={css.trialBody}>
+          {trials.length > 1 && (
+            <div class={css.chronicleFilter} role="tablist" aria-label="Your experiments">
+              {trials.map((x, i) => <button role="tab" key={x.key} aria-selected={i === pick} class={i === pick ? css.active : ''} onClick={() => setPick(i)}>{toolInfo(x.tool).name}</button>)}
+            </div>
+          )}
+          {info.what && <p class={css.trialExpect}><b>What to expect.</b> {info.what}</p>}
+          <table class={css.trialTable}>
+            <thead><tr><th scope="col">figure</th><th scope="col">before</th><th scope="col">now</th><th scope="col">change</th></tr></thead>
+            <tbody>
+              {FIGURES.filter((f) => watch.has(f.key) || Math.abs(now[f.key] - t.before[f.key]) > Math.abs(t.before[f.key]) * 0.05 + 1e-6).map((f) => {
+                const d = now[f.key] - t.before[f.key];
+                const rel = Math.abs(d) / Math.max(Math.abs(t.before[f.key]), 1e-6);
+                const tone = rel < 0.005 ? '' : f.good === 0 ? css.toneFlat : d * f.good > 0 ? css.toneUp : css.toneDown;
+                return (
+                  <tr key={f.key}>
+                    <th scope="row"><i style={{ background: f.colour }} aria-hidden="true" />{f.label}</th>
+                    <td>{f.fmt(t.before[f.key])}</td>
+                    <td>{f.fmt(now[f.key])}</td>
+                    <td class={tone}>{rel < 0.005 ? 'steady' : `${d > 0 ? '▲' : '▼'} ${f.diff(d)}`}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {FIGURES.filter((f) => watch.has(f.key)).slice(0, 2).map((f) => (
+            <div key={f.key} class={css.trialChart}>
+              <div class={css.sub}>{f.label} since the change</div>
+              <Chart label={f.label} values={[t.before[f.key], ...t.samples.map((x) => x[f.key])]} years={[t.before.year, ...t.samples.map((x) => x.year)]} colour={f.colour} fmt={f.fmt} mark={[t.year]} height={56} />
+            </div>
+          ))}
+          <div class={css.sub} style={{ margin: '8px 0 2px' }}>WHAT HAS FOLLOWED FROM IT</div>
+          {followed.length === 0 && <p class={css.sub}>Nothing on record yet. Effects can take thousands of years: let time run.</p>}
+          {followed.map((i) => (
+            <button key={i} class={css.entry} onClick={() => update({ whyEvent: i })}>
+              <span class={css.when}>{formatYear(ev[i]!.simYear)}</span> {ev[i]!.title}
+            </button>
+          ))}
+          <div class={css.feedActions}>
+            {t.eventId >= 0 && <button class={css.link} onClick={() => update({ whyEvent: t.eventId })}>the full chain of causes</button>}
+            <button class={css.link} onClick={() => update({ panel: 'graphs' })}>all the graphs</button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

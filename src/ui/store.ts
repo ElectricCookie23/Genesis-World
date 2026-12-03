@@ -29,6 +29,13 @@ export interface FamilyTree { self: string; parents: [string, string]; grandpare
 /** The other future, when the timeline has been forked and both are running. */
 export interface OtherFuture { stats: WorldStats | null; events: SimEvent[]; forkedAt: number; }
 
+export type Mode = '' | 'play' | 'experiment' | 'watch';
+/** The figures an experiment is judged by. */
+export interface Reading { year: number; temp: number; oxygen: number; ice: number; species: number; pop: number; towns: number; land: number }
+export interface FeedItem { key: string; kind: 'moment' | 'age' | 'trial'; title: string; text: string; year: number; eventId: number; until: number; tone?: string }
+export interface Trial { key: number; tool: string; name: string; group: string; year: number; eventId: number; before: Reading; samples: Reading[] }
+export const readingOf = (st: WorldStats): Reading => ({ year: st.simYear, temp: st.meanTemp, oxygen: st.oxygen, ice: st.iceFraction, species: st.livingSpecies, pop: st.population, towns: st.settlements, land: st.landCover });
+
 export interface UIState {
   stats: WorldStats | null;
   speedIndex: number;
@@ -161,6 +168,12 @@ export interface UIState {
   eraBanner: { title: string; nation: string; own: string; earth: string; year: number } | null;
   /** When on, the experiment tools are locked and the world runs untouched. */
   handsOff: boolean;
+  /** How the visitor chose to play: guided goals, free experiments, or hands off (asked at every start). */
+  mode: Mode;
+  /** Great events as cards down the side of the screen, newest first; each goes after `until` (ms, page clock). */
+  feed: FeedItem[];
+  /** Experiments made, newest first, each with the world's readings before it and since. */
+  trials: Trial[];
   /** Documentary director: the camera flies to whatever just happened. */
   director: boolean;
   /** Samples of world history for the graphs. */
@@ -287,6 +300,9 @@ export const state: UIState = {
   visit: null,
   eraBanner: null,
   handsOff: false,
+  mode: '',
+  feed: [],
+  trials: [],
   director: false,
   history: [],
   design: {},
@@ -362,6 +378,8 @@ export const actions = {
   goTo: (_what: 'city' | 'herd' | 'event' | 'wild' | 'space') => {},
   /** Close the welcome card for good (it does not come back on this browser unless asked for). */
   dismissWelcome: () => {},
+  /** Play in a mode: 'play' (goals), 'experiment' (the tools and what they do) or 'watch' (hands off). */
+  setMode: (_m: Mode) => {},
   drawMap: (_canvas: HTMLCanvasElement) => {},
   mapClick: (_u: number, _v: number) => {},
   /** Where a cell lies on the flat map, as fractions of its width and height. */

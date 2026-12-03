@@ -1,6 +1,6 @@
 <div align="center">
 
-# Genesis
+# Exo Planet Simulator
 
 **A living planet in your browser.** Geology, climate, evolution and civilization unfold on their own, from a molten world to the far future, and every event can be traced back to what caused it.
 
@@ -11,13 +11,13 @@
 ![Three.js](https://img.shields.io/badge/Three.js-WebGPU%20%2B%20WebGL2-000000?logo=threedotjs&logoColor=white)
 ![Runs in the browser](https://img.shields.io/badge/runs%20in-the%20browser-4c8bf5)
 
-![A Genesis world seen from orbit, half in daylight](docs/images/hero-terminator.jpg)
+![An Exo Planet Simulator world seen from orbit, half in daylight](docs/images/hero-terminator.jpg)
 
 </div>
 
 ## What it is
 
-Genesis simulates one small, alien planet from its formation onward. Plates drift and build mountains, winds and currents set the climate, rivers cut valleys, and life starts in the sea. Species are populations with real genomes: they eat, are eaten, migrate, mutate and go extinct, and no fitness score decides any of it. In some worlds one lineage grows clever and founds camps, then towns, countries, languages, wars, trade and science, and perhaps a space age.
+Exo Planet Simulator simulates one small, alien planet from its formation onward. Plates drift and build mountains, winds and currents set the climate, rivers cut valleys, and life starts in the sea. Species are populations with real genomes: they eat, are eaten, migrate, mutate and go extinct, and no fitness score decides any of it. In some worlds one lineage grows clever and founds camps, then towns, countries, languages, wars, trade and science, and perhaps a space age.
 
 Nothing is scripted. Every species, extinction, war and invention emerges from the simulation and records its causes, so you can click any line of the chronicle, ask *why did this happen?*, and walk the chain back to its root.
 
@@ -147,7 +147,7 @@ npx vite-node scripts/makeworlds.ts amber-reef-101 public/worlds
 
 ### Browsers and devices
 
-Genesis is developed and checked in Chrome on desktop, on both WebGPU and WebGL2. Other browsers may work but have not been tested. Phone and tablet layouts exist and use the Low quality preset, but they have only been tried on emulated screens so far. Quality presets (Low, Medium, High, Ultra) are in Settings; High is meant for a good laptop.
+Exo Planet Simulator is developed and checked in Chrome on desktop, on both WebGPU and WebGL2. Other browsers may work but have not been tested. Phone and tablet layouts exist and use the Low quality preset, but they have only been tried on emulated screens so far. Quality presets (Low, Medium, High, Ultra) are in Settings; High is meant for a good laptop.
 
 ## How it works
 
@@ -172,7 +172,7 @@ docs/        design briefs, reviews, decisions, screenshots
 
 ## Project status
 
-Genesis is under active development. The original brief (150 features) and the expansion (100 systems) are built. Many systems are first passes that work and are tested but are simpler than their briefs describe, and some views have so far been checked only in a software renderer. Two design decisions shape the game: it has no religion and no gods, and it shows nothing human-looking, because the peoples are the planet's own species.
+Exo Planet Simulator is under active development. The original brief (150 features) and the expansion (100 systems) are built. Many systems are first passes that work and are tested but are simpler than their briefs describe, and some views have so far been checked only in a software renderer. Two design decisions shape the game: it has no religion and no gods, and it shows nothing human-looking, because the peoples are the planet's own species.
 
 - [PROGRESS.md](PROGRESS.md): the status of every feature, and what each simplifies
 - [docs/OPEN_FINDINGS.md](docs/OPEN_FINDINGS.md): known issues, prioritised
@@ -194,7 +194,7 @@ Genesis is under active development. The original brief (150 features) and the e
 
 ## How it is built
 
-Genesis is written with [Claude Code](https://claude.com/claude-code). Several AI coding sessions work on the same repository under the project owner's direction: one builds features in order, one fixes and reviews, and one checks the look and the frame rate on real hardware. The handoff, decision and review documents above are how those sessions keep track of each other's work.
+Exo Planet Simulator is written with [Claude Code](https://claude.com/claude-code). Several AI coding sessions work on the same repository under the project owner's direction: one builds features in order, one fixes and reviews, and one checks the look and the frame rate on real hardware. The handoff, decision and review documents above are how those sessions keep track of each other's work.
 
 ## Credits
 

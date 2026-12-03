@@ -222,7 +222,7 @@ export function eventsIn(save: SaveState): number {
 /** Overwrite a freshly built simulation (same seed) with saved state. */
 export function loadSimulation(sim: Simulation, save: SaveState): void {
   save = unpackSave(save);
-  if (save.version !== SAVE_VERSION) throw new Error('This save is from a different version of Genesis.');
+  if (save.version !== SAVE_VERSION) throw new Error('This save is from a different version of Exo Planet Simulator.');
   if (save.seed !== sim.seed) throw new Error('Save and world seeds differ.');
   restore(sim, structuredClone(save.data));
   // a linked world comes back with it, or goes if the save had none

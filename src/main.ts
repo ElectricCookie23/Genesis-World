@@ -38,7 +38,8 @@ import { READY_SEED, loadReadyAge, readyWorld } from './game/readyworlds';
 import { loadModel } from './render/gfx/models';
 import { plantFromModel, type Form } from './render/gfx/plantmesh';
 import { rewindPoints } from './game/limits';
-import { actions, state, togglePanel, uiHooks, update } from './ui/store';
+import { actions, readingOf, state, togglePanel, uiHooks, update, type FeedItem, type Mode } from './ui/store';
+import { toolInfo } from './ui/modes';
 import { signPath, wearAt } from './ui/glyphs';
 
 const bootBar = document.getElementById('boot-bar') as HTMLElement;
@@ -70,7 +71,7 @@ async function boot(): Promise<void> {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mobile = matchMedia('(pointer: coarse)').matches || innerWidth < 720;
   // (a first visit is welcomed; opening a ready-made age from the address, the visitor knows what they came for)
-  update({ seed, mobile, hintStep: store.get('genesis:hints') === '1' ? 99 : 0, welcome: store.get('genesis:welcomed') !== '1' && !params.get('age') && !params.has('slot') });
+  update({ seed, mobile, hintStep: store.get('genesis:hints') === '1' ? 99 : 0, welcome: true, mode: (['play', 'experiment', 'watch'].includes(store.get('genesis:mode') ?? '') ? store.get('genesis:mode') : '') as Mode });
   progress(0.1);
 
   const canvas = document.getElementById('view') as HTMLCanvasElement;
@@ -83,7 +84,7 @@ async function boot(): Promise<void> {
     await scene.init();
   } catch (err) {
     console.error(err);
-    fatal('Genesis needs WebGPU or WebGL2 to draw its planet. Please open it in a recent version of Chrome, Edge, Firefox or Safari.');
+    fatal('Exo Planet Simulator needs WebGPU or WebGL2 to draw its planet. Please open it in a recent version of Chrome, Edge, Firefox or Safari.');
     return;
   }
   // A phone's screen is small and dense: at a pixel ratio of 1 the planet is drawn at a third of the screen's own
@@ -217,6 +218,17 @@ async function boot(): Promise<void> {
   };
   uiHooks.panelOpened = () => { if (state.uiSounds) music.ui('open'); };
   actions.dismissWelcome = () => { store.set('genesis:welcomed', '1'); update({ welcome: false }); };
+  // the three ways to play (asked at every start; changed from the button at the top left)
+  actions.setMode = (m) => {
+    if (m) store.set('genesis:mode', m);
+    const was = state.mode;
+    store.set('genesis:welcomed', '1');
+    update({ mode: m, welcome: false, handsOff: m === 'watch', tool: '', director: m === 'watch' });
+    if (m === 'watch') { update({ hintStep: 99, panel: state.panel === 'tools' ? 'none' : state.panel }); if (state.speedIndex < 4) setSpeed(5); }
+    else if (m === 'experiment') { update({ panel: 'tools' }); if (state.speedIndex === 0) setSpeed(3); }
+    else if (m === 'play') { if (state.panel === 'tools') update({ panel: 'none' }); if (state.speedIndex === 0) setSpeed(3); }
+    if (was && was !== m) toastNote(`${m === 'play' ? 'Game' : m === 'experiment' ? 'Experiment' : 'Hands-off'} mode`);
+  };
   actions.selectSpecies = (id) => {
     const sp = state.species.get(id);
     update({ selectedSpecies: id, whyEvent: -1 });
@@ -1068,7 +1080,7 @@ async function boot(): Promise<void> {
         const chunks: Blob[] = [];
         const rec = new MediaRecorder(board.captureStream(30), { mimeType: 'video/webm' });
         rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-        rec.onstop = () => download(URL.createObjectURL(new Blob(chunks, { type: 'video/webm' })), `genesis-${seed}-documentary.webm`);
+        rec.onstop = () => download(URL.createObjectURL(new Blob(chunks, { type: 'video/webm' })), `exo-planet-${seed}-documentary.webm`);
         rec.start();
         film.board = board; film.recorder = rec;
       } catch { update({ notice: 'This browser cannot record video here. The film will play without being saved.' }); window.setTimeout(() => update({ notice: '' }), 4000); }
@@ -1273,7 +1285,7 @@ async function boot(): Promise<void> {
     return out.toDataURL('image/png');
   };
   actions.setPhotoFilter = (f) => { update({ photoFilter: f }); canvas.style.filter = FILTERS[f] ?? 'none'; };
-  actions.savePhoto = () => download(snapshot(), `genesis-${seed}-${Math.round((state.stats?.simYear ?? 0) / 1e6)}My.png`);
+  actions.savePhoto = () => download(snapshot(), `exo-planet-${seed}-${Math.round((state.stats?.simYear ?? 0) / 1e6)}My.png`);
   let lastWalk = performance.now();
   let recorder: MediaRecorder | null = null;
   actions.toggleRecording = () => {
@@ -1282,7 +1294,7 @@ async function boot(): Promise<void> {
       const chunks: Blob[] = [];
       recorder = new MediaRecorder(canvas.captureStream(30), { mimeType: 'video/webm' });
       recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-      recorder.onstop = () => { download(URL.createObjectURL(new Blob(chunks, { type: 'video/webm' })), `genesis-${seed}.webm`); recorder = null; update({ recording: false }); };
+      recorder.onstop = () => { download(URL.createObjectURL(new Blob(chunks, { type: 'video/webm' })), `exo-planet-${seed}.webm`); recorder = null; update({ recording: false }); };
       recorder.start();
       update({ recording: true });
     } catch { update({ notice: 'This browser cannot record video here.' }); window.setTimeout(() => update({ notice: '' }), 3500); }
@@ -1306,7 +1318,7 @@ async function boot(): Promise<void> {
       if (frames.length >= 30) {
         window.clearInterval(timer);
         const bytes = encodeGif(frames, w, h, 10);
-        download(URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'image/gif' })), `genesis-${seed}.gif`);
+        download(URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'image/gif' })), `exo-planet-${seed}.gif`);
         gifBusy = false;
         update({ notice: 'GIF saved.' });
         window.setTimeout(() => update({ notice: '' }), 2500);
@@ -1336,7 +1348,7 @@ async function boot(): Promise<void> {
     const living = [...state.species.values()].filter((x) => x.extinctYear < 0).length;
     // cover
     paper();
-    doc.text('GENESIS', W / 2, 150, 44, 'serif', ink, 'centre');
+    doc.text('EXO PLANET SIMULATOR', W / 2, 150, 30, 'serif', ink, 'centre');
     doc.text(`A history of the world called ${seed}`, W / 2, 182, 15, 'italic', soft, 'centre');
     const iw = W - margin * 2, ih = (iw * portrait.h) / portrait.w;
     doc.jpeg(portrait.data, portrait.w, portrait.h, margin, 220, iw, ih);
@@ -1375,21 +1387,33 @@ async function boot(): Promise<void> {
         if (y > bottom) { doc.addPage(); paper(); y = 84; }
       }
     }
-    download(URL.createObjectURL(doc.save()), `genesis-${seed}-history.pdf`);
+    download(URL.createObjectURL(doc.save()), `exo-planet-${seed}-history.pdf`);
   };
 
   // milestone pop-ups play one after another
   const toasts: SimEvent[] = [];
   let toastUntil = 0;
+  let trialSampled = 0;
+  // great events come in as cards down the side, a few at a time, each staying about twenty seconds (owner,
+  // 2026-12-03: no black bars, "the event could come on the side")
+  const feedIn = (item: Omit<FeedItem, 'until'>, now = performance.now()) => {
+    const feed = [{ ...item, until: now + 20000 }, ...state.feed.filter((f) => f.key !== item.key)].slice(0, 4);
+    update({ feed });
+  };
+  const toastNote = (text: string) => { update({ notice: text }); window.setTimeout(() => { if (state.notice === text) update({ notice: '' }); }, 2500); };
   const pumpToasts = (now: number) => {
     if (state.milestone && now > toastUntil) update({ milestone: null });
+    if (state.feed.some((f) => f.until < now)) update({ feed: state.feed.filter((f) => f.until >= now) });
     // a title is dropped if the world has since moved a long way past it (the rest are in the chronicle anyway)
     const year = state.stats?.simYear ?? 0, yps = state.stats?.yearsPerSecond ?? 0;
     while (toasts.length && year - toasts[0]!.simYear > Math.max(2e5, yps * 20)) toasts.shift();
-    if (!state.milestone && toasts.length && !state.opening) {
-      update({ milestone: toasts.shift()! });
+    if (toasts.length && !state.opening) {
+      const ev = toasts.shift()!;
+      // (kept for the screen reader's line, which reads the latest great event)
+      update({ milestone: ev });
+      feedIn({ key: `e${ev.id}`, kind: 'moment', title: ev.title, text: ev.description, year: ev.simYear, eventId: ev.id }, now);
       if (state.uiSounds) music.ui('moment');
-      toastUntil = now + (toasts.length ? 3500 : 6000);
+      toastUntil = now + 6000;
     }
   };
 
@@ -1443,13 +1467,16 @@ async function boot(): Promise<void> {
       if (ev.hidden) state.hiddenIds.push(ev.id);
       if (ev.type === 'secret-revealed' && ev.data) state.revealed.push(Number(ev.data.secret));
       if (!live) continue;
+      // the first change made by hand after an experiment is that experiment's own event: what follows is traced from it
+      if ((ev.data?.byHand === 1 || ev.type.startsWith('tool-')) && state.trials.length) {
+        const t = state.trials.find((x) => x.eventId < 0 && ev.simYear >= x.year - 1);
+        if (t) t.eventId = ev.id;
+      }
       if (ev.importance >= 3) toasts.push(ev);
       // a new age somewhere in the world: a banner, for a few seconds
       if (ev.type === 'era' && ev.importance >= 2 && ev.data) {
         const d = ev.data;
-        update({ eraBanner: { title: ev.title, nation: String(d.name ?? ''), own: String(d.own ?? ''), earth: String(d.earth ?? ''), year: ev.simYear } });
-        window.clearTimeout(bannerTimer);
-        bannerTimer = window.setTimeout(() => update({ eraBanner: null }), 9000);
+        feedIn({ key: `a${ev.id}`, kind: 'age', title: ev.title, text: [String(d.name ?? ''), String(d.own ?? ''), state.earthNotes ? String(d.earth ?? '') : ''].filter(Boolean).join(' · '), year: ev.simYear, eventId: ev.id });
       }
       // documentary director: cut to wherever something notable just happened
       if ((state.director || state.postcard) && ev.importance >= 2 && ev.cellId >= 0 && scene.following === null) actions.flyToCell(ev.cellId, 0.9);
@@ -1532,6 +1559,23 @@ async function boot(): Promise<void> {
         if (performance.now() - lastHud > 250) { lastHud = performance.now(); update({ stats: msg.stats, fps: scene.fpsAvg }); } else state.stats = msg.stats;
         {
           const st = msg.stats, h = state.history;
+          // each experiment's figures since, about once a second (thinned to keep the graph light)
+          if (state.trials.length && performance.now() - trialSampled > 1000) {
+            trialSampled = performance.now();
+            const r = readingOf(st);
+            // (an experiment whose own event has not been matched yet looks for it among the latest events)
+            for (const t of state.trials) if (t.eventId < 0) {
+              const claimed = new Set(state.trials.map((x) => x.eventId));
+              for (let i = state.events.length - 1; i >= 0 && i > state.events.length - 400; i--) {
+                const e = state.events[i];
+                if (e && !claimed.has(i) && (e.data?.byHand === 1 || e.type.startsWith('tool-')) && e.simYear >= t.year - 50000) { t.eventId = i; break; }
+              }
+            }
+            for (const t of state.trials.slice(0, 3)) {
+              const lastT = t.samples[t.samples.length - 1];
+              if (!lastT || r.year > lastT.year) { t.samples.push(r); if (t.samples.length > 240) t.samples = t.samples.filter((_, i) => i % 2 === 0 || i === t.samples.length - 1); }
+            }
+          }
           const lastYear = h.length ? h[h.length - 1]!.year : -1;
           if (st.simYear - lastYear > Math.max(2e5, st.simYear / 240)) {
             h.push({ year: st.simYear, temp: st.meanTemp, oxygen: st.oxygen, species: st.livingSpecies, pop: st.population, land: st.landCover, toxin: st.plantToxin, resist: st.toxinResist });
@@ -1783,6 +1827,11 @@ async function boot(): Promise<void> {
       if (hit) {
         const genes = state.tool === 'species' ? Array.from({ length: GENE_COUNT }, (_, i) => state.design[i] ?? 0.3) : undefined;
         send({ type: 'tool', tool: state.tool, cell: scene.cellAt(hit.x, hit.y, hit.z), power: 0.8, genes });
+        if (state.stats) {
+          const before = readingOf(state.stats), info = toolInfo(state.tool);
+          const trial = { key: performance.now(), tool: state.tool, name: info.name, group: info.group, year: before.year, eventId: -1, before, samples: [] };
+          update({ trials: [trial, ...state.trials].slice(0, 4) });
+        }
         update({ tool: '', panel: 'none' });
       }
     }
@@ -1853,7 +1902,7 @@ async function boot(): Promise<void> {
     else if (k === 'd' && e.shiftKey) {
       // a black-box report of everything the picture is drawn from, for bug reports
       const report = { ...scene.diagnose(), seed, url: location.search, stats: state.stats, quality: state.quality, overlay: state.overlay, speed: state.speedIndex };
-      download(URL.createObjectURL(new Blob([JSON.stringify(report, null, 1)], { type: 'application/json' })), `genesis-${seed}-diagnostic.json`);
+      download(URL.createObjectURL(new Blob([JSON.stringify(report, null, 1)], { type: 'application/json' })), `exo-planet-${seed}-diagnostic.json`);
     }
     else if (k === 'o') { const order = ['none', 'temp', 'rain', 'life', 'people', 'fossils', 'nations', 'fungal', 'diversity', 'oxygen'] as const; actions.setOverlay(order[(order.indexOf(state.overlay) + 1) % order.length]!); }
     else if (k === 'f') { if (state.creature) actions.followCreature(!state.creature.following); }
@@ -1937,7 +1986,8 @@ async function boot(): Promise<void> {
         scene.cam.idle = 100;
       } else postcardBase = 0;
       const busy = state.panel !== 'none' || state.whyEvent >= 0 || state.selectedSpecies >= 0 || !!state.film;
-      if (!state.uiHidden && !state.opening && !busy && now - lastActivity > 4000) update({ uiHidden: true });
+      // (only when watching hands-off: in the other modes the controls stay where they are, so nothing has to be found again)
+      if (state.mode === 'watch' && !state.uiHidden && !state.opening && !busy && now - lastActivity > 6000) update({ uiHidden: true });
     }
     filmFrame(now);
     // (coming nearer than the low view goes, over a town, is walking into it: the view sinks into its streets)
@@ -1967,5 +2017,5 @@ async function boot(): Promise<void> {
 
 boot().catch((err) => {
   console.error(err);
-  fatal('Something went wrong while starting Genesis. Reloading the page usually fixes it.');
+  fatal('Something went wrong while starting Exo Planet Simulator. Reloading the page usually fixes it.');
 });

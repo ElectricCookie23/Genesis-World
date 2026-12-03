@@ -19,6 +19,7 @@ import { bigNumber, eventColor, eventGlyph, formatYear, hsl, metres, shortYear }
 import { Strata } from './strange';
 import { canUndo } from './memory';
 import css from './ui.module.css';
+import { Chart } from './modes';
 import { years, yearsAgo } from './words';
 
 /** The date of an event in the count of years of the nation it belongs to, when the page knows that nation (system E8). */
@@ -404,7 +405,7 @@ export function Help() {
  * The experiment tools, by the kind of thing each one changes. Each is one change made to the world by hand, so that
  * what follows from it can be watched: [id, name, what it does].
  */
-const TOOL_GROUPS: [string, string, [string, string, string][]][] = [
+export const TOOL_GROUPS: [string, string, [string, string, string][]][] = [
   ['Astronomical', 'the sky and the orbit', [
     ['meteor', 'Meteor', 'Shockwave, crater, impact winter.'],
     ['comet', 'Send a comet', 'Put a comet on a path past the world. Peoples will remember it.'],
@@ -441,20 +442,16 @@ const TOOL_GROUPS: [string, string, [string, string, string][]][] = [
     ['bloom', 'Make it bloom', 'Kind rains on one region: it turns green and food is easy. Who takes the most of it?'],
     ['drought', 'Drought', 'The rains stop in one region. Plants wither, and what eats them must move or go hungry.'],
   ]],
-  ['Genetic', 'what is inherited', [
-    ['generay', 'Radiation', 'Raise the rate of mutation in everything living there.'],
-    ['monolith', 'Test of wits', 'Make food hard to reach in one region. The animals there are selected for cleverness.'],
-  ]],
 ];
 
 /** A short name and an emblem for each group of tools (the tabs along the top of the panel), and an emblem for each tool. */
 const GROUP_TAB: Record<string, [string, string]> = {
-  Astronomical: ['Sky', '\u2604\uFE0E'], Cosmic: ['Cosmos', '\u2735'], Geological: ['Rock', '\u25B2'], Environmental: ['Climate', '\u2744\uFE0E'], Ecological: ['Life', '\u273F\uFE0E'], Genetic: ['Inheritance', '\u29D6'],
+  Astronomical: ['Sky', '\u2604\uFE0E'], Cosmic: ['Cosmos', '\u2735'], Geological: ['Rock', '\u25B2'], Environmental: ['Climate', '\u2744\uFE0E'], Ecological: ['Life', '\u273F\uFE0E'],
 };
-const TOOL_MARK: Record<string, string> = {
+export const TOOL_MARK: Record<string, string> = {
   flare: '\u2739', orbit: '\u2B2D', moon: '\u263E\uFE0E', core: '\u29BF', companion: '\u2609\uFE0E', meteor: '\u2604\uFE0E', comet: '\u2726', shatter: '\u25D0', rogue: '\u25CF', burst: '\u2737', tilt: '\u29B5',
   mountain: '\u25B2', flip: '\u21C5', volcano: '\u25B4', quake: '\u2307', sink: '\u25BC', drain: '\u2913', bloom: '\u2766\uFE0E', drought: '\u2600\uFE0E', iceage: '\u2744\uFE0E', heat: '\u2600\uFE0E', flood: '\u2248', lightning: '\u03DF', shield: '\u25C8',
-  plague: '\u273A', life: '\u273F\uFE0E', generay: '\u2622\uFE0E', monolith: '\u25C6',
+  plague: '\u273A', life: '\u273F\uFE0E',
 };
 
 const DESIGN_GENES: [number, string, number][] = [
@@ -712,10 +709,7 @@ export function Experiments() {
       )}
       <div class={css.scroll}>
         <p class={css.sub} style={{ margin: '0 0 6px' }}>Change one thing and watch what follows from it. Choose a change, then click the planet where it should happen. The chronicle records it and traces what it leads to.</p>
-        <div class={css.row}>
-          <span>Hands-off mode<br /><span class={css.sub}>Lock every tool and let the world run untouched.</span></span>
-          <button class={css.btn} onClick={() => update({ handsOff: !s.handsOff, tool: '' })}>{s.handsOff ? 'on' : 'off'}</button>
-        </div>
+        {s.handsOff && <p class={css.sub}>Hands-off mode: the world runs untouched. Choose Experiment mode at the top left to make changes.</p>}
         {!s.handsOff && shown.map(([g, about, tools]) => (
           <div key={g}>
             <div class={css.toolGroup}><b>{g}</b><span class={css.sub}>{about}</span></div>
@@ -726,13 +720,6 @@ export function Experiments() {
                 <em>{s.tool === id ? 'click the planet · cancel' : 'choose'}</em>
               </button>
             ))}
-            {g === 'Genetic' && (
-              <button class={css.tool} onClick={() => update({ panel: 'designer' })}>
-                <i aria-hidden="true">{'\u270E\uFE0E'}</i>
-                <span><b>Design a species</b><span class={css.sub}>Choose its traits, release it, and see whether it lasts.</span></span>
-                <em>open</em>
-              </button>
-            )}
           </div>
         ))}
       </div>
@@ -1323,18 +1310,31 @@ function Spark({ label, values, color, format }: { label: string; values: number
 export function Graphs() {
   const s = useStore();
   const h = s.history;
+  const ys = h.map((x) => x.year);
+  // experiments made are marked on every graph, so their effect can be seen against what came before
+  const marks = s.trials.map((t) => t.year);
+  const rows: [string, number[], string, (n: number) => string, string][] = [
+    ['Mean temperature', h.map((x) => x.temp), '#ffb26b', (n) => `${n.toFixed(1)} °C`, 'How warm the world is on average. Ice ages and hot ages show as long dips and rises.'],
+    ['Oxygen in the air', h.map((x) => x.oxygen * 100), '#a8e6ff', (n) => `${n.toFixed(1)}%`, 'Made by plants and algae. Large animals need a lot of it.'],
+    ['Plant cover on land', h.map((x) => x.land * 100), '#b7e07a', (n) => `${n.toFixed(0)}%`, 'How much of the land is green.'],
+    ['Living animal species', h.map((x) => x.species), '#8fe3a0', (n) => n.toFixed(0), 'Sudden drops are mass extinctions.'],
+    ['Animals alive', h.map((x) => Math.log10(x.pop + 1)), '#e9e4d8', (n) => bigNumber(Math.pow(10, n)), 'On a scale where each step up is ten times more.'],
+    ['Plant poisons', h.map((x) => x.toxin * 100), '#d58cff', (n) => `${n.toFixed(0)}%`, 'An arms race: plants grow more poisonous…'],
+    ['Animal resistance', h.map((x) => x.resist * 100), '#ff9d9d', (n) => `${n.toFixed(0)}%`, '…and the animals that eat them evolve to bear it.'],
+  ];
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>The long view</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head}><h2>Graphs</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
-        {h.length < 2 && <p class={css.sub}>Graphs fill in as time passes.</p>}
-        <Spark label="Mean temperature" values={h.map((x) => x.temp)} color="#ffb26b" format={(n) => `${n.toFixed(1)} °C`} />
-        <Spark label="Oxygen" values={h.map((x) => x.oxygen * 100)} color="#a8e6ff" format={(n) => `${n.toFixed(1)}%`} />
-        <Spark label="Plant cover on land" values={h.map((x) => x.land * 100)} color="#b7e07a" format={(n) => `${n.toFixed(1)}%`} />
-        <Spark label="Living animal species" values={h.map((x) => x.species)} color="#8fe3a0" format={(n) => n.toFixed(0)} />
-        <Spark label="Arms race: plant toxins" values={h.map((x) => x.toxin * 100)} color="#d58cff" format={(n) => `${n.toFixed(0)}%`} />
-        <Spark label="Arms race: animal resistance" values={h.map((x) => x.resist * 100)} color="#ff9d9d" format={(n) => `${n.toFixed(0)}%`} />
-        <Spark label="Animals alive (log scale)" values={h.map((x) => Math.log10(x.pop + 1))} color="#e9e4d8" format={(n) => bigNumber(Math.pow(10, n))} />
+        {h.length < 2 && <p class={css.sub}>The graphs fill in as time passes.</p>}
+        {marks.length > 0 && h.length >= 2 && <p class={css.sub}>The dashed gold lines are your experiments.</p>}
+        {h.length >= 2 && rows.map(([label, values, colour, fmt, about]) => (
+          <div key={label} style={{ marginBottom: '14px' }}>
+            <div class={css.row} style={{ padding: 0 }}><b style={{ fontWeight: 500 }}>{label}</b><span class={css.mono}>{fmt(values[values.length - 1]!)}</span></div>
+            <div class={css.sub} style={{ marginBottom: '2px' }}>{about}</div>
+            <Chart label={label} values={values} years={ys} colour={colour} fmt={fmt} mark={marks} />
+          </div>
+        ))}
       </div>
     </div>
   );
