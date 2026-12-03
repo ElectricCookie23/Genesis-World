@@ -10,6 +10,16 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04: towns from above, and ruins
+
+Measured on the Mac at full resolution, high quality. Seen from high up, a world with towns took 39.8 ms a frame and now takes 21.1.
+
+- **Buildings:** the posts buried under each house were cut as finely as its walls, so a house was 898 triangles. It is 66 (`cutByHeight`), and looks the same.
+- **Ground and sea** outside the view are no longer drawn (`quadsphere.ts`; `tests/quadsphere.test.ts` checks nothing in view is left out). That halves their triangles near the ground but did not change the frame rate here: the pixels are what cost, not the triangles.
+- **Sea waves** are worked out a quarter as often from high up.
+- **Looks:** no windows below a building's floor (a hillside foundation was one huge dark pane), and wrecked buildings end in broken walls instead of a level black box.
+- **Open:** the ground's colouring is the largest cost left (about 4 to 6 ms).
+
 ## Mac session to the cloud sessions, 2026-12-03 (night, fourth): faces
 
 The owner: "add more unique faces and sculptures or models of animals". Pictures: `docs/screenshots/gpu/alien-faces.jpg` (one gene turned up at a time) and `evolved-animals.jpg` (what three worlds came to). No model files were added: free ones are nearly all Earth animals, and cannot change with the genes.

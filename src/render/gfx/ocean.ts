@@ -1,7 +1,7 @@
 // The sea: a quadtree cube-sphere at sea level, moved and shaded by the FFT wave field.
 // Wave strength follows the simulation's wind; colour comes from this world's water, its depth
 // (measured through the water to the real sea bed behind it), plankton and ice.
-import { DoubleSide, MeshBasicNodeMaterial, type Texture, type Vector3, type WebGPURenderer } from 'three/webgpu';
+import { DoubleSide, MeshBasicNodeMaterial, type PerspectiveCamera, type Texture, type WebGPURenderer } from 'three/webgpu';
 import {
   abs, sqrt, step, cameraPosition, cameraViewMatrix, dot, exp, float, frontFacing, length, log2, max, min, mix, normalize, positionView, positionWorld, pow, reflect,
   screenUV, select, sin, smoothstep, texture, vec2, vec3, vec4, viewportDepthTexture, viewportSharedTexture, cameraNear, cameraFar, perspectiveDepthToViewZ,
@@ -280,8 +280,9 @@ export class OceanSurface {
   }
 
   /** Advance the waves and choose the patches to draw. */
-  update(renderer: WebGPURenderer, camera: Vector3, time: number, keep?: (face: number, x0: number, y0: number, size: number) => boolean): void {
-    if (this.frame++ % this.fftEvery === 0) {
+  update(renderer: WebGPURenderer, camera: PerspectiveCamera, time: number, keep?: (face: number, x0: number, y0: number, size: number) => boolean): void {
+    // (from high up the waves are too small to be seen moving: they cost four milliseconds a frame there)
+    if (this.frame++ % (camera.position.length() > 1.2 ? this.fftEvery * 4 : this.fftEvery) === 0) {
       const outs = this.fft.update(renderer, time * 0.75, 1.15);
       for (let c = 0; c < outs.length; c++) {
         this.dispNodes[c].value = outs[c]!.displacement;

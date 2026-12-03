@@ -449,7 +449,9 @@ describe('walls that can curve', () => {
         const v = [0, 1, 2].map((k) => [p.getX(i + k), p.getY(i + k), p.getZ(i + k)]) as [number[], number[], number[]];
         const a = v[1].map((x, k) => x - v[0][k]!), b = v[2].map((x, k) => x - v[0][k]!);
         sum += Math.hypot(a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!) / 2;
-        climb = Math.max(climb, Math.abs(a[1]!), Math.abs(b[1]!), Math.abs(a[1]! - b[1]!));
+        // (above the ground: nothing bends below it)
+        const up = v.map((x) => Math.max(0, x[1]!));
+        climb = Math.max(climb, Math.max(...up) - Math.min(...up));
       }
       return [sum, climb];
     };

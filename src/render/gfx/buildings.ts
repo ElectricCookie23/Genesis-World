@@ -196,7 +196,8 @@ class Shape {
 /** Models are about one unit wide and stand on the origin. */
 /**
  * Cut every triangle until no edge climbs more than `most`, so that a wall can curve. Each edge is judged by itself
- * and cut in the middle, so the triangles on both sides of it still meet.
+ * and cut in the middle, so the triangles on both sides of it still meet. (Nothing bends below the ground: the posts down
+ * there, cut like the walls, were nine in ten of a house's triangles.)
  */
 export function cutByHeight(source: BufferGeometry, most: number): BufferGeometry {
   const g = source.index ? source.toNonIndexed() : source;
@@ -205,7 +206,7 @@ export function cutByHeight(source: BufferGeometry, most: number): BufferGeometr
   const todo: number[][][] = [], done: number[][] = [];
   for (let i = 0; i < g.getAttribute('position').count; i += 3) todo.push([vertex(i), vertex(i + 1), vertex(i + 2)]);
   for (let t = todo.pop(); t; t = todo.pop()) {
-    const climb = [0, 1, 2].map((e) => Math.abs(t![e]![yAt]! - t![(e + 1) % 3]![yAt]!)), e = climb.indexOf(Math.max(...climb));
+    const climb = [0, 1, 2].map((e) => Math.abs(Math.max(0, t![e]![yAt]!) - Math.max(0, t![(e + 1) % 3]![yAt]!))), e = climb.indexOf(Math.max(...climb));
     if (climb[e]! <= most) { done.push(...t); continue; }
     const a = t[e]!, b = t[(e + 1) % 3]!, c = t[(e + 2) % 3]!, m = a.map((v, i) => (v + b[i]!) / 2);
     todo.push([a, m, c], [m, b, c]);
@@ -766,6 +767,8 @@ export class Towns {
         const depthOk: N = shaped ? aForm.w.mul(0.00011) : float(0);
         const dry: N = boat ? float(1) : step(seaR.add(0.00002).sub(depthOk), radius);
         let facing: N = normalGeometry;
+        // how high above its own floor each corner is: below it there is foundation, and no windows
+        let floorAt: N = float(1);
         if (DRAPED.has(kind)) {
           // Streets and walls lie along the ground: every corner finds the ground under itself, where a building
           // stands level on the ground under its middle. (As rigid slabs, stretches of road on a slope were half
@@ -809,9 +812,12 @@ export class Towns {
             }
             // then its builders' proportions (system E13): as tall and as wide as they build
             geo = geo.mul((vec3 as any)(aForm.y, aForm.x, aForm.y));
-            const built: N = aData.z.negate().mul(tall.mul(1.02)).mul(aForm.x);
+            // (what is left of a wreck ends in broken walls, each corner at a height of its own: level, it was a black box)
+            const broken: N = fract(sin(dot((positionGeometry as any).xz, vec2(37.1, 91.7)).add(aData.y.mul(50))).mul(4375.5)).mul(1.1).add(0.35);
+            const built: N = aData.z.negate().mul(tall.mul(1.02)).mul(aForm.x).mul(mix(float(1), broken, step(aData.w, -0.5)));
             const rising: N = step(aData.z, -0.0005);
             geo = (vec3 as any)(geo.x, (min as any)(geo.y, mix(float(1e3), built, rising)), geo.z);
+            floorAt = geo.y;
             // then its floor is lifted on its posts, or sunk into the ground so that only the top shows
             // (a lift is a height in model units; a sink is a share of the building's own height, so that a mound always shows)
             geo = geo.add((vec3 as any)(0, mix(aForm.z, aForm.z.mul(aForm.x).mul(tall), step(aForm.z, 0)), 0));
@@ -835,7 +841,7 @@ export class Towns {
         }
         const nW: N = varying(normalize(rotate(facing, aQuat)));
         const vPart: N = varying(attribute('bpart', 'float'));
-        const vUv: N = varying(attribute('buv', 'vec2'));
+        const vFloor: N = varying((vec3 as any)(attribute('buv', 'vec2'), floorAt)), vUv: N = vFloor.xy;
         const vData: N = varying(aData);
         const vTint: N = varying(attribute('iTint', 'vec3')), vLight: N = varying(attribute('iLight', 'vec3'));
         const vBase: N = varying(base);
@@ -859,7 +865,7 @@ export class Towns {
         const px: N = fract(wUv.x), py: N = fract(vUv.y), vPane: N = varying(attribute('iShape', 'vec4').w);
         const within = (x0: number, x1: number, y0: number, y1: number): N => step(x0, px).mul(step(px, x1)).mul(step(y0, py)).mul(step(py, y1));
         const pane = (k: number): N => step(abs(vPane.sub(k)), 0.5);
-        const inPane: N = within(0.22, 0.78, 0.3, 0.8).mul(pane(0)).add(step((vec2 as any)(px.sub(0.5), py.sub(0.55)).length(), 0.3).mul(pane(1))).add(within(0.36, 0.64, 0.12, 0.9).mul(pane(2))).add(within(0, 1, 0.42, 0.74).mul(pane(3)));
+        const inPane: N = within(0.22, 0.78, 0.3, 0.8).mul(pane(0)).add(step((vec2 as any)(px.sub(0.5), py.sub(0.55)).length(), 0.3).mul(pane(1))).add(within(0.36, 0.64, 0.12, 0.9).mul(pane(2))).add(within(0, 1, 0.42, 0.74).mul(pane(3))).mul(step(0, vFloor.z));
         const paneRnd = fract(sin(dot(cell.add(vData.y.mul(91)), vec2(127.1, 311.7))).mul(43758.5453));
         const litPane = step(paneRnd, vData.z).mul(inPane);
         const glass = inPane.mul(is(PART.windows));
@@ -881,7 +887,8 @@ export class Towns {
         // and one that decorates bands every floor of its walls in its own colour
         albedo = mix(albedo, vTint.mul(0.6).add(0.12), vStyle.z.mul(0.75).mul(step(0.86, fract(vUv.y))).mul(is(PART.wall).add(is(PART.windows))));
         // a wreck (system E20) carries a negative age: it is all of one colour, the colour of what wrecked it (char, rubble, mud, ash)
-        albedo = mix(albedo, local.mul(fract(vData.y.mul(7.3)).mul(0.3).add(0.82)), step(vData.w, -0.5));
+        const soot: N = sin(vBase.x.mul(9e4)).mul(sin(vBase.z.mul(7e4))).mul(0.25).add(sin(vUv.x.mul(11).add(vUv.y.mul(5))).mul(0.3)).add(1.35);
+        albedo = mix(albedo, local.mul(fract(vData.y.mul(7.3)).mul(0.3).add(0.82)).mul(soot), step(vData.w, -0.5));
         const sunColor: N = mix(vec3(uLook.dusk), vec3(uLook.star), smoothstep(-0.05, 0.4, sunH));
         const sunVis = smoothstep(-0.08, 0.1, sunH).mul(cloudShadow(vBase)).mul(eclipseLight(vBase));
         const sky: N = mix(vec3(uHazeTint), vec3(0.6, 0.6, 0.6), 0.45).mul(0.4).mul(day).mul(dot(nW, up).mul(0.35).add(0.65));

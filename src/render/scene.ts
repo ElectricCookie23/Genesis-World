@@ -1301,8 +1301,8 @@ export class GenesisScene {
     this.visitors?.update(this.time, this.cam.dist);
     const port = this.traffic?.launch(this.time) ?? -1;
     if (port >= 0) this.launchAt(port);
-    this.terrain?.update(this.cam.camera.position);
-    this.ocean?.update(this.renderer, this.cam.camera.position, this.time, this.keepSeaPatch);
+    this.terrain?.update(this.cam.camera);
+    this.ocean?.update(this.renderer, this.cam.camera, this.time, this.keepSeaPatch);
     this.vegetation?.update(this.cam.focusDir(this.tmpFocus), this.cam.dist, this.cam.camera.position, this.renderer);
     // (their models are not fetched until the camera first comes close enough to see any of them)
     if (this.props && !this.propsAsked && this.cam.dist < this.props.uShow.value) { this.propsAsked = true; void this.loadPropModels(); }

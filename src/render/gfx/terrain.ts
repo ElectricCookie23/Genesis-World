@@ -1,7 +1,7 @@
 import { CRATERS, SHAPE_LEVEL } from './ground';
 // The planet's surface: quadtree cube-sphere geometry displaced by the baked height map plus
 // GPU-eroded detail, shaded per pixel with materials blended from slope, height, moisture and temperature.
-import { MeshBasicNodeMaterial, type Texture, type Vector3 } from 'three/webgpu';
+import { MeshBasicNodeMaterial, type Texture, type PerspectiveCamera } from 'three/webgpu';
 import { abs, atan, cameraPosition, cross, dot, exp, float, floor, Fn, fract, If, max, min, mix, normalize, positionWorld, pow, reflect, select, sin, smoothstep, sqrt, step, texture, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { EXAG, uExposure, uUnderwater, uFossil, uFungal, uImpact, uOverlay, uHazeAmount, uHazeTint, uMolten, uMoonDir, uMoonLight, uRing, uSeaKm, uSun2, uSun2Dir, uSunDir, uTime, uYouth } from '../common';
 import { cloudShadowAt } from '../clouds';
@@ -459,7 +459,7 @@ export class TerrainSurface {
     this.sphere = new QuadSphere(material, segments, maxPatches);
   }
 
-  update(camera: Vector3): void {
+  update(camera: PerspectiveCamera): void {
     this.sphere.update(camera, this.split, this.maxLevel);
   }
 }

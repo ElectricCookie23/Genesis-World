@@ -2,7 +2,7 @@
 // One square grid patch is instanced for every visible quadtree leaf; the vertex shader places each
 // patch on its cube face, projects it onto the sphere and lets the caller displace it. Patches split
 // as the camera approaches, and a downward skirt around every patch hides the cracks between levels.
-import { BufferAttribute, BufferGeometry, InstancedBufferAttribute, InstancedMesh, type Material, Vector3 } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, InstancedBufferAttribute, InstancedMesh, type Material, Matrix4, type PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { Fn, attribute, normalize, select, vec3 } from 'three/tsl';
 import { faceDirection } from './cubebake';
 
@@ -38,6 +38,9 @@ export function patchNodes(): PatchNodes {
   return { dir: faceDirectionNode(patch.w, u, v), size: patch.z, skirt: local.z };
 }
 
+/** The lowest sea bed and the highest peak there may be, as distances from the middle of the planet. */
+const LOW = 0.93, HIGH = 1.07;
+
 export class QuadSphere {
   readonly mesh: InstancedMesh;
   private readonly patch: InstancedBufferAttribute;
@@ -45,6 +48,9 @@ export class QuadSphere {
   private readonly tmp: [number, number, number] = [0, 0, 0];
   private readonly centre = new Vector3();
   private count = 0;
+  /** The four sides of what the camera sees (left, right, below, above): a normal pointing in, and a distance. */
+  private readonly sides = new Float64Array(16);
+  private readonly view = new Matrix4();
   /** Deepest level reached in the last update (for diagnostics). */
   deepest = 0;
 
@@ -90,14 +96,21 @@ export class QuadSphere {
   }
 
   /**
-   * Choose the patches to draw for a camera position (in the planet's own space).
+   * Choose the patches to draw for a camera (in the planet's own space): those above the horizon and within its view.
    * @param split a patch splits when the camera is closer than split x its width
    * @param maxLevel deepest quadtree level
    * @param keep optional test that can drop a leaf patch (for example sea patches that lie wholly inland)
    */
-  update(camera: Vector3, split: number, maxLevel: number, keep?: (face: number, x0: number, y0: number, size: number) => boolean): void {
+  update(eye: PerspectiveCamera, split: number, maxLevel: number, keep?: (face: number, x0: number, y0: number, size: number) => boolean): void {
     this.count = 0;
     this.deepest = 0;
+    const camera = eye.position, sides = this.sides;
+    eye.updateMatrixWorld();
+    const m = this.view.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse).elements;
+    for (let k = 0; k < 4; k++) {
+      const row = k >> 1, sign = k & 1 ? -1 : 1, a = m[3]! + sign * m[row]!, b = m[7]! + sign * m[4 + row]!, c = m[11]! + sign * m[8 + row]!, l = Math.hypot(a, b, c);
+      sides[k * 4] = a / l; sides[k * 4 + 1] = b / l; sides[k * 4 + 2] = c / l; sides[k * 4 + 3] = (m[15]! + sign * m[12 + row]!) / l;
+    }
     const camR = camera.length();
     // nothing beyond the horizon is visible; mountains get a small allowance
     const horizon = Math.acos(Math.min(1, 1 / Math.max(1.0001, camR))) + 0.06;
@@ -112,6 +125,12 @@ export class QuadSphere {
       // a patch of this size spans at most about this angle from its centre
       const reach = size * 1.25;
       if (angle - reach > horizon) return;
+      // nor is what lies outside the view (the whole ground behind the camera was drawn: near a town, two thirds of it).
+      // The patch is somewhere on the line from the lowest bed to the highest peak under its middle, give or take its own size.
+      for (let k = 0; k < 16; k += 4) {
+        const along = sides[k]! * d[0] + sides[k + 1]! * d[1] + sides[k + 2]! * d[2];
+        if (Math.max(along * LOW, along * HIGH) + sides[k + 3]! < -1.6 * size) return;
+      }
       this.centre.set(d[0], d[1], d[2]);
       const dist = Math.max(0, this.centre.distanceTo(camera) - reach * 0.5);
       // toward the corners of a cube face the same patch covers less of the sphere, so it needs splitting later
