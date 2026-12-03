@@ -34,10 +34,12 @@ import { eclipseLight } from './eclipse';
 type N = any;
 
 // (gable: the wall under the end of a ridge. It is wall on a gabled house and roof on a hipped one: system E14.)
-const PART = { wall: 0, roof: 1, windows: 2, flame: 3, sail: 4, hull: 5, road: 6, water: 7, gable: 8 } as const;
+const PART = { wall: 0, roof: 1, windows: 2, flame: 3, sail: 4, hull: 5, road: 6, water: 7, gable: 8, leaf: 9 } as const;
 export const BUILDINGS = ['hut', 'house', 'hall', 'tower', 'dome', 'spire', 'boat', 'road', 'wall', 'gate', 'scaffold', 'hoist', 'crane', 'cart', 'rail', 'canal', 'arch', 'pole', 'pipe', 'pylon', 'lake',
   // what only a late age builds: the Age of Engines, of Signals, of Orbit, and the Age Beyond
   'factory', 'rowhouse', 'slab', 'highrise', 'mast', 'skytower', 'hangar', 'arcology', 'needle', 'pod', 'disc',
+  // and what gives its quarters their own look: a park, a tower of terraces with trees on them, a landing tower, a standing ring
+  'garden', 'grove', 'landing', 'halo',
   // the wonders (system E19)
   'observatory', 'sungate', 'stepmound', 'greatspire', 'pyramid', 'column', 'beacon', 'obelisk', 'greatbell', 'greatdome'] as const;
 /** The models that lie along the ground corner by corner (streets, walls and everything built between towns). */
@@ -52,7 +54,7 @@ const EAVES: Partial<Record<(typeof BUILDINGS)[number], number>> = { hut: 0.42, 
   factory: 0.6, rowhouse: 0.62, slab: 1.7, highrise: 3.9, mast: 3.6, skytower: 5.2, hangar: 0.3, arcology: 2.9, needle: 7.4, pod: 0.75, disc: 0.62 };
 /** How tall each kind of building stands, in the units its model is drawn in: what scaffolding has to reach. */
 export const HEIGHT: Partial<Record<(typeof BUILDINGS)[number], number>> = { hut: 1.0, house: 0.92, hall: 1.25, tower: 2.55, dome: 1.2, spire: 4.3,
-  factory: 2.3, rowhouse: 1.0, slab: 1.75, highrise: 4.7, mast: 3.9, skytower: 6.4, hangar: 0.95, arcology: 3.5, needle: 8.6, pod: 1.55, disc: 1.0,
+  factory: 2.3, rowhouse: 1.0, slab: 1.75, highrise: 4.7, mast: 3.9, skytower: 6.4, hangar: 0.95, arcology: 3.5, needle: 8.6, pod: 1.55, disc: 1.0, grove: 4.1, landing: 2.3, halo: 4.6,
   observatory: 1.85, sungate: 2.32, stepmound: 2.3, greatspire: 6.2, pyramid: 2.3, column: 4.5, beacon: 4.5, obelisk: 4.2, greatbell: 4.0, greatdome: 2.35 };
 /**
  * The wonders (system E19): which model stands for each kind, how much ground it covers (the radius plots keep
@@ -154,6 +156,23 @@ class Shape {
       const p = (a: number, r: number, y: number): V3 => [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r];
       if (r1 < 1e-4) this.tri(p(a1, r0, y0), p(a0, r0, y0), [cx, y1, cz], part);
       else this.quad(p(a1, r0, y0), p(a0, r0, y0), p(a0, r1, y1), p(a1, r1, y1), part, 1, Math.max(1, Math.round((y1 - y0) / 0.3)));
+    }
+  }
+  /** A tree: a trunk and a round crown. */
+  tree(x: number, z: number, y: number, h: number): void {
+    this.ring(x, z, y, h * 0.07, y + h * 0.5, h * 0.05, 5, PART.hull);
+    this.ring(x, z, y + h * 0.4, h * 0.1, y + h * 0.65, h * 0.36, 7, PART.leaf);
+    this.ring(x, z, y + h * 0.65, h * 0.36, y + h, 0, 7, PART.leaf);
+  }
+  /** A great hoop standing on its edge, its face to +z, lit round the inside. */
+  hoop(y: number, r: number, thick: number, deep: number, sides: number): void {
+    for (let k = 0; k < sides; k++) {
+      const a = (k / sides) * Math.PI * 2, b = ((k + 1) / sides) * Math.PI * 2, d = deep / 2, i = r - thick;
+      const p = (t: number, q: number, z: number): V3 => [Math.cos(t) * q, y + Math.sin(t) * q, z];
+      this.quad(p(a, r, d), p(a, r, -d), p(b, r, -d), p(b, r, d), PART.windows, 1, 2);
+      this.quad(p(a, i, -d), p(a, i, d), p(b, i, d), p(b, i, -d), PART.flame);
+      this.quad(p(a, i, d), p(a, r, d), p(b, r, d), p(b, i, d), PART.wall);
+      this.quad(p(a, r, -d), p(a, i, -d), p(b, i, -d), p(b, r, -d), PART.wall);
     }
   }
   build(): BufferGeometry {
@@ -288,6 +307,30 @@ export function buildBuilding(kind: Building): BufferGeometry {
       s.ring(0, 0, 0.62, 1.0, 0.8, 1.0, 16, PART.windows);
       s.ring(0, 0, 0.8, 1.0, 1.0, 0.25, 16, PART.roof);
       s.ring(0, 0, 1.0, 0.25, 1.0, 0, 16, PART.flame);
+      break;
+    case 'garden':
+      // a park: paths across it, a pool, and trees
+      s.box(0, 0, 0, 1.5, 0.012, 0.14, PART.road, PART.road); s.box(0, 0, 0, 0.14, 0.014, 1.5, PART.road, PART.road);
+      s.ring(0.4, -0.4, 0, 0.26, 0.016, 0.26, 12, PART.wall); s.ring(0.4, -0.4, 0.016, 0.24, 0.018, 0, 12, PART.water);
+      for (const [x, z, h] of [[-0.45, -0.45, 0.75], [-0.35, 0.5, 0.9], [0.5, 0.42, 0.7], [-0.62, 0.12, 0.55], [0.22, 0.62, 0.5], [0.66, 0.05, 0.6], [-0.15, -0.65, 0.6]] as const) s.tree(x, z, 0, h);
+      break;
+    case 'grove':
+      // terraces that turn as they climb, with trees round the edge of each
+      for (let i = 0; i < 5; i++) {
+        const y = i * 0.72, r = 0.78 - i * 0.1;
+        s.ring(0, 0, y, r * 0.72, y + 0.6, r * 0.72, 12, PART.windows);
+        s.ring(0, 0, y + 0.6, r * 0.72, y + 0.66, r, 12, PART.wall); s.ring(0, 0, y + 0.66, r, y + 0.72, r, 12, PART.wall); s.ring(0, 0, y + 0.72, r, y + 0.72, 0, 12, PART.leaf);
+        for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 + i * 0.5; s.tree(Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.86, y + 0.72, 0.34); }
+      }
+      break;
+    case 'landing':
+      s.ring(0, 0, 0, 0.3, 1.5, 0.2, 10, PART.windows);
+      for (const [x, z, y] of [[0, 0, 1.5], [0.75, 0.2, 1.0], [-0.55, -0.6, 2.0]] as const) { s.ring(x, z, y, 0.1, y + 0.08, 0.6, 18, PART.wall); s.ring(x, z, y + 0.08, 0.6, y + 0.13, 0.6, 18, PART.flame); s.ring(x, z, y + 0.13, 0.6, y + 0.13, 0, 18, PART.road); }
+      s.ring(0.75, 0.2, 0, 0.07, 1.0, 0.07, 6, PART.hull); s.ring(-0.55, -0.6, 0, 0.08, 2.0, 0.08, 6, PART.hull);
+      break;
+    case 'halo':
+      s.hoop(2.35, 2.2, 0.26, 0.34, 40);
+      s.box(-0.75, 0, 0, 0.5, 0.5, 0.7, PART.windows); s.box(0.75, 0, 0, 0.5, 0.5, 0.7, PART.windows);
       break;
     case 'spire':
       s.ring(0, 0, 0, 0.5, 1.6, 0.4, 8, PART.windows);
@@ -535,7 +578,9 @@ const ALSO_SOLID = new Set<string>(['wall', 'scaffold', 'crane']);
 const SHADOW_WIDE: Partial<Record<Building, number>> = { hall: 1.6, tower: 0.75, dome: 1.4, factory: 1.9, rowhouse: 2.0, slab: 1.5, highrise: 1.0, mast: 0.45, skytower: 1.25, hangar: 2.2, arcology: 2.6, pod: 1.0, disc: 2.0, stepmound: 2.4, pyramid: 2.4, greatdome: 2.4 };
 
 /** How large the buildings of the late ages are drawn (the others are sized where they are placed). */
-const LATE_SIZE: Partial<Record<Building, number>> = { factory: 0.00056, rowhouse: 0.00042, slab: 0.00054, highrise: 0.0007, mast: 0.00042, skytower: 0.0008, hangar: 0.00066, arcology: 0.00105, needle: 0.00082, pod: 0.00044, disc: 0.00058 };
+const LATE_SIZE: Partial<Record<Building, number>> = { factory: 0.00056, rowhouse: 0.00042, slab: 0.00054, highrise: 0.0007, mast: 0.00042, skytower: 0.0008, hangar: 0.00066, arcology: 0.00105, needle: 0.00082, pod: 0.00044, disc: 0.00058, garden: 0.0006, grove: 0.0006, landing: 0.00055, halo: 0.0013 };
+/** Built to a drawing, whatever their builders' tradition of walls. */
+const STRAIGHT = new Set<string>(['landing', 'halo']);
 
 /** What stands on a plot: by its quarter, how near the middle it is, and how far the town has come. `r` is the plot's own luck. */
 export function buildingFor(district: District, central: number, era: number, r: number, arch?: Architecture): Building {
@@ -551,6 +596,27 @@ export function buildingFor(district: District, central: number, era: number, r:
   if (lowly && kind === 'hall' && r > 0.5) return 'dome';
   if (arch.flier > 0.5 && kind === 'house' && era >= 0.3 && r < 0.35 + 0.25 * arch.flier) return 'tower';
   return kind;
+}
+
+/** What a quarter of a late city is given over to. */
+export type Quarter = 'plain' | 'gardens' | 'spires' | 'landings' | 'domes' | 'old town';
+/** Which quarter of its city a plot lies in: the city is cut into rings and sectors, and each is given a use. */
+export function quarterOf(x: number, y: number, seed: number): Quarter {
+  const r = Math.hypot(x, y), ring = Math.floor(r / 5), parts = 3 + ring * 2;
+  const sector = Math.floor(((Math.atan2(y, x) / (Math.PI * 2) + 1.0001 + hash(seed * 1.7 + ring)) % 1) * parts);
+  const h = hash(seed * 7.3 + ring * 31.7 + sector * 5.9);
+  return h < 0.3 ? 'plain' : h < 0.47 ? 'gardens' : h < 0.62 ? 'spires' : h < 0.75 ? 'landings' : h < 0.87 ? 'domes' : 'old town';
+}
+/** What stands on a plot of a late city, its quarter taken into account. */
+export function inQuarter(quarter: Quarter, kind: Building, era: number, r: number): Building {
+  switch (quarter) {
+    case 'gardens': return r < 0.34 ? 'garden' : r < 0.6 ? 'grove' : kind;
+    case 'spires': return r < 0.6 ? (era >= 1.18 && r < 0.2 ? 'needle' : era >= 1.1 ? 'skytower' : 'highrise') : kind;
+    case 'landings': return r < 0.35 ? 'landing' : r < 0.55 ? (era >= 1.1 ? 'hangar' : 'factory') : kind;
+    case 'domes': return r < 0.5 ? 'dome' : r < 0.72 && era >= 1.1 ? 'pod' : kind;
+    case 'old town': return r < 0.55 ? 'house' : r < 0.8 ? 'rowhouse' : 'hall';
+    default: return kind;
+  }
 }
 
 function plainBuilding(district: District, central: number, era: number, r: number): Building {
@@ -601,6 +667,8 @@ export class Towns {
   worldTech = 0;
   /** How near the camera a building begins to be left out (set each frame from the camera's height). */
   readonly uNear = uniform(0.0006);
+  /** The colour of this world's leaves, for its parks. */
+  readonly uLeaf = uniform(new Vector3(0.1, 0.3, 0.1));
   /** How far the camera is on foot in a street (0 to 1, from the camera): then the buildings beside it are drawn whole. */
   afoot = 0;
   /** The ground each town drawn now stands on: its middle (a unit vector) and how far its plots reach, in planet radii. */
@@ -629,7 +697,7 @@ export class Towns {
     for (const kind of BUILDINGS) {
       const boat = kind === 'boat';
       const slotCap = boat ? 96 : kind === 'house' || kind === 'road' ? cap : kind === 'hut' || kind === 'wall' ? Math.ceil(cap / 2) : kind === 'rail' || kind === 'canal' || kind === 'arch' || kind === 'pole' || kind === 'pipe' || kind === 'pylon' ? Math.ceil(cap / 8) : WONDER_MODELS.has(kind) ? 24 : kind === 'gate' || kind === 'lake' ? 64 : kind === 'scaffold' || kind === 'hoist' || kind === 'crane' ? 48 : kind === 'cart' ? 160 : Math.ceil(cap / 4);
-      const curved = HEIGHT[kind] !== undefined && !WONDER_MODELS.has(kind);
+      const curved = HEIGHT[kind] !== undefined && !WONDER_MODELS.has(kind) && !STRAIGHT.has(kind);
       const g = curved ? cutByHeight(buildBuilding(kind), Math.max(0.5, HEIGHT[kind]! / 8)) : buildBuilding(kind);
       if (HEIGHT[kind] !== undefined || ALSO_SOLID.has(kind)) {
         const at = g.getAttribute('position');
@@ -699,6 +767,8 @@ export class Towns {
           // ends as well; half-hipped, it stops half as short
           const ridgeIn: N = kind === 'house' || kind === 'hall' ? hipSteps.mul(0.31).mul(step(eave + 0.01, geo.y)) : float(0);
           geo = (vec3 as any)(geo.x.mul(float(1).sub(ridgeIn)), (min as any)(geo.y, eave).add((max as any)(geo.y.sub(eave), 0).mul(pitch)), geo.z);
+          // a wall goes on down into the ground, or on a slope its lower side stood in the air (not under a floor lifted on posts)
+          geo = geo.sub((vec3 as any)(0, step(geo.y.abs(), 0.002).mul(step(aForm.z, 0.01)).mul(0.9), 0));
           if (curved) {
             // the outline of its builders' tradition, a little different in every building; the taller, the more of it
             const aShape: N = attribute('iShape', 'vec4'), much = Math.min(1, HEIGHT[kind]! / 3);
@@ -773,7 +843,9 @@ export class Towns {
         // streets go from trodden earth to paving as a people learns to build
         .add(mix(vec3(0.4, 0.32, 0.22), vec3(0.47, 0.46, 0.44), smoothstep(0.4, 0.75, tech)).mul(is(PART.road)))
         // water in a canal or an aqueduct's channel
-        .add(vec3(0.16, 0.36, 0.52).mul(is(PART.water)));
+        .add(vec3(0.16, 0.36, 0.52).mul(is(PART.water)))
+        // the parks are planted with what grows here
+        .add(vec3(this.uLeaf as any).mul(fract(vData.y.mul(5.1)).mul(0.5).add(0.8)).mul(is(PART.leaf)));
       albedo = mix(albedo, vec3(0.06, 0.08, 0.1), glass.mul(0.85));
       // and one that decorates bands every floor of its walls in its own colour
       albedo = mix(albedo, vTint.mul(0.6).add(0.12), vStyle.z.mul(0.75).mul(step(0.86, fract(vUv.y))).mul(is(PART.wall).add(is(PART.windows))));
@@ -1544,6 +1616,11 @@ export class Towns {
           // (a town that has learned what an earthquake does builds nothing tall)
           if (fate && fate.braced && (kind === 'tower' || kind === 'spire')) kind = 'hall';
           if (fate && fate.braced && (kind === 'highrise' || kind === 'skytower' || kind === 'needle' || kind === 'mast')) kind = 'slab';
+          // (a late city has quarters of its own kinds, and the greatest a ring that stands over all of it)
+          const quarter = era >= 1 && !(fate && (fate.braced || fate.state !== 'standing')) ? quarterOf(plot.x, plot.y, st.id) : 'plain';
+          if (era >= 1.02 && size > 0.3 && k === 7) kind = 'halo'; else if (quarter !== 'plain') kind = inQuarter(quarter, kind, era, h3);
+          // (a park has no walls to raise: what is being built on its plot is a tower)
+          if (kind === 'garden' && jobs.some((j) => j.plot === k)) kind = 'grove';
           this.form = shapedForm;
           if (fate && (fate.braced || fate.raised)) this.form = [shapedForm[0]! * (fate.braced ? 0.72 : 1), shapedForm[1]! * (fate.braced ? 1.12 : 1), fate.raised ? Math.max(shapedForm[2]!, 0.34) : shapedForm[2]!, shapedForm[3]!];
           const job = !fate || fate.state === 'standing' ? (jobs.length ? jobs.find((j) => j.plot === k) : undefined) : undefined;

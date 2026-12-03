@@ -1195,6 +1195,7 @@ export class GenesisScene {
       this.aurora.mesh.visible = uAurora.value > 0.001 && !(overDay > 0.5 && this.cam.dist > 0.5);
     }
     this.data?.work();
+    if (this.towns && this.vegetation) { const a = this.vegetation.pigmentA, b = this.vegetation.pigmentB; (this.towns.uLeaf.value as Vector3).set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); }
     this.traffic?.update(this.cam.focusDir(this.tmpFocus), this.cam.dist);
     this.visitors?.update(this.time, this.cam.dist);
     this.terrain?.update(this.cam.camera.position);
