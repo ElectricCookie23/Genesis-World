@@ -1125,7 +1125,7 @@ export class GenesisScene {
       this.creatures.update(this.time, this.cam.dist, uSunDir.value as Vector3, this.cam.focusDir(this.tmpFocus), this.cam.camera.position);
       // echolocation shown as ripples of sound
       // (only from close by: from further off these were big bright hoops hanging in the sky)
-      if (this.particles && this.cam.dist < 0.03 && Math.random() < dt * 1.5) for (const e of this.creatures.echoers(1)) this.particles.ripple(e.pos, e.size * 3);
+      if (this.particles && this.cam.dist < 0.03 && Math.random() < dt * 1.5) for (const e of this.creatures.echoers(1)) this.particles.ripple(e.pos, e.size * 3 * wildScale(this.cam.dist));
       // depth of field while following a creature
       this.post.setFocus(this.following !== null || this.cinematic, this.cam.dist);
       if (this.following !== null) {

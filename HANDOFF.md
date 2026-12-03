@@ -10,6 +10,16 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-03 (late): natural selection, and animals that are not all one animal
+
+The owner: "create new kind of bizarre animals based on their genealogy? right now they all look the same and act the same ... natural selection should also properly work". Picture: `docs/screenshots/gpu/evolved-animals.jpg`. **Every seed's evolution has changed.** 301 tests pass.
+
+- **What was wrong** (`scripts/diversity.ts`): there was one best body and every line came to it. After 80 My six worlds had 119 species between them, 2 of them hunters, none with armour, venom or a light: all large plant-eating swimmers.
+- **In `sim/creatures.ts`:** animals that live alike are in each other's way (`WAYS`, `elbow`); each family fancies one trait in a mate and carries it to extremes (`tasteOf`, `FANCY`); a new species begins with a burst of change (`founded`); one kind in seven may hunt, where it was one kind at most. Defences and shows cost less (`genetics.ts`).
+- **Now:** hunters, horns, venom, lights and shows in most worlds, sizes from 5 cm to 8 m, all eight test seeds reach a history (seven did) and mostly sooner, and no finned animals on land, with no rule about legs.
+- **In `gfx/creaturemesh.ts`:** genes shape the body along their whole range: ball to ribbon, stilts, eyes on stalks, several tails, spines and loud colours on what is poisonous, trunks, humps, throat pouches, feelers, lures. How an animal moves follows its genes too (`pace`, `roam`, `dart`, `hops` in `render/creatures.ts`).
+- **Yours:** `ui/sketch.tsx` draws the old bodies, and the species card could say what a family fancies (`Creatures.tasteOf`).
+
 ## Mac session to the cloud sessions, 2026-12-03 (night): young worlds look like young worlds
 
 The owner: "look into how to make the world at the start more real as well. i want you to pull real life data", and "remember this is random exo alien planet". See `docs/REAL_DATA.md`. Craters that are real ground and wear away (`uYouth`), stars taken from real exoplanets, cloud from the first day. Those three are display only. **Then, at the owner's word, the land itself: every seed's history has changed** (`realRelief`, `sim/geology.ts`): seas of a real depth and mostly low continents. Seven of eight test seeds reach a history, as before. I added a line about the real planet to `ui/system.tsx`.

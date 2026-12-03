@@ -132,7 +132,8 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
   const m = new Mesh();
   const kind = limbKind(g[G.LimbType]!);
   const hasLimbs = g[G.LimbPairs]! > 0.12;
-  const ratio = 1.6 + 2.8 * g[G.BodyRatio]!;
+  // (from a ball to a ribbon)
+  const ratio = 1.1 + 4.4 * Math.pow(g[G.BodyRatio]!, 0.9);
   const L = 1;
   const H = (L / ratio) * (1 + 0.25 * g[G.Insulation]!);
   const W = H * (0.85 + 0.3 * g[G.Armor]!);
@@ -140,12 +141,12 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
   const swimmer = !walker;
   // legs carry weight: a giant's are short and thick for its body, and none are stilts (the old range reached 1.95 body
   // depths and read as a body on poles)
-  const legLen = walker ? H * (0.4 + 1.05 * g[G.LimbLength]!) * (1 - 0.22 * Math.max(0, g[G.Size]! - 0.6) / 0.4) : 0;
+  const legLen = walker ? H * (0.35 + 0.6 * g[G.LimbLength]! + 1.5 * Math.pow(g[G.LimbLength]!, 3)) * (1 - 0.22 * Math.max(0, g[G.Size]! - 0.6) / 0.4) : 0;
   const bodyY = legLen + H * 0.5;
   const segs = Math.max(1, Math.min(6, 1 + Math.round(g[G.Segments]! * 5)));
   // a neck no longer than the legs and body can balance
-  const neck = Math.min(H * 2.4 * g[G.Neck]!, legLen * 1.25 + H * 0.9);
-  const hs = H * (0.5 + 0.6 * g[G.Head]!);
+  const neck = Math.min(H * 3.4 * g[G.Neck]!, legLen * 1.4 + H * 1.3);
+  const hs = H * (0.36 + 0.62 * g[G.Head]!);
   const snout = 1 + 0.5 * g[G.Diet]!;
   // an animal on one pair of legs needs a tail to stand against
   const biped = walker && (kind === Limb.Wings || Math.max(1, Math.round(g[G.LimbPairs]! * 4)) === 1);
@@ -157,7 +158,9 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
   // ---- colours
   const insulated = g[G.Insulation]! > 0.5;
   // natural skins are muted: the genes give the hue, the renderer keeps saturation believable
-  const base = new Color().setHSL(g[G.Hue]!, insulated ? 0.4 : 0.56, insulated ? 0.46 : 0.4);
+  // (what is poisonous says so, and what shows off does too)
+  const loud = Math.min(1, Math.max(g[G.Toxicity]!, g[G.Venom]! * 0.8, g[G.Ornament]! * 0.7) * 1.3);
+  const base = new Color().setHSL(g[G.Hue]!, (insulated ? 0.4 : 0.5) + 0.4 * loud, (insulated ? 0.46 : 0.4) + 0.06 * loud);
   // animals of the dark underground lose their colour: pale, almost white
   if (g[G.Burrow]! > 0.6 && g[G.Nocturnal]! > 0.58) base.lerp(new Color(0.86, 0.82, 0.78), 0.7);
   const second = new Color().setHSL(g[G.Hue2]!, 0.62, 0.3);
@@ -343,6 +346,13 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
     const c: V3 = middle
       ? [hx0 + t * headLen, hy - hs * 0.05 * t + hr * 0.82, 0]
       : [hx0 + t * headLen, hy - hs * 0.05 * t + hr * (0.28 + row * 0.16), side * (hr * 0.9 * (1 - row * 0.12) - es * 0.3)];
+    // an animal of many eyes carries them on stalks, to look several ways at once
+    const stalk = hs * 1.5 * Math.max(0, g[G.EyeCount]! - 0.42);
+    if (stalk > hs * 0.05) {
+      const foot: V3 = [...c];
+      c[0] -= stalk * 0.15 * row; c[1] += stalk * (1 - 0.2 * row); c[2] += side * stalk * (0.35 + 0.3 * row);
+      m.tube([foot, [(foot[0] + c[0]) / 2, (foot[1] + c[1]) / 2 + stalk * 0.1, (foot[2] + c[2]) / 2], c], [es * 0.55, es * 0.4, es * 0.5], 6, rgb(base, 0.9), () => headRig, [0, 0, 0, 0], ZONE.limb);
+    }
     m.ball(c, [es, es, es], 8, iris, [RIG.head, 1, 0, side || 1], [c[0], c[1], c[2], es], ZONE.eye, eyeGlow);
   }
   // ---- the lower jaw, and the dark of the mouth above it
@@ -379,6 +389,34 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
       grid.push(row);
     }
     m.sheet(grid, rgb(second, 1.5), () => headRig, ZONE.membrane);
+  }
+  // ---- a trunk: the curious reach out and handle things
+  if (g[G.Curiosity]! > 0.55) {
+    const len = hs * (0.7 + 2.6 * (g[G.Curiosity]! - 0.55)), path: V3[] = [], radii: number[] = [];
+    for (let i = 0; i <= 8; i++) { const t = i / 8; path.push([hx0 + headLen * 0.9 + len * 0.45 * Math.sin(t * 1.9), hy - hs * 0.1 - len * 0.75 * t * t + (t > 0.7 ? len * 0.35 * (t - 0.7) : 0), 0]); radii.push(hs * 0.13 * (1 - 0.62 * t)); }
+    m.tube(path, radii, 8, rgb(base, 0.95), () => headRig, [0, 0, 0, 0], ZONE.limb);
+  }
+  // ---- a beard of feelers round the mouth: what hunts by echoes or by the electric sense gropes for what it finds
+  if (g[G.Electric]! > 0.35 || g[G.Echo]! > 0.4) {
+    const len = hs * (0.4 + 1.1 * Math.max(g[G.Electric]!, g[G.Echo]!));
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 6 - 0.5) * 2.2, path: V3[] = [], radii: number[] = [];
+      for (let i = 0; i <= 5; i++) { const t = i / 5; path.push([hx0 + headLen * (0.72 + 0.1 * Math.cos(a)) + len * 0.25 * t, hy - hs * 0.22 - len * t * (0.75 + 0.2 * ((k * 3) % 4) / 3), Math.sin(a) * hs * (0.2 + 0.22 * t)]); radii.push(hs * 0.045 * (1 - 0.75 * t)); }
+      m.tube(path, radii, 5, rgb(mark, 1.05), () => headRig, [0, 0, 0, 0], ZONE.limb);
+    }
+  }
+  // ---- a lure: a light on a stalk over the head
+  if (g[G.Glow]! > 0.28) {
+    const up = hs * (0.8 + 1.3 * g[G.Glow]!), lamp: V3 = [glowC.r * 1.6, glowC.g * 1.6, glowC.b * 1.6], path: V3[] = [], radii: number[] = [];
+    for (let i = 0; i <= 6; i++) { const t = i / 6; path.push([hx0 + headLen * 0.3 + up * 0.75 * t * t, hy + hs * 0.35 + up * Math.sin(t * 1.9), 0]); radii.push(hs * 0.05 * (1 - 0.5 * t)); }
+    m.tube(path, radii, 5, rgb(mark, 0.9), () => headRig, [0, 0, 0, 0], ZONE.limb);
+    const end = path[6]!, r = hs * (0.1 + 0.14 * g[G.Glow]!);
+    m.ball(end, [r, r, r], 8, [glowC.r, glowC.g, glowC.b], headRig, [0, 0, 0, 0], ZONE.bone, lamp);
+  }
+  // ---- a pouch at the throat: those who live in great company call to each other with it
+  if (g[G.Sociality]! > 0.72 && g[G.Hearing]! > 0.12) {
+    const r = hs * (0.2 + 0.9 * (g[G.Sociality]! - 0.72));
+    m.ball([hx0 + headLen * 0.1, hy - hs * 0.42 - r * 0.5, 0], [r * 0.9, r, r * 0.85], 10, rgb(second, 1.5), headRig, [0, 0, 0, 0], ZONE.skin);
   }
   // ---- feelers: an animal that lives by scent or touch carries them on its snout; one that lives by hearing has
   // a pair of fans behind its eyes
@@ -597,8 +635,8 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
   // ---- a carapace: an armoured animal's back is covered in scutes that lie on it like tiles, each overlapping the
   // one behind and following the curve of the body, larger along the spine and smaller down the flanks. (Armour was
   // only ever a row of things standing on the back.)
-  if (g[G.Armor]! > 0.45 && walker) {
-    const along = 11, heavy = (g[G.Armor]! - 0.45) / 0.55;
+  if (g[G.Armor]! > 0.25 && walker) {
+    const along = 11, heavy = (g[G.Armor]! - 0.25) / 0.75;
     const reach = 0.75 + 0.5 * heavy; // how far down the flank the armour comes, in radians from the spine
     const across = 2 + Math.round(heavy * 2);
     for (let i = 0; i < along; i++) {
@@ -648,6 +686,30 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
       const grid: V3[][] = [];
       for (let r = 0; r <= 2; r++) { const row: V3[] = []; for (let c = 0; c <= 6; c++) { const a = (c / 6 - 0.5) * 2.0, reach = fan * (r / 2) * (0.82 + 0.18 * Math.cos(c * Math.PI)); row.push([tx + 0.03 - Math.cos(a) * reach, ty + Math.sin(a) * reach, 0]); } grid.push(row); }
       m.sheet(grid, rgb(second, 1.5), () => [RIG.tail, 1, 0, 1], ZONE.membrane);
+    }
+  }
+  // ---- humps: stores of fat or water on the back of what lives in the heat, more of them the further it travels
+  if (walker && g[G.HeatTol]! > 0.6) {
+    const n = 1 + Math.round(g[G.Migration]! * 2.4), r = H * (0.16 + 0.5 * (g[G.HeatTol]! - 0.6));
+    for (let k = 0; k < n; k++) { const at = skinAt(n === 1 ? 0.5 : 0.24 + (k / (n - 1)) * 0.5, 0, 0); m.ball([at[0], at[1] - r * 0.25, 0], [r * 1.15, r, r * 0.85], 10, rgb(base, 0.95), [RIG.body, 0, 0, 1], [0, 0, 0, 0], ZONE.skin); }
+  }
+  // ---- spines: what is poisonous or stings is set with them, in its second colour
+  {
+    const sting = Math.max(g[G.Toxicity]!, g[G.Venom]!);
+    if (sting > 0.2) {
+      const long = H * (0.16 + 0.75 * sting), rowsOf = sting > 0.45 ? 5 : 3;
+      for (let j = 0; j < rowsOf; j++) for (let i = 0; i < 9; i++) {
+        const th = (j - (rowsOf - 1) / 2) * 0.5, u = 0.1 + (i + (j % 2) * 0.5) * 0.092, a = skinAt(u, th, -H * 0.01), b = skinAt(u - 0.06 * sting, th, long * (0.7 + 0.3 * Math.sin(u * Math.PI)));
+        m.tube([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], b], [H * 0.032, H * 0.02, 0.003], 4, rgb(second, 1.7), () => [RIG.body, 0, 0, th >= 0 ? 1 : -1], [0, 0, 0, 0], ZONE.bone);
+      }
+    }
+  }
+  // ---- more than one tail
+  if (tail > L * 0.62) {
+    for (const side of [1, -1]) {
+      const path: V3[] = [], radii: number[] = [], long = tail * 0.85;
+      for (let i = 0; i <= 8; i++) { const t = i / 8; path.push([-L / 2 + H * 0.1 - long * t, bodyY + long * 0.42 * t * t, side * (W * 0.12 + long * 0.34 * t)]); radii.push(Math.max(0.004, H * 0.17 * (1 - t) * (swimmer ? 0.8 : 1))); }
+      m.tube(path, radii, 8, rgb(mark, 0.95), (i) => [RIG.tail, i / 8, 0, side], [0, 0, 0, 0], ZONE.limb);
     }
   }
   // ---- ornament: a sail along the back, in the second colour
