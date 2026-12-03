@@ -1,5 +1,7 @@
 # Fix session handoff (GPU review follow-up)
 
+> **`master` is the owner's saved master version (2026-12-03, `ac6464d`). Do not touch it in any way unless the owner explicitly says so.** Work continues on `main` and `claude/sweet-keller-8gmglc`.
+
 ## PAUSED 2026-11-30, about 21:50 UTC (owner asked for a pause). Read this first.
 
 **Everything is committed and pushed; `main` and `claude/sweet-keller-8gmglc` are the same. Nothing is running.** The hourly "continue" task is switched off; switch it on again when the owner says resume (`update_trigger`, enabled true).
