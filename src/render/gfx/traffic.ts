@@ -53,6 +53,15 @@ export class Traffic {
 
   setTowns(list: SettlementInfo[]): void { this.towns = list.filter((t) => t.ruined < 0 && t.tech >= FLIES); this.dirty = true; }
 
+  private nextLaunch = 0;
+  /** The town a ship goes up from just now, or -1: every half minute or so, from one of the greatest that can. */
+  launch(time: number): number {
+    if (time < this.nextLaunch) return -1;
+    this.nextLaunch = time + 18 + Math.random() * 25;
+    const ports = this.towns.filter((t) => t.tech >= 1.04).sort((a, b) => b.pop - a.pop).slice(0, 12);
+    return ports.length ? ports[Math.floor(Math.random() * ports.length)]!.cell : -1;
+  }
+
   update(focus: Vector3, dist: number): void {
     if (dist > 0.25 || !this.towns.length) { this.mesh.count = 0; this.dirty = true; return; }
     // (a craft is three metres long; a little larger from further off, or they cannot be seen)
