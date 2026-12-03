@@ -1341,6 +1341,10 @@ export function Settings() {
           <span>Sound</span>
           <input type="range" min="0" max="1" step="0.05" value={s.soundVolume} onInput={(e) => actions.setSoundVolume(Number((e.target as HTMLInputElement).value))} />
         </div>
+        <div class={css.row}>
+          <span>Interface size<br /><span class={css.sub}>larger for a big screen or across a room</span></span>
+          <span>{[0.9, 1, 1.15, 1.3].map((v) => <button class={css.btn} style={{ marginLeft: '4px', opacity: Math.abs(s.uiScale - v) < 0.01 ? 1 : 0.55 }} aria-pressed={Math.abs(s.uiScale - v) < 0.01} onClick={() => { update({ uiScale: v }); try { localStorage.setItem('genesis:uiscale', String(v)); } catch { /* storage may be blocked */ } }}>{v === 0.9 ? 'small' : v === 1 ? 'normal' : v === 1.15 ? 'large' : 'larger'}</button>)}</span>
+        </div>
         <div class={css.row}><span>Slow down on big events</span><button class={css.btn} onClick={() => actions.setSlowOnEvents(!s.slowOnEvents)}>{s.slowOnEvents ? 'on' : 'off'}</button></div>
         <div class={css.row}><span>Documentary director<br /><span class={css.sub}>The camera flies to whatever just happened.</span></span><button class={css.btn} onClick={() => update({ director: !s.director })}>{s.director ? 'on' : 'off'}</button></div>
         <div class={css.row}><span>Compare ages to Earth's</span><button class={css.btn} onClick={() => actions.setEarthNotes(!s.earthNotes)}>{s.earthNotes ? 'on' : 'off'}</button></div>

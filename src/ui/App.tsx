@@ -1,5 +1,6 @@
 import { BEFORE_HISTORY, SPEEDS } from '../shared/protocol';
 import { ERAS } from '../sim/history/eras';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { actions, togglePanel, useStore } from './store';
 import { GoalMarker, Goals } from './goals';
 import { SkyMessage, System } from './system';
@@ -30,9 +31,42 @@ const HINTS = [
   ['Change the pace', 'Keys 1 to 7 set the speed. Epoch runs a whole history in half an hour.'],
 ];
 
+/** Which way a figure is heading: its value now against its value some ten seconds ago (1 up, -1 down, 0 steady). */
+function useTrend(value: number | undefined, steady = 0.004): number {
+  const past = useRef<number[]>([]);
+  const [dir, setDir] = useState(0);
+  const now = useRef(value);
+  now.current = value;
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      const v = now.current;
+      if (v === undefined) return;
+      past.current.push(v);
+      if (past.current.length > 5) past.current.shift();
+      const then = past.current[0]!;
+      const change = (v - then) / Math.max(Math.abs(then), 1e-6);
+      setDir(Math.abs(change) < steady ? 0 : change > 0 ? 1 : -1);
+    }, 2000);
+    return () => window.clearInterval(t);
+  }, []);
+  return dir;
+}
+
+function Trend({ dir, good = 1 }: { dir: number; good?: number }) {
+  if (!dir) return <i class={css.trend} aria-hidden="true" />;
+  const tone = good === 0 ? '' : dir * good > 0 ? css.trendUp : css.trendDown;
+  return <i class={`${css.trend} ${tone}`} aria-hidden="true">{dir > 0 ? '▲' : '▼'}</i>;
+}
+
 export function App() {
   const s = useStore();
   const st = s.stats;
+  // the interface size asked for in Settings, as far as the screen has room for it: the layouts are chosen by the
+  // screen's own width, and each needs so many pixels across (the bar in one row on a computer needs about 1080)
+  const sw = typeof window !== 'undefined' ? window.innerWidth : 1600;
+  const zoom = s.uiScale <= 1 ? s.uiScale : sw <= 720 ? 1 : Math.max(1, Math.min(s.uiScale, sw / (sw > 1240 ? 1080 : 760)));
+  const tTemp = useTrend(st?.meanTemp, 0.002), tOx = useTrend(st?.oxygen), tIce = useTrend(st?.iceFraction, 0.02);
+  const tSp = useTrend(st?.livingSpecies, 0.01), tPop = useTrend(st?.population, 0.01), tTowns = useTrend(st?.settlements, 0.01);
   // the narration is set in the room left between whatever stands on the left and the open panel (`narrationPlace`);
   // on a phone, where each of those is a sheet across the bottom, it is shown only with none of them open
   const leftReach = s.whyEvent >= 0 ? LEFT_REACH.why : s.selectedSpecies >= 0 || s.creature ? LEFT_REACH.card : s.other && s.panel === 'none' ? LEFT_REACH.futures : 0;
@@ -42,7 +76,7 @@ export function App() {
   const hidden = s.uiHidden || s.postcard || !!s.film || s.walking || s.skyView;
   const last = s.chronicle.length ? s.events[s.chronicle[s.chronicle.length - 1]!] : undefined;
   return (
-    <div class={css.root}>
+    <div class={css.root} style={zoom !== 1 ? { zoom, width: `${100 / zoom}vw`, height: `${100 / zoom}vh`, right: 'auto', bottom: 'auto' } : undefined}>
       {!s.opening && s.overlay === 'nations' && <NationLabels />}
       {!s.opening && s.skyMessage && !hidden && <SkyMessage />}
       {!s.opening && (
@@ -57,13 +91,13 @@ export function App() {
           {/* the side panels open over this corner: the box steps aside for them */}
           {st && s.panel === 'none' && (
             <div class={`${css.panel} ${css.stats}`}>
-              <span>mean temp</span><b><Num value={st.meanTemp} format={(n) => `${n.toFixed(1)} °C`} /></b>
-              <span>oxygen</span><b><Num value={st.oxygen * 100} format={(n) => `${n.toFixed(1)}%`} /></b>
-              <span>ice</span><b><Num value={st.iceFraction * 100} format={(n) => `${n.toFixed(0)}%`} /></b>
-              <span>species</span><b><Num value={st.livingSpecies} format={(n) => n.toFixed(0)} /></b>
-              <span>animals</span><b><Num value={st.population} format={bigNumber} /></b>
-              {st.settlements > 0 && <><span>settlements</span><b><Num value={st.settlements} format={(n) => n.toFixed(0)} /></b></>}
-              <span>{s.backend}</span><b>{s.fps.toFixed(0)} fps</b>
+              <span>mean temp</span><b><Num value={st.meanTemp} format={(n) => `${n.toFixed(1)} °C`} /><Trend dir={tTemp} good={0} /></b>
+              <span>oxygen</span><b><Num value={st.oxygen * 100} format={(n) => `${n.toFixed(1)}%`} /><Trend dir={tOx} good={0} /></b>
+              <span>ice</span><b><Num value={st.iceFraction * 100} format={(n) => `${n.toFixed(0)}%`} /><Trend dir={tIce} good={0} /></b>
+              <span>species</span><b><Num value={st.livingSpecies} format={(n) => n.toFixed(0)} /><Trend dir={tSp} /></b>
+              <span>animals</span><b><Num value={st.population} format={bigNumber} /><Trend dir={tPop} /></b>
+              {st.settlements > 0 && <><span>settlements</span><b><Num value={st.settlements} format={(n) => n.toFixed(0)} /><Trend dir={tTowns} /></b></>}
+              <span class={css.faint}>{s.backend}</span><b class={css.faint}>{s.fps.toFixed(0)} fps<i class={css.trend} /></b>
             </div>
           )}
           </div>

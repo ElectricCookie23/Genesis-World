@@ -327,3 +327,10 @@
 .chronicleFilter select option { background: #11141c; }
 .chapter { color: var(--accent); font: 500 15px 'Cormorant Garamond', serif; letter-spacing: 0.06em; margin: 12px 0 4px; padding-bottom: 3px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); opacity: 0.85; }
 
+/* ---- which way each figure is heading: a small mark after it (green where more is better and it is rising, red
+   where it is falling; grey for the figures that are neither good nor bad in themselves) */
+.trend { display: inline-block; width: 12px; margin-left: 4px; font-style: normal; font-size: 8px; vertical-align: 1px; text-align: center; opacity: 0.55; }
+.trendUp { color: #9fd99a; opacity: 0.9; }
+.trendDown { color: #f08f7a; opacity: 0.9; }
+.faint { opacity: 0.45; }
+

@@ -63,6 +63,8 @@ export interface UIState {
   ready: import('../game/readyworlds').ReadyWorld | null;
   /** The welcome card is showing (first visit, or asked for from Controls). */
   welcome: boolean;
+  /** How large the interface is drawn, 0.85..1.4 (Settings; kept in this browser). */
+  uiScale: number;
   readyBusy: string;
   tool: string;
   slowOnEvents: boolean;
@@ -216,6 +218,7 @@ export const state: UIState = {
   notice: '',
   ready: null,
   welcome: false,
+  uiScale: (() => { try { const v = Number(localStorage.getItem('genesis:uiscale')); return v >= 0.85 && v <= 1.4 ? v : 1; } catch { return 1; } })(),
   readyBusy: '',
   tool: '',
   slowOnEvents: true,
