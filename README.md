@@ -1,138 +1,192 @@
+<div align="center">
+
 # Genesis
 
-**Live site:** https://electriccookie23.github.io/Genesis-World/
+**A living planet in your browser.** Geology, climate, evolution and civilization unfold on their own, from a molten world to the far future, and every event can be traced back to what caused it.
 
-Genesis is a 3D web experience of a small planet where geology, climate, life and eventually civilization evolve on their own in real time. It is a living simulation you watch and poke at; there is a list of goals for those who want one, and nothing depends on it.
+[**Open the live site**](https://electriccookie23.github.io/Genesis-World/) · [Controls](#controls) · [Run it locally](#run-it-locally) · [How it works](#how-it-works) · [Documentation](#documentation)
 
-Nothing is scripted. Every species, extinction and forest emerges from the simulation, and every event records what caused it, so you can click anything in the chronicle and trace its story back to the root.
+[![CI and deploy](https://github.com/ElectricCookie23/Genesis-World/actions/workflows/ci.yml/badge.svg)](https://github.com/ElectricCookie23/Genesis-World/actions/workflows/ci.yml)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-WebGPU%20%2B%20WebGL2-000000?logo=threedotjs&logoColor=white)
+![Runs in the browser](https://img.shields.io/badge/runs%20in-the%20browser-4c8bf5)
 
-## Before and after the graphics overhaul
+![A Genesis world seen from orbit, half in daylight](docs/images/hero-terminator.jpg)
 
-The same world (seed `amber-reef-101`, about 150 million years in) from eight fixed views, before and after the renderer was rebuilt. Both sets were captured with software rendering at low resolution on the build machine, so they show what is drawn, not how sharp or fast it is on a real GPU.
+</div>
 
-| View | Before | After |
-|---|---|---|
-| From orbit, day side | ![before](docs/screenshots/before/1-space-day.jpg) | ![after](docs/screenshots/after/1-space-day.jpg) |
-| From orbit, night side | ![before](docs/screenshots/before/2-space-night.jpg) | ![after](docs/screenshots/after/2-space-night.jpg) |
-| The terminator | ![before](docs/screenshots/before/3-terminator.jpg) | ![after](docs/screenshots/after/3-terminator.jpg) |
-| Night map with a civilization | ![before](docs/screenshots/before/4-night-map.jpg) | ![after](docs/screenshots/after/4-night-map.jpg) |
-| Mid-altitude over a coast | ![before](docs/screenshots/before/5-coast-mid.jpg) | ![after](docs/screenshots/after/5-coast-mid.jpg) |
-| Ground level in a forest | ![before](docs/screenshots/before/6-forest-ground.jpg) | ![after](docs/screenshots/after/6-forest-ground.jpg) |
-| Ground level at night | ![before](docs/screenshots/before/7-ground-night.jpg) | ![after](docs/screenshots/after/7-ground-night.jpg) |
-| Under water | ![before](docs/screenshots/before/8-underwater.jpg) | ![after](docs/screenshots/after/8-underwater.jpg) |
+## What it is
 
-The night-map views use made-up settlements where the world had not yet produced any of its own at that age.
+Genesis simulates one small, alien planet from its formation onward. Plates drift and build mountains, winds and currents set the climate, rivers cut valleys, and life starts in the sea. Species are populations with real genomes: they eat, are eaten, migrate, mutate and go extinct, and no fitness score decides any of it. In some worlds one lineage grows clever and founds camps, then towns, countries, languages, wars, trade and science, and perhaps a space age.
 
-What changed, in short:
+Nothing is scripted. Every species, extinction, war and invention emerges from the simulation and records its causes, so you can click any line of the chronicle, ask *why did this happen?*, and walk the chain back to its root.
 
-- **An alien world.** Each seed has its own star (yellow, orange or blue-white), sky colour, sea colour, rock, plant pigments, moon tint and aurora colours. Nothing uses Earth's defaults.
-- **Smooth, detailed ground.** A quadtree cube-sphere that refines toward the camera, displaced by the simulation's terrain plus detail from a hydraulic erosion simulation run on the GPU, shaded per pixel (rock strata, sand, soil, salt crust, snow, fractured ice, plant cover, farmland, sea bed and coral). Rivers and roads are drawn into the ground itself. Mountains cast shadows.
-- **A real sea.** FFT waves (checked against a CPU reference) driven by the simulation's wind, see-through water with true depth, foam, glitter, caustics, ice, and a view from below.
-- **Volumetric clouds** with storm towers, cyclones with an eye, shadows, lightning, ash and smoke columns.
-- **A readable night side.** Tinted moonlight, airglow, auto exposure, and nations shown as networks of light in their own colours, with borders, names and emblems on the Night Map.
-- **Aurora as light,** in thin folding curtains around the magnetic poles.
-- **Plants and animals as models,** not blocks: twelve plant forms with cut-out leaves, imposters at distance and grass underfoot; animals with a continuous skin, jointed legs solved by IK, fur, scales, feathers and eyes that follow you.
-- **Post-processing:** temporal anti-aliasing, ambient occlusion, restrained bloom, AgX tone mapping.
+You can simply watch, follow a single animal, or change one thing (a meteor, an ice age, a new species of your own design) and see what follows. A seed gives the same planet every time, and every planet is different: its own star, sky, seas and plant colours, never Earth's.
 
-## Run it locally
+## Highlights
 
-```bash
-npm install
-```
+**The planet**
+- Drifting continents, erosion, volcanoes, ice ages, rising and falling seas, a moon with tides and eclipses, auroras, and a star system with neighbouring worlds.
+- A full climate model: temperature, moisture, wind, biomes, storms, cyclones, snow and sea ice.
 
-```bash
-npm run dev
-```
+**Life**
+- Plants and animals evolve from genomes; their bodies and plant forms are built from their genes.
+- Herds migrate, hunters chase, species fill empty niches, and mass extinctions clear the way for new ones.
+- A tree of life with every named species, a field guide, and a memorial for those that are gone.
 
-Then open the address Vite prints. Other commands:
+**Peoples and history**
+- Ten ages, from the Age of Camps to the Age Beyond, each with its own buildings and city size.
+- Countries rise and fall with rulers, dynasties, calendars, festivals and music of their own.
+- Generated languages and scripts, place names that drift over centuries, paintings of real events, and stories told about real fossils.
+- Trade and markets, wars fought battle by battle, diplomacy, revolutions, colonies, plagues and world wars.
+- Each country writes its own history, which you can read beside what really happened.
 
-- `npm test` runs the headless simulation tests (about five minutes: five whole histories)
-- `npm run typecheck` checks the TypeScript
-- `npm run build` builds the static site into `dist/`
+**Ways to explore**
+- **Ages:** begin in any age of a ready-made world in a few seconds, or send your own world ahead.
+- **Experiments:** meteors, comets, rogue planets, axis tilts, ice ages, floods, plagues, radiation, and a species designer.
+- **Record:** an encyclopedia of everything that has existed, an atlas through time, what-if runs, and a documentary cut from your planet's own events.
+- **Ground:** follow a citizen's day, watch one place through the ages, see the world through an animal's senses, and walk among the plants, animals and streets.
+- **Keepsakes:** photo modes, video and GIF capture, a printable illustrated history, save slots and rewind points.
 
-Useful URL options: `?seed=amber-reef-101` picks the world, `&skip` skips the opening, `&webgl` forces WebGL2.
+**Rendering**
+- WebGPU with an automatic WebGL2 fallback, with shaders written in Three.js TSL.
+- Quadtree terrain with GPU erosion, an FFT ocean, volumetric clouds, atmospheric scattering, aurora curtains, ground shadows and temporal anti-aliasing.
+- Instanced plants, animals with jointed, rigged bodies, and towns laid out on street plans.
 
-Quality presets (Settings): Low, Medium, High and Ultra. High is the default on desktop and is meant for a good laptop; Ultra may need a strong desktop GPU; Low is for phones. Texture sizes are fixed when the planet is built, so a preset change takes full effect after a reload.
+## Gallery
+
+Captured on a real GPU (WebGPU, High preset) during review. The ages strip at the bottom comes from the software renderer used in testing.
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/coast.jpg" alt="A coastline with forests and rivers"><br><sub>A coast with its forests and rivers</sub></td>
+    <td width="50%" align="center"><img src="docs/images/aurora-forest.jpg" alt="Aurora over a forest at night"><br><sub>Aurora over a forest at night</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/nations-at-night.jpg" alt="Countries seen as lights on the night side"><br><sub>Countries as networks of light on the night side</sub></td>
+    <td width="50%" align="center"><img src="docs/images/animals.jpg" alt="Animals on open ground"><br><sub>Animals built from their genomes</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/town-wonder.jpg" alt="A harbour town with a domed wonder"><br><sub>A harbour town with a wonder raised for a real event</sub></td>
+    <td width="50%" align="center"><img src="docs/images/town-streets.jpg" alt="A town's streets and building sites"><br><sub>Streets, plots and building sites from above</sub></td>
+  </tr>
+</table>
+
+<p align="center"><img src="docs/images/ages.jpg" alt="One town drawn in four late ages"><br><sub>The same town in four late ages. Each age builds what the one before it could not.</sub></p>
 
 ## Controls
 
 | Input | Action |
 |---|---|
 | Drag | Orbit the planet |
-| Scroll or pinch | Zoom, in one range from deep space to the ground |
+| Scroll, pinch, or `+` and `-` | Zoom, from deep space down to the ground |
 | Right-drag or two-finger drag | Turn and tilt near the surface |
-| Click a creature | Select it (you hear its call). Double-click or F follows it |
-| V | First-person view from the followed creature |
-| U | Allow the camera to dive under the sea |
-| Space | Pause or play |
-| 1 to 6 | Speed: pause, 1x, 10x, 100x, 1000x, Epoch |
-| C | Chronicle |
-| T | Tree of life |
-| G | Experiments |
-| M | Flat map (click it to fly there) |
-| X | Cross-section of the ground under the view |
-| O | Overlays: temperature, rain, life, people, fossils, nations (the Night Map) |
-| P | Postcard mode |
-| H | Hide or show the interface |
-| Esc | Close panels, stop following |
-| ? | Controls list |
+| Arrow keys | Turn the planet |
+| Click a creature | Select it; double-click or `F` to follow it |
+| `V` | First-person view from the creature you are following |
+| `Space` | Pause or play |
+| `1` to `7` | Speed: pause, 1x, 10x, History, 100x, 1000x, Epoch |
+| `C` / `T` / `M` | Chronicle / tree of life / flat map |
+| `A` / `B` | Record / Ground |
+| `G` / `J` / `S` | Experiments / goals / the star system |
+| `O` | Cycle the overlays (temperature, rain, life, people, nations and more) |
+| `X` | Cross-section of the ground under the view |
+| `N` | The microbe layer |
+| `U` | Allow the camera to dive under the sea |
+| `P` / `H` | Postcard mode / hide the interface |
+| `W` `A` `S` `D` | Walk, while walking (Ground panel) |
+| `Esc` | Close panels, stop following or walking |
+| `?` | The full list in the game |
 
-## A short tour
+The **Ages** button at the left of the time bar opens any age at once.
 
-- **The opening.** A dust disc collapses into a molten planet, the moon is struck off, the crust cools, rain falls and the seas fill. The planet that forms is the real seeded one.
-- **Epoch speed (key 6).** A whole history, about 500 million years, in roughly half an hour. Life starts in the sea, oxygen builds, plants take the land, animals follow. Continents drift, ice ages come and go.
-- **The chronicle (C).** A calm documentary voice narrates what happens. Click any line to open "Why did this happen?" and walk the chain of causes backward.
-- **The tree of life (T) and field guide.** Every named species as a glowing branch, a card for each living one, and a memorial for those that are gone.
-- **Down on the ground.** Trees, shrubs, grass and mushrooms grow from the genes of the local plants; creatures are built from their genomes. Hunters chase, herds bolt, night animals sleep by day, the young of some species look nothing like their parents.
-- **The Night Map.** Press O until the overlay reads nations, or use the Peoples panel: borders, names and emblems of every nation, each lit in its own colour, with roads and sea lanes between its towns.
-- **Peoples.** In some worlds a lineage grows clever. Then come fire, cave paintings of real animals, villages, farms, tamed herds, stories told about real eclipses and eruptions, cities whose lights show from orbit, wars, ships, and sometimes a space age and a departure. In other worlds nobody ever lights a fire.
-- **Experiments (G).** Change one thing and watch what follows. The tools are grouped by what they change. Astronomical: a meteor, a comet, a rogue planet, a gamma-ray burst, break up the moon, tilt the axis. Geological: raise mountains, flip the magnetic poles. Environmental: cool or warm the world, raise the sea, start a wildfire, shelter one region as a control. Ecological: a disease outbreak, seed life. Genetic: radiation, a test of wits, or design a species, release it and see whether it lasts. Every change is written into the chronicle with its effects. Hands-off mode locks them all.
-- **Keepsakes.** Photo filters and PNG export, video recording, a printable illustrated history of your planet, ten save slots, rewind points at every great event, and a seed link that starts the same world again: the same land and seas, and (as long as you leave the Experiments alone) the same life, down to the year its history begins, however fast you run it and however often you slow down for a closer look. After that the history is yours: it depends on when you watch closely and when you let centuries pass.
+## Run it locally
 
-## Expansion: a tour of the best of it
+Requires [Node.js](https://nodejs.org/) 22 or newer.
 
-The expansion added a hundred systems on top of the first build (the list, with what each does and how it was checked, is the "Expansion" section of PROGRESS.md). Each one writes to the cause graph, so "Why did this happen?" reaches through all of them. These are the ones most worth going to see. Most belong to a world with peoples in it, and to time running at the pace of history or slower: use "skip to" in the speed bar to reach an age, then press History.
+```bash
+npm install
+npm run dev
+```
 
-**History, one year at a time**
+Then open the address Vite prints. Other commands:
 
-- **Countries that rise, fall and are remembered.** Open Peoples and click a country: its age, its rulers and ruling houses with a family tree, what it knows and what it has lost, its calendar, its festivals, its music (press "listen"), and why it is steady or coming apart.
-- **Towns you can read.** Fly down to a large town: streets on the ground, walls and gates, an old centre and a newer edge, building sites that take years, wonders raised for real events, quarters rebuilt after a real fire, and under it the layers of every town that stood there before (X for the cross-section). A town planted as a colony stands on a ruled grid; a town under quarantine bars its roads; a festival lights its windows in the festival's colour; and a fire is seen burning before it leaves its black quarter.
-- **Languages, names and writing.** "The languages they speak" in the Peoples panel: a family tree of the tongues spoken now, the same words side by side in each, sounds that wear down over centuries, town names that change with their masters, and scripts that began as pictures (the Rosetta switch shows what the signs say). Grammar changes too, a part at a time, and an old sentence is said the old way.
-- **Paintings and old bones.** "What they have painted": pictures of things that happened in that world, in the manner of each age. "Old bones": the stories peoples tell about the fossils of animals that really lived there.
-- **Their map of the world.** In the Map panel (M), choose "the world as [a country] believes it to be": true near home, bent and guessed further off, better with every age. A people that writes signs its map in its own script, and an early map has lands beyond the edge "said to lie" there, which vanish as its makers learn better.
+| Command | What it does |
+|---|---|
+| `npm test` | Runs the headless test suite, including several whole histories (a few minutes) |
+| `npm run typecheck` | Checks the TypeScript |
+| `npm run build` | Builds the static site into `dist/` |
 
-**Trade, war and what comes of them**
+The ready-made worlds that the Ages panel opens are not kept in the repository. The published site makes them on every deploy; to make them locally (about five minutes):
 
-- **Trade routes and markets.** The Map panel's "trade routes, coloured by what they carry", and "markets" in the Peoples panel: what each good has cost over the years, a bubble now and then, and the panic after. With the trade view chosen, the same routes arch over the globe as coloured ribbons.
-- **Wars you can follow.** "The wars, battle by battle" on the map: an army marches, is fed or starves, meets the other in the field or sits before walls. "Diplomacy" shows who is allied, who trades, who is at war and what is remembered; a broken treaty can come back as a war generations later. On the night side, an army on the march is a streak of light from one camp to the next.
-- **Ideas and revolutions.** "Ideas of how to rule, and where they hold": ideas arise from how a country is (unequal, unsteady, newly learned), cross borders, and now and then overturn a government, which changes the country's flag.
-- **Colonies.** "Colonies overseas, and the countries born of them": towns planted across an ocean grow apart from the old country, declare themselves free and fight for it.
-- **Plagues.** "The plagues, town by town": a sickness that began in the microbe layer travels the roads and the merchants' routes; towns off every route are spared, and some shut their gates.
-- **Arms races.** In a country's panel, a chart of what it learned in each quarter-century: the bursts are its rivalries.
-- **Secrets.** The ◈ Truth switch on the Chronicle, on "Why did this happen?" and on the diplomacy web. Off, you have what people knew: a ruler "died after a short illness". On, you have what was done. A spy may be caught, and may or may not say who sent them.
-- **World wars.** "The great wars: who stood with whom": alliances pull a war between two countries outward; if enough of the powers are in it, it is a world war, and the peace redraws borders and sets up a league, a court and a common fund, which may hold for generations or fail.
+```bash
+npx vite-node scripts/makeworlds.ts amber-reef-101 public/worlds
+```
 
-**Other ways in** (built by a second session; see HANDOFF.md)
+### Address options
 
-- **On the ground.** The Ground panel: meet one citizen of a town and follow their day and their life, walk the streets, drop an anchor and watch one place through the ages, see a great event through the eyes of someone who was there, look at the world as another species sees it.
-- **The Record.** An article for everything that has existed, an atlas century by century, each country's history as its own historians wrote it beside what happened, "what if this had not happened?" run as a second world, and a film of your planet cut from its own events.
-- **The far end.** Industry and the warming it causes, radio leaving the planet, orbit and its debris, engineered life, machine minds, and several ways for a history to end.
-- **The strange and the cosmic.** Rock strata that keep the record of every catastrophe, magnetic pole flips, the microbe layer (N), the rest of the star system, a rogue planet, a neighbouring world, and what a people leaves behind when it goes.
+| Option | Effect |
+|---|---|
+| `?seed=amber-reef-101` | Choose the world |
+| `&age=engines` | Open in an age of the ready-made world: `animals`, `camps`, `kilns`, `walls`, `sails`, `presses`, `engines`, `signals`, `orbit` or `beyond` |
+| `&skip` | Skip the opening sequence |
+| `&fresh` | Ignore this seed's autosave and start again |
+| `&slot=3` | Load a named save slot |
+| `&webgl` | Force WebGL2 instead of WebGPU |
+| `&neighbor=<seed>` | Link a second world that can be discovered across space |
+| `&noassets` | Draw everything from generated shapes only, without the downloaded models and sounds |
 
-Three things to know. The game has no religion and draws nothing human-looking: the peoples are the planet's own species (the owner's decisions; two systems of the brief were not built because of them). Most systems here are first passes: they work, they are tested, and several are simpler than the brief describes; PROGRESS.md says which. And they were checked on a software renderer for correctness, with the look checked separately on a real GPU (docs/GPU_REVIEW.md).
+### Browsers and devices
+
+Genesis is developed and checked in Chrome on desktop, on both WebGPU and WebGL2. Other browsers may work but have not been tested. Phone and tablet layouts exist and use the Low quality preset, but they have only been tried on emulated screens so far. Quality presets (Low, Medium, High, Ultra) are in Settings; High is meant for a good laptop.
 
 ## How it works
 
-- `src/sim` is the simulation. It runs in a Web Worker and never imports Three.js. The planet is an icosphere of 39,692 cells holding elevation, temperature, moisture, biome, vegetation and more. Life is simulated as populations with real genomes on a coarser grid of regions: they eat, are eaten, starve, freeze, breed, wander and mutate. There is no fitness score; selection is whatever happens to them.
-- `src/render` draws it with Three.js (WebGPU with automatic WebGL2 fallback; both look the same), shaders written in TSL. The simulation's per-cell state is baked into cube-map textures every update, and every layer reads the planet from those: the quadtree terrain, the FFT ocean, the ray-marched clouds, atmosphere and aurora, the night map. Plants, grass and animals are instanced models that find the ground in the vertex shader. `src/render/gfx` holds the new renderer; DECISIONS.md explains the choices.
-- `src/ui` is a light Preact overlay.
-- `tests` runs whole histories headless in Node and checks stability, determinism and that every extinction and new species records a cause.
+```
+src/
+  sim/       the simulation: planet, climate, life, history (runs in a Web Worker, no rendering code)
+  render/    Three.js renderer: terrain, ocean, clouds, atmosphere, plants, animals, towns, sky
+  ui/        Preact interface: panels, chronicle, tree of life, maps, the Ages chooser
+  game/      page-level features: goals, film-making, ready-made worlds
+  audio/     generative music and ambient sound (Tone.js)
+  shared/    the messages between the simulation and the page
+tests/       headless tests run in Node with Vitest
+scripts/     command-line tools: history printers, scans, page checks (scripts/checks)
+public/      static assets: CC0 models and sound loops, with their manifest
+docs/        design briefs, reviews, decisions, screenshots
+```
 
-## Project documents
+- **Simulation.** The planet is an icosphere of 39,692 cells holding elevation, temperature, moisture, biome, vegetation and more. Life is simulated as populations with genomes on a coarser grid of regions. From the first camps, history runs in yearly ticks: settlements, countries, cultures, languages, technologies and rulers. Every event is written to a cause graph. The simulation runs in a Web Worker, is deterministic for a seed, and can be saved and restored exactly.
+- **Rendering.** Each update, the simulation's per-cell state is baked into cube-map textures, and every layer reads the planet from them: the terrain, ocean, clouds, atmosphere and night lights. Plants, animals and buildings are instanced models placed on the ground in the vertex shader.
+- **Interface.** A light Preact overlay that asks the worker for what it needs, such as an article, a battle or a country's records, and never changes the world itself.
+- **Testing.** Unit tests, and several whole planets run from formation through history, checking stability, determinism, saves and the cause graph. Continuous integration type-checks, tests, makes the ready-made worlds, builds and deploys to GitHub Pages on every push to `main`.
 
-- BRIEF.md: the full build brief
-- PROGRESS.md: status of all 150 features, and of the 100 systems of the expansion
-- docs/EXPANSION_BRIEF.md: the brief for the expansion
-- DECISIONS.md: choices made along the way
-- HANDOFF.md: where the work stands, for resuming
-- CREDITS.md: assets and licenses
+## Project status
+
+Genesis is under active development. The original brief (150 features) and the expansion (100 systems) are built. Many systems are first passes that work and are tested but are simpler than their briefs describe, and some views have so far been checked only in a software renderer. Two design decisions shape the game: it has no religion and no gods, and it shows nothing human-looking, because the peoples are the planet's own species.
+
+- [PROGRESS.md](PROGRESS.md): the status of every feature, and what each simplifies
+- [docs/OPEN_FINDINGS.md](docs/OPEN_FINDINGS.md): known issues, prioritised
+- [docs/REVIEW_2026-11.md](docs/REVIEW_2026-11.md): the last full review of what breaks, what is slow, and what the briefs asked for
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [BRIEF.md](BRIEF.md) | The original design brief |
+| [docs/EXPANSION_BRIEF.md](docs/EXPANSION_BRIEF.md) | The expansion brief: 100 further systems |
+| [docs/GRAPHICS_BRIEF.md](docs/GRAPHICS_BRIEF.md) | The graphics brief behind the renderer |
+| [PROGRESS.md](PROGRESS.md) | Feature-by-feature status |
+| [DECISIONS.md](DECISIONS.md), [docs/DECISIONS_FIX.md](docs/DECISIONS_FIX.md) | Design and engineering decisions, numbered |
+| [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | Frame-time measurements on a real GPU |
+| [docs/GPU_REVIEW.md](docs/GPU_REVIEW.md) | Visual reviews on real hardware |
+| [HANDOFF.md](HANDOFF.md), [docs/FIX_SESSION_HANDOFF.md](docs/FIX_SESSION_HANDOFF.md) | Working notes for picking up development |
+| [CREDITS.md](CREDITS.md) | Fonts, libraries, models and sounds, with their licences |
+
+## How it is built
+
+Genesis is written with [Claude Code](https://claude.com/claude-code). Several AI coding sessions work on the same repository under the project owner's direction: one builds features in order, one fixes and reviews, and one checks the look and the frame rate on real hardware. The handoff, decision and review documents above are how those sessions keep track of each other's work.
+
+## Credits
+
+Built with [Three.js](https://threejs.org/), [Preact](https://preactjs.com/), [Tone.js](https://tonejs.github.io/), [simplex-noise](https://github.com/jwagner/simplex-noise.js), [idb-keyval](https://github.com/jakearchibald/idb-keyval), [Vite](https://vite.dev/) and [Vitest](https://vitest.dev/). Typefaces are Cormorant Garamond and JetBrains Mono (SIL Open Font License). The downloaded models and sounds are public domain (CC0), from [Kenney](https://kenney.nl/) and [Poly Pizza](https://poly.pizza/). Everything else, including terrain, plants, animals, skies and music, is generated in code. See [CREDITS.md](CREDITS.md) for the full list.

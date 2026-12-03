@@ -1,0 +1,16 @@
+name: Idea
+description: Something you would like the planet, its life or its peoples to do.
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What you would like to see, and what it would add to watching or playing.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Where it came from
+      description: A moment in a world that made you want it, if there was one (the seed and year help).

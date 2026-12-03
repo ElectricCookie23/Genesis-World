@@ -1,0 +1,57 @@
+name: Bug report
+description: Something is broken, looks wrong, or runs badly.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. The seed and the year make most problems reproducible: both are shown in the top bar, and the seed is in the address (`?seed=...`).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to see it again
+      description: Seed, year or age, where the camera was, and what you clicked or pressed.
+      placeholder: |
+        1. Open https://electriccookie23.github.io/Genesis-World/?seed=amber-reef-101&age=engines
+        2. Fly to the largest town
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      description: For example "Chrome 131 on a 2023 MacBook Pro" or "Safari on an iPhone 15".
+    validations:
+      required: true
+  - type: dropdown
+    id: renderer
+    attributes:
+      label: Renderer
+      description: Genesis uses WebGPU where the browser has it (recent Chrome and Edge) and WebGL2 elsewhere. If you added `&webgl` to the address, it was WebGL2.
+      options:
+        - WebGPU
+        - WebGL2
+        - Not sure
+  - type: dropdown
+    id: preset
+    attributes:
+      label: Quality preset
+      options:
+        - Low
+        - Medium
+        - High
+        - Ultra
+        - Not sure
+  - type: textarea
+    id: console
+    attributes:
+      label: Screenshot or console output
+      description: A screenshot helps with anything visual. For errors, the browser console (F12) usually says what went wrong. Shift+D in the game downloads a diagnostic file you can attach.

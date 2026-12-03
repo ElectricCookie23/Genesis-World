@@ -3,7 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Genesis: a living planet simulation in the browser",
+  "description": "A living planet in the browser: geology, climate, evolution and civilization that unfold on their own",
+  "homepage": "https://electriccookie23.github.io/Genesis-World/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ElectricCookie23/Genesis-World.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ElectricCookie23/Genesis-World/issues"
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

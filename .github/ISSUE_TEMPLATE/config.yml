@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Try the live site
+    url: https://electriccookie23.github.io/Genesis-World/
+    about: The latest build of Genesis, published from main.
