@@ -1,3 +1,4 @@
+import { SHAPE_LEVEL } from './ground';
 // The planet's surface: quadtree cube-sphere geometry displaced by the baked height map plus
 // GPU-eroded detail, shaded per pixel with materials blended from slope, height, moisture and temperature.
 import { MeshBasicNodeMaterial, type Texture, type Vector3 } from 'three/webgpu';
@@ -53,7 +54,7 @@ export function shapeAmplitudes(elev: N, level: N): { coarse: N; fine: N } {
 }
 
 export function groundRadiusNode(data: PlanetData, erosionTex: Texture, dir: N): N {
-  const s = (uvn: N): N => (texture(erosionTex, uvn) as any).level(0);
+  const s = (uvn: N): N => (texture(erosionTex, uvn) as any).level(SHAPE_LEVEL);
   const a = pow(abs(dir), vec3(4, 4, 4));
   const w = a.div(a.x.add(a.y).add(a.z));
   const tri = (scale: number): N => s(dir.zy.mul(scale)).r.mul(w.x).add(s(dir.xz.mul(scale)).r.mul(w.y)).add(s(dir.xy.mul(scale)).r.mul(w.z));
@@ -87,7 +88,7 @@ export class TerrainSurface {
 
     /** Eroded detail sampled on three planes and blended, so it never stretches. lod is set in the vertex stage. */
     const triplanar = (p: N, scale: number, w: N, lod: boolean): N => {
-      const s = (uvn: N) => (lod ? (texture(eros, uvn) as any).level(0) : texture(eros, uvn));
+      const s = (uvn: N) => (lod ? (texture(eros, uvn) as any).level(SHAPE_LEVEL) : texture(eros, uvn));
       return s(p.zy.mul(scale)).mul(w.x).add(s(p.xz.mul(scale)).mul(w.y)).add(s(p.xy.mul(scale)).mul(w.z));
     };
     const weights = (dir: N): N => { const a = pow(abs(dir), vec3(4, 4, 4)); return a.div(a.x.add(a.y).add(a.z)); };

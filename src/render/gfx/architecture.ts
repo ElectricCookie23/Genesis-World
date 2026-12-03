@@ -30,6 +30,12 @@ export interface Architecture {
   /** How closely they build (0.8 packed like a hive .. 1.2 spread out), and how large (0.8 .. 1.25). */
   spacing: number;
   scale: number;
+  /**
+   * The outline their building tradition gives its walls: how far they draw in toward the top (negative: lean out),
+   * how far they swell in the middle, how far a tall one turns on its way up (radians), and the shape of their
+   * windows (0 panes, 1 round, 2 tall slits, 3 long bands). Every people has its own, and keeps it.
+   */
+  shape: [number, number, number, number];
 }
 
 const sat = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -56,8 +62,11 @@ export function architectureOf(genes: Float32Array): Architecture {
   const windows = 0.6 + 1.2 * sat(0.45 * g[G.EyeCount]! + 0.45 * g[G.Sight]! + 0.35 * (1 - g[G.Nocturnal]!) - 0.2);
   // Ornament: the showy decorate, and so do the curious; the warlike do not.
   const ornament = sat(0.9 * g[G.Ornament]! + 0.9 * g[G.Curiosity]! - 0.3 * g[G.Aggression]!);
+  // (a tradition is not explained by the body alone: each people's own number, always the same for the same people)
+  const own = (k: number): number => { const v = Math.sin((g[G.Hue]! * 12.99 + g[G.Neck]! * 78.23 + g[G.Size]! * 37.72 + g[G.LimbLength]! * 9.15) * k) * 43758.5453; return v - Math.floor(v); };
+  const shape: [number, number, number, number] = [0.55 * own(1) - 0.15, 0.1 + 0.3 * round + 0.15 * own(2), (own(3) - 0.5) * 2.4, Math.floor(own(4) * 4)];
   return {
-    tall, flier, burrower, swimmer, rise, girth, lift, wade: sat((swimmer - 0.3) * 1.6), round, pitch, windows, ornament,
+    shape, tall, flier, burrower, swimmer, rise, girth, lift, wade: sat((swimmer - 0.3) * 1.6), round, pitch, windows, ornament,
     spacing: 1.2 - 0.4 * g[G.Sociality]!, scale: 0.8 + 0.45 * g[G.Size]!,
   };
 }

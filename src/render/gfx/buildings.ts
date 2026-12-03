@@ -2,6 +2,7 @@
 // around each settlement by its size and technology, a school on the high ground where its people write, and
 // boats working the sea lanes. All of it is instanced models that find the ground in the vertex
 // shader, lit like everything else, with windows that light up at night in the nation's own colour.
+import { EYE_HEIGHT } from '../camera';
 import {
   BufferAttribute, BufferGeometry, DoubleSide, type InterleavedBufferAttribute, MeshBasicNodeMaterial, Quaternion, Vector3,
   type Texture,
@@ -73,7 +74,7 @@ export const WONDER_MODEL: Record<string, { model: (typeof BUILDINGS)[number]; f
 };
 const WONDER_MODELS = new Set<string>(Object.values(WONDER_MODEL).map((w) => w.model));
 /** How large a wonder is drawn, as a model unit in planet radii (before the boost every building gets from high up). */
-const WONDER_SIZE = 0.0019;
+const WONDER_SIZE = 0.0014;
 /** For how many years after a town shut its gates against a sickness the barriers on its roads are drawn (system E37): about as long as a sickness stays abroad. */
 export const CORDON_SHOWN = 6;
 /** The barriers are of rough dark timber whatever the town is built of, and the watch huts burn a plain yellow lamp. */
@@ -167,6 +168,28 @@ class Shape {
 }
 
 /** Models are about one unit wide and stand on the origin. */
+/**
+ * Cut every triangle until no edge climbs more than `most`, so that a wall can curve. Each edge is judged by itself
+ * and cut in the middle, so the triangles on both sides of it still meet.
+ */
+export function cutByHeight(source: BufferGeometry, most: number): BufferGeometry {
+  const g = source.index ? source.toNonIndexed() : source;
+  const names = Object.keys(g.attributes), sizes = names.map((n) => g.getAttribute(n).itemSize), yAt = sizes.slice(0, names.indexOf('position')).reduce((a, b) => a + b, 0) + 1;
+  const vertex = (i: number): number[] => names.flatMap((n, k) => Array.from({ length: sizes[k]! }, (_, c) => g.getAttribute(n).getComponent(i, c)));
+  const todo: number[][][] = [], done: number[][] = [];
+  for (let i = 0; i < g.getAttribute('position').count; i += 3) todo.push([vertex(i), vertex(i + 1), vertex(i + 2)]);
+  for (let t = todo.pop(); t; t = todo.pop()) {
+    const climb = [0, 1, 2].map((e) => Math.abs(t![e]![yAt]! - t![(e + 1) % 3]![yAt]!)), e = climb.indexOf(Math.max(...climb));
+    if (climb[e]! <= most) { done.push(...t); continue; }
+    const a = t[e]!, b = t[(e + 1) % 3]!, c = t[(e + 2) % 3]!, m = a.map((v, i) => (v + b[i]!) / 2);
+    todo.push([a, m, c], [m, b, c]);
+  }
+  const out = new BufferGeometry();
+  let at = 0;
+  names.forEach((n, k) => { const from = at; at += sizes[k]!; out.setAttribute(n, new BufferAttribute(new Float32Array(done.flatMap((v) => v.slice(from, from + sizes[k]!))), sizes[k]!)); });
+  return out;
+}
+
 export function buildBuilding(kind: Building): BufferGeometry {
   const s = new Shape();
   // Under every building is the post it would stand on if its builders lifted their floors (system E13): below the
@@ -476,7 +499,7 @@ export function buildBuilding(kind: Building): BufferGeometry {
   return s.build();
 }
 
-interface Slot { mesh: Copies; iDir: InterleavedBufferAttribute; iQuat: InterleavedBufferAttribute; iData: InterleavedBufferAttribute; iTint: InterleavedBufferAttribute; iLight: InterleavedBufferAttribute; iForm: InterleavedBufferAttribute; iWall: InterleavedBufferAttribute; iStyle: InterleavedBufferAttribute; cap: number; n: number; }
+interface Slot { mesh: Copies; iDir: InterleavedBufferAttribute; iQuat: InterleavedBufferAttribute; iData: InterleavedBufferAttribute; iTint: InterleavedBufferAttribute; iLight: InterleavedBufferAttribute; iForm: InterleavedBufferAttribute; iWall: InterleavedBufferAttribute; iStyle: InterleavedBufferAttribute; iShape: InterleavedBufferAttribute; cap: number; n: number; }
 
 /** A colour turned round the colour wheel by a share of a full turn, and made lighter or darker. */
 export function turnHue(c: readonly number[], turn: number, tone: number): number[] {
@@ -606,7 +629,8 @@ export class Towns {
     for (const kind of BUILDINGS) {
       const boat = kind === 'boat';
       const slotCap = boat ? 96 : kind === 'house' || kind === 'road' ? cap : kind === 'hut' || kind === 'wall' ? Math.ceil(cap / 2) : kind === 'rail' || kind === 'canal' || kind === 'arch' || kind === 'pole' || kind === 'pipe' || kind === 'pylon' ? Math.ceil(cap / 8) : WONDER_MODELS.has(kind) ? 24 : kind === 'gate' || kind === 'lake' ? 64 : kind === 'scaffold' || kind === 'hoist' || kind === 'crane' ? 48 : kind === 'cart' ? 160 : Math.ceil(cap / 4);
-      const g = buildBuilding(kind);
+      const curved = HEIGHT[kind] !== undefined && !WONDER_MODELS.has(kind);
+      const g = curved ? cutByHeight(buildBuilding(kind), Math.max(0.5, HEIGHT[kind]! / 8)) : buildBuilding(kind);
       if (HEIGHT[kind] !== undefined || ALSO_SOLID.has(kind)) {
         const at = g.getAttribute('position');
         let top = 0;
@@ -616,7 +640,7 @@ export class Towns {
         this.footprints.set(kind, [hx, hz]);
       }
       // per-building data in one shared buffer (WebGPU allows 8 vertex buffers per draw; separately these made 9)
-      const { iDir, iQuat, iData, iTint, iLight, iForm, iWall, iStyle } = packAttributes(g, [
+      const { iDir, iQuat, iData, iTint, iLight, iForm, iWall, iStyle, iShape } = packAttributes(g, [
         { name: 'iDir', size: 3 }, { name: 'iQuat', size: 4 }, { name: 'iData', size: 4 }, // iData: size, seed, share of windows lit at night, technology
         { name: 'iTint', size: 3 }, { name: 'iLight', size: 3 },
         // how its builders build (system E13): height and width as multiples of the plain model, floor lifted on posts
@@ -624,7 +648,9 @@ export class Towns {
         { name: 'iForm', size: 4 }, { name: 'iWall', size: 3 },
         // its style: how steep its roof, how many windows, how much ornament
         { name: 'iStyle', size: 3 },
-      ], slotCap, { instanced: true, dynamic: true }) as { iDir: InterleavedBufferAttribute; iQuat: InterleavedBufferAttribute; iData: InterleavedBufferAttribute; iTint: InterleavedBufferAttribute; iLight: InterleavedBufferAttribute; iForm: InterleavedBufferAttribute; iWall: InterleavedBufferAttribute; iStyle: InterleavedBufferAttribute };
+        // the outline of its walls and the shape of its windows: see `Architecture.shape`
+        { name: 'iShape', size: 4 },
+      ], slotCap, { instanced: true, dynamic: true }) as { iDir: InterleavedBufferAttribute; iQuat: InterleavedBufferAttribute; iData: InterleavedBufferAttribute; iTint: InterleavedBufferAttribute; iLight: InterleavedBufferAttribute; iForm: InterleavedBufferAttribute; iWall: InterleavedBufferAttribute; iStyle: InterleavedBufferAttribute; iShape: InterleavedBufferAttribute };
       const material = new MeshBasicNodeMaterial({ side: DoubleSide });
       const aDir: N = attribute('iDir', 'vec3'), aQuat: N = attribute('iQuat', 'vec4'), aData: N = attribute('iData', 'vec4');
       // boats ride the sea, rocking a little; everything else stands on the ground
@@ -642,6 +668,7 @@ export class Towns {
       const seaR: N = float(1).add(uSeaKm.mul(EXAG));
       const depthOk: N = shaped ? aForm.w.mul(0.00011) : float(0);
       const dry: N = boat ? float(1) : step(seaR.add(0.00002).sub(depthOk), radius);
+      let facing: N = normalGeometry;
       if (DRAPED.has(kind)) {
         // Streets and walls lie along the ground: every corner finds the ground under itself, where a building
         // stands level on the ground under its middle. (As rigid slabs, stretches of road on a slope were half
@@ -672,6 +699,16 @@ export class Towns {
           // ends as well; half-hipped, it stops half as short
           const ridgeIn: N = kind === 'house' || kind === 'hall' ? hipSteps.mul(0.31).mul(step(eave + 0.01, geo.y)) : float(0);
           geo = (vec3 as any)(geo.x.mul(float(1).sub(ridgeIn)), (min as any)(geo.y, eave).add((max as any)(geo.y.sub(eave), 0).mul(pitch)), geo.z);
+          if (curved) {
+            // the outline of its builders' tradition, a little different in every building; the taller, the more of it
+            const aShape: N = attribute('iShape', 'vec4'), much = Math.min(1, HEIGHT[kind]! / 3);
+            const v: N = geo.y.div(HEIGHT[kind]!).clamp(0, 1), own: N = fract(aData.y.mul(17.3)).mul(0.9).add(0.5).mul(much);
+            const wide: N = float(1).sub(aShape.x.mul(v).mul(own)).add(aShape.y.mul(sin(v.mul(Math.PI))).mul(own));
+            const turn: N = aShape.z.mul(v).mul(own).mul(step(1.5, HEIGHT[kind]!));
+            const turned = (p: N): N => (vec3 as any)(p.x.mul(cos(turn)).add(p.z.mul(sin(turn))), p.y, p.z.mul(cos(turn)).sub(p.x.mul(sin(turn))));
+            geo = turned(geo.mul((vec3 as any)(wide, 1, wide)));
+            facing = turned(facing);
+          }
           // then its builders' proportions (system E13): as tall and as wide as they build
           geo = geo.mul((vec3 as any)(aForm.y, aForm.x, aForm.y));
           const built: N = aData.z.negate().mul(HEIGHT[kind]! * 1.02).mul(aForm.x);
@@ -695,7 +732,7 @@ export class Towns {
         const stand: N = shaped ? (max as any)(radius, seaR.sub(aData.x.mul(HEIGHT[kind] ?? 1).mul(aForm.x).mul(0.45))) : radius;
         material.positionNode = aDir.mul(stand).add(rotate(geo.mul(aData.x).mul(dry), aQuat));
       }
-      const nW: N = varying(normalize(rotate(normalGeometry, aQuat)));
+      const nW: N = varying(normalize(rotate(facing, aQuat)));
       const vPart: N = varying(attribute('bpart', 'float'));
       const vUv: N = varying(attribute('buv', 'vec2'));
       const vData: N = varying(aData);
@@ -707,7 +744,7 @@ export class Towns {
       // (system E13) what the land gives: a town's walls are of its own material while it is young, dressed stone
       // of the same cast in its middle ages, and keep a memory of it under the pale composites of a late age
       const local: N = varying(attribute('iWall', 'vec3'));
-      const wall: N = mix(mix(local, mix(vec3(0.56, 0.54, 0.5), local, 0.45), smoothstep(0.25, 0.6, tech)), mix(vec3(0.78, 0.8, 0.82), local, 0.22), smoothstep(0.75, 0.98, tech))
+      const wall: N = mix(mix(local, mix(vec3(0.56, 0.54, 0.5), local, 0.45), smoothstep(0.25, 0.6, tech)), mix(vec3(0.78, 0.8, 0.82).mul(vTint.mul(0.6).add(0.55)), local, 0.22), smoothstep(0.75, 0.98, tech))
         .mul(fract(vData.y.mul(7.3)).mul(0.3).add(0.82));
       const roof: N = mix(vec3(0.42, 0.34, 0.18), vTint.mul(0.55).add(0.08), smoothstep(0.3, 0.55, tech));
       // windows: a grid on the wall; each pane is lit or dark for the whole night
@@ -715,7 +752,11 @@ export class Towns {
       const vStyle: N = varying(attribute('iStyle', 'vec3'));
       const wUv: N = (vec2 as any)(vUv.x.mul(vStyle.y), vUv.y);
       const cell: N = floor(wUv);
-      const inPane = step(0.22, fract(wUv.x)).mul(step(fract(wUv.x), 0.78)).mul(step(0.3, fract(vUv.y))).mul(step(fract(vUv.y), 0.8));
+      // the shape of a window is its builders' own: panes, round, tall slits or long bands
+      const px: N = fract(wUv.x), py: N = fract(vUv.y), vPane: N = varying(attribute('iShape', 'vec4').w);
+      const within = (x0: number, x1: number, y0: number, y1: number): N => step(x0, px).mul(step(px, x1)).mul(step(y0, py)).mul(step(py, y1));
+      const pane = (k: number): N => step(abs(vPane.sub(k)), 0.5);
+      const inPane: N = within(0.22, 0.78, 0.3, 0.8).mul(pane(0)).add(step((vec2 as any)(px.sub(0.5), py.sub(0.55)).length(), 0.3).mul(pane(1))).add(within(0.36, 0.64, 0.12, 0.9).mul(pane(2))).add(within(0, 1, 0.42, 0.74).mul(pane(3)));
       const paneRnd = fract(sin(dot(cell.add(vData.y.mul(91)), vec2(127.1, 311.7))).mul(43758.5453));
       const litPane = step(paneRnd, vData.z).mul(inPane);
       const glass = inPane.mul(is(PART.windows));
@@ -761,7 +802,7 @@ export class Towns {
       mesh.count = 0;
       mesh.frustumCulled = false;
       this.meshes.push(mesh);
-      this.slots.set(kind, { mesh, iDir, iQuat, iData, iTint, iLight, iForm, iWall, iStyle, cap: slotCap, n: 0 });
+      this.slots.set(kind, { mesh, iDir, iQuat, iData, iTint, iLight, iForm, iWall, iStyle, iShape, cap: slotCap, n: 0 });
       // what stands up lays a shadow on the ground (not the things that lie along it, nor boats)
       if (HEIGHT[kind] !== undefined) {
         const shadow = groundShadow(data, erosionTex, cloudShadow, iDir, iData, { tall: HEIGHT[kind]!, wide: SHADOW_WIDE[kind] ?? 1.1, dark: 0.7 }, slotCap);
@@ -789,6 +830,7 @@ export class Towns {
   private form: number[] = [1, 1, 0, 0];
   private wallColour: number[] = [0.5, 0.38, 0.27];
   private style: number[] = [1, 1, 0];
+  private shape: number[] = [0, 0, 0, 0];
   private builders = new Map<number, Architecture>();
 
   /** How the builders of a town build, and of what: for the info card (system E13). */
@@ -905,6 +947,7 @@ export class Towns {
       const c = new Vector3(), east = new Vector3(), north = new Vector3(), up = new Vector3(), fwd = new Vector3();
       const form = this.form, wall = this.wallColour, style = this.style;
       this.form = [1, 1, 0, 0];
+      this.shape = [0, 0, 0, 0];
       for (const st of this.wonderTowns) {
         c.set(pos[st.cell * 3]!, pos[st.cell * 3 + 1]!, pos[st.cell * 3 + 2]!);
         if (c.dot(focus) < reach) continue;
@@ -1089,6 +1132,7 @@ export class Towns {
    * The nearest stretch of street to a point (a unit vector), of the towns drawn now, written into `out`; false if
    * no street is drawn. For setting someone down in a town: on a street, not in a house.
    */
+  private readonly probe = new Vector3();
   streetNear(p: Vector3, out: Vector3): boolean {
     const s = this.slots.get('road');
     if (!s || s.n === 0) return false;
@@ -1098,7 +1142,7 @@ export class Towns {
     for (let i = 0; i < s.n; i++) {
       const dx = dir.getX(i) - p.x, dy = dir.getY(i) - p.y, dz = dir.getZ(i) - p.z;
       const d = dx * dx + dy * dy + dz * dz;
-      if (d < near) { near = d; best = i; }
+      if (d < near && !this.solidAt(this.probe.set(dir.getX(i), dir.getY(i), dir.getZ(i)), EYE_HEIGHT)) { near = d; best = i; }
     }
     if (best < 0) return false;
     out.set(dir.getX(best), dir.getY(best), dir.getZ(best));
@@ -1166,6 +1210,8 @@ export class Towns {
     s.iWall.setXYZ(i, w[0]!, w[1]!, w[2]!);
     const look = this.style;
     s.iStyle.setXYZ(i, look[0]!, look[1]!, look[2]!);
+    const o = this.shape;
+    s.iShape.setXYZW(i, o[0]!, o[1]!, o[2]!, o[3]!);
   }
   private static q = new Quaternion();
   private static y = new Quaternion();
@@ -1259,6 +1305,7 @@ export class Towns {
         // ---- how these builders build, and with what (system E13)
         const arch = this.architectureFor(st.species);
         const stuff = arch ? this.materialAt(st, arch) : null;
+        this.shape = arch ? arch.shape : [0, 0, 0, 0];
         const plain = [1, 1, 0, 0];
         const shapedForm = arch ? [arch.rise, arch.girth, arch.lift, arch.wade] : plain;
         this.wallColour = stuff ? stuff.wall : [0.5, 0.38, 0.27];

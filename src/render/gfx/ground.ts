@@ -9,6 +9,8 @@ import type { ErosionBake } from './erosion';
 import { uv, vec4 } from 'three/tsl';
 import { Pass, makeTarget } from './gpu';
 
+/** The ground's shape is read this many halvings down from the full eroded detail: at full sharpness it was jagged at a walker's size. */
+export const SHAPE_LEVEL = 2;
 const TILE_COARSE = 9;
 const TILE_FINE = 70;
 const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -65,8 +67,15 @@ export class GroundSampler {
         for (let x = 0; x < n; x++) { const v = raw[(row * n + x) * 4]!; out[y * n + x] = half ? DataUtils.fromHalfFloat(v) : v; }
       }
       this.flipped = flipped;
-      this.detail = out;
-      this.detailSize = n;
+      // (halved as the card halves it for its own smaller copies)
+      let soft = out, m = n;
+      for (let k = 0; k < SHAPE_LEVEL; k++) {
+        const h = m >> 1, next = new Float32Array(h * h);
+        for (let y = 0; y < h; y++) for (let x = 0; x < h; x++) next[y * h + x] = (soft[2 * y * m + 2 * x]! + soft[2 * y * m + 2 * x + 1]! + soft[(2 * y + 1) * m + 2 * x]! + soft[(2 * y + 1) * m + 2 * x + 1]!) / 4;
+        soft = next; m = h;
+      }
+      this.detail = soft;
+      this.detailSize = m;
     } catch {
       this.requested = false;
     }

@@ -172,7 +172,8 @@ export class Flora {
       const flutter = (sin as any)(t.mul(3.9).add(wind.y.mul(5.1)).add((positionGeometry as any).x.mul(30))).mul(wind.z).mul(0.007).mul(aData.z).mul(thinV);
       const local: N = (positionGeometry as any).add((vec3 as any)(lean.add(sway), flutter.mul(0.6), sway.mul(0.6).add(flutter))).mul(aData.x);
       const base: N = aDir.mul(radius(aDir));
-      material.positionNode = base.add(rotate(local, aQuat));
+      // (a little into the ground: on a slope the downhill side of a wide trunk hung in the air)
+      material.positionNode = base.sub(aDir.mul(aData.x.mul(0.04))).add(rotate(local, aQuat));
       const nW: N = varying(normalize(rotate(normalGeometry, aQuat)));
       const vCard: N = varying(card);
       const vTint: N = varying(attribute('iTint', 'vec3')), vTint2: N = varying(attribute('iTint2', 'vec3'));
@@ -348,6 +349,8 @@ export class Flora {
       material.colorNode = vec3(shade, tinted, is(part, PART.bulb).add(is(part, PART.petal)));
       material.opacityNode = cutout(card);
       const mesh = new Mesh(this.geos.get('broadleaf')!, material);
+      // (turned side on: seen from above, a crown of two clumps one behind the other was a snowman)
+      mesh.rotation.y = Math.PI / 2;
       scene.add(mesh);
       const W = this.tile * FORMS.length, H = this.tile * VIEWS;
       const atlas = new Uint8Array(W * H * 4);
@@ -669,7 +672,7 @@ export class Flora {
         ).normalize();
         const small = form === 'tuft' || form === 'fern' || form === 'flower';
         if (!seaBed && townsNear.length && !Flora.stands(townsNear, up.x, up.y, up.z, hash(t * 61 + k * 211), !small && form !== 'shrub')) continue;
-        const size = (seaBed ? (coral ? 0.0015 : form === 'fern' ? 0.0034 : 0.0013) : small ? 0.0007 : form === 'shrub' ? 0.0012 : 0.0021 + 0.0042 * hv) * sizeBoost * (0.8 + 0.4 * hash(t * 7 + k * 31));
+        const size = (seaBed ? (coral ? 0.0015 : form === 'fern' ? 0.0034 : 0.0013) : small ? 0.00045 : form === 'shrub' ? 0.0012 : 0.0021 + 0.0042 * hv) * sizeBoost * (0.8 + 0.4 * hash(t * 7 + k * 31));
         // colour: this world's pigments, with the leaf-hue gene running between the two
         const tHue = Math.max(0, Math.min(1, (genes ? genes[PG.LeafHue]! : 0.5) + (hash(t + k * 5) - 0.5) * 0.18));
         const light = (small ? 1.35 : 1) * (0.8 + 0.5 * hash(t * 11 + k));
