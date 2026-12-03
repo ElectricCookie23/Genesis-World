@@ -4,7 +4,7 @@ import {
   AdditiveBlending, BoxGeometry, ConeGeometry, CylinderGeometry, DoubleSide, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Quaternion, RingGeometry, Scene, TorusGeometry, Vector3,
   WebGPURenderer, type Vector4,
 } from 'three/webgpu';
-import { dot, exp, float, length, mx_fractal_noise_float, normalize, positionLocal, positionWorld, smoothstep, uniform, uv, vec3 } from 'three/tsl';
+import { dot, exp, float, length, mx_fractal_noise_float, normalWorld, normalize, positionLocal, positionWorld, smoothstep, uniform, uv, vec3 } from 'three/tsl';
 import type { Grid } from '../sim/world';
 import { nearestCell } from '../sim/world';
 import type { CellSnapshot, NationInfo, WorldStats, SettlementInfo } from '../shared/protocol';
@@ -49,7 +49,7 @@ import { Towns } from './gfx/buildings';
 import { Tornadoes, type Twister } from './gfx/tornado';
 import { Caves, buildRibcage } from './gfx/landmarks';
 import { uMoonBody, uMoonBody2 } from './gfx/eclipse';
-import { MOON_RADIUS } from './common';
+import { MOON_RADIUS, wildScale } from './common';
 import { CivMap, uNightMap } from './gfx/civmap';
 import { ArmyMarches, TradeRoutes, type Route } from './gfx/routes';
 import type { Nation } from './gfx/nations';
@@ -422,8 +422,11 @@ export class GenesisScene {
     this.boneMesh.count = 0;
     // the oldest tree on the planet stands apart: taller, with a pale gold crown
     const treeMat = new MeshBasicNodeMaterial();
-    treeMat.colorNode = vec3(0.75, 0.62, 0.22).mul(dot(normalize(positionWorld), uSunDir).mul(0.5).add(0.6).max(float(0.1)));
-    this.oldTree = new Mesh(new IcosahedronGeometry(0.5, 1).scale(1, 1.25, 1).translate(0, 1.2, 0), treeMat);
+    treeMat.colorNode = vec3(0.62, 0.5, 0.17).mul(dot(normalWorld, uSunDir).mul(0.5).add(0.5).mul(dot(normalize(positionWorld), uSunDir).mul(2).add(0.4).clamp(0.08, 1)));
+    // (a crown of several clumps: one smooth ball was a yellow disc from above)
+    const clump = (r: number, x: number, y: number, z: number): IcosahedronGeometry => { const g = new IcosahedronGeometry(r, 1).scale(1, 0.7, 1).translate(x, y, z); g.computeVertexNormals(); return g as IcosahedronGeometry; };
+    this.oldTree = new Mesh(clump(0.42, 0, 1.45, 0), treeMat);
+    for (const [r, x, y, z] of [[0.36, 0.42, 1.15, 0.1], [0.33, -0.36, 1.2, 0.24], [0.34, -0.08, 1.1, -0.42], [0.28, 0.2, 1.05, 0.45]] as const) this.oldTree.add(new Mesh(clump(r, x, y, z), treeMat));
     this.oldTree.add(new Mesh(new ConeGeometry(0.16, 1.1, 6).translate(0, 0.5, 0), dark));
     this.oldTree.visible = false;
     for (const m of [this.moon2, this.ringMesh, this.monolithMesh, this.boneMesh, this.oldTree]) { m.frustumCulled = false; this.scene.add(m); }
@@ -708,7 +711,7 @@ export class GenesisScene {
     if (!this.boneMesh || !this.grid) return;
     const m = new Matrix4();
     // bones lie small on the ground; the fossil view makes them large enough to find from orbit
-    const size = this.showFossils ? 0.012 + Math.min(0.03, this.cam.dist * 0.02) : 0.0018;
+    const size = this.showFossils ? 0.012 + Math.min(0.03, this.cam.dist * 0.02) : 0.0006;
     this.boneCells.forEach((c, i) => { this.placeOnSurface(m, c, size, 0.004); this.boneMesh!.setMatrixAt(i, m); });
     this.boneMesh.count = this.boneCells.length;
     this.boneMesh.instanceMatrix.needsUpdate = true;
@@ -1010,7 +1013,7 @@ export class GenesisScene {
     uSun2.value = stats.binary ? 1 : 0;
     if (this.monolithMesh && this.grid && this.monolithMesh.count !== stats.monoliths.length) {
       const m = new Matrix4();
-      stats.monoliths.slice(0, 16).forEach((c, i) => { this.placeOnSurface(m, c, 1 + Math.min(4, this.cam.dist * 8)); this.monolithMesh!.setMatrixAt(i, m); });
+      stats.monoliths.slice(0, 16).forEach((c, i) => { this.placeOnSurface(m, c, 0.4 * (1 + Math.min(4, this.cam.dist * 8))); this.monolithMesh!.setMatrixAt(i, m); });
       this.monolithMesh.count = Math.min(16, stats.monoliths.length);
       this.monolithMesh.instanceMatrix.needsUpdate = true;
     }
@@ -1018,7 +1021,7 @@ export class GenesisScene {
       this.oldTree.visible = stats.oldestTreeCell >= 0 && this.cam.dist < 1.2;
       if (stats.oldestTreeCell >= 0) {
         const m = new Matrix4();
-        this.placeOnSurface(m, stats.oldestTreeCell, 0.006 * (1 + Math.min(2.2, this.cam.dist * 4)));
+        this.placeOnSurface(m, stats.oldestTreeCell, 0.0065 * (1 + Math.min(1.6, this.cam.dist * 3.2)) * wildScale(this.cam.dist));
         m.decompose(this.oldTree.position, this.oldTree.quaternion, this.oldTree.scale);
       }
     }
@@ -1100,7 +1103,7 @@ export class GenesisScene {
     this.cam.update(dt);
     if (this.creatures) {
       this.creatures.season = this.tilt > 0 ? this.declination / this.tilt : 0;
-      this.creatures.update(this.time, this.cam.dist, uSunDir.value as Vector3, this.cam.focusDir(this.tmpFocus));
+      this.creatures.update(this.time, this.cam.dist, uSunDir.value as Vector3, this.cam.focusDir(this.tmpFocus), this.cam.camera.position);
       // echolocation shown as ripples of sound
       // (only from close by: from further off these were big bright hoops hanging in the sky)
       if (this.particles && this.cam.dist < 0.03 && Math.random() < dt * 1.5) for (const e of this.creatures.echoers(1)) this.particles.ripple(e.pos, e.size * 3);

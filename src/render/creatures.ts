@@ -350,7 +350,7 @@ export class CreatureLayer {
   /** The camera is under the sea: swimmers are placed through the whole depth of the water. */
   underwater = false;
   /** Move everyone and fill the instance buffers. */
-  update(time: number, dist: number, sunDir: Vector3, focus?: Vector3): void {
+  update(time: number, dist: number, sunDir: Vector3, focus?: Vector3, camera?: Vector3): void {
     if (!this.cells) return;
     for (const s of this.slots.values()) s.used = 0;
     if (dist > 0.16 || !this.individuals.length) {
@@ -412,6 +412,11 @@ export class CreatureLayer {
       }
       else r = Math.max(this.groundRadius(ind, a), sea) + (asleep ? size * 0.2 : 0.0035 + size * 1.5 + 0.0012 * Math.sin(time * 0.6 + ind.h * 30));
       ind.pos.copy(a).multiplyScalar(r);
+      if (this.underwater && camera && ind.medium === 0) {
+        // swimmers keep a few lengths off a diver (one could lie across the whole view)
+        const d = ind.pos.distanceTo(camera), off = size * 5;
+        if (d < off) ind.pos.sub(camera).multiplyScalar(off / Math.max(1e-7, d)).add(camera);
+      }
       ind.moving = asleep && ind.medium !== 0 ? 0 : Math.min(1, speed / (ind.medium === 2 ? 0.0009 : 0.00035));
       m.makeBasis(fwd, up, right);
       q.setFromRotationMatrix(m);
