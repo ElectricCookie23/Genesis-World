@@ -281,3 +281,17 @@
 .welcomeChoice b { font: 500 19px/1.15 'Cormorant Garamond', serif; }
 .welcomeChoice span { font-size: 11.5px; line-height: 1.5; opacity: 0.68; }
 @media (max-width: 560px) { .welcomeGrid { grid-template-columns: 1fr; } .welcome { padding: 20px 16px 14px; } }
+
+/* ---- the Ages: a card for each age, a drawn skyline over its name */
+.ageGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin: 6px 0 16px; }
+.ageCard {
+  all: unset; cursor: pointer; display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.09); transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+.ageCard:hover, .ageCard:focus-visible { border-color: rgba(255, 255, 255, 0.32); background: rgba(255, 255, 255, 0.08); transform: translateY(-1px); }
+.ageCard:disabled { opacity: 0.5; cursor: default; transform: none; }
+.ageCard.active { border-color: #e9e4d8; }
+.ageText { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px 10px; }
+.ageText b { font: 500 17px/1.15 'Cormorant Garamond', serif; }
+.ageText .sub { font-size: 11px; line-height: 1.4; }
+

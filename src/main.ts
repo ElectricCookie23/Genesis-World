@@ -1816,6 +1816,7 @@ async function boot(): Promise<void> {
     else if (k === 'c') togglePanel('chronicle');
     else if (k === 't') togglePanel('tree');
     else if (k === 'g') togglePanel('tools');
+    else if (k === 'e') togglePanel('ages');
     else if (k === 'j') togglePanel('goals');
     else if (k === 's') togglePanel('system');
     else if (k === 'n') togglePanel('microscope');
