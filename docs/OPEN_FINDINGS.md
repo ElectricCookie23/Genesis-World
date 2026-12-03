@@ -20,7 +20,7 @@ Date: 2026-11-21, written by the Mac session at the owner's request. Either sess
 17. Marks on the sea: from low height the sun's glint is a field of hard white speckles that may shimmer in motion, and a ragged dark blue blotch sat on turquoise shallows and was never explained. [GPU_REVIEW.md note 4, `retest18-no-figures-look.jpg`; "Check of commit 841782b" new observation 1, `retest10-webgpu-beach-0.006.jpg`]
 
 54. Under the sea a fish filled the view and was black at night. **Fixed 2026-12-03** (Mac).
-56. Animals can live fully on land without legs (`fitLand` in `sim/creatures.ts` gives a body that cannot walk 0.42 of the fit). They are drawn with legs. A stricter 0.3 removed them in eight worlds of eight (`scripts/legs.ts`) but land life then came too late in others and eleven tests failed, so it was not kept. (Mac, 2026-12-03)
+56. Animals could live fully on land without legs. **Gone 2026-12-03** (Mac): since selection was mended, eight seeds of eight have only legged and winged land animals.
 55. From orbit at night a soft brown disc lies on the planet; cause not known. (Mac, 2026-12-03, same picture)
 
 ## 3. Performance

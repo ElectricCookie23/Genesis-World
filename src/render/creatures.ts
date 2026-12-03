@@ -60,6 +60,8 @@ export interface Individual {
   e2: Vector3;
   h: number;
   size: number;
+  /** How it moves, from its genes: how fast it lives, how far it roams, how much it stops and darts, and whether it hops. */
+  pace: number; roam: number; dart: number; hops: boolean;
   social: number;
   fed: number;
   /** Current world position and whether it is moving, updated every frame. */
@@ -198,6 +200,8 @@ export class CreatureLayer {
         const e2 = new Vector3().crossVectors(home, e1).normalize();
         list.push({
           key, species: h.species[i]!, region: r, medium, home, e1, e2, h: hash(key * 31 + 5),
+          pace: 0.45 + 1.9 * info.genes[G.Metabolism]! + 0.7 * info.genes[G.LimbLength]!, roam: 0.4 + 1.5 * Math.max(info.genes[G.Boldness]!, info.genes[G.Migration]!) - 0.35 * info.genes[G.Territorial]!,
+          dart: 3 + 26 * Math.max(info.genes[G.Curiosity]! * 0.7, info.genes[G.Aggression]!, 0.7 - info.genes[G.Size]!), hops: medium === 1 && info.genes[G.Size]! < 0.72 && Math.round(info.genes[G.LimbPairs]! * 4) <= 1,
           size: ANIMAL_BASE + ANIMAL_SPAN * Math.pow(info.genes[G.Size]!, 1.3), social: info.genes[G.Sociality]!, fed: h.fed[i]!,
           pos: home.clone(), fwd: e1.clone(), moving: 0, cell, night: info.genes[G.Nocturnal]!,
           larva: info.genes[G.Metamorphosis]! > 0.6 && hash(key * 53 + 7) < 0.35,
@@ -324,14 +328,14 @@ export class CreatureLayer {
 
   private place(ind: Individual, t: number, out: Vector3): void {
     const air = ind.medium === 2, sea = ind.medium === 0;
-    const A = air ? 0.011 : sea ? 0.006 : 0.0035;
+    const A = (air ? 0.011 : sea ? 0.006 : 0.0035) * ind.roam;
     const herd = hash(((ind.key / 16) | 0) * 977 + ind.species);
-    const w1 = (0.05 + 0.05 * herd) * (air ? 2.4 : 1), w2 = w1 * 0.37;
+    const w1 = (0.05 + 0.05 * herd) * (air ? 2.4 : 1) * ind.pace, w2 = w1 * 0.37;
     // the herd drifts; each member keeps its own place in it and stops now and then
     const hx = A * (Math.sin(w1 * t + herd * 40) + 0.5 * Math.sin(w2 * t + herd * 17));
     const hy = A * (Math.cos(w1 * 0.8 * t + herd * 23) + 0.5 * Math.sin(w2 * 1.3 * t + herd * 5));
     const spread = 0.0009 + 0.0042 * (1 - ind.social);
-    const tw = t + 9 * Math.sin(0.11 * t + ind.h * 50);
+    const tw = t * ind.pace + ind.dart * Math.sin(0.11 * t + ind.h * 50);
     const ang = ind.h * 6.283 + 0.07 * tw * (ind.h > 0.5 ? 1 : -1);
     const rad = spread * (0.35 + 0.65 * hash(ind.key * 3 + 1));
     const x = hx + Math.cos(ang) * rad, y = hy + Math.sin(ang) * rad;
@@ -398,6 +402,7 @@ export class CreatureLayer {
         // left out for that stretch: they used to be lifted to the surface and walked on the sea.
         r = this.groundRadius(ind, a);
         if (r < sea - size * 0.45) continue;
+        if (ind.hops && !asleep && speed > 0.00004) r += Math.abs(Math.sin(time * (2 + ind.pace) + ind.h * 60)) * size * 0.45;
       }
       else if (ind.medium === 0) {
         r = sea - size * (0.5 + 0.8 * ind.h);

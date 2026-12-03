@@ -1,9 +1,10 @@
 // A sheet of animals drawn straight from the model builder: each alone, from the side and from three-quarters, in
 // plain shaded colour. For judging shapes (not skins or lighting) before and after a change to `creaturemesh.ts`.
-// Usage: npx vite-node scripts/checks/speciessheet.ts <out.svg> [random]
+// Usage: npx vite-node scripts/checks/speciessheet.ts <out.svg> [random | evolved <seed> [My]]   (evolved: eight of the animals a world has come to)
 import { writeFileSync } from 'node:fs';
 import { buildCreatureModel } from '../../src/render/gfx/creaturemesh';
-import { G } from '../../src/sim/genetics';
+import { G, geneDistance } from '../../src/sim/genetics';
+import { Simulation } from '../../src/sim/simulation';
 import { RNG } from '../../src/sim/rng';
 
 const out = process.argv[2] ?? 'species-sheet.svg';
@@ -20,7 +21,15 @@ const ARCH: [string, Partial<Record<number, number>>][] = [
   ['limbless swimmer', { [G.LimbPairs]: 0.05, [G.Water]: 0.9, [G.Tail]: 0.6, [G.EyeCount]: 0.34 }],
 ];
 const genomes: [string, Float32Array][] = [];
-for (let k = 0; k < (random ? 8 : ARCH.length); k++) {
+if (process.argv[3] === 'evolved') {
+  const sim = new Simulation(process.argv[4] ?? 'amber-reef-101', 21);
+  while (sim.simYear < Number(process.argv[5] ?? 80) * 1e6) sim.step(15000);
+  // the commonest, then always the one least like those already chosen
+  const live = sim.creatures.species.filter((s) => s.extinctYear < 0 && s.name).sort((a, b) => b.pop - a.pop), chosen = live.slice(0, 1);
+  while (chosen.length < Math.min(8, live.length)) chosen.push(live.filter((s) => !chosen.includes(s)).map((s) => ({ s, d: Math.min(...chosen.map((c) => geneDistance(s.ref, 0, c.ref, 0))) })).sort((a, b) => b.d - a.d)[0]!.s);
+  for (const s of chosen) genomes.push([`${s.name}${s.ref[G.Water]! < 0.5 ? ' (land)' : ''}`, s.ref]);
+}
+for (let k = 0; k < (process.argv[3] === 'evolved' ? 0 : random ? 8 : ARCH.length); k++) {
   const genes = new Float32Array(G.COUNT as number);
   for (let i = 0; i < genes.length; i++) genes[i] = random ? rng.next() : 0.15 + rng.next() * 0.3;
   if (!random) { genes[G.Armor] = 0.1; genes[G.Horn] = 0.05; genes[G.Ornament] = 0.1; genes[G.Glow] = 0.1; for (const g in ARCH[k]![1]) genes[Number(g)] = ARCH[k]![1][Number(g)]!; }

@@ -27,7 +27,20 @@ const SPECIATION_DISTANCE = 0.46;
 export const SOFT_SPECIES_CAP = 40;
 export const HARD_SPECIES_CAP = 64;
 /** Cohorts of one species in one region closer than this are one interbreeding population. */
+/** What makes two animals' lives alike, and how far apart in each they have to be to keep out of each other's way. */
+const WAYS = [G.Size, G.Diet, G.Nocturnal, G.Neck, G.Water, G.Burrow] as const, APART = [0.14, 0.22, 0.3, 0.3, 0.3, 0.35];
+/** How much being chosen is worth, as food: a trait a family fancies can cost it about this much and still spread. */
+const FANCY = 0.5;
+/** What may be suddenly different about the first of a new species. */
+const SHAPES = [G.Size, G.BodyRatio, G.Segments, G.LimbPairs, G.LimbLength, G.Neck, G.Tail, G.Head, G.Horn, G.Armor, G.Insulation, G.EyeCount, G.EyeSize, G.Glow, G.GlowHue, G.Ornament, G.ColorChange, G.Nocturnal, G.PatternScale, G.Metamorphosis, G.Venom, G.Toxicity, G.Burrow, G.Boldness, G.Territorial] as const;
 const MERGE_DISTANCE = 0.09;
+
+/**
+ * What animals choose each other for. A line of animals takes a fancy to one of these and keeps it, now and then a
+ * daughter species fancies something else, and whoever has most of it breeds best, whatever it costs: so each family
+ * carries something of its own to extremes, as deer do antlers and peacocks tails.
+ */
+export const TASTES = [G.Ornament, G.Horn, G.Glow, G.Neck, G.Tail, G.Armor, G.Segments, G.LimbPairs, G.EyeCount, G.LimbLength, G.Insulation, G.Head, G.ColorChange] as const;
 
 export interface Species {
   id: number;
@@ -235,6 +248,18 @@ export class Creatures {
     }
   }
 
+  private tastes: number[] = [];
+  /** The gene this species chooses its mates by: its parent's fancy, or (one species in three) a new one of its own. */
+  tasteOf(id: number): number {
+    let t = this.tastes[id];
+    if (t === undefined) {
+      const s = this.species[id]!, h = (Math.imul(id + 1, 2654435761) ^ Math.imul(Math.round(s.origin[G.Hue]! * 4096) + 7, 1597334677)) >>> 0;
+      t = s.parent >= 0 && h % 3 ? this.tasteOf(s.parent) : TASTES[(h >>> 4) % TASTES.length]!;
+      this.tastes[id] = t;
+    }
+    return t;
+  }
+
   /** One ecological step. tau = 1 is a full step. */
   step(rng: RNG, year: number, tau: number, oxygen: number): void {
     const reg = this.reg, plants = this.plants;
@@ -253,7 +278,7 @@ export class Creatures {
     const fl = new Float64Array(M), fs = new Float64Array(M), act = new Float64Array(M), stress = new Float64Array(M);
     const claim = new Float64Array(M * 6), binSum = new Float64Array(6), binShare = new Float64Array(6), claimC = new Float64Array(M), claimM = new Float64Array(M);
     const got = new Float64Array(M), eaten = new Float64Array(M), demand = new Float64Array(M), capacity = new Float64Array(M);
-    const kappa = new Float64Array(M * M);
+    const kappa = new Float64Array(M * M), elbow = new Float64Array(M);
     // thin air limits big, active bodies; rich air allows giants
     const oxyLimit = sat(oxygen / 0.12);
     const richAir = sat((oxygen - 0.2) / 0.1);
@@ -329,6 +354,23 @@ export class Creatures {
         claimC[i] = cap * Math.max(0, phen[p + P.ScavEff]!) * Math.max(l, s) * 0.6;
         sumC += claimC[i]!;
         got[i] = 0; eaten[i] = 0; claimM[i] = 0;
+      }
+      // Those who live alike are in each other's way: they want the same food at the same hour in the same places. An
+      // animal crowded by others like it does worse, and one that lives as no one else does finds room (so a world
+      // fills with different ways of life, where before every line of animals came to the same best body).
+      let weight = 0;
+      for (let i = 0; i < n; i++) weight += demand[i]!;
+      for (let i = 0; i < n; i++) {
+        const c = this.regionList[a + i]!, g = c * GENE_COUNT;
+        let crowd = 0;
+        for (let j = 0; j < n; j++) {
+          const d = this.regionList[a + j]!, h = d * GENE_COUNT;
+          if (sp[d] === sp[c]) continue;
+          let far = 0;
+          for (let k = 0; k < WAYS.length; k++) { const x = (genome[g + WAYS[k]!]! - genome[h + WAYS[k]!]!) / APART[k]!; far += x * x; }
+          if (far < 9) crowd += demand[j]! * Math.exp(-far / 2);
+        }
+        elbow[i] = 1.18 - 0.6 * sat(crowd / Math.max(1e-9, weight));
       }
       // each pool is shared in proportion to how hard each cohort can feed on it
       let grazedL = 0, grazedS = 0;
@@ -425,10 +467,12 @@ export class Creatures {
         const p = c * PHEN_COUNT;
         const s = this.species[sp[c]!]!;
         const nNow = count[c]!;
-        const e = Math.min(1.35, Math.min(got[i]!, capacity[i]!) / Math.max(1e-9, demand[i]!));
+        const e = Math.min(1.35, (Math.min(got[i]!, capacity[i]!) / Math.max(1e-9, demand[i]!)) * elbow[i]!);
         fed[c] = e;
+        // the well favoured breed on less
+        const fancy = genome[c * GENE_COUNT + this.tasteOf(sp[c]!)]!, wooed = e + FANCY * fancy * (1 - 0.35 * fancy);
         const fit = fl[i]! + fs[i]!;
-        const births = e > 0.7 ? phen[p + P.RMax]! * ((e - 0.7) / 0.3) * act[i]! : 0;
+        const births = e > 0.5 && wooed > 0.7 ? phen[p + P.RMax]! * ((wooed - 0.7) / 0.3) * act[i]! : 0;
         const starve = e < 0.7 ? (0.7 - e) * 1.7 : 0;
         const st = stress[i]!;
         const thermal = st * 0.35 + st * st * 1.5;
@@ -673,11 +717,12 @@ export class Creatures {
    * worse at every step of the way, in every history measured. A hunter that was set down whole could live.)
    */
   private fillHunterNiche(rng: RNG, year: number): void {
-    if (this.livingSpecies < 6 || year - this.nicheYear < 3e6) return;
-    let best = -1, bestScore = 0;
+    if (this.livingSpecies < 6 || year - this.nicheYear < 2e6) return;
+    let best = -1, bestScore = 0, hunters = 0;
     for (const s of this.species) {
       if (s.extinctYear >= 0) continue;
-      if (s.ref[G.Diet]! > HUNTER_DIET) return;
+      // (one kind of hunter in seven or so: with one at most, nothing had a reason to carry armour, horns or venom)
+      if (s.ref[G.Diet]! > HUNTER_DIET) { if (++hunters >= Math.max(1, this.livingSpecies / 7)) return; continue; }
       // many of them, already part meat-eaters, and not too large to grow
       const score = Math.log10(s.pop + 10) * (0.2 + s.ref[G.Diet]!) * (1.2 - s.ref[G.Size]!);
       // (never the cleverest animals: turning them into hunters split the very lineage a mind was growing in, and
@@ -785,10 +830,27 @@ export class Creatures {
       const sameGenus = geneDistance(centroid, 0, s.genusRef, 0) < 0.8;
       const ns = this.addSpecies(centroid, 0, sid, year, '', sameGenus ? s.genus : '', sameGenus ? s.genusRef : centroid.slice());
       for (const c of group) this.sp[c] = ns.id;
+      this.founded(ns, group, rng);
       ns.home = this.region[seed]!;
       this.newSpecies.push({ species: ns, reason: reason || 'isolation', isolated });
-      void rng;
     }
+  }
+
+  /**
+   * A new species begins with few, and changes fastest then: its colours shift, what it now fancies in a mate leaps
+   * ahead, and a few other things about its body are suddenly different. What does not suit it is weeded out after.
+   */
+  private founded(s: Species, group: number[], rng: RNG): void {
+    const leap = new Float32Array(GENE_COUNT);
+    leap[G.Hue] = rng.range(-0.3, 0.3); leap[G.Hue2] = rng.range(-0.4, 0.4); leap[G.PatternType] = rng.range(-0.35, 0.35);
+    const turn = (v: number): number => v - Math.floor(v);
+    s.origin[G.Hue] = turn(s.origin[G.Hue]! + leap[G.Hue]!);
+    leap[this.tasteOf(s.id)] = rng.range(0.22, 0.5);
+    for (let k = 0; k < 4; k++) { const g = SHAPES[rng.int(SHAPES.length)]!; if (!leap[g]) leap[g] = rng.range(0.12, 0.35) * (rng.chance(0.5) ? 1 : -1); }
+    const change = (genes: Float32Array, o: number): void => { for (let i = 0; i < GENE_COUNT; i++) if (leap[i]) { const v = genes[o + i]! + leap[i]!; genes[o + i] = i === G.Hue || i === G.Hue2 ? turn(v) : Math.max(0, Math.min(1, v)); } };
+    for (const c of group) { change(this.genome, c * GENE_COUNT); computePhenotype(this.genome, c * GENE_COUNT, this.phen, c * PHEN_COUNT); }
+    change(s.ref, 0);
+    s.origin.set(s.ref);
   }
 
   /** Population-weighted mean of a gene or phenotype value for a species. */

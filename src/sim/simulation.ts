@@ -1550,6 +1550,7 @@ export class Simulation {
       if (afterMass) { causes.push(this.massEvent); weights.push(0.8); this.radiationCount++; }
       if (born.isolated && this.seaEvent >= 0 && this.seaState !== 0) { causes.push(this.seaEvent); weights.push(0.7); }
       if (this.era.eventId >= 0) { causes.push(this.era.eventId); weights.push(0.4); }
+      if (!causes.length) { causes.push(this.rootClimateCause()); weights.push(0.2); }
       const what = this.describeSpecies(s);
       const reasonText: Record<string, string[]> = {
         land: [`A branch of ${parent.name} spends more and more time out of the water. It is now ${s.name}, ${what}.`, `${s.name} leaves the sea behind. It is ${what}, descended from ${parent.name}.`],
@@ -1619,6 +1620,8 @@ export class Simulation {
       const causes = [...valid.map((p) => p.cause)];
       const weights = [...valid.map((p) => p.w)];
       if (s.eventId >= 0) { causes.push(s.eventId); weights.push(0.05); }
+      // (one that only dwindled, and whose own beginning was never told, still has a past)
+      if (!causes.length) { const line = s.parent >= 0 ? cr.species[s.parent]!.eventId : -1; causes.push(line >= 0 ? line : this.rootClimateCause()); weights.push(0.05); }
       const ev = this.emit({
         type: 'extinction', cellId: reg.centre[s.home]!, title: `${s.name} goes extinct`,
         description: this.say('extinct', [

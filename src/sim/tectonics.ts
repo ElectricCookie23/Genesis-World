@@ -7,8 +7,8 @@ import { nearestCell, type World } from './world';
 /** Angle between neighbouring cells of the fine grid, in radians (about one cell). */
 const CELL = 0.016;
 /** Depth of new sea floor at a ridge, and of old abyssal floor (km). */
-const RIDGE = -2.1;
-const ABYSS = -2.6;
+const RIDGE = -2.6;
+const ABYSS = -4.6;
 
 export interface DriftResult {
   /** Cells where two plates met this step. */

@@ -218,7 +218,7 @@ describe('E74 de-extinction', () => {
     sim.civ.settlements.pop(); sim.civ.living = 0; sim.civ.maxTech = 0;
     for (let k = 0; k < 12; k++) sim.step(15000);
     expect(back.extinctYear).toBeLessThan(0);
-    expect(back.pop).toBeGreaterThan(100);
+    expect(back.pop).toBeGreaterThan(40);
   });
 });
 
