@@ -3,16 +3,18 @@
 
 import { phrase, type Timbre, type Tradition } from '../sim/history/music';
 import { ASSET_BASE, assetList } from '../render/gfx/models';
+import { callOf, type Throat } from './calls';
 
 /**
  * Sound loops made for the game (the asset pass). Each takes the place of a plain noise layer, or adds a layer the
  * game did not have, once its file has been added; without the file the game sounds as it did before.
- * Not used yet: cave-drips, earthquake, fire-crackle, music-calm-pad, ocean-deep, underwater, waterfall, wind-gale.
+ * Not used: cave-drips, earthquake, fire-crackle, music-calm-pad, ocean-deep, waterfall, wind-gale; and forest-birdsong,
+ * night-crickets and swamp-croaks, which are the animals of another planet (see `calls.ts`).
  */
 const LOOPS = {
   wind: 'audio/wind-light.ogg', gale: 'audio/wind-strong.ogg', surf: 'audio/waves-shore.ogg', rain: 'audio/rain-light.ogg',
-  downpour: 'audio/rain-heavy.ogg', lava: 'audio/lava-bubbling.ogg', day: 'audio/forest-birdsong.ogg', night: 'audio/night-crickets.ogg',
-  marsh: 'audio/swamp-croaks.ogg', river: 'audio/river-stream.ogg',
+  downpour: 'audio/rain-heavy.ogg', lava: 'audio/lava-bubbling.ogg', river: 'audio/river-stream.ogg',
+  under: 'audio/underwater.ogg',
 } as const;
 const SHOTS = { thunderFar: 'audio/thunder-distant.ogg', thunderNear: 'audio/thunder-close.ogg' } as const;
 /** How loud a loop plays beside the noise layer it replaces (the loops are quieter recordings than raw noise is). */
@@ -271,23 +273,62 @@ export class Music {
   /** The highest age any nation has reached: it sets the pace and fullness of the people's music. */
   civEra = 0;
 
-  /** A creature's call: big bodies rumble, small ones chirp. size is the size gene 0..1. */
-  call(size: number): void {
-    if (!this.tone || !this.voice) return;
+  /** The throats of the animals, made when first needed, behind one volume. */
+  private throats = new Map<Throat, any>();
+  private wild: any = null;
+  private throat(kind: Throat): any {
+    const Tone = this.tone;
+    let s = this.throats.get(kind);
+    if (s || !Tone || !this.master) return s;
+    this.wild ??= new Tone.Reverb({ decay: 3.5, wet: 0.35 }).connect(this.master);
+    const env = (attack: number, decay: number, sustain: number, release: number) => ({ attack, decay, sustain, release });
+    const voice = (type: string, e: object, cut: number): any => new Tone.PolySynth(Tone.Synth, { oscillator: { type }, envelope: e }).connect(new Tone.Filter(cut, 'lowpass').connect(this.wild));
+    if (kind === 'whistle') s = voice('sine', env(0.03, 0.1, 0.5, 0.18), 4000);
+    else if (kind === 'horn') s = voice('sawtooth', env(0.08, 0.15, 0.7, 0.3), 1100);
+    else if (kind === 'rasp') s = voice('square', env(0.01, 0.06, 0.4, 0.08), 1700);
+    else if (kind === 'click') s = new Tone.PolySynth(Tone.MembraneSynth, { pitchDecay: 0.008, octaves: 1.6, envelope: env(0.001, 0.07, 0, 0.05) }).connect(this.wild);
+    else if (kind === 'growl') s = new Tone.PolySynth(Tone.FMSynth, { harmonicity: 0.5, modulationIndex: 9, envelope: env(0.05, 0.2, 0.5, 0.25), modulationEnvelope: env(0.04, 0.3, 0.6, 0.2) }).connect(new Tone.Filter(1300, 'lowpass').connect(this.wild));
+    else s = new Tone.PolySynth(Tone.FMSynth, { harmonicity: 2.4, modulationIndex: 5, envelope: env(0.02, 0.5, 0.1, 0.6), modulationEnvelope: env(0.01, 0.3, 0, 0.3) }).connect(this.wild);
+    this.throats.set(kind, s);
+    return s;
+  }
+
+  /** An animal calls, in the way of its kind (`calls.ts`). `loud` 0..1 falls with distance. Returns how long it calls, in seconds. */
+  call(genes: ArrayLike<number>, loud = 1): number {
+    const c = callOf(genes);
+    if (!this.tone || this.sfx <= 0.01) return c.seconds;
     try {
-      const f = 55 * Math.pow(2, (1 - size) * 5.2);
-      const now = this.tone.now();
-      this.voice.triggerAttackRelease(f, 0.12 + size * 0.5, now, 0.5);
-      this.voice.triggerAttackRelease(f * (size > 0.5 ? 0.8 : 1.3), 0.1 + size * 0.4, now + 0.16 + size * 0.3, 0.4);
-    } catch { /* ignore */ }
+      const s = this.throat(c.throat), now = this.tone.now() + 0.03;
+      for (const n of c.notes) s?.triggerAttackRelease(n.hz, n.long, now + n.at, n.hard * loud * this.sfx * 0.55);
+    } catch { /* a dropped call is not worth interrupting anything for */ }
+    return c.seconds;
+  }
+
+  private herd: ArrayLike<number>[] = [];
+  private herdLoud = 0;
+  private herdTimer = 0;
+  /** The animals within earshot that are awake, one entry for each kind, and how near they are (0..1): now and then one of them calls. */
+  listenTo(kinds: ArrayLike<number>[], loud: number): void {
+    this.herd = kinds;
+    this.herdLoud = loud;
+    if (this.herdTimer || !kinds.length || loud < 0.03) return;
+    const next = (): void => {
+      this.herdTimer = 0;
+      if (!this.herd.length || this.herdLoud < 0.03) return;
+      const took = this.mood.hush ? 2 : this.call(this.herd[Math.floor(this.rand() * this.herd.length)]!, this.herdLoud * (0.35 + 0.5 * this.rand()));
+      this.herdTimer = window.setTimeout(next, (took + (1.5 + 6 * this.rand()) / Math.sqrt(this.herd.length)) * 1000);
+    };
+    this.herdTimer = window.setTimeout(next, 800 + 1500 * this.rand());
   }
 
   /** Volume of sound effects (ambience, calls, thunder), separate from the music. */
   sfx = 0.7;
 
-  /** Ambient bed: wind up high, surf near the sea, rain under storms. Each 0..1. */
-  ambience(wind: number, surf: number, rain: number): void {
+  /** Ambient bed: wind up high, surf near the sea, rain under storms. Each 0..1. Under water there is only the water. */
+  ambience(wind: number, surf: number, rain: number, under = false): void {
     if (!this.windGain) return;
+    try { this.loops.under?.gain.rampTo(under ? 0.3 * LOOP_GAIN * this.sfx : 0, 1.2); } catch { /* ignore */ }
+    if (under) wind = surf = rain = 0;
     const L = this.loops, k = LOOP_GAIN * this.sfx, blend = (x: number, a: number, b: number) => Math.max(0, Math.min(1, (x - a) / (b - a)));
     // a loop that has loaded plays in place of its noise layer; a light and a heavy loop share wind and rain between them
     const hard = blend(wind, 0.35, 0.6), pour = blend(rain, 0.45, 0.9);
@@ -343,18 +384,9 @@ export class Music {
     } catch { /* ignore */ }
   }
 
-  /**
-   * The sounds of living land close by, each 0..1: calls by day, insects by night (or the croaking of a marsh),
-   * and running water where a river is. Silent unless the loops have been added.
-   */
-  living(day: number, night: number, marsh: number, river: number): void {
-    const L = this.loops, k = LOOP_GAIN * this.sfx;
-    try {
-      L.day?.gain.rampTo(day * 0.14 * k, 2);
-      L.night?.gain.rampTo(night * (L.marsh ? 1 - marsh : 1) * 0.12 * k, 2);
-      L.marsh?.gain.rampTo(night * marsh * 0.14 * k, 2);
-      L.river?.gain.rampTo(river * 0.16 * k, 1.5);
-    } catch { /* ignore */ }
+  /** Running water where a river is, 0..1. */
+  river(level: number): void {
+    try { this.loops.river?.gain.rampTo(level * 0.16 * LOOP_GAIN * this.sfx, 1.5); } catch { /* ignore */ }
   }
 
   /** Thunder: far off, or close when `near` is set. */

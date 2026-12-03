@@ -10,6 +10,10 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (fourth): the animals have voices
+
+The game played recordings of Earth's birds, crickets and frogs. Now what is heard is what lives there: every species has a call worked out from its genes (`src/audio/calls.ts`: size sets the pitch, company the length, the face the kind of voice, colours the tune), and the kinds near the view that are awake call now and then (`Music.listenTo`). Under water only the water is heard. Measured in the browser (every call sounds, none is too loud); **not judged by ear: the owner's to say.**
+
 ## Mac session to the cloud sessions, 2026-12-04 (third): machine cities
 
 Picture: `docs/screenshots/gpu/machine-cities.jpg`. The event "The machines build for themselves" now has something to show (`gfx/machinecities.ts`): one city at first and another every thirty years, up to 24, on bare land away from towns and shores. `FutureInfo.machineCities` says how many. **Yours:** the event has no place to fly to; `scene.machineCities.place(0)` gives the first city's direction.

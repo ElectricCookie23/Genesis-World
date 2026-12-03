@@ -1818,7 +1818,7 @@ async function boot(): Promise<void> {
       if (ind && info) {
         const d = describeIndividual(ind, info);
         update({ creature: { key: ind.key, species: ind.species, ...d, following: double }, selectedSpecies: -1, whyEvent: -1 });
-        music.call(info.genes[G.Size]!);
+        music.call(info.genes);
         if (double) scene.follow(ind.key);
         return;
       }
@@ -1940,19 +1940,18 @@ async function boot(): Promise<void> {
         const wet = cellsNow ? cellsNow.elevation[here]! <= cellsNow.seaLevel + 0.05 : false;
         const rain = cellsNow ? Math.max(0, cellsNow.cloud[here]! - 0.75) * 4 : 0;
         const snd = scene.soundscape();
-        music.ambience(Math.min(1, scene.cam.dist) * 0.5 + 0.1, Math.max(snd.surf, wet ? near : near * 0.2), Math.max(snd.rain, Math.min(1, rain) * near));
+        music.ambience(Math.min(1, scene.cam.dist) * 0.5 + 0.1, Math.max(snd.surf, wet ? near : near * 0.2), Math.max(snd.rain, Math.min(1, rain) * near), scene.submerged);
         music.place(snd.surfPan, snd.rainPan, snd.lava, snd.lavaPan);
         // the living overlays follow the world as it changes
         if ((state.overlay === 'diversity' || state.overlay === 'oxygen') && now - lastLayer > 4000) { lastLayer = now; send({ type: 'requestLayer', kind: state.overlay }); }
         if (rain > 0.2 && near > 0.2 && Math.random() < 0.12) music.thunder(rain > 0.7 && near > 0.7);
-        // living land close by: calls by day, insects by night, a marsh croaking, a river running
+        // living land close by: the animals that are there and awake call, and a river runs
         if (cellsNow) {
-          const close = near * near, green = wet ? 0 : Math.min(1, cellsNow.vegetation[here]! * 1.5);
-          const animals = state.stats?.stage === 'animals' ? 1 : 0;
-          const sunUp = focusVec.dot(scene.sunDirection());
-          const dayness = Math.max(0, Math.min(1, sunUp * 4 + 0.3));
+          const close = near * near, dark = focusVec.dot(scene.sunDirection()) < -0.05;
           const river = wet ? 0 : Math.max(0, Math.min(1, (cellsNow.flow[here]! - 2) / 4));
-          music.living(close * green * animals * dayness, close * green * animals * (1 - dayness), cellsNow.biome[here] === 13 ? 1 : 0, close * river);
+          music.river(close * river);
+          const kinds = scene.cam.dist < 0.12 ? scene.kindsNear(0.03 + scene.cam.dist).map((id) => state.species.get(id)?.genes).filter((g): g is Float32Array => !!g && (g[G.Nocturnal]! > 0.5) === dark) : [];
+          music.listenTo(kinds, Math.max(0, 1 - scene.cam.dist / 0.12));
         }
       }
       // adaptive quality: two seconds under target takes the next step down (the order is in applyQuality)

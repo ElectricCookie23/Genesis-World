@@ -313,6 +313,16 @@ export class GenesisScene {
   machineCities?: MachineCities;
   private townCells: number[] = [];
 
+  /** Whether the view is under the surface of the sea. */
+  get submerged(): boolean { return uUnderwater.value > 0; }
+
+  /** The kinds of animal within this far of what is being looked at (radians), up to eight. */
+  kindsNear(reach: number): number[] {
+    const f = this.cam.focusDir(this.tmpFocus), c = Math.cos(reach), kinds = new Set<number>();
+    for (const i of this.creatures?.individuals ?? []) if (kinds.size < 8 && i.pos.dot(f) > c * i.pos.length()) kinds.add(i.species);
+    return [...kinds];
+  }
+
   /** How many cities the machines have built for themselves. */
   setMachineCities(count: number): void { this.machineCities?.set(count, this.lastCells, this.townCells); }
   private visitors?: Visitors;
