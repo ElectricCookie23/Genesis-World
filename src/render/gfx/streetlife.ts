@@ -1,7 +1,7 @@
 // What moves in a late city besides the craft overhead: vehicles along its streets, and signs of light turning about
 // its towers. Both are drawn from the data of the streets and towers themselves (as their shadows are), so they cost
 // the page nothing to keep.
-import { AdditiveBlending, BoxGeometry, BufferAttribute, DoubleSide, MeshBasicNodeMaterial, PlaneGeometry, type BufferGeometry, type InterleavedBufferAttribute, type Texture } from 'three/webgpu';
+import { AdditiveBlending, BoxGeometry, BufferAttribute, CatmullRomCurve3, DoubleSide, IcosahedronGeometry, MeshBasicNodeMaterial, PlaneGeometry, TubeGeometry, Vector3, type BufferGeometry, type InterleavedBufferAttribute, type Texture } from 'three/webgpu';
 import { attribute, cos, cross, dot, float, floor, fract, mix, normalize, positionGeometry, sin, smoothstep, step, uv, varying, vec2, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { uSunDir, uTime } from '../common';
@@ -49,6 +49,41 @@ export function streetTraffic(data: PlanetData, erosionTex: Texture, from: Share
   const paint: N = mix(mix(vec3(0.62, 0.2, 0.16), vec3(0.2, 0.34, 0.55), step(0.4, own)), vec3(0.75, 0.74, 0.7), step(0.7, own));
   const lamps: N = mix(vec3(2.2, 0.2, 0.1), vec3(2.2, 2.0, 1.5), step(0, front)).mul(step(0.094, front.abs()));
   material.colorNode = mix(paint, vec3(0.08, 0.1, 0.13), step(0.044, top).mul(step(top, 0.066))).mul(float(1.03).sub(night)).add(lamps.mul(night.mul(0.9).add(0.1)));
+  const mesh = new Copies(g, material, cap);
+  mesh.count = 0;
+  return mesh;
+}
+
+/**
+ * What stands beside a street: a raised kerb along both sides once streets are paved, and at every other stretch a lamp,
+ * a stalk that curls over the road with a pod of light hanging from it in the colour of the country's lights.
+ */
+export function streetSides(data: PlanetData, erosionTex: Texture, from: Shared, cap: number): Copies {
+  // (which part each corner belongs to: 0 kerb, 1 stalk, 2 pod)
+  const as = (b: BufferGeometry, part: number): BufferGeometry => {
+    const q = b.index ? b.toNonIndexed() : b;
+    q.setAttribute('part', new BufferAttribute(new Float32Array(q.attributes.position!.count).fill(part), 1));
+    return q;
+  };
+  const stalk = new CatmullRomCurve3([[0, -0.1, 0.25], [0, 0.22, 0.25], [0, 0.4, 0.23], [0, 0.46, 0.16], [0, 0.4, 0.11]].map(([x, y, z]) => new Vector3(x, y, z)));
+  const g = mergeGeometries([
+    ...[-0.2, 0.2].map((z) => as(new BoxGeometry(1.1, 0.02, 0.05).translate(0, 0.008, z), 0)),
+    as(new TubeGeometry(stalk, 9, 0.009, 5), 1), as(new IcosahedronGeometry(0.028, 1).scale(1, 1.5, 1).translate(0, 0.365, 0.11), 2),
+  ])!;
+  share(g, from, ['iDir', 'iQuat', 'iData', 'iLight']);
+  const dir: N = attribute('iDir', 'vec3'), d: N = attribute('iData', 'vec4'), part: N = attribute('part', 'float'), p: N = positionGeometry;
+  const own: N = fract(sin(dot(dir, vec3(9110, 6770, 4330))).mul(43758.5));
+  const lamp: N = step(0.5, part);
+  // (lamps from the first towns of stone, at every other stretch and on either side; kerbs once the streets are paved)
+  const there: N = mix(step(0.5, d.w), step(0.34, d.w).mul(step(0.5, own)), lamp);
+  const side: N = mix(float(1), step(0.75, own).mul(2).sub(1), lamp);
+  const local: N = rotate((vec3 as any)(p.x, p.y, p.z.mul(side)).mul(d.x).mul(there), attribute('iQuat', 'vec4'));
+  const lift: N = dot(local, dir), at: N = normalize(dir.add(local.sub(dir.mul(lift))));
+  const material = new MeshBasicNodeMaterial({ side: DoubleSide });
+  material.positionNode = at.mul(groundRadiusNode(data, erosionTex, at).add(lift));
+  const night = nightAt(dir), vPart: N = varying(part), light: N = varying(attribute('iLight', 'vec3'));
+  const stone: N = mix(vec3(0.5, 0.48, 0.45), vec3(0.16, 0.15, 0.19), step(0.5, vPart)).mul(float(1.04).sub(night));
+  material.colorNode = mix(stone, light.mul(night.mul(1.8).add(0.35)), step(1.5, vPart));
   const mesh = new Copies(g, material, cap);
   mesh.count = 0;
   return mesh;

@@ -24,17 +24,6 @@ const TILE_MICRO = 610;
 const SLOPE_UNIT = 1 / 0.22;
 
 /**
- * Radius of the ground along a unit direction, for use in vertex shaders: the same baked elevation
- * plus eroded detail that the terrain itself is displaced by. Anything placed with this stands exactly on the land.
- */
-let groundRivers: RiverMap | null = null;
-/**
- * Rivers cut their beds into the ground that everything stands on. Set once, before any ground is built, so the
- * land, the plants, the buildings and the animals all agree on where the ground is.
- */
-export function setGroundRivers(rivers: RiverMap | null): void { groundRivers = rivers; }
-
-/**
  * How far the eroded detail lifts and lowers the ground itself (the shape that is walked on, and that everything
  * stands on). Low land is nearly level: on plains and lowlands the detail used to raise bumps of up to 140 m, which
  * at the scale the world is drawn is several times the height of a walker's eye, and walking over them threw the
@@ -51,26 +40,21 @@ export function shapeAmplitudes(elev: N, level: N): { coarse: N; fine: N } {
   return { coarse, fine };
 }
 
+/**
+ * Radius of the ground along a unit direction, for use in vertex shaders: the same baked elevation
+ * plus eroded detail that the terrain itself is displaced by. Anything placed with this stands exactly on the land.
+ */
 export function groundRadiusNode(data: PlanetData, erosionTex: Texture, dir: N): N {
   const s = (uvn: N): N => (texture(erosionTex, uvn) as any).level(SHAPE_LEVEL);
   const a = pow(abs(dir), vec3(4, 4, 4));
   const w = a.div(a.x.add(a.y).add(a.z));
   const tri = (scale: number): N => s(dir.zy.mul(scale)).r.mul(w.x).add(s(dir.xz.mul(scale)).r.mul(w.y)).add(s(dir.xy.mul(scale)).r.mul(w.z));
   const elev: N = (samplePlanet(data.height, dir) as any).level(0).r;
-  const land = smoothstep(-0.25, 0.1, elev.sub(uSeaKm));
   const shape = shapeAmplitudes(elev, (samplePlanet(data.level, dir) as any).level(0).r);
   const coarse = shape.coarse, fine = shape.fine;
-  // A river runs in a bed. The hills and hummocks of the detail are smoothed away along it and the ground is cut
-  // down a little, so the water lies in a shallow valley. (It was painted on whatever the detail did, and on a real
-  // GPU a river through a town ran up and over the bumps like a ribbon laid on the land.)
-  let bed: N = float(0);
-  if (groundRivers) {
-    const RV: N = (samplePlanet(groundRivers.texture, dir) as any).level(0);
-    const away = RV.rgb.sub(0.5).mul(2 * groundRivers.range).length();
-    const width = RV.a.mul(RIVER_MAX_WIDTH);
-    bed = smoothstep(width.mul(6).add(0.0018), width, away).mul(smoothstep(0.0, 0.02, RV.a)).mul(land);
-  }
-  const h = elev.add(tri(TILE_COARSE).sub(0.5).mul(2).mul(coarse).mul(float(1).sub(bed.mul(0.85)))).add(tri(TILE_FINE).sub(0.5).mul(2).mul(fine).mul(float(1).sub(bed))).sub(bed.mul(0.018));
+  // (the very height the land is drawn at, and walked on: cut lower along rivers, as it was once, the streets and the feet of
+  // the houses of a river town lay under the ground)
+  const h = elev.add(tri(TILE_COARSE).sub(0.5).mul(2).mul(coarse)).add(tri(TILE_FINE).sub(0.5).mul(2).mul(fine));
   return float(1).add(cratered(h, elev, dir).mul(EXAG));
 }
 

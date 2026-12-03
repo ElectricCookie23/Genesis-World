@@ -13,7 +13,7 @@ import {
   uniform, varying, vec2, vec3,
 } from 'three/tsl';
 import { ign } from './flora';
-import { streetTraffic, towerSigns, trains } from './streetlife';
+import { streetSides, streetTraffic, towerSigns, trains } from './streetlife';
 import { groundShadow } from './shadows';
 import type { Grid } from '../../sim/world';
 import type { CellSnapshot, SettlementInfo } from '../../shared/protocol';
@@ -193,7 +193,9 @@ class Shape {
   }
 }
 
-/** Models are about one unit wide and stand on the origin. */
+/** How high the plain strip at the foot of a wall is. */
+const FOOT = 0.03;
+
 /**
  * Cut every triangle until no edge climbs more than `most`, so that a wall can curve. Each edge is judged by itself
  * and cut in the middle, so the triangles on both sides of it still meet. (Nothing bends below the ground: the posts down
@@ -204,7 +206,16 @@ export function cutByHeight(source: BufferGeometry, most: number): BufferGeometr
   const names = Object.keys(g.attributes), sizes = names.map((n) => g.getAttribute(n).itemSize), yAt = sizes.slice(0, names.indexOf('position')).reduce((a, b) => a + b, 0) + 1;
   const vertex = (i: number): number[] => names.flatMap((n, k) => Array.from({ length: sizes[k]! }, (_, c) => g.getAttribute(n).getComponent(i, c)));
   const todo: number[][][] = [], done: number[][] = [];
-  for (let i = 0; i < g.getAttribute('position').count; i += 3) todo.push([vertex(i), vertex(i + 1), vertex(i + 2)]);
+  for (let i = 0; i < g.getAttribute('position').count; i += 3) {
+    const t = [vertex(i), vertex(i + 1), vertex(i + 2)], high = t.filter((v) => v[yAt]! > FOOT), low = t.filter((v) => v[yAt]! <= FOOT);
+    // a strip along the foot of every wall: it is what the shader draws down into the ground (with the whole wall drawn
+    // down, its lowest windows were stretched into black sheets)
+    if (!high.length || !low.length || low.some((v) => v[yAt]! < -0.01)) { todo.push(t); continue; }
+    const alone = high.length === 1 ? high[0]! : low[0]!, k = t.indexOf(alone), b = t[(k + 1) % 3]!, c = t[(k + 2) % 3]!;
+    const at = (q: number[]): number[] => { const f = (FOOT - alone[yAt]!) / (q[yAt]! - alone[yAt]!); return alone.map((v, n) => v + (q[n]! - v) * f); };
+    const ab = at(b), ac = at(c);
+    todo.push([alone, ab, ac], [ab, b, c], [ab, c, ac]);
+  }
   for (let t = todo.pop(); t; t = todo.pop()) {
     const climb = [0, 1, 2].map((e) => Math.abs(Math.max(0, t![e]![yAt]!) - Math.max(0, t![(e + 1) % 3]![yAt]!))), e = climb.indexOf(Math.max(...climb));
     if (climb[e]! <= most) { done.push(...t); continue; }
@@ -722,7 +733,7 @@ export class Towns {
       const boat = kind === 'boat';
       const slotCap = boat ? 96 : kind === 'house' || kind === 'road' ? cap : kind === 'hut' || kind === 'wall' ? Math.ceil(cap / 2) : kind === 'rail' || kind === 'canal' || kind === 'arch' || kind === 'pole' || kind === 'pipe' || kind === 'pylon' ? Math.ceil(cap / 8) : WONDER_MODELS.has(kind) ? 24 : kind === 'gate' || kind === 'lake' ? 64 : kind === 'scaffold' || kind === 'hoist' || kind === 'crane' ? 48 : kind === 'cart' ? 160 : Math.ceil(cap / 4);
       const curved = HEIGHT[kind] !== undefined && !WONDER_MODELS.has(kind) && !STRAIGHT.has(kind);
-      const g = curved ? cutByHeight(buildBuilding(kind), Math.max(0.5, HEIGHT[kind]! / 8)) : buildBuilding(kind);
+      const g = HEIGHT[kind] !== undefined ? cutByHeight(buildBuilding(kind), curved ? Math.max(0.5, HEIGHT[kind]! / 8) : 1e9) : buildBuilding(kind);
       if (HEIGHT[kind] !== undefined || ALSO_SOLID.has(kind)) {
         const at = g.getAttribute('position');
         let top = 0;
@@ -767,8 +778,6 @@ export class Towns {
         const depthOk: N = shaped ? aForm.w.mul(0.00011) : float(0);
         const dry: N = boat ? float(1) : step(seaR.add(0.00002).sub(depthOk), radius);
         let facing: N = normalGeometry;
-        // how high above its own floor each corner is: below it there is foundation, and no windows
-        let floorAt: N = float(1);
         if (DRAPED.has(kind)) {
           // Streets and walls lie along the ground: every corner finds the ground under itself, where a building
           // stands level on the ground under its middle. (As rigid slabs, stretches of road on a slope were half
@@ -817,7 +826,6 @@ export class Towns {
             const built: N = aData.z.negate().mul(tall.mul(1.02)).mul(aForm.x).mul(mix(float(1), broken, step(aData.w, -0.5)));
             const rising: N = step(aData.z, -0.0005);
             geo = (vec3 as any)(geo.x, (min as any)(geo.y, mix(float(1e3), built, rising)), geo.z);
-            floorAt = geo.y;
             // then its floor is lifted on its posts, or sunk into the ground so that only the top shows
             // (a lift is a height in model units; a sink is a share of the building's own height, so that a mound always shows)
             geo = geo.add((vec3 as any)(0, mix(aForm.z, aForm.z.mul(aForm.x).mul(tall), step(aForm.z, 0)), 0));
@@ -841,7 +849,7 @@ export class Towns {
         }
         const nW: N = varying(normalize(rotate(facing, aQuat)));
         const vPart: N = varying(attribute('bpart', 'float'));
-        const vFloor: N = varying((vec3 as any)(attribute('buv', 'vec2'), floorAt)), vUv: N = vFloor.xy;
+        const vUv: N = varying(attribute('buv', 'vec2'));
         const vData: N = varying(aData);
         const vTint: N = varying(attribute('iTint', 'vec3')), vLight: N = varying(attribute('iLight', 'vec3'));
         const vBase: N = varying(base);
@@ -865,7 +873,7 @@ export class Towns {
         const px: N = fract(wUv.x), py: N = fract(vUv.y), vPane: N = varying(attribute('iShape', 'vec4').w);
         const within = (x0: number, x1: number, y0: number, y1: number): N => step(x0, px).mul(step(px, x1)).mul(step(y0, py)).mul(step(py, y1));
         const pane = (k: number): N => step(abs(vPane.sub(k)), 0.5);
-        const inPane: N = within(0.22, 0.78, 0.3, 0.8).mul(pane(0)).add(step((vec2 as any)(px.sub(0.5), py.sub(0.55)).length(), 0.3).mul(pane(1))).add(within(0.36, 0.64, 0.12, 0.9).mul(pane(2))).add(within(0, 1, 0.42, 0.74).mul(pane(3))).mul(step(0, vFloor.z));
+        const inPane: N = within(0.22, 0.78, 0.3, 0.8).mul(pane(0)).add(step((vec2 as any)(px.sub(0.5), py.sub(0.55)).length(), 0.3).mul(pane(1))).add(within(0.36, 0.64, 0.12, 0.9).mul(pane(2))).add(within(0, 1, 0.42, 0.74).mul(pane(3)));
         const paneRnd = fract(sin(dot(cell.add(vData.y.mul(91)), vec2(127.1, 311.7))).mul(43758.5453));
         const litPane = step(paneRnd, vData.z).mul(inPane);
         const glass = inPane.mul(is(PART.windows));
@@ -929,7 +937,7 @@ export class Towns {
       // what moves about the streets and towers of a late city is drawn from their own data
       const shared = { iDir, iQuat, iData, iLight, iForm };
       const rider = kind === 'road' ? streetTraffic(data, erosionTex, shared, slotCap) : kind === 'rail' ? trains(data, erosionTex, shared, slotCap, 0.045, 1) : kind === 'skyrail' ? trains(data, erosionTex, shared, slotCap, SKYRAIL, 2) : kind === 'highrise' || kind === 'skytower' || kind === 'slab' ? towerSigns(data, erosionTex, shared, slotCap, HEIGHT[kind]!, kind === 'slab' ? 0.3 : 0) : null;
-      if (rider) { this.riders.push([kind, rider]); this.meshes.push(rider); }
+      for (const extra of kind === 'road' ? [rider, streetSides(data, erosionTex, shared, slotCap)] : [rider]) if (extra) { this.riders.push([kind, extra]); this.meshes.push(extra); }
       // what stands up lays a shadow on the ground (not the things that lie along it, nor boats)
       if (HEIGHT[kind] !== undefined) {
         const shadow = groundShadow(data, erosionTex, cloudShadow, iDir, iData, { tall: HEIGHT[kind]!, wide: SHADOW_WIDE[kind] ?? 1.1, dark: 0.7 }, slotCap);

@@ -10,6 +10,12 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (second): streets you can see
+
+- **In towns near a river the streets, their traffic and the feet of the houses lay under the ground.** `groundRadiusNode` cut a bed along rivers, which the land itself and the walker never had. The cut is gone (`setGroundRivers` with it): one height for everything.
+- **Streets have kerbs and lamps** (`streetSides` in `gfx/streetlife.ts`), drawn from the streets' own data. Lamps are lit at night in the colour of the country's lights.
+- **Windows** are no longer stretched into black sheets where a wall runs down into a slope (`FOOT` in `gfx/buildings.ts`).
+
 ## Mac session to the cloud sessions, 2026-12-04: towns from above, and ruins
 
 Measured on the Mac at full resolution, high quality. Seen from high up, a world with towns took 39.8 ms a frame and now takes 21.1.
