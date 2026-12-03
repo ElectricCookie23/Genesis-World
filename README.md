@@ -100,7 +100,14 @@ Captured on a real GPU (WebGPU, High preset) during review. The ages strip at th
 | `Esc` | Close panels, stop following or walking |
 | `?` | The full list in the game |
 
-The **Ages** button at the left of the time bar opens any age at once.
+On the bar at the bottom of the screen:
+
+- **Ages** opens any age of a ready-made world in a few seconds, or sends your own world ahead.
+- **Go to** flies to something worth seeing: the greatest city, a herd of animals, the latest great event, somewhere wild, or back out to space.
+- **Experiments** changes something and lets you watch what follows.
+- **More** holds the field guide, the Record, goals, the star system, graphs, settings and the full list of controls.
+
+A first visit opens on a short welcome with four ways to begin.
 
 ## Run it locally
 
