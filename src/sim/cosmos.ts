@@ -111,6 +111,9 @@ export class Cosmos {
   bursts = 0;
   /** The year the star leaves its long steady life. */
   giantAt: number;
+  /** The year the star begins to brighten noticeably (later for a long-lived small star, sooner for a big one). */
+  brightAt: number;
+  lifeScale: number;
   starPhase = 0;
   /** How much larger than in its prime the star looks in the sky. */
   swell = 1;
@@ -123,7 +126,8 @@ export class Cosmos {
   fleets: Fleet[] = [];
   reports: Report[] = [];
 
-  constructor(rng: RNG, cometPeriod: number) {
+  /** lifeScale: how long this kind of star lives beside a Sun-like one (src/shared/recipe.ts). */
+  constructor(rng: RNG, cometPeriod: number, lifeScale = 1) {
     this.rng = rng;
     const r = rng;
     this.starName = placeName(r);
@@ -146,7 +150,9 @@ export class Cosmos {
     // rare things, each on its own date so a world can be read ahead of time by nobody
     this.flybyAt = r.range(260e6, 900e6);
     this.burstAt = r.range(180e6, 1100e6);
-    this.giantAt = r.range(650e6, 900e6);
+    this.giantAt = r.range(650e6, 900e6) * lifeScale;
+    this.brightAt = 380e6 * lifeScale;
+    this.lifeScale = lifeScale;
   }
 
   get rock(): Body { return this.bodies[0]!; }
@@ -161,7 +167,7 @@ export class Cosmos {
   /** The star's brightness as the planet feels it: the star's own, thinned by distance. */
   solar(year: number): number {
     // a star in its prime brightens very slowly (as before this module existed)
-    let lum = year > 380e6 ? 1 + ((year - 380e6) / 1e9) * 0.3 : 1;
+    let lum = year > this.brightAt ? 1 + ((year - this.brightAt) / (1e9 * this.lifeScale)) * 0.3 : 1;
     if (year > this.giantAt) {
       const t = year - this.giantAt;
       const a = Math.min(1, t / SUBGIANT_YEARS), b = Math.max(0, Math.min(1, (t - SUBGIANT_YEARS) / GIANT_YEARS));

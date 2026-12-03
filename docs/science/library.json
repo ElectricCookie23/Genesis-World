@@ -1,8 +1,8 @@
 {
  "made": "2026-12-03",
  "source": "OpenAlex (https://openalex.org): peer-reviewed journal articles and reviews, best match first, cited 30 times or more (5 for narrow topics), health sciences left out",
- "count": 1466,
- "topics": 110,
+ "count": 1530,
+ "topics": 116,
  "works": [
   {
    "doi": "10.1093/mnras/stx2844",
@@ -314,10 +314,12 @@
    "match": "strong",
    "field": "Stars and their light",
    "topics": [
-    "stellar evolution main sequence luminosity"
+    "stellar evolution main sequence luminosity",
+    "mass-luminosity relation main sequence stars"
    ],
    "systems": [
-    "sim/cosmos.ts (the star's brightening and swelling)"
+    "sim/cosmos.ts (the star's brightening and swelling)",
+    "shared/recipe.ts (a star's light from its mass)"
    ],
    "free_to_read": true,
    "free_url": "https://doi.org/10.1088/0004-6256/149/4/131",
@@ -2454,6 +2456,1798 @@
    "discipline": "Physics and Astronomy"
   },
   {
+   "doi": "10.1088/0067-0049/190/1/1",
+   "title": "A SURVEY OF STELLAR FAMILIES: MULTIPLICITY OF SOLAR-TYPE STARS",
+   "authors": [
+    "Deepak Raghavan",
+    "Harold A. McAlister",
+    "Todd J. Henry",
+    "David W. Latham",
+    "Geoffrey W. Marcy",
+    "Brian D. Mason"
+   ],
+   "more_authors": 3,
+   "year": 2010,
+   "journal": "The Astrophysical Journal Supplement Series",
+   "kind": "article",
+   "cited_by": 2194,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar multiplicity binary fraction solar-type stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (how often a world has two suns)"
+   ],
+   "free_to_read": true,
+   "free_url": "http://arxiv.org/abs/1007.0414",
+   "licence": null,
+   "openalex": "https://openalex.org/W2072885036",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1088/0067-0049/203/2/30",
+   "title": "MULTIPLICITY AMONG F-TYPE STARS",
+   "authors": [
+    "Klaus Fuhrmann",
+    "R. Chini"
+   ],
+   "more_authors": 0,
+   "year": 2012,
+   "journal": "The Astrophysical Journal Supplement Series",
+   "kind": "article",
+   "cited_by": 223,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar multiplicity binary fraction solar-type stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (how often a world has two suns)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1088/0067-0049/203/2/30",
+   "licence": null,
+   "openalex": "https://openalex.org/W2007693942",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1093/mnras/stt1932",
+   "title": "The VAST Survey – III. The multiplicity of A-type stars within 75 pc",
+   "authors": [
+    "Robert J. De Rosa",
+    "Jenny Patience",
+    "Paul Anthony Wilson",
+    "Adam C. Schneider",
+    "Sloane Wiktorowicz",
+    "A. Vigan"
+   ],
+   "more_authors": 8,
+   "year": 2013,
+   "journal": "Monthly Notices of the Royal Astronomical Society",
+   "kind": "article",
+   "cited_by": 370,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar multiplicity binary fraction solar-type stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (how often a world has two suns)"
+   ],
+   "free_to_read": true,
+   "free_url": "http://arxiv.org/abs/1311.7141",
+   "licence": null,
+   "openalex": "https://openalex.org/W1997308629",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1038/s41550-025-02610-x",
+   "title": "A high fraction of close massive binary stars at low metallicity",
+   "authors": [
+    "Hugues Sana",
+    "T. Shenar",
+    "J. Bodensteiner",
+    "N. Britavskiy",
+    "N. Langer",
+    "D. J. Lennon"
+   ],
+   "more_authors": 71,
+   "year": 2025,
+   "journal": "Nature Astronomy",
+   "kind": "article",
+   "cited_by": 65,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar multiplicity binary fraction solar-type stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (how often a world has two suns)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://lirias.kuleuven.be/handle/20.500.12942/772794",
+   "licence": "other-oa",
+   "openalex": "https://openalex.org/W4413908479",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1088/0004-6256/140/2/510",
+   "title": "SUBSYSTEMS IN NEARBY SOLAR-TYPE WIDE BINARIES",
+   "authors": [
+    "Andrei A. Tokovinin",
+    "Markus Hartung",
+    "Thomas L. Hayward"
+   ],
+   "more_authors": 0,
+   "year": 2010,
+   "journal": "The Astronomical Journal",
+   "kind": "article",
+   "cited_by": 34,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar multiplicity binary fraction solar-type stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (how often a world has two suns)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1088/0004-6256/140/2/510",
+   "licence": null,
+   "openalex": "https://openalex.org/W2085464080",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1093/mnras/stv384",
+   "title": "The M-dwarfs in Multiples (MinMs) survey – I. Stellar multiplicity among low-mass stars within 15 pc★",
+   "authors": [
+    "Kimberly Ward-Duong",
+    "Jenny Patience",
+    "Robert J. De Rosa",
+    "J. Bulger",
+    "Abhijith Rajan",
+    "S. P. Goodwin"
+   ],
+   "more_authors": 3,
+   "year": 2015,
+   "journal": "Monthly Notices of the Royal Astronomical Society",
+   "kind": "article",
+   "cited_by": 145,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar multiplicity binary fraction solar-type stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (how often a world has two suns)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1093/mnras/stv384",
+   "licence": null,
+   "openalex": "https://openalex.org/W2010151558",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1051/0004-6361/202450311",
+   "title": "The wide binary frequency of metal-poor stars",
+   "authors": [
+    "Nicolas Lodieu",
+    "Antonio Pérez-Garrido",
+    "J.-Y. Zhang",
+    "Eduardo L. Martín",
+    "Rafael Rebolo",
+    "F. Pérez-Toledo"
+   ],
+   "more_authors": 2,
+   "year": 2025,
+   "journal": "Astronomy and Astrophysics",
+   "kind": "article",
+   "cited_by": 6,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar multiplicity binary fraction solar-type stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (how often a world has two suns)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1051/0004-6361/202450311",
+   "licence": "cc-by",
+   "openalex": "https://openalex.org/W4406267226",
+   "discipline": "Physics and Astronomy",
+   "abstract": "Context. This study is aimed at identifying possible low-mass and sub-stellar companions to stars with well-determined metallicities. We investigate the multiplicity of metal-poor stars along with its impact on formation processes in the conditions of the early universe. Aims. Our goal is to look for wide common proper motion companions to metal-poor stars and study the binarity frequency at low metallicity with astrometry from large-scale catalogues, including Gaia, Visible and Infrared Survey Telescope for Astronomy (VISTA) Hemisphere Survey (VHS), and Wide Field Infrared Survey Explorer (WISE). Methods. We used the stellar parameter determination from the latest release of the Gaia catalogue to identify metal-poor stars over the entire sky. We combined the Gaia sample with other public catalogues and spectroscopic determinations for a given sub-sample to refine the stellar metallicities. We also considered, as input, other public catalogues of metal-poor stars to look for co-moving companions. We also obtained our own high-resolution images of a sub-sample with the lucky imaging technique. Results. We only found a few bona fide co-moving systems among a sample of 610 metal-poor stars with metallicities below −1.5 dex in the full sky. We inferred a multiplicity rate below 3%, with 3σ completeness for projected separations larger than 8 au, after taking into account incompleteness and any other limiting factors of our search. At closer separations, we found a minimum binary fraction of 20% that appears to be relatively independent of metallicity. Conclusions. We conclude that the multiplicity fraction of solar-type stars is relatively independent of metallicity for close-in companions with projected separations below ∼8 au. At separations between 8 and 10 000 au, the binary fraction of metal-poor stars drops significantly to a few percent and is significantly lower than the multiplicity derived for the solar-metallicity case. We interpret these similarities and differences as being due to the chemistry at work in molecular clouds as well as disruption effects attributed to the old age of sub-dwarfs."
+  },
+  {
+   "doi": "10.1111/j.1365-2966.2011.18476.x",
+   "title": "Nearby stars of the Galactic disc and halo - V",
+   "authors": [
+    "Klaus Fuhrmann"
+   ],
+   "more_authors": 0,
+   "year": 2011,
+   "journal": "Monthly Notices of the Royal Astronomical Society",
+   "kind": "article",
+   "cited_by": 175,
+   "match": "weak",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar multiplicity binary fraction solar-type stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (how often a world has two suns)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1111/j.1365-2966.2011.18476.x",
+   "licence": null,
+   "openalex": "https://openalex.org/W2114095787",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1002/asna.200310173",
+   "title": "Nearby stars of the Galactic disk and halo. III.",
+   "authors": [
+    "Klaus Fuhrmann"
+   ],
+   "more_authors": 0,
+   "year": 2003,
+   "journal": "Astronomische Nachrichten",
+   "kind": "article",
+   "cited_by": 310,
+   "match": "weak",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar multiplicity binary fraction solar-type stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (how often a world has two suns)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2064743375",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1086/381952",
+   "title": "A Near-Infrared Multiplicity Survey of Class I/Flat-Spectrum Systems in Six Nearby Molecular Clouds",
+   "authors": [
+    "Karl E. Haisch",
+    "Thomas P. Greene",
+    "M. Barsony",
+    "Steven W. Stahler"
+   ],
+   "more_authors": 0,
+   "year": 2004,
+   "journal": "The Astronomical Journal",
+   "kind": "article",
+   "cited_by": 90,
+   "match": "weak",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar multiplicity binary fraction solar-type stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (how often a world has two suns)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1086/381952",
+   "licence": null,
+   "openalex": "https://openalex.org/W2055568158",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1086/344175",
+   "title": "An Infrared Multiplicity Survey of Class I/Flat-Spectrum Systems in the ρ Ophiuchi and Serpens Molecular Clouds",
+   "authors": [
+    "Karl E. Haisch",
+    "M. Barsony",
+    "Thomas P. Greene",
+    "Michael E. Ressler"
+   ],
+   "more_authors": 0,
+   "year": 2002,
+   "journal": "The Astronomical Journal",
+   "kind": "article",
+   "cited_by": 55,
+   "match": "weak",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar multiplicity binary fraction solar-type stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (how often a world has two suns)"
+   ],
+   "free_to_read": true,
+   "free_url": "http://arxiv.org/abs/astro-ph/0209224",
+   "licence": null,
+   "openalex": "https://openalex.org/W2073724626",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1093/mnras/stz1397",
+   "title": "The GALAH survey: unresolved triple Sun-like stars discovered by the Gaia mission",
+   "authors": [
+    "Klemen Čotar",
+    "T. Zwitter",
+    "G. Traven",
+    "Janez Kos",
+    "M. Asplund",
+    "Joss Bland‐Hawthorn"
+   ],
+   "more_authors": 13,
+   "year": 2019,
+   "journal": "Monthly Notices of the Royal Astronomical Society",
+   "kind": "article",
+   "cited_by": 8,
+   "match": "weak",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar multiplicity binary fraction solar-type stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (how often a world has two suns)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1093/mnras/stz1397",
+   "licence": null,
+   "openalex": "https://openalex.org/W2936494458",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1051/0004-6361/202142418",
+   "title": "Probing the low-mass end of the companion mass function for O-type stars",
+   "authors": [
+    "Maddalena Reggiani",
+    "A. Rainot",
+    "Hugues Sana",
+    "L. A. Almeida",
+    "Saida M. Caballero-Nieves",
+    "Kaitlin M. Kratter"
+   ],
+   "more_authors": 3,
+   "year": 2022,
+   "journal": "Astronomy and Astrophysics",
+   "kind": "article",
+   "cited_by": 14,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar multiplicity binary fraction solar-type stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (how often a world has two suns)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1051/0004-6361/202142418",
+   "licence": "cc-by",
+   "openalex": "https://openalex.org/W4200393434",
+   "discipline": "Physics and Astronomy",
+   "abstract": "Context. Past observations of O-type stars in the Galaxy have shown that almost all massive stars are part of a binary or higher-order multiple system. Given the wide range of separations at which these companions are found, several observational techniques have been adopted to characterize them. Despite the recent advancements in interferometric and adaptive optics observations, contrasts greater than 4 in the H band have never been reached between 100 and 1000 mas. Aims. Using new adaptive optics (AO) assisted coronagraphic observations, we aim to study the multiplicity properties of a sample of 18 dwarf (or sub-giant) O stars in the galactic field and in OB associations to probe the existence of stellar companions in the angular separation range from 0.″15 to 6″ down to very low mass ratios. Methods. We used VLT/SPHERE to observe simultaneously with the IRDIS and IFS sub-systems 18 O-type stars within 6 kpc and ages between 1 and 5 Myr. The IFS YJH band observations have allowed us to probe the presence of sub-solar companions in a 1.7″ × 1.7″ field-of-view down to magnitude limits of ΔH = 10 at 0.″4. In the wider 12″ × 12″ IRDIS field-of-view, we reached contrasts of ΔK = 12 at 1″, enabling us to look for even fainter companions at larger angular separations and to probe the source density of the surrounding portion of the sky. Results. This paper presents five newly discovered intermediate (< 1″) separation companions, three of which are smaller than 0.2 M⊙. If confirmed by future analyses of proper motions, these new detections represent the lowest-mass companions ever found around O-type stars. Additionally, 29 other sources are found in the IRDIS field-of-view with spurious association probabilities smaller than 5%. Assuming that all sources detected within 1″ are physically bound companions, the observed (uncorrected for bias) fraction of companions for O-type stars between 150 and 900 mas is 0.39 ± 0.15, whereas it increases to 1.6 ± 0.3 in the separation range from 0.″9 to 6″. Conclusions. These findings clearly support the notion that massive stars form almost exclusively in multiple systems, serving as proof of concept that supports the application of larger AO-assisted coronagraphic surveys as a crucial step in placing constraints on the multiplicity properties of massive star companions in regions of the parameter space that have previously go"
+  },
+  {
+   "doi": "10.1093/mnras/288.1.145",
+   "title": "The universality of the stellar initial mass function",
+   "authors": [
+    "Paolo Padoan",
+    "Åke Nordlund",
+    "Bernard J. T. Jones"
+   ],
+   "more_authors": 0,
+   "year": 1997,
+   "journal": "Monthly Notices of the Royal Astronomical Society",
+   "kind": "article",
+   "cited_by": 588,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar initial mass function"
+   ],
+   "systems": [
+    "shared/recipe.ts (which kind of star a world has)"
+   ],
+   "free_to_read": true,
+   "free_url": "http://arxiv.org/abs/astro-ph/9703110",
+   "licence": null,
+   "openalex": "https://openalex.org/W1999538730",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1086/341790",
+   "title": "The Stellar Initial Mass Function from Turbulent Fragmentation",
+   "authors": [
+    "Paolo Padoan",
+    "Åke Nordlund"
+   ],
+   "more_authors": 0,
+   "year": 2002,
+   "journal": "The Astrophysical Journal",
+   "kind": "article",
+   "cited_by": 1179,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar initial mass function"
+   ],
+   "systems": [
+    "shared/recipe.ts (which kind of star a world has)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1086/341790",
+   "licence": null,
+   "openalex": "https://openalex.org/W2001401569",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1146/annurev-astro-082708-101642",
+   "title": "A Universal Stellar Initial Mass Function? A Critical Look at Variations",
+   "authors": [
+    "N. Bastian",
+    "Kevin R. Covey",
+    "Michael R. Meyer"
+   ],
+   "more_authors": 0,
+   "year": 2010,
+   "journal": "Annual Review of Astronomy and Astrophysics",
+   "kind": "review",
+   "cited_by": 1264,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar initial mass function"
+   ],
+   "systems": [
+    "shared/recipe.ts (which kind of star a world has)"
+   ],
+   "free_to_read": true,
+   "free_url": "http://arxiv.org/abs/1001.2965",
+   "licence": null,
+   "openalex": "https://openalex.org/W2086095637",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1093/mnras/256.4.641",
+   "title": "Towards understanding the stellar initial mass function",
+   "authors": [
+    "Richard B. Larson"
+   ],
+   "more_authors": 0,
+   "year": 1992,
+   "journal": "Monthly Notices of the Royal Astronomical Society",
+   "kind": "article",
+   "cited_by": 150,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar initial mass function"
+   ],
+   "systems": [
+    "shared/recipe.ts (which kind of star a world has)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1093/mnras/256.4.641",
+   "licence": null,
+   "openalex": "https://openalex.org/W2008804040",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1086/339392",
+   "title": "The Stellar Initial Mass Function in Primordial Galaxies",
+   "authors": [
+    "Fumitaka Nakamura",
+    "Masayuki Umemura"
+   ],
+   "more_authors": 0,
+   "year": 2002,
+   "journal": "The Astrophysical Journal",
+   "kind": "article",
+   "cited_by": 170,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar initial mass function"
+   ],
+   "systems": [
+    "shared/recipe.ts (which kind of star a world has)"
+   ],
+   "free_to_read": true,
+   "free_url": "http://arxiv.org/abs/astro-ph/0201497",
+   "licence": null,
+   "openalex": "https://openalex.org/W2022782755",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1093/mnras/sts479",
+   "title": "On the function describing the stellar initial mass function",
+   "authors": [
+    "Th. Maschberger"
+   ],
+   "more_authors": 0,
+   "year": 2012,
+   "journal": "Monthly Notices of the Royal Astronomical Society",
+   "kind": "article",
+   "cited_by": 166,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar initial mass function"
+   ],
+   "systems": [
+    "shared/recipe.ts (which kind of star a world has)"
+   ],
+   "free_to_read": true,
+   "free_url": "http://arxiv.org/abs/1212.0939",
+   "licence": null,
+   "openalex": "https://openalex.org/W2004953088",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1111/j.1365-2966.2008.14165.x",
+   "title": "The importance of radiative feedback for the stellar initial mass function",
+   "authors": [
+    "Matthew R. Bate"
+   ],
+   "more_authors": 0,
+   "year": 2009,
+   "journal": "Monthly Notices of the Royal Astronomical Society",
+   "kind": "article",
+   "cited_by": 315,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar initial mass function"
+   ],
+   "systems": [
+    "shared/recipe.ts (which kind of star a world has)"
+   ],
+   "free_to_read": true,
+   "free_url": "http://arxiv.org/abs/0811.1035",
+   "licence": null,
+   "openalex": "https://openalex.org/W2136020406",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1111/j.1365-2966.2005.08881.x",
+   "title": "Thermal physics, cloud geometry and the stellar initial mass function",
+   "authors": [
+    "Richard B. Larson"
+   ],
+   "more_authors": 0,
+   "year": 2005,
+   "journal": "Monthly Notices of the Royal Astronomical Society",
+   "kind": "article",
+   "cited_by": 389,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar initial mass function"
+   ],
+   "systems": [
+    "shared/recipe.ts (which kind of star a world has)"
+   ],
+   "free_to_read": true,
+   "free_url": "http://arxiv.org/abs/astro-ph/0412357",
+   "licence": null,
+   "openalex": "https://openalex.org/W2166026900",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1038/nature10972",
+   "title": "Systematic variation of the stellar initial mass function in early-type galaxies",
+   "authors": [
+    "Michele Cappellari",
+    "Richard M. McDermid",
+    "Katherine Alatalo",
+    "Leo Blitz",
+    "Maxime Bois",
+    "F. Bournaud"
+   ],
+   "more_authors": 19,
+   "year": 2012,
+   "journal": "Nature",
+   "kind": "article",
+   "cited_by": 677,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar initial mass function"
+   ],
+   "systems": [
+    "shared/recipe.ts (which kind of star a world has)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://research.rug.nl/en/publications/735ed26b-33db-47d6-bdd6-d63544bbe2d3",
+   "licence": "other-oa",
+   "openalex": "https://openalex.org/W2105954496",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1086/525014",
+   "title": "Evidence of Cosmic Evolution of the Stellar Initial Mass Function",
+   "authors": [
+    "Pieter G. van Dokkum"
+   ],
+   "more_authors": 0,
+   "year": 2008,
+   "journal": "The Astrophysical Journal",
+   "kind": "article",
+   "cited_by": 283,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar initial mass function"
+   ],
+   "systems": [
+    "shared/recipe.ts (which kind of star a world has)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1086/525014",
+   "licence": null,
+   "openalex": "https://openalex.org/W1967268952",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1146/annurev-astro-052622-031748",
+   "title": "The Physical Origin of the Stellar Initial Mass Function",
+   "authors": [
+    "P. Hennebelle",
+    "Michael Y Grudić"
+   ],
+   "more_authors": 0,
+   "year": 2024,
+   "journal": "Annual Review of Astronomy and Astrophysics",
+   "kind": "review",
+   "cited_by": 88,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar initial mass function"
+   ],
+   "systems": [
+    "shared/recipe.ts (which kind of star a world has)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1146/annurev-astro-052622-031748",
+   "licence": "cc-by",
+   "openalex": "https://openalex.org/W4395031381",
+   "discipline": "Physics and Astronomy",
+   "abstract": "Stars are among the most fundamental structures of our Universe. They comprise most of the baryonic and luminous mass of galaxies; synthesize heavy elements; and inject mass, momentum, and energy into the interstellar medium. They are also home to the planets. Because stellar properties are primarily decided by their mass, the so-called stellar initial mass function (IMF) is critical to the structuring of our Universe. We review the various physical processes and theories that have been put forward as well as the numerical simulations that have been carried out to explain the origin of the stellar IMF. Key messages from this review include the following: ▪ Gravity and turbulence most likely determine the power-law, high-mass part of the IMF. ▪ Depending of the Mach number and the density distribution, several regimes are possible, including Γ IMF ≃ 0, −0.8, −1, or −1.3, where d N /d log M ∝ M Γ IMF. These regimes are likely universal; however, the transition between these regimes is not. ▪ Protostellar jets can play a regulating influence on the IMF by injecting momentum into collapsing clumps and unbinding gas. ▪ The peak of the IMF may be a consequence of dust opacity and molecular hydrogen physics at the origin of the first hydrostatic core. This depends weakly on large-scale environmental conditions such as radiation, magnetic field, turbulence, or metallicity. This likely constitutes one reason for the relative universality of the IMF."
+  },
+  {
+   "doi": "10.1111/j.1365-2966.2012.20731.x",
+   "title": "The stellar initial mass function, core mass function and the last-crossing distribution",
+   "authors": [
+    "Philip F. Hopkins"
+   ],
+   "more_authors": 0,
+   "year": 2012,
+   "journal": "Monthly Notices of the Royal Astronomical Society",
+   "kind": "article",
+   "cited_by": 224,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar initial mass function"
+   ],
+   "systems": [
+    "shared/recipe.ts (which kind of star a world has)"
+   ],
+   "free_to_read": true,
+   "free_url": "http://arxiv.org/abs/1201.4387",
+   "licence": null,
+   "openalex": "https://openalex.org/W1572511675",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1017/pasa.2018.29",
+   "title": "The Dawes Review 8: Measuring the Stellar Initial Mass Function",
+   "authors": [
+    "Andrew Hopkins"
+   ],
+   "more_authors": 0,
+   "year": 2018,
+   "journal": "Publications of the Astronomical Society of Australia",
+   "kind": "article",
+   "cited_by": 140,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar initial mass function"
+   ],
+   "systems": [
+    "shared/recipe.ts (which kind of star a world has)"
+   ],
+   "free_to_read": true,
+   "free_url": "http://arxiv.org/abs/1807.09949",
+   "licence": null,
+   "openalex": "https://openalex.org/W2883635962",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1046/j.1365-8711.1998.02045.x",
+   "title": "Early star formation and the evolution of the stellar initial mass function in galaxies",
+   "authors": [
+    "Richard B. Larson"
+   ],
+   "more_authors": 0,
+   "year": 1998,
+   "journal": "Monthly Notices of the Royal Astronomical Society",
+   "kind": "article",
+   "cited_by": 538,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "stellar initial mass function"
+   ],
+   "systems": [
+    "shared/recipe.ts (which kind of star a world has)"
+   ],
+   "free_to_read": true,
+   "free_url": "http://arxiv.org/abs/astro-ph/9808145",
+   "licence": null,
+   "openalex": "https://openalex.org/W2053321229",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1086/116685",
+   "title": "The mass-luminosity relation for stars of mass 1.0 to 0.08 solar mass",
+   "authors": [
+    "Todd J. Henry",
+    "Jr. McCarthy D. W."
+   ],
+   "more_authors": 0,
+   "year": 1993,
+   "journal": "The Astronomical Journal",
+   "kind": "article",
+   "cited_by": 514,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "mass-luminosity relation main sequence stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (a star's light from its mass)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2080769070",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1111/j.1365-2966.2007.12086.x",
+   "title": "Mass-luminosity relation of intermediate-mass stars",
+   "authors": [
+    "O. Yu. Malkov"
+   ],
+   "more_authors": 0,
+   "year": 2007,
+   "journal": "Monthly Notices of the Royal Astronomical Society",
+   "kind": "article",
+   "cited_by": 131,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "mass-luminosity relation main sequence stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (a star's light from its mass)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2160908433",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.3847/0004-6256/152/5/141",
+   "title": "THE SOLAR NEIGHBORHOOD. XXXVII. THE MASS–LUMINOSITY RELATION FOR MAIN-SEQUENCE M DWARFS*",
+   "authors": [
+    "George F. Benedict",
+    "Todd J. Henry",
+    "O. G. Franz",
+    "Barbara E. McArthur",
+    "Lawrence H. Wasserman",
+    "Wei‐Chun Jao"
+   ],
+   "more_authors": 5,
+   "year": 2016,
+   "journal": "The Astronomical Journal",
+   "kind": "article",
+   "cited_by": 250,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "mass-luminosity relation main sequence stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (a star's light from its mass)"
+   ],
+   "free_to_read": true,
+   "free_url": "http://arxiv.org/abs/1608.04775",
+   "licence": null,
+   "openalex": "https://openalex.org/W2517381349",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1086/166322",
+   "title": "Low-Mass Stars. II. The Core Mass--Luminosity Relations for Low-Mass Stars",
+   "authors": [
+    "Arnold I. Boothroyd",
+    "I.‐Juliana Sackmann"
+   ],
+   "more_authors": 0,
+   "year": 1988,
+   "journal": "The Astrophysical Journal",
+   "kind": "article",
+   "cited_by": 92,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "mass-luminosity relation main sequence stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (a star's light from its mass)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W1991509487",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1086/306793",
+   "title": "The Optical Mass‐Luminosity Relation at the End of the Main Sequence (0.08–0.20 M ⊙)",
+   "authors": [
+    "Todd J. Henry",
+    "O. G. Franz",
+    "Lawrence H. Wasserman",
+    "George F. Benedict",
+    "P. J. Shelus",
+    "P. A. Ianna"
+   ],
+   "more_authors": 2,
+   "year": 1999,
+   "journal": "The Astrophysical Journal",
+   "kind": "article",
+   "cited_by": 212,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "mass-luminosity relation main sequence stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (a star's light from its mass)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1086/306793",
+   "licence": null,
+   "openalex": "https://openalex.org/W2126026910",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1007/bf00642548",
+   "title": "On the mass-luminosity relation",
+   "authors": [
+    "George E. McCluskey",
+    "Y. Kondo"
+   ],
+   "more_authors": 0,
+   "year": 1972,
+   "journal": "Astrophysics and Space Science",
+   "kind": "article",
+   "cited_by": 31,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "mass-luminosity relation main sequence stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (a star's light from its mass)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2088979184",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1051/0004-6361:20053046",
+   "title": "Metallicity of M dwarfs: I. A photometric calibration and the impact on the mass-luminosity relation at the bottom of the main sequence",
+   "authors": [
+    "Xavier Bonfils",
+    "X. Delfosse",
+    "Stéphane Udry",
+    "Nuno C. Santos",
+    "T. Forveille",
+    "Damien Ségransan"
+   ],
+   "more_authors": 0,
+   "year": 2005,
+   "journal": "Astronomy and Astrophysics",
+   "kind": "article",
+   "cited_by": 277,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "mass-luminosity relation main sequence stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (a star's light from its mass)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1051/0004-6361:20053046",
+   "licence": null,
+   "openalex": "https://openalex.org/W1577636405",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1051/0004-6361:20030313",
+   "title": "Eclipsing binaries and the mass-luminosity relation",
+   "authors": [
+    "O. Yu. Malkov"
+   ],
+   "more_authors": 0,
+   "year": 2003,
+   "journal": "Astronomy and Astrophysics",
+   "kind": "article",
+   "cited_by": 36,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "mass-luminosity relation main sequence stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (a star's light from its mass)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1051/0004-6361:20030313",
+   "licence": null,
+   "openalex": "https://openalex.org/W2143919987",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1093/mnras/stu651",
+   "title": "The effect of starspots on the radii of low-mass pre-main-sequence stars",
+   "authors": [
+    "R. J. Jackson",
+    "R. D. Jeffries"
+   ],
+   "more_authors": 0,
+   "year": 2014,
+   "journal": "Monthly Notices of the Royal Astronomical Society",
+   "kind": "article",
+   "cited_by": 58,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "mass-luminosity relation main sequence stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (a star's light from its mass)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1093/mnras/stu651",
+   "licence": null,
+   "openalex": "https://openalex.org/W2101890088",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1093/mnras/262.3.545",
+   "title": "The distribution of low-mass stars in the Galactic disc",
+   "authors": [
+    "Pavel Kroupa",
+    "Christopher A. Tout",
+    "Gerard F. Gilmore"
+   ],
+   "more_authors": 0,
+   "year": 1993,
+   "journal": "Monthly Notices of the Royal Astronomical Society",
+   "kind": "article",
+   "cited_by": 1966,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "mass-luminosity relation main sequence stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (a star's light from its mass)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2009489905",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1086/304422",
+   "title": "The Hyades Binariesθ1Tauri andθ2Tauri: The Distance to the Cluster and the Mass‐Luminosity Relation",
+   "authors": [
+    "Guillermo Torres",
+    "Robert P. Stefanik",
+    "David W. Latham"
+   ],
+   "more_authors": 0,
+   "year": 1997,
+   "journal": "The Astrophysical Journal",
+   "kind": "article",
+   "cited_by": 70,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "mass-luminosity relation main sequence stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (a star's light from its mass)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1086/304422",
+   "licence": null,
+   "openalex": "https://openalex.org/W1614332684",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1086/342315",
+   "title": "Large Magellanic Cloud Bump Cepheids: Probing the Stellar Mass‐Luminosity Relation",
+   "authors": [
+    "S. Keller",
+    "P. R. Wood"
+   ],
+   "more_authors": 0,
+   "year": 2002,
+   "journal": "The Astrophysical Journal",
+   "kind": "article",
+   "cited_by": 58,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "mass-luminosity relation main sequence stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (a star's light from its mass)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1086/342315",
+   "licence": null,
+   "openalex": "https://openalex.org/W1964691766",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1086/159771",
+   "title": "The Hyades binary HD 27130 and the mass-luminosity relation and distance of the Hyades cluster",
+   "authors": [
+    "R. D. McClure"
+   ],
+   "more_authors": 0,
+   "year": 1982,
+   "journal": "The Astrophysical Journal",
+   "kind": "article",
+   "cited_by": 39,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "mass-luminosity relation main sequence stars"
+   ],
+   "systems": [
+    "shared/recipe.ts (a star's light from its mass)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2059318671",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1088/0004-637x/769/2/141",
+   "title": "STELLAR AGES AND CONVECTIVE CORES IN FIELD MAIN-SEQUENCE STARS: FIRST ASTEROSEISMIC APPLICATION TO TWO KEPLER TARGETS",
+   "authors": [
+    "V. Silva Aguirre",
+    "Sarbani Basu",
+    "I. M. Brandão",
+    "Jørgen Christensen-Dalsgaard",
+    "S. Deheuvels",
+    "G. Doğan"
+   ],
+   "more_authors": 18,
+   "year": 2013,
+   "journal": "The Astrophysical Journal",
+   "kind": "article",
+   "cited_by": 155,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "main sequence lifetime stellar ages"
+   ],
+   "systems": [
+    "shared/recipe.ts (how long a star stays steady)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1088/0004-637x/769/2/141",
+   "licence": null,
+   "openalex": "https://openalex.org/W2003882705",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.3847/1538-4357/aafb76",
+   "title": "The Evolution of Flare Activity with Stellar Age",
+   "authors": [
+    "James R. A. Davenport",
+    "Kevin R. Covey",
+    "Riley Clarke",
+    "Austin C. Boeck",
+    "Jonathan Cornet",
+    "Suzanne L. Hawley"
+   ],
+   "more_authors": 0,
+   "year": 2019,
+   "journal": "The Astrophysical Journal",
+   "kind": "article",
+   "cited_by": 120,
+   "match": "weak",
+   "field": "Stars and their light",
+   "topics": [
+    "main sequence lifetime stellar ages"
+   ],
+   "systems": [
+    "shared/recipe.ts (how long a star stays steady)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.3847/1538-4357/aafb76",
+   "licence": "cc-by",
+   "openalex": "https://openalex.org/W2907947108",
+   "discipline": "Physics and Astronomy",
+   "abstract": "Using a recent census of flare stars from the Kepler survey, we have explored how flare activity evolves across stellar main-sequence lifetimes. We utilize a sample of 347 stars with robust flare activity detections and which have rotation periods measured via starspot modulations in their Kepler light curves. We consider three separate methods for quantifying flare activity from optical light curves and compare their utility for comparing flare activity between stars of differing ages and luminosities. These metrics include the fractional luminosity emitted in flares, the specific rate of flares emitted at a given energy, and a model for the entire flare frequency distribution (FFD). With all three approaches, we find that flare activity decreases for all low-mass stars as they spin down, and thus with age. Most striking is the evolution of the flare occurrence frequency distributions, which show no significant change in the power-law slope with age. Since our sample is preferentially constructed of younger, more active stars, our model overpredicts the superflare rate previously estimated for the Sun. Finally, we parameterize our best-fit model of the FFD for ease in predicting the rates of flares and their associated impacts on planet habitability and detection."
+  },
+  {
+   "doi": "10.1093/mnras/staa1332",
+   "title": "On the origin of the bimodal rotational velocity distribution in stellar clusters: rotation on the pre-main sequence",
+   "authors": [
+    "N. Bastian",
+    "Sebastian Kamann",
+    "Louis Amard",
+    "Corinne Charbonnel",
+    "L. Haemmerlé",
+    "Sean P. Matt"
+   ],
+   "more_authors": 0,
+   "year": 2020,
+   "journal": "Monthly Notices of the Royal Astronomical Society",
+   "kind": "article",
+   "cited_by": 48,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "main sequence lifetime stellar ages"
+   ],
+   "systems": [
+    "shared/recipe.ts (how long a star stays steady)"
+   ],
+   "free_to_read": true,
+   "free_url": "http://arxiv.org/abs/2005.01779",
+   "licence": null,
+   "openalex": "https://openalex.org/W3021293786",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1111/j.1365-2966.2011.19613.x",
+   "title": "No wide spread of stellar ages in the Orion Nebula Cluster",
+   "authors": [
+    "R. D. Jeffries",
+    "S. P. Littlefair",
+    "Tim Naylor",
+    "Nathan J. Mayne"
+   ],
+   "more_authors": 0,
+   "year": 2011,
+   "journal": "Monthly Notices of the Royal Astronomical Society",
+   "kind": "article",
+   "cited_by": 115,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "main sequence lifetime stellar ages"
+   ],
+   "systems": [
+    "shared/recipe.ts (how long a star stays steady)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1111/j.1365-2966.2011.19613.x",
+   "licence": null,
+   "openalex": "https://openalex.org/W1927915804",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1086/133942",
+   "title": "The Angular Momentum of Main Sequence Stars and Its Relation to Stellar Activity",
+   "authors": [
+    "Sidney Carne Wolff",
+    "T. Simon"
+   ],
+   "more_authors": 0,
+   "year": 1997,
+   "journal": "Publications of the Astronomical Society of the Pacific",
+   "kind": "article",
+   "cited_by": 94,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "main sequence lifetime stellar ages"
+   ],
+   "systems": [
+    "shared/recipe.ts (how long a star stays steady)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1086/133942",
+   "licence": null,
+   "openalex": "https://openalex.org/W2066660495",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1088/0004-637x/807/1/24",
+   "title": "THE AGE AND AGE SPREAD OF THE PRAESEPE AND HYADES CLUSTERS: A CONSISTENT, ∼800 Myr PICTURE FROM ROTATING STELLAR MODELS",
+   "authors": [
+    "Timothy D. Brandt",
+    "Chelsea X. Huang"
+   ],
+   "more_authors": 0,
+   "year": 2015,
+   "journal": "The Astrophysical Journal",
+   "kind": "article",
+   "cited_by": 172,
+   "match": "weak",
+   "field": "Stars and their light",
+   "topics": [
+    "main sequence lifetime stellar ages"
+   ],
+   "systems": [
+    "shared/recipe.ts (how long a star stays steady)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1088/0004-637x/807/1/24",
+   "licence": null,
+   "openalex": "https://openalex.org/W1618306648",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1093/mnras/sty949",
+   "title": "Circumstellar disc lifetimes in numerous galactic young stellar clusters",
+   "authors": [
+    "Alexander J. W. Richert",
+    "Konstantin V. Getman",
+    "Eric D. Feigelson",
+    "Michael A. Kuhn",
+    "Patrick S. Broos",
+    "Matthew S. Povich"
+   ],
+   "more_authors": 2,
+   "year": 2018,
+   "journal": "Monthly Notices of the Royal Astronomical Society",
+   "kind": "article",
+   "cited_by": 146,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "main sequence lifetime stellar ages"
+   ],
+   "systems": [
+    "shared/recipe.ts (how long a star stays steady)"
+   ],
+   "free_to_read": true,
+   "free_url": "http://arxiv.org/abs/1804.05076",
+   "licence": null,
+   "openalex": "https://openalex.org/W2796965931",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1086/185611",
+   "title": "The ages of globular cluster stars - Effects of rotation on pre-main-sequence, main-sequence, and turnoff evolution",
+   "authors": [
+    "Constantine P. Deliyannis",
+    "P. Demarque",
+    "Marc H. Pinsonneault"
+   ],
+   "more_authors": 0,
+   "year": 1989,
+   "journal": "The Astrophysical Journal",
+   "kind": "article",
+   "cited_by": 33,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "main sequence lifetime stellar ages"
+   ],
+   "systems": [
+    "shared/recipe.ts (how long a star stays steady)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2029786803",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1086/176759",
+   "title": "Uncertainties in the Modeling of Old Stellar Populations",
+   "authors": [
+    "S. Charlot",
+    "Guy Worthey",
+    "Alessandro Bressan"
+   ],
+   "more_authors": 0,
+   "year": 1996,
+   "journal": "The Astrophysical Journal",
+   "kind": "article",
+   "cited_by": 321,
+   "match": "weak",
+   "field": "Stars and their light",
+   "topics": [
+    "main sequence lifetime stellar ages"
+   ],
+   "systems": [
+    "shared/recipe.ts (how long a star stays steady)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2018886162",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1006/icar.1993.1010",
+   "title": "Habitable Zones around Main Sequence Stars",
+   "authors": [
+    "James F. Kasting",
+    "D. P. Whitmire",
+    "Ray T. Reynolds"
+   ],
+   "more_authors": 0,
+   "year": 1993,
+   "journal": "Icarus",
+   "kind": "article",
+   "cited_by": 2833,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "main sequence lifetime stellar ages"
+   ],
+   "systems": [
+    "shared/recipe.ts (how long a star stays steady)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2035697154",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1051/0004-6361/201833720",
+   "title": "Grids of stellar models with rotation",
+   "authors": [
+    "Jose H. Groh",
+    "Sylvia Ekström",
+    "C. Georgy",
+    "G. Meynet",
+    "A. Choplin",
+    "P. Eggenberger"
+   ],
+   "more_authors": 5,
+   "year": 2019,
+   "journal": "Astronomy and Astrophysics",
+   "kind": "article",
+   "cited_by": 113,
+   "match": "weak",
+   "field": "Stars and their light",
+   "topics": [
+    "main sequence lifetime stellar ages"
+   ],
+   "systems": [
+    "shared/recipe.ts (how long a star stays steady)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1051/0004-6361/201833720",
+   "licence": null,
+   "openalex": "https://openalex.org/W2952206725",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1086/304808",
+   "title": "The Young Massive Stellar Objects of M17",
+   "authors": [
+    "M. M. Hanson",
+    "Ian D. Howarth",
+    "Peter S. Conti"
+   ],
+   "more_authors": 0,
+   "year": 1997,
+   "journal": "The Astrophysical Journal",
+   "kind": "article",
+   "cited_by": 244,
+   "match": "weak",
+   "field": "Stars and their light",
+   "topics": [
+    "main sequence lifetime stellar ages"
+   ],
+   "systems": [
+    "shared/recipe.ts (how long a star stays steady)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1086/304808",
+   "licence": null,
+   "openalex": "https://openalex.org/W2087646451",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1051/0004-6361:20011619",
+   "title": "On the properties of massive Population III stars and metal-free stellar populations",
+   "authors": [
+    "D. Schaerer"
+   ],
+   "more_authors": 0,
+   "year": 2002,
+   "journal": "Astronomy and Astrophysics",
+   "kind": "article",
+   "cited_by": 1058,
+   "match": "weak",
+   "field": "Stars and their light",
+   "topics": [
+    "main sequence lifetime stellar ages"
+   ],
+   "systems": [
+    "shared/recipe.ts (how long a star stays steady)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1051/0004-6361:20011619",
+   "licence": null,
+   "openalex": "https://openalex.org/W2019428480",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1086/185794",
+   "title": "Main-sequence mass loss and the lithium dip",
+   "authors": [
+    "David N. Schramm",
+    "Gary Steigman",
+    "David S. P. Dearborn"
+   ],
+   "more_authors": 0,
+   "year": 1990,
+   "journal": "The Astrophysical Journal",
+   "kind": "article",
+   "cited_by": 62,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "main sequence lifetime stellar ages"
+   ],
+   "systems": [
+    "shared/recipe.ts (how long a star stays steady)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2072079594",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1051/0004-6361/202554614",
+   "title": "Flare frequency in M dwarfs belonging to young moving groups",
+   "authors": [
+    "Elena Mamonova",
+    "Yutong Shan",
+    "Adam Francis Kowalski",
+    "Sven Wedemeyer",
+    "Stéphanie C. Werner"
+   ],
+   "more_authors": 0,
+   "year": 2025,
+   "journal": "Astronomy and Astrophysics",
+   "kind": "article",
+   "cited_by": 7,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "M dwarf flare frequency activity age rotation"
+   ],
+   "systems": [
+    "shared/recipe.ts (red dwarfs flare)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1051/0004-6361/202554614",
+   "licence": "cc-by",
+   "openalex": "https://openalex.org/W4411686470",
+   "discipline": "Physics and Astronomy",
+   "abstract": "Context. M stars are preferred targets for upcoming studies of terrestrial exoplanets aimed at obtaining their atmosphere spectra over the next decade. However, M dwarfs have long been known for their strong magnetic activity and the ability to frequently produce optical and broadband emission flares. Aims. We aim to characterise the flaring behaviour of young M dwarfs in the temporal, spectral, and energy dimensions, as well as examine the stellar parameters governing this behaviour. In this way, we aim to improve our understanding of the energy and frequency of the flare events capable of shaping the exoplanet atmosphere. Methods. Members of young moving groups (YMGs) provide a unique age-based perspective on stellar activity. By examining their flare behaviour in conjunction with rotation, mass, and Hα data, we can obtain a comprehensive understanding of flare-activity drivers in young stars. Results. We demonstrate that young stars sharing similar stellar parameters could also exhibit a broad range of flare frequency distributions. We also find that the flare behaviour shows indications of difference between optical and far ultraviolet (FUV). We propose that the period of rotation (and not the age of the star) can serve as a good proxy for assessing flaring activity. Furthermore, we recommend that instead of a simple power law for describing the flare frequency distribution, a piecewise power law can be used to describe mid-size and large flare distributions in young and active M dwarfs. Conclusions. Using known periods of rotation and fine-tuned power laws governing the flare frequency, we can produce a realistic sequence of flare events to study whether the atmosphere of small exoplanets orbiting M dwarf could withstand such activity until the emergence of life."
+  },
+  {
+   "doi": "10.1134/s1063772918080073",
+   "title": "Activity of Young Dwarfs with Planetary Systems: EPIC 211901114 and K2–33",
+   "authors": [
+    "Igor S. Savanov",
+    "Е. С. Дмитриенко",
+    "Subhajeet Karmakar",
+    "Jeewan Chandra Pandey"
+   ],
+   "more_authors": 0,
+   "year": 2018,
+   "journal": "Astronomy Reports",
+   "kind": "article",
+   "cited_by": 13,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "M dwarf flare frequency activity age rotation"
+   ],
+   "systems": [
+    "shared/recipe.ts (red dwarfs flare)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2885683731",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1086/303930",
+   "title": "Rotational Velocities and Chromospheric/Coronal Activity of Low‐Mass Stars in the Young Open Clusters IC 2391 and IC 2602",
+   "authors": [
+    "John R. Stauffer",
+    "Lee W Hartmann",
+    "Charles F. Prosser",
+    "Sofia Randich",
+    "S. Balachandran",
+    "B. M. Patten"
+   ],
+   "more_authors": 2,
+   "year": 1997,
+   "journal": "The Astrophysical Journal",
+   "kind": "article",
+   "cited_by": 208,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "M dwarf flare frequency activity age rotation"
+   ],
+   "systems": [
+    "shared/recipe.ts (red dwarfs flare)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1086/303930",
+   "licence": null,
+   "openalex": "https://openalex.org/W2004791559",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.3847/1538-4357/ac77f9",
+   "title": "Galactic Kinematics and Observed Flare Rates of a Volume-complete Sample of Mid-to-late M Dwarfs: Constraints on the History of the Stellar Radiation Environment of Planets Orbiting Low-mass Stars",
+   "authors": [
+    "Amber A. Medina",
+    "Jennifer G. Winters",
+    "Jonathan M Irwin",
+    "David Charbonneau"
+   ],
+   "more_authors": 0,
+   "year": 2022,
+   "journal": "The Astrophysical Journal",
+   "kind": "article",
+   "cited_by": 56,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "M dwarf flare frequency activity age rotation"
+   ],
+   "systems": [
+    "shared/recipe.ts (red dwarfs flare)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.3847/1538-4357/ac77f9",
+   "licence": "cc-by",
+   "openalex": "https://openalex.org/W4292383610",
+   "discipline": "Physics and Astronomy",
+   "abstract": "We present a study of the relationship between Galactic kinematics, flare rates, chromospheric activity, and rotation periods for a volume-complete, nearly all-sky sample of 219 single stars within 15 pc and with masses between 0.1 and 0.3 M ⊙ observed during the primary mission of TESS. We find all stars consistent with a common value of α = 1.984 ± 0.019 for the exponent of the flare frequency distribution. Using our measured stellar radial velocities and Gaia astrometry, we determine Galactic UVW space motions. We find 78% of stars are members of the Galactic thin disk, 7% belong to the thick disk, and for the remaining 15% we cannot confidently assign membership to either component. If we assume star formation has been constant in the thin disk for the past 8 Gyr, then based on the fraction that we observe to be active, we estimate the average age at which these stars transition from the saturated to the unsaturated flaring regime to be 2.4 ± 0.3 Gyr. This is consistent with the ages that we assign from Galactic kinematics: we find that stars with rotation period P rot < 10 days have an age of 2.0 ± 1.2 Gyr, stars with 10 days < P rot ≤ 90 days have an age of 5.6 ± 2.7 Gyr, and stars with P rot > 90 days have an age of 12.9 ± 3.5 Gyr. We find that the average age of stars with P rot < 10 days increases with decreasing stellar mass from 0.6 ± 0.3 Gyr (0.2–0.3 M ⊙) to 2.3 ± 1.3 Gyr (0.1–0.2 M ⊙)."
+  },
+  {
+   "doi": "10.3847/1538-3881/acbbc8",
+   "title": "Flares, Rotation, Activity Cycles, and a Magnetic Star–Planet Interaction Hypothesis for the Far-ultraviolet Emission of GJ 436",
+   "authors": [
+    "R. O. Parke Loyd",
+    "P. Christian Schneider",
+    "James A. G. Jackman",
+    "Kevin C. France",
+    "Evgenya L. Shkolnik",
+    "Nicole Arulanantham"
+   ],
+   "more_authors": 3,
+   "year": 2023,
+   "journal": "The Astronomical Journal",
+   "kind": "article",
+   "cited_by": 24,
+   "match": "strong",
+   "field": "Stars and their light",
+   "topics": [
+    "M dwarf flare frequency activity age rotation"
+   ],
+   "systems": [
+    "shared/recipe.ts (red dwarfs flare)"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.3847/1538-3881/acbbc8",
+   "licence": "cc-by",
+   "openalex": "https://openalex.org/W4323361256",
+   "discipline": "Physics and Astronomy",
+   "abstract": "Variability in the far-ultraviolet (FUV) emission produced by stellar activity affects photochemistry and heating in orbiting planetary atmospheres. We present a comprehensive analysis of the FUV variability of GJ 436, a field-age M2.5V star (P rot ≈ 44 days) that is orbited by a warm Neptune-sized planet (M ≈ 25 M ⊕, R ≈ 4.1 M ⊕, P orb ≈ 2.6 days). Observations at three epochs from 2012 to 2018 span nearly a full activity cycle, sample two rotations of the star and two orbital periods of the planet, and reveal a multitude of brief flares. From 2012 to 2018, the star’s 7.75 ± 0.10 yr activity cycle produced the largest observed variations, 38% ± 3% in the summed flux of the major FUV emission lines. In 2018, the variability due to rotation was 8% ± 2%. An additional 11% ± 1% scatter at a cadence of 10 minutes, which is treated as white noise in the fits, likely has both instrumental and astrophysical origins. Flares increased time-averaged emission by 15% over the 0.88 days of cumulative exposure, peaking as high as 25× quiescence. We interpret these flare values as lower limits given that flares too weak or too infrequent to have been observed likely exist. GJ 436’s flare frequency distribution at FUV wavelengths is unusual compared to other field-age M dwarfs, exhibiting a statistically significant dearth of high-energy (>4 × 1028 erg) events, which we hypothesize to be the result of a magnetic star–planet interaction (SPI) triggering premature flares. If an SPI is present, GJ 436 b’s magnetic field strength must be ≲100 G to explain the statistically insignificant increase in the orbit-phased FUV emission."
+  },
+  {
+   "doi": "10.1086/118124",
+   "title": "ROSAT Pointed Observations of the Alpha Persei Cluster",
+   "authors": [
+    "Charles F. Prosser",
+    "Sofia Randich",
+    "J. R. Stauffer",
+    "Jurgen H. M. M. Schmitt",
+    "Theodore Simon"
+   ],
+   "more_authors": 0,
+   "year": 1996,
+   "journal": "The Astronomical Journal",
+   "kind": "article",
+   "cited_by": 103,
+   "match": "weak",
+   "field": "Stars and their light",
+   "topics": [
+    "M dwarf flare frequency activity age rotation"
+   ],
+   "systems": [
+    "shared/recipe.ts (red dwarfs flare)"
+   ],
+   "free_to_read": false,
+   "free_url": "",
+   "licence": null,
+   "openalex": "https://openalex.org/W2015663331",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1088/2041-8205/767/1/l8",
+   "title": "A REVISED ESTIMATE OF THE OCCURRENCE RATE OF TERRESTRIAL PLANETS IN THE HABITABLE ZONES AROUND KEPLER M-DWARFS",
+   "authors": [
+    "Ravi Kopparapu"
+   ],
+   "more_authors": 0,
+   "year": 2013,
+   "journal": "The Astrophysical Journal Letters",
+   "kind": "article",
+   "cited_by": 321,
+   "match": "strong",
+   "field": "Planets and orbits",
+   "topics": [
+    "occurrence rate habitable zone terrestrial planets M dwarfs",
+    "habitable zone terrestrial planets"
+   ],
+   "systems": [
+    "shared/recipe.ts",
+    "sim/cosmos.ts, sim/climate.ts"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1088/2041-8205/767/1/l8",
+   "licence": null,
+   "openalex": "https://openalex.org/W2163377996",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1088/0004-637x/798/2/112",
+   "title": "A STELLAR-MASS-DEPENDENT DROP IN PLANET OCCURRENCE RATES",
+   "authors": [
+    "Gijs D. Mulders",
+    "Ilaria Pascucci",
+    "Dániel Apai"
+   ],
+   "more_authors": 0,
+   "year": 2015,
+   "journal": "The Astrophysical Journal",
+   "kind": "article",
+   "cited_by": 344,
+   "match": "strong",
+   "field": "Planets and orbits",
+   "topics": [
+    "occurrence rate habitable zone terrestrial planets M dwarfs"
+   ],
+   "systems": [
+    "shared/recipe.ts"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1088/0004-637x/798/2/112",
+   "licence": null,
+   "openalex": "https://openalex.org/W2079333065",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.3847/1538-3881/ab9ffe",
+   "title": "Dynamical Packing in the Habitable Zone: The Case of Beta CVn",
+   "authors": [
+    "Stephen R. Kane",
+    "Margaret Turnbull",
+    "Benjamin J. Fulton",
+    "Lee J. Rosenthal",
+    "Andrew W. Howard",
+    "Howard T. Isaacson"
+   ],
+   "more_authors": 2,
+   "year": 2020,
+   "journal": "The Astronomical Journal",
+   "kind": "article",
+   "cited_by": 24,
+   "match": "strong",
+   "field": "Planets and orbits",
+   "topics": [
+    "occurrence rate habitable zone terrestrial planets M dwarfs"
+   ],
+   "systems": [
+    "shared/recipe.ts"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.3847/1538-3881/ab9ffe",
+   "licence": null,
+   "openalex": "https://openalex.org/W3037807747",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1093/mnras/stac2823",
+   "title": "A new method for finding nearby white dwarfs exoplanets and detecting biosignatures",
+   "authors": [
+    "Mary Anne Limbach",
+    "Andrew M. Vanderburg",
+    "Kevin B. Stevenson",
+    "Simon Blouin",
+    "Caroline V. Morley",
+    "Jacob Lustig‐Yaeger"
+   ],
+   "more_authors": 2,
+   "year": 2022,
+   "journal": "Monthly Notices of the Royal Astronomical Society",
+   "kind": "article",
+   "cited_by": 35,
+   "match": "weak",
+   "field": "Planets and orbits",
+   "topics": [
+    "occurrence rate habitable zone terrestrial planets M dwarfs"
+   ],
+   "systems": [
+    "shared/recipe.ts"
+   ],
+   "free_to_read": true,
+   "free_url": "http://arxiv.org/abs/2209.12914",
+   "licence": null,
+   "openalex": "https://openalex.org/W4300864448",
+   "discipline": "Physics and Astronomy"
+  },
+  {
+   "doi": "10.1088/2041-8205/794/1/l5",
+   "title": "ON THE FREQUENCY OF POTENTIAL VENUS ANALOGS FROM KEPLER DATA",
+   "authors": [
+    "Stephen R. Kane",
+    "Ravi Kumar Kopparapu",
+    "Shawn D. Domagal-Goldman"
+   ],
+   "more_authors": 0,
+   "year": 2014,
+   "journal": "The Astrophysical Journal Letters",
+   "kind": "article",
+   "cited_by": 135,
+   "match": "weak",
+   "field": "Planets and orbits",
+   "topics": [
+    "occurrence rate habitable zone terrestrial planets M dwarfs"
+   ],
+   "systems": [
+    "shared/recipe.ts"
+   ],
+   "free_to_read": true,
+   "free_url": "https://doi.org/10.1088/2041-8205/794/1/l5",
+   "licence": null,
+   "openalex": "https://openalex.org/W2093219900",
+   "discipline": "Physics and Astronomy"
+  },
+  {
    "doi": "10.1088/2041-8205/815/1/l12",
    "title": "THE EVOLUTION OF STELLAR ROTATION AND THE HYDROGEN ATMOSPHERES OF HABITABLE-ZONE TERRESTRIAL PLANETS",
    "authors": [
@@ -2620,31 +4414,6 @@
    "free_url": "https://doi.org/10.3847/1538-4357/aa9f1f",
    "licence": null,
    "openalex": "https://openalex.org/W2771486203",
-   "discipline": "Physics and Astronomy"
-  },
-  {
-   "doi": "10.1088/2041-8205/767/1/l8",
-   "title": "A REVISED ESTIMATE OF THE OCCURRENCE RATE OF TERRESTRIAL PLANETS IN THE HABITABLE ZONES AROUND KEPLER M-DWARFS",
-   "authors": [
-    "Ravi Kopparapu"
-   ],
-   "more_authors": 0,
-   "year": 2013,
-   "journal": "The Astrophysical Journal Letters",
-   "kind": "article",
-   "cited_by": 321,
-   "match": "strong",
-   "field": "Planets and orbits",
-   "topics": [
-    "habitable zone terrestrial planets"
-   ],
-   "systems": [
-    "sim/cosmos.ts, sim/climate.ts"
-   ],
-   "free_to_read": true,
-   "free_url": "https://doi.org/10.1088/2041-8205/767/1/l8",
-   "licence": null,
-   "openalex": "https://openalex.org/W2163377996",
    "discipline": "Physics and Astronomy"
   },
   {

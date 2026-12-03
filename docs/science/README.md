@@ -1,11 +1,11 @@
 # The science library
 
-Genesis is an educational game: however alien its world, the rules that run it should be the rules science has found. This library is the basis for those rules: **1,466 peer-reviewed journal articles and reviews** across 110 topics, from the formation of planets to the spread of writing, each tied to the part of the game whose logic it supports.
+Genesis is an educational game: however alien its world, the rules that run it should be the rules science has found. This library is the basis for those rules: **1,530 peer-reviewed journal articles and reviews** across 116 topics, from the formation of planets to the spread of writing, each tied to the part of the game whose logic it supports.
 
 - Made 2026-12-03 from [OpenAlex](https://openalex.org), an open index of the scholarly literature, by `scripts/science/fetch.py` (topics in `scripts/science/topics.mjs`; run again to refresh or extend).
 - For each topic: journal articles and reviews that best match its search, cited at least 30 times by later work (5 for a narrow topic), outside the health sciences.
-- **1,081 are strong matches** (the title names the topic); 385 are weaker matches, found by the abstract, kept as wider reading and marked `"match": "weak"`.
-- 795 can be read free (`free_url`). 220 carry their abstract, only where the licence allows reuse (CC BY, CC BY-SA, CC0); the rest are listed by citation only.
+- **1,131 are strong matches** (the title names the topic); 399 are weaker matches, found by the abstract, kept as wider reading and marked `"match": "weak"`.
+- 846 can be read free (`free_url`). 227 carry their abstract, only where the licence allows reuse (CC BY, CC BY-SA, CC0); the rest are listed by citation only.
 - Every record: DOI, title, authors, year, journal, citation count, discipline, topic, and the game system it supports (`library.json`).
 
 **How it is meant to be used.** When a rule in the simulation is written or changed, the sources for its system below are where its numbers and its logic should come from, and the decision notes (`docs/DECISIONS_FIX.md`, `HANDOFF.md`) should name the source used. An alien world may have different starting conditions (two suns, no moon, a stilled core); what follows from them should be what physics, chemistry and biology say would follow.
@@ -14,8 +14,8 @@ Genesis is an educational game: however alien its world, the rules that run it s
 
 | Field | Articles | Strong matches |
 |---|---:|---:|
-| Stars and their light | 87 | 62 |
-| Planets and orbits | 130 | 97 |
+| Stars and their light | 147 | 110 |
+| Planets and orbits | 134 | 99 |
 | Impacts | 31 | 21 |
 | Inside the planet | 56 | 41 |
 | Rock and land | 140 | 120 |
@@ -33,13 +33,21 @@ For each system, the five strongest-matched, most-cited sources (the full list i
 
 ### Stars and their light
 
-**sim/cosmos.ts (the star's brightening and swelling)** — 14 sources; searched as: stellar evolution main sequence luminosity
+**sim/cosmos.ts (the star's brightening and swelling)** — 14 sources; searched as: mass-luminosity relation main sequence stars, stellar evolution main sequence luminosity
 
 - Salpeter (1955). [The Luminosity Function and Stellar Evolution.](https://doi.org/10.1086/145971). *The Astrophysical Journal*. Cited 10,144.
 - Palla et al. (1993). [The Pre-Main-Sequence Evolution of Intermediate-Mass Stars](https://doi.org/10.1086/173402). *The Astrophysical Journal*. Cited 604.
 - Icko (1965). [Stellar Evolution. I. The Approach to the Main Sequence.](https://doi.org/10.1086/148193). *The Astrophysical Journal*. Cited 377.
 - Eker et al. (2015). [MAIN-SEQUENCE EFFECTIVE TEMPERATURES FROM A REVISED MASS–LUMINOSITY RELATION BASED ON ACCURATE PROPERTIES](https://doi.org/10.1088/0004-6256/149/4/131). *The Astronomical Journal*. Cited 174 · free to read.
 - Somers et al. (2015). [OLDER AND COLDER: THE IMPACT OF STARSPOTS ON PRE-MAIN-SEQUENCE STELLAR EVOLUTION](https://doi.org/10.1088/0004-637x/807/2/174). *The Astrophysical Journal*. Cited 146 · free to read.
+
+**shared/recipe.ts (a star's light from its mass)** — 14 sources; searched as: mass-luminosity relation main sequence stars, stellar evolution main sequence luminosity
+
+- Kroupa et al. (1993). [The distribution of low-mass stars in the Galactic disc](https://doi.org/10.1093/mnras/262.3.545). *Monthly Notices of the Royal Astronomical Society*. Cited 1,966.
+- Henry et al. (1993). [The mass-luminosity relation for stars of mass 1.0 to 0.08 solar mass](https://doi.org/10.1086/116685). *The Astronomical Journal*. Cited 514.
+- Bonfils et al. (2005). [Metallicity of M dwarfs: I. A photometric calibration and the impact on the mass-luminosity relation at the bottom of the main sequence](https://doi.org/10.1051/0004-6361:20053046). *Astronomy and Astrophysics*. Cited 277 · free to read.
+- Benedict et al. (2016). [THE SOLAR NEIGHBORHOOD. XXXVII. THE MASS–LUMINOSITY RELATION FOR MAIN-SEQUENCE M DWARFS*](https://doi.org/10.3847/0004-6256/152/5/141). *The Astronomical Journal*. Cited 250 · free to read.
+- Henry et al. (1999). [The Optical Mass‐Luminosity Relation at the End of the Main Sequence (0.08–0.20 M ⊙)](https://doi.org/10.1086/306793). *The Astrophysical Journal*. Cited 212 · free to read.
 
 **sim/cosmos.ts, sim/climate.ts (a young star's weaker light)** — 14 sources; searched as: faint young sun paradox
 
@@ -89,9 +97,49 @@ For each system, the five strongest-matched, most-cited sources (the full list i
 - Kostov et al. (2016). [KEPLER-1647B: THE LARGEST AND LONGEST-PERIOD KEPLER TRANSITING CIRCUMBINARY PLANET](https://doi.org/10.3847/0004-637x/827/1/86). *The Astrophysical Journal*. Cited 147 · free to read.
 - Haghighipour et al. (2013). [CALCULATING THE HABITABLE ZONE OF BINARY STAR SYSTEMS. II. P-TYPE BINARIES](https://doi.org/10.1088/0004-637x/777/2/166). *The Astrophysical Journal*. Cited 108 · free to read.
 
+**shared/recipe.ts (how often a world has two suns)** — 13 sources; searched as: stellar multiplicity binary fraction solar-type stars
+
+- Raghavan et al. (2010). [A SURVEY OF STELLAR FAMILIES: MULTIPLICITY OF SOLAR-TYPE STARS](https://doi.org/10.1088/0067-0049/190/1/1). *The Astrophysical Journal Supplement Series*. Cited 2,194 · free to read.
+- Rosa et al. (2013). [The VAST Survey – III. The multiplicity of A-type stars within 75 pc](https://doi.org/10.1093/mnras/stt1932). *Monthly Notices of the Royal Astronomical Society*. Cited 370 · free to read.
+- Fuhrmann et al. (2012). [MULTIPLICITY AMONG F-TYPE STARS](https://doi.org/10.1088/0067-0049/203/2/30). *The Astrophysical Journal Supplement Series*. Cited 223 · free to read.
+- Ward-Duong et al. (2015). [The M-dwarfs in Multiples (MinMs) survey – I. Stellar multiplicity among low-mass stars within 15 pc★](https://doi.org/10.1093/mnras/stv384). *Monthly Notices of the Royal Astronomical Society*. Cited 145 · free to read.
+- Sana et al. (2025). [A high fraction of close massive binary stars at low metallicity](https://doi.org/10.1038/s41550-025-02610-x). *Nature Astronomy*. Cited 65 · free to read.
+
+**shared/recipe.ts (which kind of star a world has)** — 14 sources; searched as: stellar initial mass function
+
+- Bastian et al. (2010). [A Universal Stellar Initial Mass Function? A Critical Look at Variations](https://doi.org/10.1146/annurev-astro-082708-101642). *Annual Review of Astronomy and Astrophysics*. Cited 1,264 · free to read.
+- Padoan et al. (2002). [The Stellar Initial Mass Function from Turbulent Fragmentation](https://doi.org/10.1086/341790). *The Astrophysical Journal*. Cited 1,179 · free to read.
+- Cappellari et al. (2012). [Systematic variation of the stellar initial mass function in early-type galaxies](https://doi.org/10.1038/nature10972). *Nature*. Cited 677 · free to read.
+- Padoan et al. (1997). [The universality of the stellar initial mass function](https://doi.org/10.1093/mnras/288.1.145). *Monthly Notices of the Royal Astronomical Society*. Cited 588 · free to read.
+- Larson (1998). [Early star formation and the evolution of the stellar initial mass function in galaxies](https://doi.org/10.1046/j.1365-8711.1998.02045.x). *Monthly Notices of the Royal Astronomical Society*. Cited 538 · free to read.
+
+**shared/recipe.ts (how long a star stays steady)** — 14 sources; searched as: main sequence lifetime stellar ages
+
+- Kasting et al. (1993). [Habitable Zones around Main Sequence Stars](https://doi.org/10.1006/icar.1993.1010). *Icarus*. Cited 2,833.
+- Aguirre et al. (2013). [STELLAR AGES AND CONVECTIVE CORES IN FIELD MAIN-SEQUENCE STARS: FIRST ASTEROSEISMIC APPLICATION TO TWO KEPLER TARGETS](https://doi.org/10.1088/0004-637x/769/2/141). *The Astrophysical Journal*. Cited 155 · free to read.
+- Richert et al. (2018). [Circumstellar disc lifetimes in numerous galactic young stellar clusters](https://doi.org/10.1093/mnras/sty949). *Monthly Notices of the Royal Astronomical Society*. Cited 146 · free to read.
+- Jeffries et al. (2011). [No wide spread of stellar ages in the Orion Nebula Cluster](https://doi.org/10.1111/j.1365-2966.2011.19613.x). *Monthly Notices of the Royal Astronomical Society*. Cited 115 · free to read.
+- Wolff et al. (1997). [The Angular Momentum of Main Sequence Stars and Its Relation to Stellar Activity](https://doi.org/10.1086/133942). *Publications of the Astronomical Society of the Pacific*. Cited 94 · free to read.
+
+**shared/recipe.ts (red dwarfs flare)** — 6 sources; searched as: M dwarf flare frequency activity age rotation
+
+- Stauffer et al. (1997). [Rotational Velocities and Chromospheric/Coronal Activity of Low‐Mass Stars in the Young Open Clusters IC 2391 and IC 2602](https://doi.org/10.1086/303930). *The Astrophysical Journal*. Cited 208 · free to read.
+- Medina et al. (2022). [Galactic Kinematics and Observed Flare Rates of a Volume-complete Sample of Mid-to-late M Dwarfs: Constraints on the History of the Stellar Radiation Environment of Planets Orbiting Low-mass Stars](https://doi.org/10.3847/1538-4357/ac77f9). *The Astrophysical Journal*. Cited 56 · free to read.
+- Loyd et al. (2023). [Flares, Rotation, Activity Cycles, and a Magnetic Star–Planet Interaction Hypothesis for the Far-ultraviolet Emission of GJ 436](https://doi.org/10.3847/1538-3881/acbbc8). *The Astronomical Journal*. Cited 24 · free to read.
+- Savanov et al. (2018). [Activity of Young Dwarfs with Planetary Systems: EPIC 211901114 and K2–33](https://doi.org/10.1134/s1063772918080073). *Astronomy Reports*. Cited 13.
+- Mamonova et al. (2025). [Flare frequency in M dwarfs belonging to young moving groups](https://doi.org/10.1051/0004-6361/202554614). *Astronomy and Astrophysics*. Cited 7 · free to read.
+
 ### Planets and orbits
 
-**sim/cosmos.ts, sim/climate.ts** — 14 sources; searched as: habitable zone terrestrial planets, tidally locked exoplanet climate
+**shared/recipe.ts** — 5 sources; searched as: habitable zone terrestrial planets, occurrence rate habitable zone terrestrial planets M dwarfs
+
+- Mulders et al. (2015). [A STELLAR-MASS-DEPENDENT DROP IN PLANET OCCURRENCE RATES](https://doi.org/10.1088/0004-637x/798/2/112). *The Astrophysical Journal*. Cited 344 · free to read.
+- Kopparapu (2013). [A REVISED ESTIMATE OF THE OCCURRENCE RATE OF TERRESTRIAL PLANETS IN THE HABITABLE ZONES AROUND KEPLER M-DWARFS](https://doi.org/10.1088/2041-8205/767/1/l8). *The Astrophysical Journal Letters*. Cited 321 · free to read.
+- Kane et al. (2020). [Dynamical Packing in the Habitable Zone: The Case of Beta CVn](https://doi.org/10.3847/1538-3881/ab9ffe). *The Astronomical Journal*. Cited 24 · free to read.
+- Kane et al. (2014). [ON THE FREQUENCY OF POTENTIAL VENUS ANALOGS FROM KEPLER DATA](https://doi.org/10.1088/2041-8205/794/1/l5). *The Astrophysical Journal Letters*. Cited 135 · free to read.
+- Limbach et al. (2022). [A new method for finding nearby white dwarfs exoplanets and detecting biosignatures](https://doi.org/10.1093/mnras/stac2823). *Monthly Notices of the Royal Astronomical Society*. Cited 35 · free to read.
+
+**sim/cosmos.ts, sim/climate.ts** — 14 sources; searched as: habitable zone terrestrial planets, occurrence rate habitable zone terrestrial planets M dwarfs, tidally locked exoplanet climate
 
 - Kopparapu (2013). [A REVISED ESTIMATE OF THE OCCURRENCE RATE OF TERRESTRIAL PLANETS IN THE HABITABLE ZONES AROUND KEPLER M-DWARFS](https://doi.org/10.1088/2041-8205/767/1/l8). *The Astrophysical Journal Letters*. Cited 321 · free to read.
 - Wordsworth et al. (2014). [ABIOTIC OXYGEN-DOMINATED ATMOSPHERES ON TERRESTRIAL HABITABLE ZONE PLANETS](https://doi.org/10.1088/2041-8205/785/2/l20). *The Astrophysical Journal Letters*. Cited 279 · free to read.

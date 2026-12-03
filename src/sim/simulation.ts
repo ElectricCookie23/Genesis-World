@@ -22,6 +22,7 @@ import { Strange } from './strange';
 import { Future } from './future';
 import { Forecasts } from './forecast';
 import { Industry } from './industry';
+import { worldRecipe, type WorldRecipe } from '../shared/recipe';
 
 /** Sim years covered by one full ecological step (one tick at Epoch speed). */
 export const ECO_YEARS = 15000;
@@ -134,6 +135,8 @@ export class Simulation {
   ring = false;
   /** This world circles two suns. */
   binary = false;
+  /** What the seed decides about this world's star and sky, from the science library (src/shared/recipe.ts). */
+  readonly recipe: WorldRecipe;
   /** How many moons the world was born with (from its seed). */
   bornMoons = 1;
   /** Whether the wandering rock has already come (not saved: after a load it may come once more). */
@@ -165,6 +168,12 @@ export class Simulation {
     this.world = createWorld(this.grid);
     this.geology = generateTerrain(this.world, this.rng.fork('geology'));
     this.climate = createClimate(this.world, this.rng);
+    this.recipe = worldRecipe(seed);
+    // the axis: the same roll as ever, spread over the range this kind of star allows
+    {
+      const [lo, hi] = this.recipe.tiltRange, deg = (this.climate.tilt * 180) / Math.PI;
+      this.climate.tilt = ((lo + ((deg - 14) / 16) * (hi - lo)) * Math.PI) / 180;
+    }
     updateTemperature(this.world, this.climate, 0, -1);
     updateMoisture(this.world, this.climate, 60);
     updateSnow(this.world, this.climate, 1000);
@@ -183,10 +192,10 @@ export class Simulation {
     this.nameRng = this.rng.fork('names');
     this.weatherRng = this.rng.fork('weather');
     this.eternalHome = this.weatherRng.int(this.grid.count);
-    this.binary = this.rng.fork('suns').chance(0.22);
-    // most worlds are born with one moon, a third with two, a few with none
+    this.binary = this.rng.fork('suns').chance(this.recipe.binaryChance);
+    // moons: around a small star the planet is close in, its hold on a moon is weak and stellar tides pull moons away
     const moonRoll = this.rng.fork('moons').next();
-    this.moons = this.bornMoons = moonRoll < 0.1 ? 0 : moonRoll < 0.65 ? 1 : 2;
+    this.moons = this.bornMoons = moonRoll < this.recipe.noMoon ? 0 : moonRoll < 1 - this.recipe.twoMoons ? 1 : 2;
     // hydrothermal vents: undersea volcanic sites
     for (const v of this.geology.volcanoes) if (this.world.elevation[v.cell]! < -0.5) this.plants.vents.add(this.regions.regionOf[v.cell]!);
     // every world has some: where no volcano stands deep enough (most worlds had none at all), the deep sea floor
@@ -201,7 +210,7 @@ export class Simulation {
     this.cometPeriod = this.lifeRng.range(18e6, 34e6);
     this.cometNext = this.cometPeriod * this.lifeRng.range(0.4, 1);
     this.cometName = placeName(this.nameRng);
-    this.cosmos = new Cosmos(this.rng.fork('cosmos'), this.cometPeriod);
+    this.cosmos = new Cosmos(this.rng.fork('cosmos'), this.cometPeriod, this.recipe.lifeScale);
     this.legacy = new Legacy(this.rng.fork('legacy'));
     this.strange = new Strange(this.rng.fork('strange'), this.regions.count);
     this.future = new Future(this.rng.fork('future'));
@@ -455,7 +464,7 @@ export class Simulation {
       this.emit({ type: 'snowball', title: 'Snowball world', description: 'The ice sheets meet at the equator. From space the planet is a white marble, and life holds on only where the ground is warm from below.', causes: this.era.eventId >= 0 ? [this.era.eventId] : [], importance: 3 });
     } else if (this.snowballNoted && c.iceFraction < 0.3) this.snowballNoted = false;
     // far future: the sun slowly brightens
-    if (this.simYear > 380e6) {
+    if (this.simYear > this.cosmos.brightAt) {
       if (!this.sunNoted) {
         this.sunNoted = true;
         this.emit({ type: 'sun-brightens', title: 'The sun grows brighter', description: 'The star this world circles is ageing. Each age it burns a little hotter, and it will not stop.', importance: 2 });
@@ -779,13 +788,17 @@ export class Simulation {
       const n = Math.min(4, Math.floor(due) + (r.chance(due - Math.floor(due)) ? 1 : 0));
       for (let k = 0; k < n; k++) this.flare(false);
     }
+    // a young small star flares by nature, and less as it spins down (Davenport et al. 2019, 10.3847/1538-4357/aafb76)
+    const fr = this.recipe.flareRate * Math.pow(3, -this.simYear / this.recipe.flareFade);
+    if (fr > 0 && r.chance(Math.min(0.5, dt * fr))) this.flare(false);
     // with no core turning, no field: the star's wind takes the air a little at a time, and hard light reaches the ground
     if (this.coreDead) {
       c.greenhouse = Math.max(0.6, c.greenhouse - dt * 2e-7);
       if (r.chance(Math.min(0.5, dt / 60_000))) this.creatures.irradiate(this.landRegion(r), this.lifeRng, 1.5);
     }
     // with no moon to hold it the axis wanders: nothing keeps it from lying over on its side
-    if (this.moons === 0) {
+    // (unless the star's own tides hold it upright, as they do a planet close to a red dwarf)
+    if (this.moons === 0 && !this.recipe.starClass.tideLocked) {
       c.tilt = Math.max(0.02, Math.min(1.45, c.tilt + r.range(-1, 1) * 0.04 * Math.sqrt(Math.min(dt, 2e5) / 1e5)));
       if (!this.axisLying && c.tilt > 0.95) {
         this.axisLying = true;

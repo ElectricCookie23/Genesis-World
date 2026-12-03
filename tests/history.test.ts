@@ -1,3 +1,10 @@
+import { vi } from 'vitest';
+// These histories were tuned on worlds under a Sun-like star, and test how history works, not what a star does
+// (that is tests/recipe.test.ts): keep them under the star they were written for.
+vi.mock('../src/shared/recipe', async (orig) => {
+  const real = await orig<typeof import('../src/shared/recipe')>();
+  return { ...real, worldRecipe: () => real.recipeOf('yellow') };
+});
 // The history engine: languages, text, people, nations and their records.
 import { describe, expect, it } from 'vitest';
 import { RNG } from '../src/sim/rng';

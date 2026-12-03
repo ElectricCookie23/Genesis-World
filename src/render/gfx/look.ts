@@ -5,7 +5,8 @@ import { uniform } from 'three/tsl';
 import { RNG, hashSeed } from '../../sim/rng';
 import { REAL_PLANETS, type RealPlanet } from './exoplanets';
 
-export type StarType = 'red' | 'orange' | 'yellow' | 'white' | 'blue-white';
+import { worldRecipe, type StarType } from '../../shared/recipe';
+export type { StarType };
 
 export interface WorldLook {
   /** The real planet this world's star is taken from (none is known yet that circles a white or blue-white star and could be like this). */
@@ -69,8 +70,10 @@ export function starLight(kelvin: number): RGB {
 /** Everything about a world's look follows from its seed, so a seed code reproduces it exactly. */
 export function worldLook(seed: string): WorldLook {
   const r = new RNG(hashSeed(`look:${seed}`));
-  const roll = r.next();
-  const star: StarType = roll < 0.13 ? 'red' : roll < 0.42 ? 'orange' : roll < 0.7 ? 'yellow' : roll < 0.84 ? 'white' : 'blue-white';
+  // the star comes from the world's recipe (src/shared/recipe.ts), which the simulation reads too, so the sun in the sky
+  // and the sun in the rules are the same star; the draw is still taken so every colour after it stays where it was
+  r.next();
+  const star: StarType = worldRecipe(seed).star;
   // colour, size of the disc, and strength of the light: a red dwarf is a huge dim ember, a blue-white star a small fierce point
   const STARS: Record<StarType, { name: string; color: RGB; size: number; power: number }> = {
     red: { name: 'a red dwarf', color: [1.0, 0.4, 0.22], size: 2.2, power: 0.78 },

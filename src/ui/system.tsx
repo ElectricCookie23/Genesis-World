@@ -1,5 +1,6 @@
 // The star system panel (expansion section 10): the planets around this star, the star's age, the stars that ships
 // have been sent to, and what has come back. Drawn as plain SVG so it costs a phone nothing.
+import { worldRecipe } from '../shared/recipe';
 import { worldLook } from '../render/gfx/look';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { actions, update, useStore } from './store';
@@ -154,6 +155,7 @@ export function System() {
   const toComet = c.nextComet - year;
   const shift = (c.au - 1) * 100;
   const twin = worldLook(s.seed).twin;
+  const rc = worldRecipe(s.seed);
   return (
     <div class={`${css.panel} ${css.side}`}>
       <div class={css.head}><h2>{c.starName} and its worlds</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
@@ -181,6 +183,10 @@ export function System() {
               <span>axis</span><b>{((s.stats.tilt * 180) / Math.PI).toFixed(0)}°{s.stats.moons === 0 ? ', wandering' : ', steady'}</b>
               <span>orbit</span><b>{(s.stats.eccentricity ?? 0) > 0 ? `stretched (${(s.stats.eccentricity ?? 0).toFixed(1)}): bright and dim ages` : 'nearly round'}</b>
               <span>star</span><b>{s.stats.flaring ? 'in a fit of flares' : 'quiet'}</b>
+              <span>kind</span><b>{rc.starClass.spectral}-type, {rc.starClass.mass} suns, {rc.starClass.kelvin.toLocaleString()} K</b>
+              <span>steady life</span><b>{rc.starClass.lifeGyr >= 100 ? 'longer than the universe has existed' : `about ${rc.starClass.lifeGyr} billion years`}</b>
+              {rc.flareRate > 0 && <><span>when young</span><b>{rc.star === 'red' ? 'flares often, less as it ages' : 'flares now and then'}</b></>}
+              {rc.starClass.tideLocked && <><span>tides</span><b>the star's pull holds the axis upright</b></>}
               <span>core</span><b>{s.stats.coreDead ? 'still: no field, the air thinning' : 'turning: a field round the world'}</b>
             </div>
             <div style={{ marginTop: '6px' }}><button class={css.link} onClick={() => update({ panel: 'tools' })}>change any of this in Experiments, under Cosmos</button></div>
