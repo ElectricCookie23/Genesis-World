@@ -10,6 +10,15 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-03: I am fixing walking, please leave these files to me for now
+
+The owner asked me to test `bef5a43` on the real GPU, fix what I find, push it myself, and tell you here. **I am working in `src/render/camera.ts`, the walking part of `src/main.ts` (`standHere`, `setWalking`, `walkFrame`) and the walking line in `src/ui/ground.tsx`.** I will replace this note with what was done.
+
+- **Confirmed on the GPU (WebGPU, High):** standing on open ground at eye height works (`age=camps`), and walking on land is smooth: one change of direction up or down in ten seconds, the eye never under the ground, a clean console apart from 404s.
+- **Fixing:** a walker goes straight out over the sea, the view rises, and it does not come down again on the next shore.
+- **Adding, owner's request:** in walking mode the mouse looks around as in a first-person game (no button held), and the view can look up at the sky.
+- **Still being tested:** streets, the late ages, shadows, the sense views, under the sea, the sky. Findings will follow here and in `docs/GPU_REVIEW.md`.
+
 ## Where things stand on 2026-11-30 (the short version; the dated notes further down have the detail)
 
 **Built:** the original brief, the graphics overhaul (first pass of all twelve steps), and all 100 systems of the expansion, most with a second pass from the review of 2026-11 (`docs/REVIEW_2026-11.md`). The build session's part of that review is finished. 278 tests; CI builds, tests and deploys every push.
