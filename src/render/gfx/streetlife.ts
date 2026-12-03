@@ -54,6 +54,34 @@ export function streetTraffic(data: PlanetData, erosionTex: Texture, from: Share
   return mesh;
 }
 
+/**
+ * Trains on a railway. Each stretch of track knows its number along the line (the second number of `iData`) and draws
+ * the one carriage that is on it; a carriage keeps its own number as it passes from stretch to stretch, so four in
+ * every seventeen make a train with a gap behind it. `height` is the rail's, in plan units; `ways` is 2 for a double line.
+ */
+export function trains(data: PlanetData, erosionTex: Texture, from: Shared, cap: number, height: number, ways: 1 | 2): Copies {
+  const g = mergeGeometries((ways === 2 ? [1, -1] : [1]).map((lane) => {
+    const b = new BoxGeometry(0.92, 0.17, 0.13).translate(0, height + 0.1, 0);
+    b.setAttribute('lane', new BufferAttribute(new Float32Array(b.attributes.position!.count).fill(lane), 1));
+    return b;
+  }))!;
+  share(g, from, ['iDir', 'iQuat', 'iData', 'iLight']);
+  const dir: N = attribute('iDir', 'vec3'), d: N = attribute('iData', 'vec4'), lane: N = attribute('lane', 'float');
+  const p: N = positionGeometry, T: N = uTime.mul(1.1).add(lane.mul(3.3));
+  const number: N = d.y.sub(lane.mul(floor(T)));
+  const there: N = step(fract(number.div(17).add(0.01)), 4 / 17).mul(step(0.8, d.w));
+  const local: N = rotate((vec3 as any)(p.x.add(fract(T).sub(0.5).mul(lane)), p.y, p.z.add(ways === 2 ? lane.mul(0.1) : 0)).mul(d.x).mul(there), attribute('iQuat', 'vec4'));
+  const lift: N = dot(local, dir), at: N = normalize(dir.add(local.sub(dir.mul(lift))));
+  const material = new MeshBasicNodeMaterial();
+  material.positionNode = at.mul(groundRadiusNode(data, erosionTex, at).add(lift));
+  const night = nightAt(dir), x: N = varying(p.x), y: N = varying(p.y.sub(height)), light: N = varying(attribute('iLight', 'vec3'));
+  const pane: N = step(0.1, y).mul(step(y, 0.155)).mul(step(0.25, fract(x.mul(9))));
+  material.colorNode = mix(mix(vec3(0.74, 0.76, 0.8), light.mul(0.6), step(y, 0.055)), vec3(0.07, 0.09, 0.12), pane).mul(float(1.04).sub(night)).add(vec3(1.5, 1.25, 0.8).mul(pane).mul(night));
+  const mesh = new Copies(g, material, cap);
+  mesh.count = 0;
+  return mesh;
+}
+
 /** Signs of light that turn slowly about some of the towers of one kind. `tall` is the height of the tower's model. */
 export function towerSigns(data: PlanetData, erosionTex: Texture, from: Shared, cap: number, tall: number, seed: number): Copies {
   const g: BufferGeometry = new PlaneGeometry(1.5, 0.8, 8, 1);

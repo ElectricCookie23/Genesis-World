@@ -13,7 +13,7 @@ import {
   uniform, varying, vec2, vec3,
 } from 'three/tsl';
 import { ign } from './flora';
-import { streetTraffic, towerSigns } from './streetlife';
+import { streetTraffic, towerSigns, trains } from './streetlife';
 import { groundShadow } from './shadows';
 import type { Grid } from '../../sim/world';
 import type { CellSnapshot, SettlementInfo } from '../../shared/protocol';
@@ -41,10 +41,16 @@ export const BUILDINGS = ['hut', 'house', 'hall', 'tower', 'dome', 'spire', 'boa
   'factory', 'rowhouse', 'slab', 'highrise', 'mast', 'skytower', 'hangar', 'arcology', 'needle', 'pod', 'disc',
   // and what gives its quarters their own look: a park, a tower of terraces with trees on them, a landing tower, a standing ring
   'garden', 'grove', 'landing', 'halo',
+  // a railway on legs above the great streets, and a covered way from tower to tower
+  'skyrail', 'bridge',
   // the wonders (system E19)
   'observatory', 'sungate', 'stepmound', 'greatspire', 'pyramid', 'column', 'beacon', 'obelisk', 'greatbell', 'greatdome'] as const;
 /** The models that lie along the ground corner by corner (streets, walls and everything built between towns). */
-const DRAPED = new Set<string>(['road', 'wall', 'rail', 'canal', 'arch', 'pole', 'pipe', 'pylon']);
+const DRAPED = new Set<string>(['road', 'wall', 'rail', 'canal', 'arch', 'pole', 'pipe', 'pylon', 'skyrail']);
+/** How high the rails run above the great streets, in plan units. */
+const SKYRAIL = 0.95;
+/** What a covered way can be hung from. */
+const TALL = new Set<string>(['highrise', 'skytower', 'slab', 'grove', 'tower', 'spire', 'arcology']);
 /** What is drawn for each kind of network between towns (system E15), and how far to the side of the road it runs, in plan units. */
 const NETWORK_MODEL: { model: (typeof BUILDINGS)[number]; aside: number; every: number }[] = [
   { model: 'road', aside: 0, every: 1 }, { model: 'arch', aside: -0.5, every: 1 }, { model: 'canal', aside: -1.1, every: 1 }, { model: 'rail', aside: 0.75, every: 1 },
@@ -308,6 +314,15 @@ export function buildBuilding(kind: Building): BufferGeometry {
       s.ring(0, 0, 0.62, 1.0, 0.8, 1.0, 16, PART.windows);
       s.ring(0, 0, 0.8, 1.0, 1.0, 0.25, 16, PART.roof);
       s.ring(0, 0, 1.0, 0.25, 1.0, 0, 16, PART.flame);
+      break;
+    case 'skyrail':
+      s.box(0, SKYRAIL - 0.07, 0, 1.12, 0.05, 0.34, PART.wall, PART.road);
+      for (const z of [-0.1, 0.1]) s.box(0, SKYRAIL - 0.02, z, 1.12, 0.02, 0.05, PART.hull, PART.hull);
+      s.box(0, 0, 0, 0.07, SKYRAIL - 0.07, 0.07, PART.wall);
+      break;
+    case 'bridge':
+      // one unit long, stretched from tower to tower
+      s.box(0, 0, 0, 1, 0.16, 0.16, PART.windows, PART.roof); s.box(0, -0.03, 0, 1, 0.03, 0.2, PART.wall);
       break;
     case 'garden':
       // a park: paths across it, a pool, and trees
@@ -790,6 +805,9 @@ export class Towns {
           // then its floor is lifted on its posts, or sunk into the ground so that only the top shows
           // (a lift is a height in model units; a sink is a share of the building's own height, so that a mound always shows)
           geo = geo.add((vec3 as any)(0, mix(aForm.z, aForm.z.mul(aForm.x).mul(HEIGHT[kind]!), step(aForm.z, 0)), 0));
+        } else if (kind === 'bridge') {
+          // (its form is how high it hangs and how far it reaches, in plan units)
+          geo = (vec3 as any)(geo.x.mul(aForm.y), geo.y.add(aForm.x), geo.z);
         } else if (kind === 'scaffold') {
           // as tall as what it stands round
           geo = geo.mul((vec3 as any)(1, aData.w, 1));
@@ -891,7 +909,7 @@ export class Towns {
       this.slots.set(kind, { mesh, iDir, iQuat, iData, iTint, iLight, iForm, iWall, iStyle, iShape, cap: slotCap, n: 0 });
       // what moves about the streets and towers of a late city is drawn from their own data
       const shared = { iDir, iQuat, iData, iLight, iForm };
-      const rider = kind === 'road' ? streetTraffic(data, erosionTex, shared, slotCap) : kind === 'highrise' || kind === 'skytower' || kind === 'slab' ? towerSigns(data, erosionTex, shared, slotCap, HEIGHT[kind]!, kind === 'slab' ? 0.3 : 0) : null;
+      const rider = kind === 'road' ? streetTraffic(data, erosionTex, shared, slotCap) : kind === 'rail' ? trains(data, erosionTex, shared, slotCap, 0.045, 1) : kind === 'skyrail' ? trains(data, erosionTex, shared, slotCap, SKYRAIL, 2) : kind === 'highrise' || kind === 'skytower' || kind === 'slab' ? towerSigns(data, erosionTex, shared, slotCap, HEIGHT[kind]!, kind === 'slab' ? 0.3 : 0) : null;
       if (rider) { this.riders.push([kind, rider]); this.meshes.push(rider); }
       // what stands up lays a shadow on the ground (not the things that lie along it, nor boats)
       if (HEIGHT[kind] !== undefined) {
@@ -1316,7 +1334,7 @@ export class Towns {
   update(focus: Vector3, dist: number, time: number, simYear = 0, yearsPerSecond = 0): void {
     // (as many shadows as there were buildings a frame ago)
     for (const [kind, shadow] of this.shadows) shadow.count = this.slots.get(kind)!.mesh.count;
-    for (const [kind, rider] of this.riders) rider.count = dist < (kind === 'road' ? 0.05 : 0.16) ? this.slots.get(kind)!.mesh.count : 0;
+    for (const [kind, rider] of this.riders) rider.count = dist < (kind === 'road' ? 0.05 : 0.2) ? this.slots.get(kind)!.mesh.count : 0;
     // (seen from a street the houses beside the eye are the view: only what the eye is all but touching is left out)
     this.uNear.value = Math.max(0.00015, Math.min(0.0011, dist * 0.3)) * (1 - this.afoot) + 0.000012 * this.afoot;
     const cells = this.cells;
@@ -1434,6 +1452,7 @@ export class Towns {
         const U = 0.00062 * boost * (arch ? arch.spacing : 1) * (era >= 1.18 ? 1.45 : era >= 1.1 ? 1.3 : era >= 1.0 ? 1.15 : 1);
         const full = Math.min(plan.plots.length, townPlots(left ? st.peak ?? st.pop : st.pop, st.tech));
         const count = Math.max(lapse < 1 ? 3 : 0, Math.round(full * lapse * lapse));
+        const talls: number[][] = [];
         // (the ground this town stands on, for whoever walks into it: a town people live in, out to its last plot and a little over)
         if (!left) { let reach = 2; for (let k = 0; k < count; k++) reach = Math.max(reach, Math.hypot(plan.plots[k]!.x, plan.plots[k]!.y)); this.grounds.push({ id: st.id, x: c.x, y: c.y, z: c.z, r: (reach + 1.5) * U }); }
         let px = 0, py = 0;
@@ -1477,6 +1496,7 @@ export class Towns {
                 if (!wet()) this.put('road', up, 0, U, 0.5, 0, era, tint, light, toward(along));
               }
             } else this.put('road', up, 0, U, 0.5, 0, era, tint, light, toward(along));
+            if (street.rank === 0 && !left && era >= 1 && size > 0.2 && dist < 0.2) { at((x0 + x1) / 2, (y0 + y1) / 2); this.put('skyrail', up, 0, U, i, 0, era, tint, light, toward(along)); }
           }
         }
         // walls: each as it was built, round the town of its day, with gates where the roads go through
@@ -1557,7 +1577,8 @@ export class Towns {
             for (let r = kindOf === 1 ? 1.6 : kindOf === 0 ? edge : Math.max(2, edge * 0.5); r < reach; r += how.every) {
               at(Math.cos(heading) * r + sx, Math.sin(heading) * r + sy);
               if (wet()) continue;
-              this.put(how.model, up, 0, U, 0.5, 0, era, tint, light, toward(heading));
+              // (a railway's stretches are numbered along the line, for its trains)
+              this.put(how.model, up, 0, U, how.model === 'rail' ? Math.round(r) : 0.5, 0, era, tint, light, toward(heading));
             }
           }
         }
@@ -1674,10 +1695,22 @@ export class Towns {
           } else if (left) {
             // what still stands of it: some buildings are gone altogether, the rest are broken off at some height
             if (h3 * 0.999 < left.share) this.put(kind, up, 0, sz, h2, -Math.max(0.08, left.height * (0.55 + 0.9 * hash(st.id * 31 + k * 13))), Math.min(age, 0.55), mossy, light, toward(plot.yaw));
-          } else this.put(kind, up, 0, sz, h2, lit, age, roofTint, light, toward(plot.yaw));
+          } else {
+            this.put(kind, up, 0, sz, h2, lit, age, roofTint, light, toward(plot.yaw));
+            if (era >= 1 && TALL.has(kind)) talls.push([plot.x, plot.y, (HEIGHT[kind]! * sz * this.form[0]!) / U, 0]);
+          }
           this.style = ownStyle;
           this.wallColour = townWall;
           total++;
+        }
+        // covered ways between neighbouring towers, half way up the lower of the two; two to a tower at most
+        if (dist < 0.2) for (let i = 0; i < talls.length; i++) for (let j = i + 1; j < talls.length; j++) {
+          const p = talls[i]!, q = talls[j]!, dx = q[0]! - p[0]!, dy = q[1]! - p[1]!, far = Math.hypot(dx, dy), low = Math.min(p[2]!, q[2]!);
+          if (far < 0.9 || far > 2.3 || low < 1.1 || p[3]! > 1 || q[3]! > 1 || hash(st.id * 3.1 + i * 17 + j) > 0.6) continue;
+          p[3]!++; q[3]!++;
+          at((p[0]! + q[0]!) / 2, (p[1]! + q[1]!) / 2);
+          this.form = [low * (0.45 + 0.25 * hash(i * 7.7 + j)), far, 0, 0];
+          this.put('bridge', up, 0, U, hash(i + j * 3.3), lit, era, tint, light, toward(Math.atan2(dy, dx)));
         }
         this.form = plain;
         if (shown.length) this.sites.set(st.id, shown);
