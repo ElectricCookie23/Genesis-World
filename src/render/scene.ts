@@ -331,7 +331,7 @@ export class GenesisScene {
     // Far trees are flat pictures; real models take over inside this distance. On a sharp display the pictures were
     // magnified several times at mid distance and read as pixel art, so better presets bake them larger and hand
     // over to models from further out.
-    if (this.vegetation) this.vegetation.uLod.value = p.lod;
+    if (this.vegetation) this.vegetation.lod = p.lod;
     if (this.vegetation) { this.vegetation.maxInstances = Math.round(p.plants * cut); this.vegetation.modelBudget = Math.round(p.models * cut); this.vegetation.grassBudget = Math.round(p.grass * cut); }
     if (this.creatures) this.creatures.budget = Math.round(p.creatures * cut);
     if (post) this.post.set({ taa: p.taa, ao: p.ao, bloom: p.bloom, fringe: p.fringe });
@@ -349,6 +349,7 @@ export class GenesisScene {
     this.planet = new PlanetMesh(grid);
     // the new surface: baked planet data, GPU-eroded detail, quadtree cube-sphere
     this.data = new PlanetData(grid, this.dataSize);
+    this.levelled = '';
     this.erosion = new ErosionBake(this.erosionSize, this.erosionIterations, seedHash(`erosion:${seed}`));
     this.ground = new GroundSampler(grid);
     this.civ = new CivMap(grid, this.data.bake, this.riverSize);
@@ -534,7 +535,18 @@ export class GenesisScene {
     this.civ?.setSettlements(list, known);
     this.vegetation?.setTowns(list);
     this.props?.setTowns(list);
-    this.creatures?.setTowns(list);
+    this.levelGround(list);
+  }
+  private levelled = '';
+  /** Level the ground under every living town and the cells round it (redone when a town comes or goes). */
+  private levelGround(list: SettlementInfo[]): void {
+    const g = this.grid, cells = list.filter((st) => st.ruined < 0 && st.tech >= 0.3).map((st) => st.cell), key = cells.join();
+    if (!g || !this.data || key === this.levelled) return;
+    this.levelled = key;
+    const level = new Float32Array(g.count);
+    for (const c of cells) { level[c] = 1; for (let j = 0; j < g.ncount[c]!; j++) level[g.neighbors[c * 6 + j]!] = 1; }
+    this.data.setLevel(level);
+    this.ground?.setLevel(level);
   }
   /** Replay one town's growth from its first huts to what it is now (system E11). */
   timelapse(id: number, seconds = 16): void {

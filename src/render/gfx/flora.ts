@@ -14,7 +14,7 @@ import {
 import type { Grid } from '../../sim/world';
 import type { CellSnapshot, PlantInfo, SettlementInfo } from '../../shared/protocol';
 import { PG } from '../../sim/genetics';
-import { EXAG, uDitherFrame, uMoonDir, uSunDir, uTime } from '../common';
+import { EXAG, uDitherFrame, uMoonDir, uSunDir, uTime, townRadius, wildScale } from '../common';
 import { secondSun } from '../lighting';
 import { faceDirection } from './cubebake';
 import { Pass, makeTarget } from './gpu';
@@ -112,10 +112,12 @@ export class Flora {
   grassBudget = 1e9;
   /** Camera distance at which real models hand over to imposters. */
   readonly uLod = uniform(0.02);
+  /** How near a plant of full size is drawn as a model (it is less for the smaller plants seen from the ground). */
+  lod = 0.02;
   /** How near the camera a plant begins to be left out, so the view is never from inside a crown. Set each frame from the camera's height. */
   readonly uNear = uniform(0.0012);
   /** Radius of the grass ring around the camera. */
-  readonly uGrassR = uniform(0.009);
+  readonly uGrassR = uniform(0.004);
   private full = new Map<Form, FullSlot>();
   private geos = new Map<Form, BufferGeometry>();
   private far!: { mesh: Copies; iDir: InstancedBufferAttribute; iData: InstancedBufferAttribute; iTint: InstancedBufferAttribute; iTint2: InstancedBufferAttribute; cap: number };
@@ -495,7 +497,7 @@ export class Flora {
       if (st.ruined >= 0) continue;
       const size = settlementSize(st.pop);
       this.towns[o] = pos[st.cell * 3]!; this.towns[o + 1] = pos[st.cell * 3 + 1]!; this.towns[o + 2] = pos[st.cell * 3 + 2]!;
-      this.towns[o + 3] = (0.0025 + 0.02 * size * (0.25 + 0.75 * st.tech)) * 1.08;
+      this.towns[o + 3] = townRadius(size, st.tech) * 1.08;
       // a village keeps its shade trees; a city keeps a few
       this.towns[o + 4] = st.tech < 0.3 ? 0.4 : 0.1;
       o += 5;
@@ -529,21 +531,6 @@ export class Flora {
     if (this.onShadow && (old || this.ready)) this.onShadow(mesh, old);
   }
   private ready = false;
-
-  /**
-   * How much smaller a plant is drawn for the towns near it: 1 away from any town, about two fifths among its houses.
-   * (Plants, like animals, are drawn several times larger than life; buildings are not, and a shade tree kept in a
-   * town stood six houses tall.)
-   */
-  private static amongHouses(near: number[], x: number, y: number, z: number): number {
-    let f = 1;
-    for (let i = 0; i < near.length; i += 5) {
-      const r = near[i + 3]!, d = Math.sqrt(Math.max(0, 2 - 2 * (near[i]! * x + near[i + 1]! * y + near[i + 2]! * z)));
-      const t = Math.max(0, Math.min(1, (d - r * 1.05) / (r * 1.2 + 1e-9)));
-      f = Math.min(f, 0.4 + 0.6 * t * t * (3 - 2 * t));
-    }
-    return f;
-  }
 
   private static stands(near: number[], x: number, y: number, z: number, h: number, tree: boolean): boolean {
     for (let i = 0; i < near.length; i += 5) {
@@ -599,11 +586,12 @@ export class Flora {
       this.lastDist = dist;
       return;
     }
-    const lod = this.uLod.value;
+    const wild = wildScale(dist), lod = this.lod * wild;
     const moved = focus.distanceToSquared(this.lastFocus) > Math.pow(Math.min(0.03, dist * 0.12), 2) || Math.abs(Math.log(dist / Math.max(1e-6, this.lastDist))) > 0.2
       || (dist < 0.12 && camera.distanceToSquared(this.lastCam) > (lod * 0.14) ** 2);
     if (!moved && !this.dirty) return;
     this.dirty = false;
+    this.uLod.value = lod;
     this.lastBuild = performance.now();
     this.lastFocus.copy(focus);
     this.lastCam.copy(camera);
@@ -617,7 +605,13 @@ export class Flora {
     for (let t = 0; t < tris.length; t += 3) {
       if (tc[t]! * focus.x + tc[t + 1]! * focus.y + tc[t + 2]! * focus.z > cosR) visible.push(t);
     }
-    const perTri = Math.max(1, Math.min(42, Math.floor(this.maxInstances / Math.max(1, visible.length))));
+    // Smaller plants stand closer together: as many more as keep the ground as covered, thinning with distance from
+    // the camera, nearest first (so that those near by get the models).
+    const ref = 0.012 + dist * 0.8, share = new Map<number, number>();
+    let sum = 0;
+    for (const t of visible) { const s = Math.min(1, ref / Math.hypot(tc[t]! - camera.x, tc[t + 1]! - camera.y, tc[t + 2]! - camera.z)); share.set(t, s); sum += s; }
+    if (dist < 0.1) visible.sort((p, r) => share.get(r)! - share.get(p)!);
+    const most = Math.min(42 / (wild * wild), this.maxInstances / Math.max(1, sum));
     // towns only clear ground that is seen from near; from far the ground tint carries it
     const townsNear = this.townsNear;
     if (dist < 0.2) this.townsAround(focus.x, focus.y, focus.z, radius + 0.01, townsNear); else townsNear.length = 0;
@@ -631,7 +625,7 @@ export class Flora {
     const Y = new Vector3(0, 1, 0);
     const { elevation, vegetation, canopy, flora, seaLevel, snow, windE, windN, reef } = cells;
     // plants are drawn larger from higher up so forests stay readable
-    const sizeBoost = 1 + Math.min(1.6, dist * 3.2);
+    const sizeBoost = (1 + Math.min(1.6, dist * 3.2)) * wild;
     const A = this.pigmentA, B = this.pigmentB;
     for (const t of visible) {
       const ia = tris[t]!, ib = tris[t + 1]!, ic = tris[t + 2]!;
@@ -648,6 +642,7 @@ export class Flora {
         va = Math.min(1, coralA * 0.9 + shallow(depthA) * 0.5); vb = Math.min(1, coralB * 0.9 + shallow(depthB) * 0.5); vc = Math.min(1, coralC * 0.9 + shallow(depthC) * 0.5);
       }
       if (va + vb + vc < 0.05) continue;
+      const perTri = Math.max(1, Math.floor(most * share.get(t)!));
       for (let k = 0; k < perTri; k++) {
         const h0 = hash(t * 131 + k * 7919);
         let u = hash(t * 17 + k * 104729), v = hash(t * 29 + k * 1299709);
@@ -674,7 +669,7 @@ export class Flora {
         ).normalize();
         const small = form === 'tuft' || form === 'fern' || form === 'flower';
         if (!seaBed && townsNear.length && !Flora.stands(townsNear, up.x, up.y, up.z, hash(t * 61 + k * 211), !small && form !== 'shrub')) continue;
-        const size = (seaBed ? (coral ? 0.0015 : form === 'fern' ? 0.0034 : 0.0013) : small ? 0.0011 : form === 'shrub' ? 0.0015 : 0.0021 + 0.0042 * hv) * sizeBoost * (0.8 + 0.4 * hash(t * 7 + k * 31)) * (!seaBed && townsNear.length ? Flora.amongHouses(townsNear, up.x, up.y, up.z) : 1);
+        const size = (seaBed ? (coral ? 0.0015 : form === 'fern' ? 0.0034 : 0.0013) : small ? 0.0007 : form === 'shrub' ? 0.0012 : 0.0021 + 0.0042 * hv) * sizeBoost * (0.8 + 0.4 * hash(t * 7 + k * 31));
         // colour: this world's pigments, with the leaf-hue gene running between the two
         const tHue = Math.max(0, Math.min(1, (genes ? genes[PG.LeafHue]! : 0.5) + (hash(t + k * 5) - 0.5) * 0.18));
         const light = (small ? 1.35 : 1) * (0.8 + 0.5 * hash(t * 11 + k));
@@ -808,7 +803,7 @@ export class Flora {
         const tHue = Math.max(0, Math.min(1, (genes ? genes[PG.LeafHue]! : 0.5) + (hash(key + 3) - 0.5) * 0.25));
         const light = 1.25 * (0.75 + 0.6 * hash(key + 4));
         gr.iDir.setXYZ(n, d[0], d[1], d[2]);
-        gr.iData.setXYZW(n, 0.00035 + 0.00045 * hash(key + 5), hash(key + 6) * 6.283, Math.min(1.6, 0.4 + Math.hypot(windE[cell]!, windN[cell]!)), hash(key + 7));
+        gr.iData.setXYZW(n, 0.0001 + 0.00013 * hash(key + 5), hash(key + 6) * 6.283, Math.min(1.6, 0.4 + Math.hypot(windE[cell]!, windN[cell]!)), hash(key + 7));
         gr.iTint.setXYZ(n, (A[0] + (B[0] - A[0]) * tHue) * light, (A[1] + (B[1] - A[1]) * tHue) * light, (A[2] + (B[2] - A[2]) * tHue) * light);
         n++;
       }

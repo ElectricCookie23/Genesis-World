@@ -39,6 +39,24 @@ export const uSenseMark = uniform(0);
 /** That colour. */
 export const SENSE_MARK = [8, 0, 8] as const;
 
+/**
+ * One ruler for everything that stands on the ground. Near it, a metre is about 8e-5 planet radii: a standing eye is at
+ * 1.6 m (`EYE_HEIGHT`), a house is two floors, a tree 8 to 24 m, the largest animal 10 m. From high up plants and
+ * animals are drawn larger so that forests and herds can be seen; buildings keep their size on the way down.
+ */
+const TOWN_GROW = 1.8, WILD_NEAR = 0.3;
+/** How much larger than its base size everything in a town is drawn, by the camera's distance. */
+export const townBoost = (dist: number): number => Math.max(TOWN_GROW, 1 + Math.min(1.6, dist * 3.2));
+/** A town's radius on the ground, seen from near. */
+export const townRadius = (size: number, tech: number): number => (0.0025 + 0.02 * size * (0.25 + 0.75 * tech)) * TOWN_GROW;
+/** A step of a town's plan on the ground, seen from near. */
+export const PLAN_UNIT = 0.00062 * TOWN_GROW;
+/** How large plants and animals are drawn, of the size they have from high up, by the camera's distance. */
+export function wildScale(dist: number): number {
+  const t = Math.max(0, Math.min(1, Math.log(Math.max(1e-6, dist) / 0.03) / Math.log(0.8 / 0.03)));
+  return WILD_NEAR + (1 - WILD_NEAR) * t * t * (3 - 2 * t);
+}
+
 export function radiusForElevation(km: number): number {
   return 1 + km * EXAG;
 }

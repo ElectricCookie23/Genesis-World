@@ -31,7 +31,7 @@ const { open } = require('./h.cjs');
   await h.page.evaluate(() => __genesis.actions.setWalking(true));
   a = await settle(1);
   say('starting to walk sets the eye down in the town', a.walking && a.standing && a.afoot > 0.97, `afoot ${a.afoot.toFixed(2)}`);
-  say('  at eye height above the ground', Math.abs(a.above - 0.00007) < 0.00001, `height ${a.above.toExponential(2)}`);
+  say('  at eye height above the ground', Math.abs(a.above - 0.000126) < 0.00002, `height ${a.above.toExponential(2)}`);
   say('  on a street, not in a house', !a.inWall && a.town === 9003);
   await h.page.waitForTimeout(3000);
   await h.page.screenshot({ path: `${out}/street-1-down.png`, timeout: 240000 }).catch(() => {});

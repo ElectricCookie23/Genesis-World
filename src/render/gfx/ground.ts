@@ -18,6 +18,7 @@ export class GroundSampler {
   private readonly triList: Int32Array;
   private elevation: Float32Array;
   private seaLevel = 0;
+  private level: Float32Array | null = null;
   private detail: Float32Array | null = null;
   private detailSize = 0;
   private requested = false;
@@ -35,6 +36,9 @@ export class GroundSampler {
     this.triList = list;
     this.elevation = new Float32Array(count);
   }
+
+  /** How far each cell's ground has been levelled for a town, 0..1. */
+  setLevel(level: Float32Array): void { this.level = level; }
 
   setCells(elevation: Float32Array, seaLevel: number): void {
     this.elevation = elevation;
@@ -103,9 +107,9 @@ export class GroundSampler {
   }
 
   /** Elevation in km at a direction, interpolated across the triangle around the given nearest cell. */
-  elevationAt(x: number, y: number, z: number, cell: number): number {
+  elevationAt(x: number, y: number, z: number, cell: number, values = this.elevation): number {
     const { pos, tris } = this.grid;
-    const el = this.elevation;
+    const el = values;
     let best = el[cell]!, bestIn = -Infinity;
     for (let k = this.triStart[cell]!; k < this.triStart[cell + 1]!; k++) {
       const t = this.triList[k]!;
@@ -141,8 +145,9 @@ export class GroundSampler {
     const land = smooth(-0.25, 0.1, above);
     // (the same rule as `shapeAmplitudes` in gfx/terrain.ts: low land nearly level, hills and mountains in full relief)
     const hill = smooth(0.3, 2.0, above);
-    const coarse = (0.1 + 0.45 * smooth(0.2, 3.5, above)) * (0.3 + 0.7 * land) * (0.15 + 0.85 * hill);
-    const fine = (0.012 + 0.028 * land) * (0.25 + 0.75 * hill);
+    const flat = this.level ? this.elevationAt(x, y, z, cell, this.level) : 0;
+    const coarse = (0.1 + 0.45 * smooth(0.2, 3.5, above)) * (0.3 + 0.7 * land) * (0.08 + 0.92 * hill) * (1 - 0.97 * flat);
+    const fine = (0.012 + 0.028 * land) * (0.08 + 0.3 * hill) * (1 - 0.95 * flat);
     return elev + (this.triplanar(x, y, z, TILE_COARSE) - 0.5) * 2 * coarse + (this.triplanar(x, y, z, TILE_FINE) - 0.5) * 2 * fine;
   }
 

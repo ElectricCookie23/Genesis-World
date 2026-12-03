@@ -15,7 +15,7 @@ import { ign } from './flora';
 import { groundShadow } from './shadows';
 import type { Grid } from '../../sim/world';
 import type { CellSnapshot, SettlementInfo } from '../../shared/protocol';
-import { EXAG, uHazeTint, uMoonDir, uSeaKm, uSunDir, uTime } from '../common';
+import { EXAG, uHazeTint, uMoonDir, uSeaKm, uSunDir, uTime, PLAN_UNIT, townBoost } from '../common';
 import { secondSun } from '../lighting';
 import { uLook } from './look';
 import { settlementSize, type Nation, type Unrest } from './nations';
@@ -900,7 +900,7 @@ export class Towns {
     const cells = this.cells;
     if (cells && dist < 3.4 && this.wonderTowns.length) {
       const { pos } = this.grid;
-      const boost = 1 + Math.min(1.6, dist * 3.2), far = Math.min(8, boost + Math.max(0, dist - 0.5) * 5);
+      const boost = townBoost(dist), far = Math.min(8, boost + Math.max(0, dist - 0.5) * 5);
       const reach = Math.cos(Math.min(1.45, 0.3 + dist));
       const c = new Vector3(), east = new Vector3(), north = new Vector3(), up = new Vector3(), fwd = new Vector3();
       const form = this.form, wall = this.wallColour, style = this.style;
@@ -996,14 +996,14 @@ export class Towns {
     for (let j = 0; j < ncount[st.cell]!; j++) {
       const nb = neighbors[st.cell * 6 + j]!;
       const [e, n, d] = local(nb);
-      if (elevation[nb]! <= seaLevel) { wx += e / d; wy += n / d; shore = Math.min(shore, (d * 0.5) / 0.00062); }
+      if (elevation[nb]! <= seaLevel) { wx += e / d; wy += n / d; shore = Math.min(shore, (d * 0.5) / PLAN_UNIT); }
       else { const rise = elevation[nb]! - here; gx += (e / d) * rise; gy += (n / d) * rise; steep = Math.max(steep, Math.abs(rise)); }
     }
     const g = this.ground;
     if (g) {
       // look outward along sixteen bearings for the nearest water, and feel which way the ground rises
       wx = 0; wy = 0; shore = Infinity; gx = 0; gy = 0; steep = 0;
-      const U0 = 0.00062, probe = new Vector3();
+      const U0 = PLAN_UNIT, probe = new Vector3();
       const high = (x: number, y: number): number => { probe.copy(c).addScaledVector(east, x * U0).addScaledVector(north, y * U0).normalize(); return g.heightAt(probe.x, probe.y, probe.z, g.cellAt(probe.x, probe.y, probe.z, st.cell)) - g.sea; };
       const centre = high(0, 0);
       for (let b = 0; b < 16; b++) {
@@ -1191,7 +1191,7 @@ export class Towns {
     const moved = this.lastDist < 0 || focus.distanceToSquared(this.lastFocus) > Math.pow(Math.min(0.03, dist * 0.15), 2) || Math.abs(Math.log(dist / Math.max(1e-6, this.lastDist))) > 0.2;
     const { pos, neighbors, ncount } = this.grid;
     const { elevation, seaLevel } = cells!;
-    const boost = 1 + Math.min(1.6, dist * 3.2);
+    const boost = townBoost(dist);
     const wall = performance.now() / 1000;
     if (this.lapse && wall - this.lapse.start > this.lapse.seconds + 0.5) { this.lapse = null; this.dirty = true; }
     // (a fire that has burned out: the town is drawn again, as what the fire left)
