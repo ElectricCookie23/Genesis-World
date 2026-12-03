@@ -630,6 +630,11 @@ export class GenesisScene {
     return 1 + e * EXAG;
   }
 
+  /** Is the ground at this unit direction above the sea? (To the drawn shoreline, not to the map cell.) */
+  isDry(x: number, y: number, z: number): boolean {
+    return this.surfaceRadius(x, y, z) > 1 + uSeaKm.value * EXAG;
+  }
+
   private lastCells?: CellSnapshot;
 
   /** The latest per-cell snapshot from the simulation. */

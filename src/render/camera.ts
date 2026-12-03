@@ -80,7 +80,8 @@ export class OrbitCamera {
   attach(el: HTMLElement): void {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('pointerdown', (e) => {
-      el.setPointerCapture(e.pointerId);
+      // (a locked mouse cannot be captured: asking throws)
+      if (document.pointerLockElement !== el) el.setPointerCapture(e.pointerId);
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button });
       this.downAt = { x: e.clientX, y: e.clientY, t: performance.now() };
       this.moved = false;
@@ -102,6 +103,7 @@ export class OrbitCamera {
     el.addEventListener('pointermove', (e) => {
       const p = this.pointers.get(e.pointerId);
       this.onActivity?.();
+      if (document.pointerLockElement === el) { if (this.enabled) { this.look(e.movementX, e.movementY); this.touch(); } return; }
       if (!p || !this.enabled) return;
       const dx = e.clientX - p.x, dy = e.clientY - p.y;
       if (Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y) > 6) this.moved = true;
@@ -112,11 +114,11 @@ export class OrbitCamera {
         this.pinch = d;
         // two-finger drag: pan and tilt
         this.tHeading -= dx * 0.003;
-        this.tTilt = Math.max(-1.2, Math.min(0.5, this.tTilt + dy * 0.003));
+        this.tTilt = this.tiltWithin(this.tTilt + dy * 0.003);
       } else if (p.button === 2 || this.tFoot > 0) {
         // (standing in a street, any drag turns the head: there is no ground far below to take hold of)
         this.tHeading -= dx * 0.005;
-        this.tTilt = Math.max(-1.2, Math.min(0.5, this.tTilt + dy * 0.004));
+        this.tTilt = this.tiltWithin(this.tTilt + dy * 0.004);
       } else {
         this.orbitBy(dx, dy, el.clientHeight);
       }
@@ -132,7 +134,9 @@ export class OrbitCamera {
         const now = performance.now();
         const dbl = now - this.lastTap < 350;
         this.lastTap = dbl ? 0 : now;
-        this.onTap?.(e.clientX, e.clientY, dbl);
+        // (a locked mouse has no place of its own: it points at the middle of the view)
+        const r = document.pointerLockElement === el ? el.getBoundingClientRect() : null;
+        this.onTap?.(r ? r.left + r.width / 2 : e.clientX, r ? r.top + r.height / 2 : e.clientY, dbl);
       }
     };
     el.addEventListener('pointerup', up);
@@ -150,6 +154,18 @@ export class OrbitCamera {
     this.onActivity?.();
   }
 
+  /** On foot the head can be raised to the sky; from above, the view stops at the horizon. */
+  private tiltWithin(tilt: number): number {
+    return Math.max(this.tFoot > 0 ? -2.5 : -1.2, Math.min(0.5, tilt));
+  }
+
+  /** Look around with a locked mouse, as in a first-person game: at once, without the easing a drag has. */
+  look(dx: number, dy: number): void {
+    const turn = dx * 0.0022, tilt = this.tiltWithin(this.tTilt + dy * 0.0022 / 0.8) - this.tTilt;
+    this.heading += turn; this.tHeading += turn;
+    this.tiltOffset += tilt; this.tTilt += tilt;
+  }
+
   zoomBy(factor: number): void {
     // (on foot there is no nearer to come; drawing back leaves the street for the low view over the town)
     if (this.tFoot > 0) { if (factor > 1.02) this.stand(0); return; }
@@ -164,8 +180,9 @@ export class OrbitCamera {
    * distance the rest of the picture is drawn for is a few times the eye's height.
    */
   stand(eye: number): void {
-    if (eye > 0) { this.tFoot = 1; this.eye = eye; this.tDist = eye * 6; if (this.tTilt > -0.6) this.tTilt = -0.95; }
-    else if (this.tFoot > 0) { this.tFoot = 0; this.tDist = MIN_DIST; }
+    // (level on the way down only: coming to a town's edge on foot must not move the head)
+    if (eye > 0) { if (this.tFoot === 0 && this.tTilt > -0.6) this.tTilt = -0.95; this.tFoot = 1; this.eye = eye; this.tDist = eye * 6; }
+    else if (this.tFoot > 0) { this.tFoot = 0; this.tDist = MIN_DIST; this.tTilt = this.tiltWithin(this.tTilt); }
   }
 
   /** How far the camera is on foot: 0 the ordinary camera, 1 standing. */
@@ -187,7 +204,7 @@ export class OrbitCamera {
   nudge(right: number, down: number, viewH: number): void {
     if (!this.enabled) return;
     // (on foot the arrows turn the head)
-    if (this.tFoot > 0) { this.tHeading += right * 0.06; this.tTilt = Math.max(-1.2, Math.min(0.5, this.tTilt + down * 0.05)); this.touch(); return; }
+    if (this.tFoot > 0) { this.tHeading += right * 0.06; this.tTilt = this.tiltWithin(this.tTilt + down * 0.05); this.touch(); return; }
     this.orbitBy(-right * viewH / 60, -down * viewH / 60, viewH);
     this.touch();
   }
@@ -358,7 +375,7 @@ export class OrbitCamera {
       // the horizon from above is level here, more of it looks up a little, less looks down at the street. The
       // two cameras are blended on the way down and up, so the view sinks into the street and rises out of it.
       const f = this.foot * this.foot * (3 - 2 * this.foot);
-      const pitch = Math.max(-1.15, Math.min(0.35, -(this.tiltOffset + 0.95) * 0.8));
+      const pitch = Math.max(-1.15, Math.min(1.25, -(this.tiltOffset + 0.95) * 0.8));
       // (smoothed, the eye may still not go into the ground actually under it: it keeps a sixth of its height clear)
       tmpEye.copy(S).multiplyScalar(Math.max(ground + this.eye, raw + this.eye * 0.16));
       tmpGaze.copy(tmpEye).addScaledVector(tmpF, Math.cos(pitch) * this.eye * 12).addScaledVector(S, Math.sin(pitch) * this.eye * 12);

@@ -420,7 +420,7 @@ export function GroundHud() {
     <>
       {labels.map((l, i) => <div key={i} class={css.skyLabel} style={{ left: `${l.x}px`, top: `${l.y}px` }}>{l.text}</div>)}
       <div class={`${css.panel} ${css.hud}`}>
-        {s.walking && <span>Walking. {s.mobile ? 'Push the pad.' : 'W A S D to move, R and F to rise and sink, drag to look.'} <button class={css.link} onClick={() => actions.setWalking(false)}>stop</button></span>}
+        {s.walking && <span>Walking. {s.mobile ? 'Push the pad.' : 'W A S D to move, mouse to look (click to take it, Esc to free it), R and F to rise and sink.'} <button class={css.link} onClick={() => actions.setWalking(false)}>stop</button></span>}
         {s.skyView && <span>The sky at midnight from where you stand. Drag to turn. <button class={css.link} onClick={() => actions.setSkyView(false)}>stop</button></span>}
         {s.seeingAs && <span>Seeing as {sp?.name ?? 'an animal'} does{s.seeingAs.mode !== 'sight' ? `: by ${s.seeingAs.mode === 'echo' ? 'echoes' : s.seeingAs.mode === 'heat' ? 'warmth' : 'the electric sense'}` : ''}. <button class={css.link} onClick={() => actions.seeAs(-1)}>our own eyes</button></span>}
       </div>
