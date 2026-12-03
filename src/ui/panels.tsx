@@ -413,6 +413,13 @@ const TOOL_GROUPS: [string, string, [string, string, string][]][] = [
     ['burst', 'Gamma-ray burst', 'A dying star\'s beam strikes the side of the world you click.'],
     ['tilt', 'Tilt the axis', 'Change the seasons for good.'],
   ]],
+  ['Cosmic', 'the star, the orbit, the moons and the core', [
+    ['flare', 'Make the star flare', 'A fit of flares for 400,000 years: the open land is scorched, the young are born changed, the sea and the burrows are safe.'],
+    ['orbit', 'Stretch the orbit', 'An oval path round the star: the world swings through bright ages and dim ones every 400,000 years.'],
+    ['moon', 'Catch a moon', 'A new moon steadies the axis and brings new tides. (With no moon at all, the axis wanders and the world can lie over on its side.)'],
+    ['core', 'Still the core', 'No core, no field: the star\'s wind thins the air age by age and hard light reaches the ground. Choose again to start it.'],
+    ['companion', 'Light a second sun', 'A dim companion star flares into life: two suns, two shadows, a warmer world.'],
+  ]],
   ['Geological', 'the rock and what lies under it', [
     ['mountain', 'Raise mountains', 'Lift the land where you click. Winds and rivers change with it.'],
     ['flip', 'Flip the magnetic poles', 'The field turns over. Auroras wander, travellers lose their way, more young are born changed.'],
@@ -442,10 +449,10 @@ const TOOL_GROUPS: [string, string, [string, string, string][]][] = [
 
 /** A short name and an emblem for each group of tools (the tabs along the top of the panel), and an emblem for each tool. */
 const GROUP_TAB: Record<string, [string, string]> = {
-  Astronomical: ['Sky', '\u2604\uFE0E'], Geological: ['Rock', '\u25B2'], Environmental: ['Climate', '\u2744\uFE0E'], Ecological: ['Life', '\u273F\uFE0E'], Genetic: ['Inheritance', '\u29D6'],
+  Astronomical: ['Sky', '\u2604\uFE0E'], Cosmic: ['Cosmos', '\u2735'], Geological: ['Rock', '\u25B2'], Environmental: ['Climate', '\u2744\uFE0E'], Ecological: ['Life', '\u273F\uFE0E'], Genetic: ['Inheritance', '\u29D6'],
 };
 const TOOL_MARK: Record<string, string> = {
-  meteor: '\u2604\uFE0E', comet: '\u2726', shatter: '\u25D0', rogue: '\u25CF', burst: '\u2737', tilt: '\u29B5',
+  flare: '\u2739', orbit: '\u2B2D', moon: '\u263E\uFE0E', core: '\u29BF', companion: '\u2609\uFE0E', meteor: '\u2604\uFE0E', comet: '\u2726', shatter: '\u25D0', rogue: '\u25CF', burst: '\u2737', tilt: '\u29B5',
   mountain: '\u25B2', flip: '\u21C5', volcano: '\u25B4', quake: '\u2307', sink: '\u25BC', drain: '\u2913', bloom: '\u2766\uFE0E', drought: '\u2600\uFE0E', iceage: '\u2744\uFE0E', heat: '\u2600\uFE0E', flood: '\u2248', lightning: '\u03DF', shield: '\u25C8',
   plague: '\u273A', life: '\u273F\uFE0E', generay: '\u2622\uFE0E', monolith: '\u25C6',
 };

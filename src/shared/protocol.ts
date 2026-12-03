@@ -119,6 +119,10 @@ export interface WorldStats {
   moons: number;
   ring: boolean;
   binary: boolean;
+  /** The cosmic experiments' lasting state: the orbit's stretch, a star in a flaring fit, a stilled core. */
+  eccentricity?: number;
+  flaring?: boolean;
+  coreDead?: boolean;
   oldestTreeCell: number;
   civMusic: boolean;
   monoliths: number[];

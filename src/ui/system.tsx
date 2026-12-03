@@ -171,6 +171,18 @@ export function System() {
             </div>
           </div>
         ))}
+        {s.stats && (
+          <div class={css.goal}>
+            <div class={css.goalTitle}><b>The sky of this world</b><span class={css.sub}>{s.stats.binary ? 'two suns' : 'one sun'} · {s.stats.moons === 0 ? 'no moon' : s.stats.moons === 1 ? 'one moon' : 'two moons'}{s.stats.ring ? ' · a ring' : ''}</span></div>
+            <div class={css.cosmicFacts}>
+              <span>axis</span><b>{((s.stats.tilt * 180) / Math.PI).toFixed(0)}°{s.stats.moons === 0 ? ', wandering' : ', steady'}</b>
+              <span>orbit</span><b>{(s.stats.eccentricity ?? 0) > 0 ? `stretched (${(s.stats.eccentricity ?? 0).toFixed(1)}): bright and dim ages` : 'nearly round'}</b>
+              <span>star</span><b>{s.stats.flaring ? 'in a fit of flares' : 'quiet'}</b>
+              <span>core</span><b>{s.stats.coreDead ? 'still: no field, the air thinning' : 'turning: a field round the world'}</b>
+            </div>
+            <div style={{ marginTop: '6px' }}><button class={css.link} onClick={() => update({ panel: 'tools' })}>change any of this in Experiments, under Cosmos</button></div>
+          </div>
+        )}
         {(c.flybys > 0 || c.bursts > 0) && (
           <p class={css.sub} style={{ marginTop: '8px' }}>
             {c.flybys > 0 && `${c.flybys === 1 ? 'A wandering planet has' : `${c.flybys} wandering planets have`} passed through this system. `}
@@ -181,7 +193,7 @@ export function System() {
           <div class={css.goal}>
             <div class={css.goalTitle}><b>This world</b><span class={css.sub}>pulse {s.strange.pulse.rate}</span></div>
             <div class={css.sub}>
-              {s.strange.poleFlip > 0 ? 'The magnetic field is turning over: the auroras have left the poles and wander.' : `The magnetic field is steady${s.strange.poleSign < 0 ? ', the other way up from how it began' : ''}.`}
+              {s.stats?.coreDead ? 'There is no magnetic field: the core is still, and the star\'s wind reaches the air.' : s.strange.poleFlip > 0 ? 'The magnetic field is turning over: the auroras have left the poles and wander.' : `The magnetic field is steady${s.strange.poleSign < 0 ? ', the other way up from how it began' : ''}.`}
               {' '}A swarm of falling stars crosses its path every {years(s.strange.swarm.period)}
               {year < 5e6 || s.strange.swarm.next - year > s.strange.swarm.period * 1.5 ? '.' : `; the next is ${years(Math.max(0, Math.round(s.strange.swarm.next - year)))} off.`}
               {s.strange.swarm.stage === 1 && ' Its people tell stories about it.'}

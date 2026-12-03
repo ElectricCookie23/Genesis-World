@@ -380,4 +380,7 @@
 .welcomeChoice > i { font-style: normal; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 13px; }
 .welcomeChoice:hover > i { background: var(--accent); color: #1a1408; }
 @media (prefers-reduced-motion: reduce) { .welcomeKicker span, .welcome h1, .welcomeRule, .welcome > .sub, .welcomeChoice { animation: none; } }
+.cosmicFacts { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 12px; margin-top: 4px; }
+.cosmicFacts span { opacity: 0.55; }
+.cosmicFacts b { font-weight: 400; }
 

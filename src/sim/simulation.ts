@@ -88,6 +88,15 @@ export class Simulation {
   interventions: number[] = [];
   /** Extra sea level from the flood tool, km. Drains away slowly. */
   private seaBias = 0;
+  /** The cosmic experiments (owner, 2026-12-03: "think about it, this is a completely alien world; anything is
+   *  possible"). How stretched the orbit is (0 round, up to 0.6): the world then swings through hot and cold ages on a
+   *  400,000-year cycle. Until when the star is in a flaring fit. Whether the core has stopped (no field: the air thins
+   *  and radiation reaches the ground). A second sun lit by hand. And, with no moon to steady it, how the axis wanders. */
+  eccentricity = 0;
+  flareUntil = -1;
+  coreDead = false;
+  litCompanion = false;
+  axisLying = false;
   private cometPeriod = 0;
   cometNext = 0;
   /** The rest of the star system, and what reaches the planet from outside it (expansion section 10). */
@@ -289,6 +298,8 @@ export class Simulation {
     // the star as the planet feels it: its age, and how far the planet now is from it
     // (less whatever a swarm of collectors round the star is catching on the way, E80)
     c.solar = this.cosmos.solar(this.simYear) * (1 - this.future.shade);
+    if (this.eccentricity > 0) c.solar *= 1 + this.eccentricity * 0.14 * Math.sin((this.simYear / 400_000) * Math.PI * 2);
+    if (this.litCompanion) c.solar *= 1.1;
     c.aerosol *= Math.exp(-dt / 6);
     c.forced *= Math.exp(-dt / 30000);
     c.greenhouse += (2.5 - c.greenhouse) * (1 - Math.exp(-dt / 2.5e6));
@@ -316,6 +327,7 @@ export class Simulation {
     this.updateEras(dt);
     this.geologyEvents(dt);
     this.cosmos.step(this, dt);
+    this.cosmicStep(dt);
     this.legacy.step(this);
     this.strange.step(this, dt);
     this.industry.step(this, dt);
@@ -728,6 +740,63 @@ export class Simulation {
   }
 
   /** The experiment tools: one change made to the world by hand. Every use is an event with consequences, and peoples who see it remember it. */
+  /** A region with land in it, chosen at random (for what falls on the land side of the world). */
+  private landRegion(rng: RNG): number {
+    const reg = this.regions, w = this.world;
+    for (let tries = 0; tries < 40; tries++) {
+      const r = rng.int(reg.count);
+      const i = reg.cellList[reg.cellStart[r]!]!;
+      if (w.elevation[i]! > w.seaLevel) return r;
+    }
+    return rng.int(reg.count);
+  }
+
+  /** One flare from the star: the lit face of the world is scorched by light that the air cannot stop. */
+  private flare(byHand: boolean): SimEvent {
+    const r = this.geoRng;
+    const hit: number[] = [];
+    for (let k = 0; k < 6; k++) hit.push(this.landRegion(r));
+    const ev = this.emit({
+      type: 'flare', title: byHand ? 'The star flares' : 'Another flare',
+      description: byHand
+        ? `${this.cosmos.starName} throws off a storm of light. For a day the sky is white; on the lit side of the world leaves blacken and whatever was out in the open is burned. In the sea, and under the ground, life goes on.`
+        : this.say('flare', [`${this.cosmos.starName} flares again. Animals caught in the open die where they stand; those in burrows and under water live.`, 'The sky goes white at noon. Afterwards the young are born stranger than their parents.', 'A wave of hard light crosses the land. Lights in the towns, where there are towns, go out.']),
+      importance: byHand ? 2 : 1, data: byHand ? { byHand: 1 } : undefined,
+    });
+    this.creatures.disaster({ regions: hit, kill: hit.map(() => 0.18), eventId: ev.id });
+    for (const reg of hit.slice(0, 3)) { this.creatures.irradiate(reg, this.lifeRng, 2); this.plants.burn(reg, 0.15); }
+    this.civ.witness(this, ev.id, hit, hit.map(() => 0.04));
+    return ev;
+  }
+
+  /** What the cosmic experiments go on doing after the moment they are made. */
+  private cosmicStep(dt: number): void {
+    const r = this.geoRng, c = this.climate;
+    // a star in a fit flares again and again until it quiets
+    if (this.flareUntil > this.simYear) {
+      // (about one every 25,000 years, however long a step is: a long step at high speed has several)
+      const due = dt / 25_000;
+      const n = Math.min(4, Math.floor(due) + (r.chance(due - Math.floor(due)) ? 1 : 0));
+      for (let k = 0; k < n; k++) this.flare(false);
+    }
+    // with no core turning, no field: the star's wind takes the air a little at a time, and hard light reaches the ground
+    if (this.coreDead) {
+      c.greenhouse = Math.max(0.6, c.greenhouse - dt * 2e-7);
+      if (r.chance(Math.min(0.5, dt / 60_000))) this.creatures.irradiate(this.landRegion(r), this.lifeRng, 1.5);
+    }
+    // with no moon to hold it the axis wanders: nothing keeps it from lying over on its side
+    if (this.moons === 0) {
+      c.tilt = Math.max(0.02, Math.min(1.45, c.tilt + r.range(-1, 1) * 0.04 * Math.sqrt(Math.min(dt, 2e5) / 1e5)));
+      if (!this.axisLying && c.tilt > 0.95) {
+        this.axisLying = true;
+        this.emit({ type: 'axis', title: 'The world lies over', description: 'With no moon to steady it, the axis has wandered until the poles face the sun in turn. Summer is half a year of unending day; winter, half a year of night. Ice comes and goes from places that had never seen it.', importance: 2 });
+      } else if (this.axisLying && c.tilt < 0.6) {
+        this.axisLying = false;
+        this.emit({ type: 'axis', title: 'The world rights itself', description: 'The axis has wandered back towards upright. The seasons soften, and the ice settles back on the poles.', importance: 1 });
+      }
+    }
+  }
+
   intervene(tool: string, cell: number, power = 0.8): void {
     const w = this.world, c = this.climate;
     const region = this.regions.regionOf[cell]!;
@@ -814,6 +883,30 @@ export class Simulation {
       ev = note('A drought', 'The rains stop coming to one region. Rivers shrink to pools, the green goes brown, and everything that eats must go further for less.');
       this.creatures.disaster({ regions: [region], kill: [0.2], eventId: ev.id });
       this.civ.witness(this, ev.id, [region], [0.08]);
+    }
+    // the cosmos, made alien: the star, the orbit, the moons, the core and a second sun
+    else if (tool === 'flare') { this.flareUntil = this.simYear + 400_000; ev = this.flare(true); }
+    else if (tool === 'orbit') {
+      this.eccentricity = Math.min(0.6, this.eccentricity + 0.3);
+      ev = note('The orbit is stretched', 'The world is pulled onto a long oval round its star. From now on it swings through ages of fierce light and ages of dimness, every four hundred thousand years, and life must follow the swing or fall behind it.');
+    } else if (tool === 'moon') {
+      if (this.moons < 2) {
+        this.moons++;
+        ev = note('A moon is caught', `A wandering body is caught and held. The world has ${this.moons === 1 ? 'a moon' : 'two moons'} now: new tides run on its coasts, new light lies on its nights, and its axis is steadied.`);
+      }
+    } else if (tool === 'core') {
+      if (!this.coreDead) {
+        this.coreDead = true;
+        ev = note('The core is stilled', 'The molten heart of the world stops turning. The field it made is gone: the star\'s wind now strips the air a little each age, and light that used to be turned aside reaches the ground.');
+      } else {
+        this.coreDead = false;
+        ev = note('The core turns again', 'The heart of the world starts turning again, and the field comes back. What air is left is kept.');
+      }
+    } else if (tool === 'companion') {
+      if (!this.binary) {
+        this.binary = true; this.litCompanion = true;
+        ev = note('A second sun is lit', 'A dim companion of the star flares into life. There are two suns in the sky now, two shadows on the ground, and a little more warmth in every day.');
+      }
     }
     if (ev) {
       this.interventions.push(ev.id);
