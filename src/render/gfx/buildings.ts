@@ -310,7 +310,7 @@ export function buildBuilding(kind: Building): BufferGeometry {
       break;
     case 'road':
       // one stretch of street, a plan unit long (+x): a low slab that lies on the ground
-      s.box(0, 0, 0, 1.1, 0.03, 0.36, PART.road, PART.road);
+      s.box(0, 0, 0, 1.1, 0.006, 0.36, PART.road, PART.road);
       break;
     case 'wall':
       // one stretch of town wall with a walk along the top and three merlons
