@@ -160,6 +160,24 @@ async function boot(): Promise<void> {
     altWorker?.postMessage({ type: 'speed', index: i });
   };
   actions.setSpeed = setSpeed;
+  // a ship from another world waits three quarters of a minute for an answer, while time goes at a year a second
+  let visitTimer = 0;
+  const askVisit = (title: string, kind: string, cell: number): void => {
+    if (state.film || state.postcard || state.speedIndex === 0) return;
+    update({ visit: { title, kind, cell, back: state.visit?.back ?? state.speedIndex } });
+    if (state.speedIndex > 1) setSpeed(1);
+    window.clearTimeout(visitTimer);
+    visitTimer = window.setTimeout(() => actions.answerVisit(''), 45000);
+  };
+  actions.answerVisit = (how) => {
+    const v = state.visit;
+    if (!v) return;
+    window.clearTimeout(visitTimer);
+    update({ visit: null });
+    if (how) send({ type: 'answerVisit', how });
+    // (unless the player has chosen another speed, or a pause, since)
+    if (state.speedIndex === 1 && v.back > 1) window.setTimeout(() => { if (state.speedIndex === 1 && !state.visit) setSpeed(v.back); }, how ? 9000 : 0);
+  };
   actions.togglePause = () => setSpeed(state.speedIndex === 0 ? state.lastSpeedIndex : 0);
   actions.skipOpening = () => opening?.skip();
   actions.flyToCell = (cell, dist) => {
@@ -1450,6 +1468,8 @@ async function boot(): Promise<void> {
       else if (ev.type === 'gamma-burst') scene.flash(1, 0.6, 0.8);
       // the dark world is seen to pass; a rock turned aside is seen going by, and the light of what was sent up to meet it
       else if (ev.type === 'rogue-planet') scene.showRogue(70);
+      // a ship from another world stays in sight for a while however fast the years go by
+      else if (ev.type === 'visitors' && ev.cellId >= 0) { const kind = String(ev.data?.kind ?? 'watchers') as 'watchers' | 'traders' | 'raiders' | 'settlers'; scene.showVisitors(ev.cellId, kind); askVisit(ev.title, kind, ev.cellId); if (kind === 'raiders') { scene.civUnrest(ev.cellId, 'war'); scene.townFire(ev.cellId); } }
       else if (ev.type === 'meteor-deflected') { if (ev.cellId >= 0) scene.launchAt(ev.cellId); scene.showComet(14, ev.id); }
       else if (ev.type === 'mass-extinction') hushUntil = performance.now() + 45000;
     }

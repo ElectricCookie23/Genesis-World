@@ -403,6 +403,8 @@ function atDawn(k: number): Simulation | null {
   if (!save) return null;
   const sim = new Simulation(FIVE[k]!, 17);
   loadSimulation(sim, save);
+  // (these histories are for the engine of history itself: no ship from another world changes what they are compared on)
+  sim.future.visitors = false;
   return sim;
 }
 

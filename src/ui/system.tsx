@@ -232,7 +232,7 @@ export function System() {
             </div>
             {Object.entries(s.future.origins).map(([id, how]) => {
               const sp = s.species.get(Number(id));
-              return sp ? <div class={css.sub} key={id} style={{ marginTop: '3px' }}><button class={css.link} style={{ marginRight: '6px' }} onClick={() => actions.selectSpecies(sp.id)}>{sp.name}</button>{how === 'engineered' ? 'was made, not born' : how === 'revived' ? 'was brought back from extinction' : 'was raised to a mind by another people'}{sp.extinctYear >= 0 ? ' (now gone)' : ''}</div> : null;
+              return sp ? <div class={css.sub} key={id} style={{ marginTop: '3px' }}><button class={css.link} style={{ marginRight: '6px' }} onClick={() => actions.selectSpecies(sp.id)}>{sp.name}</button>{how === 'engineered' ? 'was made, not born' : how === 'revived' ? 'was brought back from extinction' : how === 'arrived' ? 'came from another world' : 'was raised to a mind by another people'}{sp.extinctYear >= 0 ? ' (now gone)' : ''}</div> : null;
             })}
           </div>
         )}

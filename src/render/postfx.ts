@@ -141,7 +141,7 @@ export class PostFX {
       this.aoNode.radius.value = 0.0014;
       this.aoNode.thickness.value = 1.2;
       this.aoNode.distanceExponent.value = 1.5;
-      this.aoNode.samples.value = 12;
+      this.aoNode.samples.value = 6;
       const occ: N = this.aoNode.getTextureNode().r;
       const viewZ: N = this.scenePass.getViewZNode();
       const nearness = float(1).sub(smoothstep(0.03, 0.12, viewZ.negate()));

@@ -293,3 +293,23 @@ describe('section 8 in a save', () => {
     expect(back.events.events.length).toBe(sim.events.events.length);
   });
 });
+
+describe('visitors from other worlds', () => {
+  it('come to a people of the space age, the first only to watch, and a save remembers them', () => {
+    const { sim } = spacefarers();
+    run(sim, 700);
+    const seen = ofType(sim, 'visitors');
+    expect(seen.length).toBeGreaterThanOrEqual(3);
+    expect(seen[0]!.data?.kind).toBe('watchers');
+    expect(seen[1]!.causes).toEqual([seen[0]!.id]);
+    // a ship can be answered once, and what other worlds think of this one follows from it
+    const said = sim.future.answer(sim, 'welcome')!;
+    expect(said.causes).toEqual([seen[seen.length - 1]!.id]);
+    expect(sim.future.regard).not.toBe(0);
+    expect(sim.future.answer(sim, 'fight')).toBeNull();
+    const back = new Simulation(SEED, N, grid);
+    loadSimulation(back, saveSimulation(sim));
+    expect(back.future.regard).toBe(sim.future.regard);
+    expect(back.future.visits).toBe(sim.future.visits);
+  });
+});
