@@ -123,7 +123,23 @@
   position: absolute; left: 50%; top: 17%; transform: translateX(-50%); text-align: center; pointer-events: none; width: min(680px, 90vw);
   animation: toast 7s ease both; text-shadow: 0 2px 22px #000, 0 0 4px #000;
 }
-.toast .k { font-size: 11px; letter-spacing: 0.4em; opacity: 0.75; }
+.toast .k { font-size: 11px; letter-spacing: 0.4em; opacity: 0.85; color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 14px; }
+/* (a fine gold rule to either side of the year, drawn out from the middle) */
+.toast .k::before, .toast .k::after { content: ''; height: 1px; width: 90px; background: linear-gradient(90deg, transparent, var(--accent)); animation: rule 1.4s 0.3s ease both; }
+.toast .k::after { background: linear-gradient(270deg, transparent, var(--accent)); }
+@keyframes rule { from { transform: scaleX(0); opacity: 0; } }
+.toastGlow { position: absolute; left: 50%; top: 50%; width: 140%; height: 220%; transform: translate(-50%, -50%); z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.25) 45%, transparent 70%); }
+.toast h1 { animation: riseIn 1.8s 0.15s ease both; }
+@keyframes riseIn { from { opacity: 0; transform: translateY(10px); } }
+.toast p { animation: riseIn 1.8s 0.6s ease both; }
+.letterbox { position: fixed; inset: 0; pointer-events: none; }
+.letterbox i { position: absolute; left: 0; right: 0; height: 9vh; background: #000; animation: barTop 7s ease both; }
+.letterbox i:first-child { top: 0; }
+.letterbox i:last-child { bottom: 0; animation-name: barBottom; }
+@keyframes barTop { 0% { transform: translateY(-100%); } 12%, 85% { transform: none; } 100% { transform: translateY(-100%); } }
+@keyframes barBottom { 0% { transform: translateY(100%); } 12%, 85% { transform: none; } 100% { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .letterbox { display: none; } }
 .toast h1 { margin: 6px 0 6px; font: 500 clamp(34px, 6vw, 58px)/1.05 'Cormorant Garamond', serif; letter-spacing: 0.02em; color: #fff6dc; }
 .toast p { margin: 0; font: italic 500 clamp(16px, 2vw, 21px)/1.35 'Cormorant Garamond', serif; opacity: 0.92; }
 .card { position: absolute; left: 16px; top: 96px; width: min(330px, calc(100vw - 32px)); padding: 14px 16px; animation: slideInLeft 0.35s ease both; max-height: calc(100vh - 222px - var(--bar-lift, 0px)); overflow-y: auto; }
@@ -348,4 +364,20 @@
 .toolOn { background: var(--accent-soft); border-color: rgba(233, 201, 141, 0.4); }
 .toolOn > i { background: var(--accent); color: #1a1408; }
 .toolOn > em { opacity: 1; color: #fff1d6; }
+
+/* ---- the welcome, as the title of a film: the name drawn out letter by letter wide, a gold rule, and the four
+   ways to begin, each with its emblem, coming up one after another */
+.welcomeBack { background: radial-gradient(ellipse at 50% 45%, rgba(4, 5, 9, 0.25), rgba(4, 5, 9, 0.7)); }
+.welcome { border-color: rgba(233, 201, 141, 0.18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 30px 80px rgba(0, 0, 0, 0.55); }
+.welcomeKicker span { display: inline-block; color: var(--accent); animation: spread 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes spread { from { letter-spacing: 0.1em; opacity: 0; } to { letter-spacing: 0.62em; opacity: 1; } }
+.welcome h1 { animation: riseIn 1.4s 0.4s ease both; color: #fff4e0; }
+.welcomeRule { width: 120px; height: 1px; margin: -2px auto 14px; background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: rule 1.4s 0.8s ease both; }
+.welcome > .sub { animation: riseIn 1.4s 0.9s ease both; }
+.welcomeChoice { animation: riseIn 0.9s ease both; }
+.welcomeChoice:nth-child(1) { animation-delay: 1.1s; } .welcomeChoice:nth-child(2) { animation-delay: 1.25s; }
+.welcomeChoice:nth-child(3) { animation-delay: 1.4s; } .welcomeChoice:nth-child(4) { animation-delay: 1.55s; }
+.welcomeChoice > i { font-style: normal; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 13px; }
+.welcomeChoice:hover > i { background: var(--accent); color: #1a1408; }
+@media (prefers-reduced-motion: reduce) { .welcomeKicker span, .welcome h1, .welcomeRule, .welcome > .sub, .welcomeChoice { animation: none; } }
 

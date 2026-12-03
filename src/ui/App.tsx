@@ -77,6 +77,8 @@ export function App() {
   const last = s.chronicle.length ? s.events[s.chronicle[s.chronicle.length - 1]!] : undefined;
   return (
     <div class={css.root} style={zoom !== 1 ? { zoom, width: `${100 / zoom}vw`, height: `${100 / zoom}vh`, right: 'auto', bottom: 'auto' } : undefined}>
+      {/* a great moment is framed as a film frames one: black bars come in from above and below while it is told, and go */}
+      {s.milestone && !s.opening && <div class={css.letterbox} key={`lb${s.milestone.id}`} aria-hidden="true"><i /><i /></div>}
       {!s.opening && s.overlay === 'nations' && <NationLabels />}
       {!s.opening && s.skyMessage && !hidden && <SkyMessage />}
       {!s.opening && (
@@ -131,7 +133,7 @@ export function App() {
           {s.creature && s.selectedSpecies < 0 && s.whyEvent < 0 && <CreatureCard />}
           {s.other && s.panel === 'none' && <Futures />}
           {s.panel === 'none' && !s.mobile && <TimelineStrip />}
-          {s.hintStep < HINTS.length && s.panel === 'none' && (
+          {s.hintStep < HINTS.length && s.panel === 'none' && !s.milestone && !s.eraBanner && (
             <div class={`${css.panel} ${css.hint}`} key={s.hintStep}><b>{HINTS[s.hintStep]![0]}</b>{HINTS[s.hintStep]![1]}</div>
           )}
           {/* The bar, in three groups spread across the bottom (owner, 2026-12-03: "spread apart so it's more obvious
@@ -177,6 +179,7 @@ export function App() {
       )}
       {s.milestone && (
         <div class={css.toast} key={s.milestone.id}>
+          <div class={css.toastGlow} aria-hidden="true" />
           <div class={css.k}>{formatYear(s.milestone.simYear).toUpperCase()}</div>
           <h1>{s.milestone.title}</h1>
           <p>{s.milestone.description}</p>
