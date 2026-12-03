@@ -786,6 +786,14 @@ export class Towns {
       const V: N = normalize(cameraPosition.sub(positionWorld));
       const glint = (max as any)(dot(V.add(L).normalize(), nW), 0).pow(60).mul(glass).mul(sunVis).mul(1.2);
       let color: N = albedo.mul(sunColor.mul(max(dot(nW, L), 0).mul(0.85).add(0.15)).mul(sunVis).mul(1.1).add(secondSun(nW, up)).add(sky).add(moon).add(vec3(0.012, 0.016, 0.022))).add(sunColor.mul(glint));
+      // the late ages light their buildings for show: a running line of light at every floor, on some of them, in the
+      // country's colour or its opposite
+      const neon: N = step(0.93, fract(vUv.y)).mul(is(PART.wall).add(is(PART.windows))).mul(step(0.5, fract(vData.y.mul(51.3)))).mul(smoothstep(0.8, 0.95, tech)).mul(step(0, vData.z));
+      // (and each building is lit in a colour of its own: the country's, lamp yellow, or rose)
+      const ownLamp: N = fract(vData.y.mul(19.7)), late: N = smoothstep(0.55, 0.8, tech);
+      const lamp: N = mix(vLight, mix(vec3(1.25, 0.74, 0.34), vec3(1.05, 0.34, 0.62), step(0.8, ownLamp)), step(0.42, ownLamp).mul(late));
+      const neonColor: N = mix(lamp, (vec3 as any)(1.5, 1.5, 1.5).sub(vLight).max(0.1), step(0.75, fract(vData.y.mul(13.7))));
+      color = color.add(neonColor.mul(neon).mul(sin(uTime.mul(1.6).add(vData.y.mul(40)).sub(vUv.y.mul(1.3))).mul(0.45).add(0.7)).mul(night.mul(1.3).add(0.04)));
       // lamplight in the nation's colour; fires burn day and night
       const flicker = sin(uTime.mul(9).add(vData.y.mul(60))).mul(0.2).add(0.85);
       // (system E20) a building on fire carries a share of lit windows of 2: flame shows through every window by day or
@@ -793,7 +801,7 @@ export class Towns {
       const burn = step(1.5, vData.z);
       const blaze = sin(uTime.mul(13).add(vData.y.mul(47)).add(vUv.y.mul(5))).mul(0.3).add(0.7).mul(burn);
       color = color.add(vec3(2.0, 0.55, 0.06).mul(blaze).mul(inPane.mul(is(PART.windows)).add(is(PART.roof).mul(0.4)).add(is(PART.wall).mul(fract(vUv.y)).mul(0.22))));
-      color = color.add(vLight.mul(litPane.mul(is(PART.windows))).mul(night).mul(1.8))
+      color = color.add(lamp.mul(litPane.mul(is(PART.windows))).mul(night).mul(mix(float(1.8), float(0.75), late)))
         .add(mix(vec3(3.4, 1.3, 0.25), vLight.mul(2.6), smoothstep(0.45, 0.75, tech)).mul(is(PART.flame)).mul(flicker).mul(night.mul(0.8).add(0.35)));
       material.colorNode = color;
       // Whatever of a building is right at the camera is not drawn, as with plants: low over a town the view went

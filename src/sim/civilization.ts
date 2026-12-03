@@ -2006,7 +2006,8 @@ export class Civilization {
             if (!o || o.ended >= 0 || o.know.way[SLOT_INDEX.get(net.needs)!]! < 0) continue;
             const far = this.settlements[o.capital];
             const near = towns.reduce((m, st) => (far && dist(st, far) < dist(m, far) ? st : m), towns[0]!);
-            if (!far || far.ruined >= 0 || mine.some((l) => (l.a === near.id && l.b === far.id) || (l.b === near.id && l.a === far.id))) continue;
+            // (a capital this country has since taken is one of its own towns, and could be joined to itself)
+            if (!far || far.ruined >= 0 || far.id === near.id || mine.some((l) => (l.a === near.id && l.b === far.id) || (l.b === near.id && l.a === far.id))) continue;
             if (!net.sea && this.seaBetween(sim, near.cell, far.cell)) continue;
             const c = dist(near, far) * 1.6;
             if (c < cost * 1.5) { cost = c; best = [near, far]; }

@@ -293,3 +293,17 @@ describe('section 8 in a save', () => {
     expect(back.events.events.length).toBe(sim.events.events.length);
   });
 });
+
+describe('visitors from other worlds', () => {
+  it('come to a people of the space age, the first only to watch, and a save remembers them', () => {
+    const { sim } = spacefarers();
+    run(sim, 700);
+    const seen = ofType(sim, 'visitors');
+    expect(seen.length).toBeGreaterThanOrEqual(3);
+    expect(seen[0]!.data?.kind).toBe('watchers');
+    expect(seen[1]!.causes).toEqual([seen[0]!.id]);
+    const back = new Simulation(SEED, N, grid);
+    loadSimulation(back, saveSimulation(sim));
+    expect(back.future.visits).toBe(sim.future.visits);
+  });
+});

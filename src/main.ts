@@ -1450,6 +1450,8 @@ async function boot(): Promise<void> {
       else if (ev.type === 'gamma-burst') scene.flash(1, 0.6, 0.8);
       // the dark world is seen to pass; a rock turned aside is seen going by, and the light of what was sent up to meet it
       else if (ev.type === 'rogue-planet') scene.showRogue(70);
+      // a ship from another world stays in sight for a while however fast the years go by
+      else if (ev.type === 'visitors' && ev.cellId >= 0) { const kind = String(ev.data?.kind ?? 'watchers') as 'watchers' | 'traders' | 'raiders' | 'settlers'; scene.showVisitors(ev.cellId, kind); if (kind === 'raiders') { scene.civUnrest(ev.cellId, 'war'); scene.townFire(ev.cellId); } }
       else if (ev.type === 'meteor-deflected') { if (ev.cellId >= 0) scene.launchAt(ev.cellId); scene.showComet(14, ev.id); }
       else if (ev.type === 'mass-extinction') hushUntil = performance.now() + 45000;
     }

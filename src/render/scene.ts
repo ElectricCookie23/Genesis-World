@@ -44,6 +44,8 @@ import { RiverMap } from './gfx/rivermap';
 import { Precipitation } from './gfx/weather';
 import { Satellites } from './gfx/satellites';
 import { ERAS } from '../sim/history/eras';
+import { Traffic } from './gfx/traffic';
+import { Visitors, type VisitKind } from './gfx/visitors';
 import { SkyWorks, type SkyBody } from './gfx/skyworks';
 import { Towns } from './gfx/buildings';
 import { Tornadoes, type Twister } from './gfx/tornado';
@@ -259,6 +261,16 @@ export class GenesisScene {
   }
 
   /** A dark world crosses the sky over the place being looked at. */
+  /** A ship from another world over the town at this cell, for so many seconds. */
+  showVisitors(cell: number, kind: VisitKind, seconds = 80): void {
+    const g = this.grid?.pos;
+    if (!g || cell < 0) return;
+    const d = new Vector3(g[cell * 3]!, g[cell * 3 + 1]!, g[cell * 3 + 2]!);
+    this.visitors?.show(kind, d, this.surfaceRadius(d.x, d.y, d.z), seconds, this.time);
+  }
+  private traffic?: Traffic;
+  private visitors?: Visitors;
+
   showRogue(seconds: number): void {
     const e = this.cam.camera.matrixWorld.elements;
     this.skyworks?.showRogue(seconds, new Vector3(-e[8]!, -e[9]!, -e[10]!), new Vector3(e[0]!, e[1]!, e[2]!), new Vector3(e[4]!, e[5]!, e[6]!), this.time);
@@ -371,6 +383,9 @@ export class GenesisScene {
     void this.loadPlantModels();
     this.props = new Props(grid, this.data, this.erosion.texture, this.clouds.shadow);
     this.props.onMesh = (m) => this.scene.add(m);
+    this.traffic = new Traffic(grid, this.data, this.erosion.texture);
+    this.visitors = new Visitors();
+    this.scene.add(this.traffic.mesh, this.visitors.group);
     this.particles = new ParticleSystem(grid);
     this.scene.add(this.particles.sprite);
     // a captured second moon, hidden until the sim says it exists
@@ -538,6 +553,7 @@ export class GenesisScene {
     this.civ?.setSettlements(list, known);
     this.vegetation?.setTowns(list);
     this.props?.setTowns(list);
+    this.traffic?.setTowns(list);
     this.levelGround(list);
   }
   private levelled = '';
@@ -1179,6 +1195,8 @@ export class GenesisScene {
       this.aurora.mesh.visible = uAurora.value > 0.001 && !(overDay > 0.5 && this.cam.dist > 0.5);
     }
     this.data?.work();
+    this.traffic?.update(this.cam.focusDir(this.tmpFocus), this.cam.dist);
+    this.visitors?.update(this.time, this.cam.dist);
     this.terrain?.update(this.cam.camera.position);
     this.ocean?.update(this.renderer, this.cam.camera.position, this.time, this.keepSeaPatch);
     this.vegetation?.update(this.cam.focusDir(this.tmpFocus), this.cam.dist, this.cam.camera.position, this.renderer);

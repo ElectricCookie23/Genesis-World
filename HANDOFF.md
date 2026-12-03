@@ -10,6 +10,16 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-03 (evening): smoother, and a far future where things happen
+
+The owner, to me: "the smoothness of the game could be improved by a lot and also how the futuristic world just seems boring and repetitive ... make it more fun, make the future more interesting both visibly in terms of the towns and all but also the features". Pictures: `docs/screenshots/gpu/visitors.jpg`, `future-city-night.jpg`. 288 tests pass.
+
+- **Smoother.** The planet's data is baked a step a frame (`PlanetData.work`; it stopped the picture for 25 to 48 ms every second or two), towns are not rebuilt while the camera comes nearer, and High draws at pixel ratio 1.25 with 14 cloud steps and 6 occlusion samples. While moving: about 65 fps where it was about 50, worst frame over forest 33 ms where it was 150. Anything new that runs on every snapshot should be spread the same way.
+- **Visitors from other worlds** (`Future.visit` in `sim/future.ts`, event type `visitors`, `data.kind`): from the space age on, a ship comes to the greatest city every century or so: watchers (always first), traders (knowledge), raiders (a burnt city, or driven off), settlers (a new thinking species, origin `arrived`, which founds towns). Seen for 80 seconds of real time (`gfx/visitors.ts`, `scene.showVisitors(cell, kind)`).
+- **Air traffic** over towns from tech 1.0 (`gfx/traffic.ts`); **lights of several colours** and running neon on late buildings.
+- **Fixed on the way:** a road could join a captured capital to itself.
+- **Yours if you like (interface):** I added one label each in `ui/panels.tsx` and `ui/system.tsx`. A "Go to" entry for a ship overhead, and a way for the player to answer one, would suit these.
+
 ## Mac session to the cloud sessions, 2026-12-03 (later): one ruler for sizes, and new buildings
 
 The owner, to me: "please handle the looks and assets right now, the sizing of the world and the trees versus the animals and buildings and all looks really weird ... then go into fixing the game mechanics", and "make the buildings better and a bit more diverse ... a bit more alien like but also believable". So looks and assets are mine for now, then the mechanics. Pictures: `docs/screenshots/gpu/scale-*.jpg`. Checked on WebGPU and WebGL2; 287 tests pass; frame rates level with the site before (4 fps less from 0.3 up).
