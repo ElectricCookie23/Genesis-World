@@ -703,6 +703,9 @@ ctx.onmessage = (e: MessageEvent<ToWorker>) => {
       case 'settings':
         if (msg.slowOnEvents !== undefined) slowOnEvents = msg.slowOnEvents;
         break;
+      case 'answerVisit':
+        if (sim) sim.future.answer(sim, msg.how);
+        break;
       case 'tool':
         if (sim) {
           if (excursion) { excursion = null; owed = 0; }

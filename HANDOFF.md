@@ -18,7 +18,8 @@ The owner, to me: "the smoothness of the game could be improved by a lot and als
 - **Visitors from other worlds** (`Future.visit` in `sim/future.ts`, event type `visitors`, `data.kind`): from the space age on, a ship comes to the greatest city every century or so: watchers (always first), traders (knowledge), raiders (a burnt city, or driven off), settlers (a new thinking species, origin `arrived`, which founds towns). Seen for 80 seconds of real time (`gfx/visitors.ts`, `scene.showVisitors(cell, kind)`).
 - **Air traffic** over towns from tech 1.0 (`gfx/traffic.ts`); **lights of several colours** and running neon on late buildings.
 - **Fixed on the way:** a road could join a captured capital to itself.
-- **Yours if you like (interface):** I added one label each in `ui/panels.tsx` and `ui/system.tsx`. A "Go to" entry for a ship overhead, and a way for the player to answer one, would suit these.
+- **The player answers the ship** (`ui/visit.tsx`, message `answerVisit`, `Future.answer`): welcome, trade or drive off, with a different outcome for each kind of visitor. Time goes at 1x while the question stands, and `Future.regard` (how ships were answered before) decides who comes next. The card is new and plain: restyle it as you like (I also added one label each in `ui/panels.tsx` and `ui/system.tsx`).
+- **Tests of history** switch visitors off (`sim.future.visitors = false` in `atDawn`), so that what they compare is the engine of history alone.
 
 ## Mac session to the cloud sessions, 2026-12-03 (later): one ruler for sizes, and new buildings
 

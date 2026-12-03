@@ -788,7 +788,8 @@ export class Towns {
       let color: N = albedo.mul(sunColor.mul(max(dot(nW, L), 0).mul(0.85).add(0.15)).mul(sunVis).mul(1.1).add(secondSun(nW, up)).add(sky).add(moon).add(vec3(0.012, 0.016, 0.022))).add(sunColor.mul(glint));
       // the late ages light their buildings for show: a running line of light at every floor, on some of them, in the
       // country's colour or its opposite
-      const neon: N = step(0.93, fract(vUv.y)).mul(is(PART.wall).add(is(PART.windows))).mul(step(0.5, fract(vData.y.mul(51.3)))).mul(smoothstep(0.8, 0.95, tech)).mul(step(0, vData.z));
+      // (not on town walls, bridges and pipes: along a shore it was a band of glittering noise)
+      const neon: N = !curved ? float(0) : step(0.93, fract(vUv.y)).mul(is(PART.wall).add(is(PART.windows))).mul(step(0.5, fract(vData.y.mul(51.3)))).mul(smoothstep(0.8, 0.95, tech)).mul(step(0, vData.z));
       // (and each building is lit in a colour of its own: the country's, lamp yellow, or rose)
       const ownLamp: N = fract(vData.y.mul(19.7)), late: N = smoothstep(0.55, 0.8, tech);
       const lamp: N = mix(vLight, mix(vec3(1.25, 0.74, 0.34), vec3(1.05, 0.34, 0.62), step(0.8, ownLamp)), step(0.42, ownLamp).mul(late));
@@ -802,7 +803,7 @@ export class Towns {
       const blaze = sin(uTime.mul(13).add(vData.y.mul(47)).add(vUv.y.mul(5))).mul(0.3).add(0.7).mul(burn);
       color = color.add(vec3(2.0, 0.55, 0.06).mul(blaze).mul(inPane.mul(is(PART.windows)).add(is(PART.roof).mul(0.4)).add(is(PART.wall).mul(fract(vUv.y)).mul(0.22))));
       color = color.add(lamp.mul(litPane.mul(is(PART.windows))).mul(night).mul(mix(float(1.8), float(0.75), late)))
-        .add(mix(vec3(3.4, 1.3, 0.25), vLight.mul(2.6), smoothstep(0.45, 0.75, tech)).mul(is(PART.flame)).mul(flicker).mul(night.mul(0.8).add(0.35)));
+        .add(mix(vec3(3.4, 1.3, 0.25), vLight.mul(1.1), smoothstep(0.45, 0.75, tech)).mul(is(PART.flame)).mul(flicker).mul(night.mul(0.8).add(0.35)));
       material.colorNode = color;
       // Whatever of a building is right at the camera is not drawn, as with plants: low over a town the view went
       // inside a roof and showed the back of its walls.

@@ -152,6 +152,8 @@ export interface UIState {
   /** Show "comparable to Earth around ..." beside the names of ages. */
   earthNotes: boolean;
   /** An age has just begun somewhere for the first time: shown as a banner for a few seconds. */
+  /** A ship from another world is waiting for an answer; `back` is the speed to go on at afterwards. */
+  visit: { title: string; kind: string; cell: number; back: number } | null;
   eraBanner: { title: string; nation: string; own: string; earth: string; year: number } | null;
   /** When on, the experiment tools are locked and the world runs untouched. */
   handsOff: boolean;
@@ -276,6 +278,7 @@ export const state: UIState = {
   overlay: 'none',
   colorblind: false,
   earthNotes: false,
+  visit: null,
   eraBanner: null,
   handsOff: false,
   director: false,
@@ -379,6 +382,8 @@ export const actions = {
   /** Show the picture as a species senses it (-1 for our own eyes) (E50). */
   seeAs: (_species: number) => {},
   /** Walk over the ground with the keys or the pad (E44); `walkInput` is the pad: forward and right, each -1..1. */
+  /** Answer the ship overhead ('welcome', 'trade' or 'fight'), or let it pass (''). */
+  answerVisit: (_how: '' | 'welcome' | 'trade' | 'fight') => {},
   setWalking: (_on: boolean) => {},
   walkInput: (_forward: number, _right: number) => {},
   /** Stand on the ground under the centre of the view at night and look up (E47). */

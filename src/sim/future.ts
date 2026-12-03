@@ -68,8 +68,14 @@ export class Future {
   private seen = 0;
   /** Ships from elsewhere that have come, when the next one does (clock years), and the event of the last. */
   visits = 0;
+  /** Whether any come at all (the tests of wars, plagues and learning switch them off). */
+  visitors = true;
   private nextVisit = -1;
   private lastVisit = -1;
+  /** The ship that has not been answered yet, and the town it is over. */
+  private waiting: { kind: string; town: number } | null = null;
+  /** What other worlds think of this one, -1..1, from how their ships were answered. It decides who comes. */
+  regard = 0;
 
   constructor(rng: RNG) {
     this.rng = rng;
@@ -112,7 +118,7 @@ export class Future {
 
     // ---- someone answers: ships from other worlds, every century or so
     if (this.nextVisit < 0 || this.nextVisit > t + 400) this.nextVisit = t + 25 + 60 * this.dice(0);
-    if (t >= this.nextVisit) { this.visit(sim, top(), cause); this.nextVisit = t + 60 + 160 * this.dice(1); }
+    if (this.visitors && t >= this.nextVisit) { this.visit(sim, top(), cause); this.nextVisit = t + 60 + 160 * this.dice(1); }
 
     // ---- E71 a tether, then a ring
     if (t >= this.at.tether! && this.ring < 1) {
@@ -254,7 +260,7 @@ export class Future {
   visit(sim: Simulation, st: Settlement, cause: number): SimEvent {
     const civ = sim.civ, d = this.dice(2);
     const arrived = Object.values(this.origins).includes('arrived');
-    let kind: 'watchers' | 'traders' | 'raiders' | 'settlers' = this.visits === 0 ? 'watchers' : d < 0.36 ? 'traders' : d < 0.6 ? 'raiders' : d < 0.84 && !arrived && sim.stage === 'animals' ? 'settlers' : 'watchers';
+    let kind: 'watchers' | 'traders' | 'raiders' | 'settlers' = this.visits === 0 ? 'watchers' : d < 0.36 + 0.15 * this.regard ? 'traders' : d < 0.6 - 0.06 * this.regard ? 'raiders' : d < 0.84 && !arrived && sim.stage === 'animals' ? 'settlers' : 'watchers';
     let title = '', description = '', made: number[] = [];
     if (kind === 'settlers') {
       // a people without a world: their bodies can live where their hosts can, and look like nothing else here
@@ -294,7 +300,38 @@ export class Future {
     if (made.length) sim.creatures.species[made[0]!]!.eventId = ev.id;
     this.visits++;
     this.lastVisit = ev.id;
+    this.waiting = { kind, town: st.id };
     return ev;
+  }
+
+  /** The player answers the ship overhead. What comes of it depends on who they are. Null when there is no one to answer. */
+  answer(sim: Simulation, how: 'welcome' | 'trade' | 'fight'): SimEvent | null {
+    const w = this.waiting, st = w ? sim.civ.settlements[w.town] : undefined;
+    if (!w || !st) return null;
+    this.waiting = null;
+    const who = this.elsewhere(['watchers', 'traders', 'raiders', 'settlers'].indexOf(w.kind));
+    const learn = (by: number): void => { for (const t of sim.civ.settlements) if (t.ruined < 0 && t.tech >= 0.7) t.tech = Math.min(1.25, t.tech + by); };
+    const strong = sim.civ.maxTech >= 1.08 || this.dice(5) < 0.4;
+    const out: Record<string, [title: string, text: string, regard: number, act?: () => void]> = {
+      'watchers welcome': ['It answers', `Every lamp in ${st.name} is lit at once, and after an hour the ship dims its own, in the same order. Then it draws something on the night in light: a map of stars, with one marked. No one has slept.`, 0.3, () => learn(0.02)],
+      'watchers trade': ['They want nothing', `Gifts are sent up to the ship from ${st.name}: seed, song, worked metal. They come down again unopened, and quite undamaged. One has been turned the other way up.`, 0.05],
+      'watchers fight': ['It does not fire back', `Everything ${st.name} has is thrown at the ship. Nothing reaches it. It waits until they stop, and leaves, and the silence afterwards is worse.`, -0.45],
+      'traders welcome': [`The ${who} stay for a season`, `There is a fair under the ship for three months. People come to ${st.name} from every country to see it, and many never go home.`, 0.2, () => { st.pop *= 1.15; }],
+      'traders trade': ['The great exchange', `${st.name} gives the ${who} its whole library. The ${who} give back one of their own, and it will take centuries to read.`, 0.25, () => learn(0.04)],
+      'traders fight': [`The ${who} ship is taken`, `It was not built to fight. ${st.name} is rich on what was in the wreck, and knows things its neighbours do not. Word of it travels, and not only on this world.`, -0.6, () => { st.tech = Math.min(1.25, st.tech + 0.06); }],
+      'raiders welcome': ['It is taken for surrender', `The lamps of ${st.name} are lit in greeting. They make the city easier to see.`, -0.05, () => { st.pop *= 0.85; }],
+      'raiders trade': ['A price is agreed', `No one will say what was paid. The fires stop, and by morning those who had been taken are walking home along the shore.`, 0.1, () => { st.pop *= 1.2; }],
+      'raiders fight': strong
+        ? ['The red ship falls', `What was built in orbit to turn aside falling rocks is turned on the ${who}. Their ship comes down in pieces beyond the hills, and ${st.name} digs itself out.`, 0.15, () => { st.pop *= 1.25; learn(0.01); }]
+        : ['It is not enough', `They fight from the roofs of ${st.name} with everything they have. The ${who} answer it, street by street.`, -0.05, () => { st.pop *= 0.8; }],
+      'settlers welcome': ['A place is made for them', `${st.name} gives the ${who} its best land, and seed to plant in it. Their children will be told about it, and so will the children of ${st.name}.`, 0.4, () => { st.pop *= 1.1; }],
+      'settlers trade': ['Ground for knowledge', `The ${who} have lost a world, but not what they knew there. They pay for their fields with it.`, 0.15, () => learn(0.03)],
+      'settlers fight': [`The ${who} are turned away from ${st.name}`, `Their ships are too old to leave. They come down in the empty country instead, with nothing, and begin there. They do not forget the name of ${st.name}.`, -0.5],
+    };
+    const [title, description, regard, act] = out[`${w.kind} ${how}`]!;
+    act?.();
+    this.regard = Math.max(-1, Math.min(1, this.regard + regard));
+    return sim.emit({ type: 'visit-answer', cellId: st.cell, title, description, causes: [this.lastVisit], importance: 2, data: { kind: w.kind, how } });
   }
 
   /** Engineered animals that get out, and what becomes of them. */

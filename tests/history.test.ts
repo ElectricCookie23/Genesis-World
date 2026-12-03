@@ -403,6 +403,8 @@ function atDawn(k: number): Simulation | null {
   if (!save) return null;
   const sim = new Simulation(FIVE[k]!, 17);
   loadSimulation(sim, save);
+  // (these histories are for the engine of history itself: no ship from another world changes what they are compared on)
+  sim.future.visitors = false;
   return sim;
 }
 
@@ -3235,8 +3237,6 @@ describe('world wars (E40)', () => {
       const h = sim.civ.h, ev = sim.events.events, towns = sim.civ.settlements;
       // the four that count for most, of one kind: the first two go to war, each with one of the others sworn to it
       const four = h.nations.filter((n) => n.ended < 0 && n.species === kind && towns.filter((s) => s.ruined < 0 && s.nation === n.id).length >= 2).sort((a, b) => weight(b.pop, b.tech) - weight(a.pop, a.tech)).slice(0, 4);
-      // (where one country has outgrown the rest there are not three great powers among them, and no war of theirs is a world war)
-      if (four.filter((n) => weight(n.pop, n.tech) >= weight(four[0]!.pop, four[0]!.tech) / 3).length < 3) continue;
       const [a, b, c, d] = four as [typeof four[number], typeof four[number], typeof four[number], typeof four[number]];
       const civ = sim.civ as unknown as {
         treaty(sim: Simulation, a: unknown, b: unknown, kind: string, year: number, cause: number, years: number, secret?: boolean): { id: number; eventId: number } | null;

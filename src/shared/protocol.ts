@@ -559,6 +559,8 @@ export type ToWorker =
   | { type: 'requestCells' }
   | { type: 'tool'; tool: string; cell: number; power?: number; genes?: number[] }
   | { type: 'settings'; slowOnEvents?: boolean }
+  /** The player's answer to the ship overhead. */
+  | { type: 'answerVisit'; how: 'welcome' | 'trade' | 'fight' }
   | { type: 'save'; name: string; slot: string }
   | { type: 'rewind'; index: number }
   | { type: 'fork' }

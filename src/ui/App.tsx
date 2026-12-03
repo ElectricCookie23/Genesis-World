@@ -8,6 +8,7 @@ import { FilmOverlay, Memory } from './memory';
 import { Ground, GroundHud } from './ground';
 import { Ages } from './ages';
 import { GoToMenu, MoreMenu } from './menus';
+import { VisitCard } from './visit';
 import { Welcome } from './welcome';
 import { bigNumber, formatYear } from './format';
 import { LEFT_REACH, narrationPlace } from './layout';
@@ -131,6 +132,7 @@ export function App() {
       {s.welcome && !s.opening && !s.film && <Welcome />}
       {s.film && <FilmOverlay />}
       {!s.film && !s.opening && <GroundHud />}
+      {!s.film && !s.opening && <VisitCard />}
       {s.notice && <div class={`${css.panel} ${css.notice}`}>{s.notice}</div>}
       {s.eraBanner && !s.milestone && !s.opening && (
         <div key={`${s.eraBanner.title}${s.eraBanner.year}`} style={{ position: 'fixed', left: '50%', top: '13%', transform: 'translateX(-50%)', textAlign: 'center', pointerEvents: 'none', maxWidth: '92vw', textShadow: '0 2px 18px #000c' }}>
