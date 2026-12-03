@@ -35,6 +35,23 @@ let groundRivers: RiverMap | null = null;
  */
 export function setGroundRivers(rivers: RiverMap | null): void { groundRivers = rivers; }
 
+/**
+ * How far the eroded detail lifts and lowers the ground itself (the shape that is walked on, and that everything
+ * stands on). Low land is nearly level: on plains and lowlands the detail used to raise bumps of up to 140 m, which
+ * at the scale the world is drawn is several times the height of a walker's eye, and walking over them threw the
+ * view up and down. Hills and mountains keep their full relief. The light and colour of the ground still use the full
+ * detail (`amplitudes` in `TerrainSurface`), so plains look as textured as before; only their shape is calmer.
+ * **The same rule is in `GroundSampler.heightAt` (gfx/ground.ts): change both together.**
+ */
+export function shapeAmplitudes(elev: N): { coarse: N; fine: N } {
+  const above = elev.sub(uSeaKm);
+  const land = smoothstep(-0.25, 0.1, above);
+  const hill = smoothstep(0.3, 2.0, above);
+  const coarse = mix(float(0.1), float(0.55), smoothstep(0.2, 3.5, above)).mul(mix(float(0.3), float(1), land)).mul(hill.mul(0.85).add(0.15));
+  const fine = mix(float(0.012), float(0.04), land).mul(hill.mul(0.75).add(0.25));
+  return { coarse, fine };
+}
+
 export function groundRadiusNode(data: PlanetData, erosionTex: Texture, dir: N): N {
   const s = (uvn: N): N => (texture(erosionTex, uvn) as any).level(0);
   const a = pow(abs(dir), vec3(4, 4, 4));
@@ -42,8 +59,8 @@ export function groundRadiusNode(data: PlanetData, erosionTex: Texture, dir: N):
   const tri = (scale: number): N => s(dir.zy.mul(scale)).r.mul(w.x).add(s(dir.xz.mul(scale)).r.mul(w.y)).add(s(dir.xy.mul(scale)).r.mul(w.z));
   const elev: N = (samplePlanet(data.height, dir) as any).level(0).r;
   const land = smoothstep(-0.25, 0.1, elev.sub(uSeaKm));
-  const coarse = mix(float(0.1), float(0.55), smoothstep(0.2, 3.5, elev.sub(uSeaKm))).mul(mix(float(0.3), float(1), land));
-  const fine = mix(float(0.012), float(0.04), land);
+  const shape = shapeAmplitudes(elev);
+  const coarse = shape.coarse, fine = shape.fine;
   // A river runs in a bed. The hills and hummocks of the detail are smoothed away along it and the ground is cut
   // down a little, so the water lies in a shallow valley. (It was painted on whatever the detail did, and on a real
   // GPU a river through a town ran up and over the bumps like a ribbon laid on the land.)
@@ -86,7 +103,7 @@ export class TerrainSurface {
     const vDir: N = pn.dir;
     const vA: N = (samplePlanet(data.height, vDir) as any).level(0);
     const vw = weights(vDir);
-    const vAmp = amplitudes(vA.r);
+    const vAmp = shapeAmplitudes(vA.r);
     const vH = vA.r
       .add(triplanar(vDir, TILE_COARSE, vw, true).r.sub(0.5).mul(2).mul(vAmp.coarse))
       .add(triplanar(vDir, TILE_FINE, vw, true).r.sub(0.5).mul(2).mul(vAmp.fine));

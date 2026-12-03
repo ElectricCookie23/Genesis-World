@@ -10,6 +10,7 @@ const tmpUp = new Vector3();
 const tmpFocus = new Vector3();
 const tmpEye = new Vector3();
 const tmpGaze = new Vector3();
+const tmpP = new Vector3();
 
 export const MIN_DIST = 0.006;
 export const MAX_DIST = 60;
@@ -52,6 +53,8 @@ export class OrbitCamera {
   private tFoot = 0;
   private foot = 0;
   private eye = EYE_HEIGHT;
+  /** The ground height the camera keeps itself over: smoothed in space and in time (see `update`). */
+  private groundEase = 0;
   /** Set when the visitor tries to come nearer than the camera's nearest; whoever acts on it clears it. */
   askedDown = false;
   /** Seconds since the last user input. */
@@ -310,7 +313,27 @@ export class OrbitCamera {
     if (this.tFoot === 0 && this.foot < 0.002) this.foot = 0;
 
     const S = this.focusDir(tmpS);
-    const ground = this.groundRadius(S.x, S.y, S.z);
+    // The ground the camera keeps its height over is smoothed, in space and in time. Read at the one point under the
+    // camera each frame, every small bump of the land lifted and dropped the view, and walking was a ride over
+    // cobbles. It is the average of the ground under the point and four points round it, a little way off, and it is
+    // eased toward that rather than jumped to. A large change (a flight to elsewhere, a cliff) is taken at once.
+    const raw = this.groundRadius(S.x, S.y, S.z);
+    // (a patch about as wide as the eye is high: wide enough to smooth a bump, narrow enough that on a slope the
+    // average is still the ground underfoot)
+    const reach = Math.max(0.00006, Math.min(0.0012, this.foot > 0.5 ? this.eye * 1.2 : this.dist * 0.05));
+    tmpN.copy(Y).addScaledVector(S, -S.dot(Y));
+    if (tmpN.lengthSq() < 1e-10) tmpN.set(1, 0, 0).addScaledVector(S, -S.x);
+    tmpN.normalize();
+    tmpE.crossVectors(tmpN, S).normalize();
+    let sum = raw;
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      tmpP.copy(S).addScaledVector(tmpN, a * reach).addScaledVector(tmpE, b * reach).normalize();
+      sum += this.groundRadius(tmpP.x, tmpP.y, tmpP.z);
+    }
+    const level = sum / 5;
+    if (!(this.groundEase > 0) || Math.abs(level - this.groundEase) > Math.max(0.003, this.dist * 0.5)) this.groundEase = level;
+    else this.groundEase += (level - this.groundEase) * (1 - Math.exp(-dt * 2.5));
+    const ground = this.groundEase;
     tmpFocus.copy(S).multiplyScalar(ground);
     // straight down from far away, tilting toward the horizon near the ground
     const closeness = 1 - smooth(Math.log(0.03), Math.log(1.6), Math.log(this.dist));
@@ -336,7 +359,8 @@ export class OrbitCamera {
       // two cameras are blended on the way down and up, so the view sinks into the street and rises out of it.
       const f = this.foot * this.foot * (3 - 2 * this.foot);
       const pitch = Math.max(-1.15, Math.min(0.35, -(this.tiltOffset + 0.95) * 0.8));
-      tmpEye.copy(S).multiplyScalar(ground + this.eye);
+      // (smoothed, the eye may still not go into the ground actually under it: it keeps a sixth of its height clear)
+      tmpEye.copy(S).multiplyScalar(Math.max(ground + this.eye, raw + this.eye * 0.16));
       tmpGaze.copy(tmpEye).addScaledVector(tmpF, Math.cos(pitch) * this.eye * 12).addScaledVector(S, Math.sin(pitch) * this.eye * 12);
       cam.position.lerp(tmpEye, f);
       tmpFocus.lerp(tmpGaze, f);

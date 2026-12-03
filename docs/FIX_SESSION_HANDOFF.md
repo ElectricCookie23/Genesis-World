@@ -13,7 +13,7 @@
 3. **Faults on screen: begun.** Shadows on the ground are done (F48, `render/gfx/shadows.ts`). Towns on slopes are left to the build session, which is making the town's ground. Still open and mine: the list under "Looks wrong on screen" in `docs/OPEN_FINDINGS.md`.
 4. **Ground level: divided with the build session** (see the two notes near the top of HANDOFF.md). Theirs: standing in a town's street. Mine: open ground, and the section 5 cards becoming views.
 
-### LEFT UNVERIFIED AT THE PAUSE: standing on open ground
+### (Resolved 2026-12-03: standing on open ground works, seen in the page; see F49.) Standing on open ground
 
 The last change before the pause is **pushed but has not been seen working**. In `main.ts` the walking code now stands the visitor at eye height on open land as well as in a town (`WILD_EYE`, `onLand`, `standHere`, `afootInTown`; `scene.setAfoot` shrinks the reach within which plants and buildings are left out at the eye). It compiles and the tests pass, but `scripts/checks/wildwalk.cjs` was stopped before it gave a picture. **First thing on resuming: run it** (it opens the ready-made world of animals, stands, walks forward) and look at `ww-standing.png` and `ww-walked.png`. If walking is broken, the change is confined to the five edits in `main.ts` around `walkFrame` and `setWalking` and is easy to take back. The build session owns that code; tell them in HANDOFF.md what was changed (a note is there).
 

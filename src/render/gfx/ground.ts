@@ -139,8 +139,10 @@ export class GroundSampler {
     if (!this.detail) return elev;
     const above = elev - this.seaLevel;
     const land = smooth(-0.25, 0.1, above);
-    const coarse = (0.1 + 0.45 * smooth(0.2, 3.5, above)) * (0.3 + 0.7 * land);
-    const fine = 0.012 + 0.028 * land;
+    // (the same rule as `shapeAmplitudes` in gfx/terrain.ts: low land nearly level, hills and mountains in full relief)
+    const hill = smooth(0.3, 2.0, above);
+    const coarse = (0.1 + 0.45 * smooth(0.2, 3.5, above)) * (0.3 + 0.7 * land) * (0.15 + 0.85 * hill);
+    const fine = (0.012 + 0.028 * land) * (0.25 + 0.75 * hill);
     return elev + (this.triplanar(x, y, z, TILE_COARSE) - 0.5) * 2 * coarse + (this.triplanar(x, y, z, TILE_FINE) - 0.5) * 2 * fine;
   }
 
