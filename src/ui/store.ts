@@ -65,6 +65,8 @@ export interface UIState {
   welcome: boolean;
   /** How large the interface is drawn, 0.85..1.4 (Settings; kept in this browser). */
   uiScale: number;
+  /** The interface's own small sounds (a tick as a panel opens, a chord for a great moment). */
+  uiSounds: boolean;
   readyBusy: string;
   tool: string;
   slowOnEvents: boolean;
@@ -218,6 +220,7 @@ export const state: UIState = {
   notice: '',
   ready: null,
   welcome: false,
+  uiSounds: (() => { try { return localStorage.getItem('genesis:uisounds') !== '0'; } catch { return true; } })(),
   uiScale: (() => { try { const v = Number(localStorage.getItem('genesis:uiscale')); return v >= 0.85 && v <= 1.4 ? v : 1; } catch { return 1; } })(),
   readyBusy: '',
   tool: '',
@@ -306,7 +309,11 @@ export const state: UIState = {
 const listeners = new Set<() => void>();
 let scheduled = false;
 
+/** Told when a panel opens (main.ts gives it the interface's tick). */
+export const uiHooks = { panelOpened: (): void => {} };
+
 export function update(patch: Partial<UIState>): void {
+  if (patch.panel && patch.panel !== 'none' && patch.panel !== state.panel) uiHooks.panelOpened();
   Object.assign(state, patch);
   if (scheduled) return;
   scheduled = true;

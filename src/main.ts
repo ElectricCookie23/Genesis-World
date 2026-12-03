@@ -38,7 +38,7 @@ import { READY_SEED, loadReadyAge, readyWorld } from './game/readyworlds';
 import { loadModel } from './render/gfx/models';
 import { plantFromModel, type Form } from './render/gfx/plantmesh';
 import { rewindPoints } from './game/limits';
-import { actions, state, togglePanel, update } from './ui/store';
+import { actions, state, togglePanel, uiHooks, update } from './ui/store';
 import { signPath, wearAt } from './ui/glyphs';
 
 const bootBar = document.getElementById('boot-bar') as HTMLElement;
@@ -215,6 +215,7 @@ async function boot(): Promise<void> {
     }
     if (best >= 0) actions.flyToCell(best, 0.02);
   };
+  uiHooks.panelOpened = () => { if (state.uiSounds) music.ui('open'); };
   actions.dismissWelcome = () => { store.set('genesis:welcomed', '1'); update({ welcome: false }); };
   actions.selectSpecies = (id) => {
     const sp = state.species.get(id);
@@ -1387,6 +1388,7 @@ async function boot(): Promise<void> {
     while (toasts.length && year - toasts[0]!.simYear > Math.max(2e5, yps * 20)) toasts.shift();
     if (!state.milestone && toasts.length && !state.opening) {
       update({ milestone: toasts.shift()! });
+      if (state.uiSounds) music.ui('moment');
       toastUntil = now + (toasts.length ? 3500 : 6000);
     }
   };

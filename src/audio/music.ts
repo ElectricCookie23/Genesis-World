@@ -318,6 +318,21 @@ export class Music {
     } catch { /* ignore */ }
   }
 
+  /** The interface's own small sounds: a soft tick as a panel opens, and a slow rising chord as a great moment is
+   *  told. Quiet, through the same reverb as everything else, and under the effects volume. */
+  ui(kind: 'open' | 'moment'): void {
+    if (!this.tone || !this.voice || this.sfx <= 0.01) return;
+    try {
+      const now = this.tone.now(), v = Math.min(1, this.sfx);
+      if (kind === 'open') {
+        this.voice.triggerAttackRelease(784, 0.05, now, 0.06 * v);
+        this.voice.triggerAttackRelease(1175, 0.06, now + 0.05, 0.045 * v);
+      } else {
+        [196, 293.7, 392, 587.3].forEach((f, i) => this.voice.triggerAttackRelease(f, 1.6 - i * 0.2, now + i * 0.22, (0.22 - i * 0.03) * v));
+      }
+    } catch { /* ignore */ }
+  }
+
   /** One beat of the planet's pulse: a low double thud. strength 0..1. */
   beat(strength: number): void {
     if (!this.tone || !this.voice || strength <= 0.02 || this.sfx <= 0.01) return;
