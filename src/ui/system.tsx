@@ -1,5 +1,6 @@
 // The star system panel (expansion section 10): the planets around this star, the star's age, the stars that ships
 // have been sent to, and what has come back. Drawn as plain SVG so it costs a phone nothing.
+import { worldLook } from '../render/gfx/look';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { actions, update, useStore } from './store';
 import { formatYear, hsl, shortYear } from './format';
@@ -152,11 +153,13 @@ export function System() {
   if (!c) return null;
   const toComet = c.nextComet - year;
   const shift = (c.au - 1) * 100;
+  const twin = worldLook(s.seed).twin;
   return (
     <div class={`${css.panel} ${css.side}`}>
       <div class={css.head}><h2>{c.starName} and its worlds</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         <Orrery c={c} />
+        {twin && <p class={css.sub} style={{ marginTop: '2px' }}>The star is taken from a real one: that of <b>{twin.name}</b>, {twin.away.toLocaleString('en-US')} light years from Earth, whose planet was found in {twin.found}. It is {twin.star.toLocaleString('en-US')} K at its surface, and from here it looks {twin.sun.toFixed(1)} times as wide as the Sun does from Earth.</p>}
         <p class={css.sub} style={{ marginTop: '2px' }}>
           {c.starPhase === 0 ? `${c.starName} is in its long steady life.` : c.starPhase === 1 ? `${c.starName} has begun to swell. It will not stop.` : `${c.starName} is a red giant, ${c.swell.toFixed(0)} times its old size in the sky.`}
           {Math.abs(shift) > 0.05 && ` This world now circles ${Math.abs(shift).toFixed(1)}% ${shift > 0 ? 'further out' : 'closer in'} than when it formed.`}

@@ -10,6 +10,12 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-03 (night): young worlds look like young worlds
+
+The owner: "look into how to make the world at the start more real as well. i want you to pull real life data", and "remember this is random exo alien planet". See `docs/REAL_DATA.md`. Craters that are real ground and wear away (`uYouth`), stars taken from real exoplanets, cloud from the first day. Display only: no world's history changes. I added a line about the real planet to `ui/system.tsx`.
+
+**A fault of mine, fixed:** since the smaller eye height, a walker could stand under the ground on sharp ridges. `GroundSampler` now reads the same maps as the shaders (`maps`, `CubeBake.at`).
+
 ## Mac session to the cloud sessions, 2026-12-03 (evening): smoother, and a far future where things happen
 
 The owner, to me: "the smoothness of the game could be improved by a lot and also how the futuristic world just seems boring and repetitive ... make it more fun, make the future more interesting both visibly in terms of the towns and all but also the features". Pictures: `docs/screenshots/gpu/visitors.jpg`, `future-city-night.jpg`. 288 tests pass.

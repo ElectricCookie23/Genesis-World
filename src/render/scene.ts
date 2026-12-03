@@ -57,7 +57,7 @@ import { ArmyMarches, TradeRoutes, type Route } from './gfx/routes';
 import type { Nation } from './gfx/nations';
 import { hashSeed as seedHash } from '../sim/rng';
 import type { HerdSnapshot, PlantInfo, SpeciesInfo } from '../shared/protocol';
-import { EXAG, MOON_DISTANCE, uWaterFog, uBolts, uFlash, uRing, uSun2, uSun2Dir, uUnderwater, uGradeTint, uHazeAmount, uHazeTint, uMoonDir, uSeaKm, uSkyAngle, uSunDir, uTime, uOceanFill, uOverlay, uAtmo, uImpact, uPlumes, uPlumeWind, uFog, uRainbow, uShimmer, uHatch, uFungal, uFossil } from './common';
+import { EXAG, MOON_DISTANCE, uWaterFog, uYouth, uBolts, uFlash, uRing, uSun2, uSun2Dir, uUnderwater, uGradeTint, uHazeAmount, uHazeTint, uMoonDir, uSeaKm, uSkyAngle, uSunDir, uTime, uOceanFill, uOverlay, uAtmo, uImpact, uPlumes, uPlumeWind, uFog, uRainbow, uShimmer, uHatch, uFungal, uFossil } from './common';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 
@@ -364,6 +364,7 @@ export class GenesisScene {
     this.levelled = '';
     this.erosion = new ErosionBake(this.erosionSize, this.erosionIterations, seedHash(`erosion:${seed}`));
     this.ground = new GroundSampler(grid);
+    { const d = this.data; this.ground.maps = { height: (x, y, z) => d.bake.at(d.height, 0, x, y, z), level: (x, y, z) => d.bake.at(d.level, 0, x, y, z) }; }
     this.civ = new CivMap(grid, this.data.bake, this.riverSize);
     this.clouds = new VolumetricClouds(this.data.life, seedHash(`clouds:${seed}`), this.cloudNoiseSize, this.cloudLightSteps, this.civ.a);
     setCloudShadow(this.clouds.shadow);
@@ -1197,6 +1198,8 @@ export class GenesisScene {
       this.aurora.mesh.visible = uAurora.value > 0.001 && !(overDay > 0.5 && this.cam.dist > 0.5);
     }
     this.data?.work();
+    uYouth.value = Math.exp(-this.simYearShown / 20e6);
+    if (this.ground) this.ground.youth = uYouth.value;
     if (this.towns && this.vegetation) { const a = this.vegetation.pigmentA, b = this.vegetation.pigmentB; (this.towns.uLeaf.value as Vector3).set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); }
     this.traffic?.update(this.cam.focusDir(this.tmpFocus), this.cam.dist);
     this.visitors?.update(this.time, this.cam.dist);

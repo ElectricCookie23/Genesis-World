@@ -11,6 +11,31 @@ import { Pass, makeTarget } from './gpu';
 
 /** The ground's shape is read this many halvings down from the full eroded detail: at full sharpness it was jagged at a walker's size. */
 export const SHAPE_LEVEL = 2;
+/** The craters of a young world: how many cells of each size go round the planet's radius. */
+export const CRATERS = [9, 24, 62];
+const frac = (v: number): number => v - Math.floor(v);
+function cellHash(x: number, y: number, z: number, k: number): number {
+  let a = frac((x + k) * 0.1031), b = frac((y + k) * 0.1031), c = frac((z + k) * 0.1031);
+  const d = a * (b + 3.33) + b * (c + 3.33) + c * (a + 3.33);
+  a += d; b += d; c += d;
+  return frac((a + b) * c);
+}
+/** How high the craters of a young world leave the ground at a direction, in planet radii (`craterField` in gfx/terrain.ts). */
+export function craterHeight(x: number, y: number, z: number): number {
+  let sum = 0;
+  for (let size = 0; size < CRATERS.length; size++) {
+    const s = CRATERS[size]!, px = x * s, py = y * s, pz = z * s, cx = Math.floor(px - 0.5), cy = Math.floor(py - 0.5), cz = Math.floor(pz - 0.5);
+    for (let k = 0; k < 8; k++) {
+      const X = cx + (k & 1), Y = cy + ((k >> 1) & 1), Z = cz + (k >> 2);
+      if (cellHash(X, Y, Z, 213) > 0.6) continue;
+      const a = cellHash(X, Y, Z, 100), b = cellHash(X, Y, Z, 131), c = cellHash(X, Y, Z, 177), r = b * 0.24 + 0.16;
+      const d = Math.hypot(px - X - 0.5 - (a - 0.5) * 0.5, py - Y - 0.5 - (b - 0.5) * 0.5, pz - Z - 0.5 - (c - 0.5) * 0.5) / r;
+      if (d > 2.4) continue;
+      sum += ((d < 1 ? (d * d - 1) * 0.4 : 0) + 0.08 * Math.exp(-(((d - 1) / 0.2) ** 2)) + (size === 0 ? 0.12 * Math.exp(-((d / 0.16) ** 2)) : 0)) * (r / s);
+    }
+  }
+  return sum;
+}
 const TILE_COARSE = 9;
 const TILE_FINE = 70;
 const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -146,15 +171,31 @@ export class GroundSampler {
     return best;
   }
 
-  /** Full surface height in km (elevation plus eroded detail), matching the terrain shader. */
+  /**
+   * The land's height (km) and how far it is levelled, as the graphics card reads them from its own maps. Between cells
+   * those maps are a little softer than the triangles here: along a sharp ridge the two lay 25 m apart, which is more
+   * than the height of an eye, and a walker there stood under the ground.
+   */
+  maps: { height: (x: number, y: number, z: number) => number; level: (x: number, y: number, z: number) => number } | null = null;
+
+  /** How young the land is, 1..0 (`uYouth`): its craters are as deep as that. */
+  youth = 0;
+
+  /** Full surface height in km (elevation, eroded detail and craters), matching the terrain shader. */
   heightAt(x: number, y: number, z: number, cell: number): number {
-    const elev = this.elevationAt(x, y, z, cell);
+    const h = this.plainHeight(x, y, z, cell), lowest = this.seaLevel + 0.02;
+    if (this.youth < 0.01 || h <= lowest) return h;
+    return Math.max(lowest, h + (craterHeight(x, y, z) * this.youth * smooth(0.02, 0.25, (this.maps ? this.maps.height(x, y, z) : this.elevationAt(x, y, z, cell)) - this.seaLevel)) / EXAG);
+  }
+
+  private plainHeight(x: number, y: number, z: number, cell: number): number {
+    const elev = this.maps ? this.maps.height(x, y, z) : this.elevationAt(x, y, z, cell);
     if (!this.detail) return elev;
     const above = elev - this.seaLevel;
     const land = smooth(-0.25, 0.1, above);
     // (the same rule as `shapeAmplitudes` in gfx/terrain.ts: low land nearly level, hills and mountains in full relief)
     const hill = smooth(0.3, 2.0, above);
-    const flat = this.level ? this.elevationAt(x, y, z, cell, this.level) : 0;
+    const flat = this.maps ? this.maps.level(x, y, z) : this.level ? this.elevationAt(x, y, z, cell, this.level) : 0;
     const coarse = (0.1 + 0.45 * smooth(0.2, 3.5, above)) * (0.3 + 0.7 * land) * (0.08 + 0.92 * hill) * (1 - 0.97 * flat);
     const fine = (0.012 + 0.028 * land) * (0.08 + 0.3 * hill) * (1 - 0.95 * flat);
     return elev + (this.triplanar(x, y, z, TILE_COARSE) - 0.5) * 2 * coarse + (this.triplanar(x, y, z, TILE_FINE) - 0.5) * 2 * fine;

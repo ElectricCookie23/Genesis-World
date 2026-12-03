@@ -805,7 +805,8 @@ export class Flora {
         }
         if (elevation[cell]! <= seaLevel + 0.03 || snow[cell]! > 3) continue;
         const veg = vegetation[cell]!;
-        if (hash(key + 2) > veg * 1.5 + 0.04) continue;
+        // (a few blades in the barest country, but none on a world where nothing lives)
+        if (veg < 0.01 || hash(key + 2) > veg * 1.5 + 0.04) continue;
         if (townsNear.length && !Flora.stands(townsNear, d[0], d[1], d[2], hash(key + 8), false)) continue;
         const genes = this.plants.get(flora[cell]!)?.genes;
         const tHue = Math.max(0, Math.min(1, (genes ? genes[PG.LeafHue]! : 0.5) + (hash(key + 3) - 0.5) * 0.25));
