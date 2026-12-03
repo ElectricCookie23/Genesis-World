@@ -114,9 +114,9 @@ export function App() {
               {st?.skipTo != null && <button class={css.active} onClick={() => actions.skipTo(-1)} title="Stop skipping ahead">stop skip</button>}
             </div>
             <div class={`${css.panel} ${css.dock} ${css.dockPlay}`} role="group" aria-label="Play">
-              <button class={s.panel === 'ages' ? css.active : ''} onClick={() => togglePanel('ages')} title="Begin in any age, at once (E)"><i aria-hidden="true">⌛</i>Ages</button>
+              <button class={s.panel === 'ages' ? css.active : ''} onClick={() => togglePanel('ages')} title="Begin in any age, at once (E)"><i aria-hidden="true">{"\u231B\uFE0E"}</i>Ages</button>
               <GoToMenu />
-              <button class={s.panel === 'tools' ? css.active : ''} onClick={() => togglePanel('tools')} title="Change something and see what follows (G)"><i aria-hidden="true">⚗</i>Experiments</button>
+              <button class={s.panel === 'tools' ? css.active : ''} onClick={() => togglePanel('tools')} title="Change something and see what follows (G)"><i aria-hidden="true">{"\u2697\uFE0E"}</i>Experiments</button>
               <button class={s.panel === 'ground' ? css.active : ''} onClick={() => togglePanel('ground')} title="On the ground: a citizen, an anchor, a museum, a battle, an animal's senses, walking (B)"><i aria-hidden="true">⛰</i>Ground</button>
             </div>
             <div class={`${css.panel} ${css.dock} ${css.dockRead}`} role="group" aria-label="Read">
