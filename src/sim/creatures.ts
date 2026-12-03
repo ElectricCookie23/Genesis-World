@@ -846,7 +846,7 @@ export class Creatures {
     const turn = (v: number): number => v - Math.floor(v);
     s.origin[G.Hue] = turn(s.origin[G.Hue]! + leap[G.Hue]!);
     leap[this.tasteOf(s.id)] = rng.range(0.22, 0.5);
-    for (let k = 0; k < 4; k++) { const g = SHAPES[rng.int(SHAPES.length)]!; if (!leap[g]) leap[g] = rng.range(0.12, 0.35) * (rng.chance(0.5) ? 1 : -1); }
+    for (let k = 0; k < 4; k++) { const g = SHAPES[rng.int(SHAPES.length)]!; if (!leap[g]) leap[g] = rng.range(0.12, 0.35) * (rng.chance(0.5) || g === G.EyeCount || g === G.EyeSize ? 1 : -1); } // (eyes may come at once; they are lost slowly)
     const change = (genes: Float32Array, o: number): void => { for (let i = 0; i < GENE_COUNT; i++) if (leap[i]) { const v = genes[o + i]! + leap[i]!; genes[o + i] = i === G.Hue || i === G.Hue2 ? turn(v) : Math.max(0, Math.min(1, v)); } };
     for (const c of group) { change(this.genome, c * GENE_COUNT); computePhenotype(this.genome, c * GENE_COUNT, this.phen, c * PHEN_COUNT); }
     change(s.ref, 0);

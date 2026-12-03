@@ -168,7 +168,9 @@ export function computePhenotype(g: Float32Array, o: number, out: Float32Array, 
     + brain * 0.5 + brain * brain * 1.2 * (1 - 0.5 * g[o + G.Sociality]!) + g[o + G.Armor]! * 0.22 + g[o + G.Horn]! * 0.14 + g[o + G.Ornament]! * 0.2 + g[o + G.Glow]! * 0.08
     + g[o + G.Venom]! * 0.1 + g[o + G.Toxicity]! * 0.12 + g[o + G.ToxinResist]! * 0.1 + g[o + G.Insulation]! * 0.15
     + eyes * 0.12 + echo * 0.2 + elec * 0.2 + g[o + G.Smell]! * 0.1 + g[o + G.Hearing]! * 0.1 + fly * 0.3 + g[o + G.ColorChange]! * 0.2
-    + g[o + G.Care]! * 0.25;
+    + g[o + G.Care]! * 0.25
+    // a great head and a long tail have to be carried (free, every line grew the largest there is)
+    + g[o + G.Head]! * g[o + G.Head]! * 0.45 + g[o + G.Tail]! * g[o + G.Tail]! * 0.15;
   // how much it can eat depends on body and metabolism; how much it must eat also depends on upkeep
   const forage = Math.pow(mass, 0.75) * metab * (1 + 0.9 * warm);
   const need = Math.pow(mass, 0.75) * metab * (1 + 1.5 * warm) * upkeep;
@@ -195,8 +197,10 @@ export function computePhenotype(g: Float32Array, o: number, out: Float32Array, 
   const heat = g[o + G.HeatTol]!, cold = g[o + G.ColdTol]!, ins = g[o + G.Insulation]!;
   const centre = 17 + 16 * (heat - cold);
   const half = 9 + 5 * (heat + cold) + warm * 7;
-  out[p + P.TMin] = centre - half - ins * 16 - size * 6 - warm * 6;
-  out[p + P.TMax] = centre + half - ins * 7 - size * 5 + 4;
+  // a round body keeps its warmth and a slender one sheds it
+  const slim = (g[o + G.BodyRatio]! - 0.3) * 8;
+  out[p + P.TMin] = centre - half - ins * 16 - size * 6 - warm * 6 + slim;
+  out[p + P.TMax] = centre + half - ins * 7 - size * 5 + 4 + slim;
   // life history: many small offspring versus few cared-for ones
   const off = g[o + G.Offspring]!, care = g[o + G.Care]!;
   out[p + P.RMax] = (0.35 + 1.1 * off) * (0.45 + 0.55 * care + 0.35 * (1 - off)) * (1.25 - 0.5 * g[o + G.Maturity]!) * (1.2 - 0.4 * size)

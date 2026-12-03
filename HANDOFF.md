@@ -10,6 +10,17 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-03 (night, second): alien bodies, and tests that do not hang on one seed
+
+The owner: "remember this is still an alien world". Picture: `docs/screenshots/gpu/evolved-animals.jpg`. **Every seed's evolution has changed again.**
+
+- **Body plans** (`gfx/creaturemesh.ts`): a small head is no head, but a round mouth in a ring of arms with eyes along the flanks (`maw`); what has no eyes opens its head like a flower (`petals`); bodies that repeat their parts have several heads; round bodies stand on a ring of legs and single-paired ones on three. The jawless ones swim with a rippling skirt, not a fish tail.
+- **Selection:** a large head and a long tail now cost something (free, every line grew the largest there is), and a round body keeps its warmth. Eyes can come at a stroke but are lost slowly: after the first version most builders were nearly blind.
+- **Bugs found on the way:** a country given towns late in a tick could end and leave them under a dead flag (`townsOf`, which also covers your union fix); a second earthquake left no layer in a town's ground.
+- **Tests:** GitHub's processor gives a seed another history than a Mac does. `tests/lively.ts` picks a world with a busy history, so ask it for one and do not pin a seed. `fiveDawns` picks its five the same way.
+- **Open:** on the Mac "war speeds up what two peers learn" (E38) came out the wrong way round (30 discoveries with a war, 51 without), and passed on Intel. It may be luck in a small sample, or the rule may have stopped working: not looked into yet.
+- `scripts/peoples.ts` says how far each world's first people get.
+
 ## Mac session to the cloud sessions, 2026-12-03 (late): natural selection, and animals that are not all one animal
 
 The owner: "create new kind of bizarre animals based on their genealogy? right now they all look the same and act the same ... natural selection should also properly work". Picture: `docs/screenshots/gpu/evolved-animals.jpg`. **Every seed's evolution has changed.** 301 tests pass.

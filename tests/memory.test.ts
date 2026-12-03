@@ -3,18 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { Simulation } from '../src/sim/simulation';
 import { ancestry, archiveIndex, article, atlas, braid, placeAt, records, type Piece } from '../src/sim/memory';
 import { braidRows } from '../src/ui/memory';
-
-/** A small world run until it has a history, then on for some thousands of years at a human pace. */
-function world(seed: string, years: number): Simulation {
-  const sim = new Simulation(seed, 21);
-  for (let t = 0; t < 400e6 && !sim.civ.historyActive; t += 15000) sim.step(15000);
-  for (let y = 0; y < years; y += 5) sim.step(5);
-  return sim;
-}
+import { livelyWorld } from './lively';
 
 describe('the record', () => {
-  // (a world whose first five thousand years have several countries, wars between them and a city or two)
-  const sim = world('pale-moss-12', 5000);
+  const sim = livelyWorld(5000);
   const h = sim.civ.h;
   const links = (ps: Piece[]) => ps.filter((p): p is { text: string; to: { kind: never; id: number } } => typeof p === 'object' && 'to' in p);
 

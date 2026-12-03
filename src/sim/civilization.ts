@@ -347,6 +347,14 @@ export class Civilization {
     this.clear(sim);
   }
 
+  /**
+   * The towns a country holds now. (Not as they stood when the tick began: one that had been given towns by a union, a
+   * treaty or a war in the same tick, and then fell, left them living under the flag of a dead country.)
+   */
+  private townsOf(n: Nation): Settlement[] {
+    return this.settlements.filter((st) => st.ruined < 0 && st.nation === n.id);
+  }
+
   /** One tick of history, `y` years long, ending in year `year`. */
   private tick(sim: Simulation, rng: RNG, y: number, year: number): void {
     const h = this.h, cr = sim.creatures;
@@ -360,7 +368,7 @@ export class Civilization {
       if (!list) members.set(st.nation, (list = []));
       list.push(st);
     }
-    if ((h.peace ?? -1) >= 0) { this.peaceTick(sim, rng, members, y, year); return; }
+    if ((h.peace ?? -1) >= 0) { this.peaceTick(sim, rng, y, year); return; }
     let most = 1;
     this.topPop = 0; this.livingNations = 0;
     for (const x of h.nations) if (x.ended < 0) { this.livingNations++; if (x.pop > this.topPop) this.topPop = x.pop; }
@@ -368,8 +376,8 @@ export class Civilization {
     for (const n of h.nations) {
       // (a country founded during this very tick has its first turn in the next one)
       if (n.ended >= 0 || n.founded >= year) continue;
-      const towns = members.get(n.id);
-      if (!towns || !towns.length) { this.endNation(sim, n, year); continue; }
+      const towns = this.townsOf(n);
+      if (!towns.length) { this.endNation(sim, n, year); continue; }
       const sp = cr.species[n.species]!;
       // ---- a people driven out moves before its towns are counted lost (system E9)
       this.exodus(sim, rng, n, towns, year);
@@ -1324,7 +1332,7 @@ export class Civilization {
   }
 
   /** One tick of the long peace: towns live on, spread slowly and can still be lost to the planet; nothing else changes. */
-  private peaceTick(sim: Simulation, rng: RNG, members: Map<number, Settlement[]>, y: number, year: number): void {
+  private peaceTick(sim: Simulation, rng: RNG, y: number, year: number): void {
     const h = this.h, reg = sim.regions;
     // what was under way when the peace settled is seen to its end: a war is fought out or given up, a sickness
     // runs its course (nothing new of either kind begins in the long peace)
@@ -1333,8 +1341,8 @@ export class Civilization {
     let pop = 0, cause = -1;
     for (const n of h.nations) {
       if (n.ended >= 0) continue;
-      const towns = members.get(n.id);
-      if (!towns || !towns.length) { this.endNation(sim, n, year); continue; }
+      const towns = this.townsOf(n);
+      if (!towns.length) { this.endNation(sim, n, year); continue; }
       if (n.woes.length) { cause = n.woes[n.woes.length - 1]!.eventId; n.woes.length = 0; }
       this.exodus(sim, rng, n, towns, year);
       let sum = 0, big = towns[0]!;
@@ -1684,7 +1692,7 @@ export class Civilization {
     const strata = (st.strata ??= [{ year: st.founded, kind: 'camp', tech: 0.03, eventId: -1 }]);
     const last = strata[strata.length - 1];
     if (apart > 0 && strata.some((x) => x.kind === kind && year - x.year < apart)) return;
-    if (last && last.kind === kind && kind !== 'burnt') return;
+    if (last && last.kind === kind && kind !== 'burnt' && kind !== 'shaken') return;
     strata.push({ year, kind, tech: st.tech, eventId });
     // a deep site keeps its first layers and its latest; the middle is thinned
     if (strata.length > 14) strata.splice(4, 1);

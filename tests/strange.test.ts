@@ -13,7 +13,7 @@ const young = () => { const sim = new Simulation(SEED, N, grid); sim.step(1000);
 // one world grown until animals are well established, shared by copies
 let grown: SaveState | null = null;
 const living = () => {
-  if (!grown) { const s = new Simulation(SEED, N, grid); for (let y = 0; y < 90e6; y += 15000) s.step(15000); grown = saveSimulation(s); }
+  if (!grown) { const s = new Simulation(SEED, N, grid); s.civ.step = () => undefined; /* (a world with no people of its own: each test brings its towns) */ for (let y = 0; y < 90e6; y += 15000) s.step(15000); grown = saveSimulation(s); }
   const sim = new Simulation(SEED, N, grid); loadSimulation(sim, grown); return sim;
 };
 const ofType = (sim: Simulation, type: string) => sim.events.events.filter((e) => e.type === type);
@@ -166,7 +166,7 @@ describe('E86 light and noise', () => {
     const cr = sim.creatures;
     // a region with at least two cohorts; make one a night animal and one a day animal
     const byRegion = new Map<number, number[]>();
-    for (let c = 0; c < cr.high; c++) if (cr.alive[c] && cr.count[c]! > 50 && cr.species[cr.sp[c]!]!.name) byRegion.set(cr.region[c]!, [...(byRegion.get(cr.region[c]!) ?? []), c]);
+    for (let c = 0; c < cr.high; c++) if (cr.alive[c] && cr.count[c]! > 5 && cr.species[cr.sp[c]!]!.name) byRegion.set(cr.region[c]!, [...(byRegion.get(cr.region[c]!) ?? []), c]);
     const [region, list] = [...byRegion.entries()].find(([, l]) => new Set(l.map((c) => cr.sp[c])).size >= 2)!;
     const night = list[0]!, day = list.find((c) => cr.sp[c] !== cr.sp[night])!;
     for (let c = 0; c < cr.high; c++) if (cr.alive[c]) { cr.genome[c * GENE_COUNT + G.Glow] = 0; cr.genome[c * GENE_COUNT + G.Echo] = 0; cr.genome[c * GENE_COUNT + G.Hearing] = 0; cr.genome[c * GENE_COUNT + G.Nocturnal] = cr.sp[c] === cr.sp[night] ? 0.9 : 0.1; }

@@ -6,16 +6,10 @@ import { GENE_COUNT, G } from '../src/sim/genetics';
 import { MUSEUM_TECH, anchor, battle, citizenLife, museum, vision, witness } from '../src/sim/ground';
 import { article } from '../src/sim/memory';
 import { battleDots } from '../src/ui/ground';
-
-function world(seed: string, years: number): Simulation {
-  const sim = new Simulation(seed, 21);
-  for (let t = 0; t < 400e6 && !sim.civ.historyActive; t += 15000) sim.step(15000);
-  for (let y = 0; y < years; y += 5) sim.step(5);
-  return sim;
-}
+import { livelyWorld } from './lively';
 
 describe('life on the ground', () => {
-  const sim = world('amber-reef-101', 6000), shared = sim;
+  const sim = livelyWorld(6000), shared = sim;
   const h = sim.civ.h, ev = sim.events.events;
   const towns = sim.civ.settlements.filter((s) => s.ruined < 0).sort((a, b) => b.pop - a.pop);
 
@@ -114,9 +108,9 @@ describe('life on the ground', () => {
 
   it('E48: a nation that has come far enough keeps a museum, and everything in it is a real thing of that world', () => {
     // (In the shared world a late war can leave no country advanced enough for a museum at the six-thousandth year:
-    // then the same world is looked at a thousand years earlier, when several are.)
+    // then a world that has one a thousand years earlier is looked at.)
     const late = shared.civ.h.nations.some((n) => n.ended < 0 && n.tech >= MUSEUM_TECH);
-    const sim: Simulation = late ? shared : world('amber-reef-101', 5000);
+    const sim: Simulation = late ? shared : livelyWorld(5000, (s) => s.civ.h.nations.some((n) => n.ended < 0 && n.tech >= MUSEUM_TECH));
     const h = sim.civ.h, ev = sim.events.events;
     const living = h.nations.filter((n) => n.ended < 0);
     let found = 0;
@@ -200,9 +194,7 @@ describe('life on the ground', () => {
   it('E49 with E33: where a war was fought as a campaign, the field shows the campaign\'s own record of each battle', () => {
     // campaigns are fought only while the years are watched one at a time
     // (a world whose first countries come to blows within a few thousand years: not every world's do)
-    const sim = new Simulation('ember-moss-404', 21);
-    for (let t = 0; t < 400e6 && !sim.civ.historyActive; t += 15000) sim.step(15000);
-    for (let y = 0; y < 6000 && !(sim.civ.h.wars ?? []).some((w) => w.battles.length >= 2); y += 5) sim.step(5);
+    const sim = livelyWorld(3000, (s) => (s.civ.h.wars ?? []).some((w) => w.battles.length >= 2));
     const war = (sim.civ.h.wars ?? []).find((w) => w.battles.length >= 2);
     expect(war, 'a war with two battles within 6,000 watched years').toBeDefined();
     const b = battle(sim, war!.eventId)!;

@@ -122,7 +122,7 @@ describe('E94 a gamma-ray burst', () => {
     const ev = sim.cosmos.burst(sim, dir, false);
     const after = count();
     expect(after.far).toBe(before.far);
-    expect(after.near).toBeLessThan(before.near * 0.8);
+    expect(after.near).toBeLessThan(before.near * 0.9); // (animals deep in the sea are sheltered: how many there are differs by world)
     expect(ev.type).toBe('gamma-burst');
     expect(sim.plants.ozoneHole).toBeGreaterThan(0.5);
     // every region marked by the burst is on the facing side

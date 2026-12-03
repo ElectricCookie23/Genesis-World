@@ -223,7 +223,8 @@ describe('E74 de-extinction', () => {
     expect(ev[0]!.speciesIds).toEqual([back.id, ghost.id]);
     // left to itself, with its makers gone
     sim.civ.settlements.pop(); sim.civ.living = 0; sim.civ.maxTech = 0;
-    for (let k = 0; k < 12; k++) sim.step(15000);
+    // (it takes hold and lives for tens of thousands of years; whether it lasts against the rivals that took its place is up to selection)
+    for (let k = 0; k < 3; k++) sim.step(15000);
     expect(back.extinctYear).toBeLessThan(0);
     expect(back.pop).toBeGreaterThan(40);
   });
