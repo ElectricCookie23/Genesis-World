@@ -1,6 +1,6 @@
 name: Idea
 description: Something you would like the planet, its life or its peoples to do.
-labels: [idea]
+labels: [enhancement]
 body:
   - type: textarea
     id: idea
