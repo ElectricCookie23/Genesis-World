@@ -19,7 +19,7 @@ import { nearestCell } from './sim/world';
 import { GENE_COUNT, G } from './sim/genetics';
 import { formatYear, bigNumber } from './ui/format';
 import { Vector3 } from 'three/webgpu';
-import { EYE_HEIGHT } from './render/camera';
+import { EYE_HEIGHT, MIN_DIST } from './render/camera';
 import { del, get, set } from 'idb-keyval';
 import { Music } from './audio/music';
 import { believedSpot, describeMap, inventedLands, knownAt } from './sim/history/worldmap';
@@ -1105,7 +1105,10 @@ async function boot(): Promise<void> {
    */
   const WILD_EYE = 0.00045;
   /** Is the land under the view dry? (There is no standing on the sea.) */
-  const onLand = (): boolean => { const c = scene.vegetationCells(); if (!c) return false; const f = scene.cam.focusDir(walkAt); return c.elevation[scene.cellAt(f.x, f.y, f.z)]! > c.seaLevel + 0.01; };
+  const onLand = (): boolean => { const f = scene.cam.focusDir(walkAt); return scene.isDry(f.x, f.y, f.z); };
+  /** Give the mouse to the view, so that moving it looks around. (Refused without a click or a key first: a click on the picture asks again.) */
+  const lockMouse = (): void => { if (!state.mobile) void Promise.resolve(canvas.requestPointerLock?.()).catch(() => {}); };
+  canvas.addEventListener('click', () => { if (state.walking && !document.pointerLockElement) lockMouse(); });
   /** Stand where the view is: in the street of a town, or on open ground. */
   const standHere = (): void => { if (townUnder() >= 0) setDown(); else if (onLand()) { scene.cam.stand(WILD_EYE); scene.setAfoot(WILD_EYE); } };
   /** Set the walker down in the town the view is over: on the nearest stretch of street, facing along the view. */
@@ -1122,7 +1125,8 @@ async function boot(): Promise<void> {
       // (walking is at eye height: in a town's streets, or on open ground among its plants and animals; over the
       // sea it is the low view it always was)
       standHere();
-    } else { scene.cam.stand(0); scene.setAfoot(0); scene.cam.tiltTo(0); }
+      lockMouse();
+    } else { scene.cam.stand(0); scene.setAfoot(0); scene.cam.tiltTo(0); if (document.pointerLockElement) document.exitPointerLock(); }
     update({ walking: on, panel: on ? 'none' : state.panel });
   };
   actions.walkInput = (forward, right) => { pad = [forward, right]; };
@@ -1131,6 +1135,8 @@ async function boot(): Promise<void> {
   let afootInTown = false;
   const walkFrame = (dt: number): void => {
     if (!state.walking) return;
+    // (a panel needs the mouse back)
+    if (state.panel !== 'none' && document.pointerLockElement) document.exitPointerLock();
     const f = (held.has('w') || held.has('arrowup') ? 1 : 0) - (held.has('s') || held.has('arrowdown') ? 1 : 0) + pad[0];
     const r = (held.has('d') || held.has('arrowright') ? 1 : 0) - (held.has('a') || held.has('arrowleft') ? 1 : 0) + pad[1];
     // a stride that fits the height: you cross what you can see in a second or two, whether on foot or high up
@@ -1141,14 +1147,17 @@ async function boot(): Promise<void> {
       // (someone who finds themselves inside a wall, set down there or built round, may always walk out of it)
       const inside = !!towns && towns.solidAt(scene.cam.focusDir(walkAt), 0);
       const inTown = townUnder(0.15) >= 0;
-      if (f || r) scene.cam.walkWhere(f * stride, r * stride, (place) => !inTown || inside || !towns || !towns.solidAt(place, EYE_HEIGHT * 0.6));
+      // (on open ground the sea stops a walker as a wall does; one the sea has come up round may walk out of it)
+      const wet = !onLand();
+      if (f || r) scene.cam.walkWhere(f * stride, r * stride, (place) => (inTown ? inside || !towns || !towns.solidAt(place, EYE_HEIGHT * 0.6) : wet || scene.isDry(place.x, place.y, place.z)));
       // (past the last house the walker is on open ground, at the wild's eye height; coming to a town, at a street's;
       // and at the shore the view rises again)
       if (inTown !== afootInTown) { afootInTown = inTown; const eye = inTown ? EYE_HEIGHT : WILD_EYE; scene.cam.stand(eye); scene.setAfoot(eye); }
       if (!inTown && !onLand()) { scene.cam.stand(0); scene.setAfoot(0); }
     } else if (f || r) scene.cam.walk(f * stride, r * stride);
-    if (held.has('r')) scene.cam.zoomBy(1 + 1.2 * dt);
-    if (held.has('f')) scene.cam.zoomBy(1 - 1.2 * dt);
+    // (said outright, not left to zoomBy: on a fast screen a frame's step is too small for it to take as leaving or coming down)
+    if (held.has('r')) { if (scene.cam.standing) scene.cam.stand(0); else scene.cam.zoomBy(1 + 1.2 * dt); }
+    if (held.has('f')) { scene.cam.zoomBy(1 - 1.2 * dt); if (scene.cam.dist <= MIN_DIST * 1.02) scene.cam.askedDown = true; }
     // (sinking further than the low view goes, over a town, sets the walker down in its streets)
     if (scene.cam.askedDown) { scene.cam.askedDown = false; if (!scene.cam.standing) standHere(); }
     if (!scene.cam.standing) scene.setAfoot(0); else afootInTown = townUnder(0.15) >= 0;

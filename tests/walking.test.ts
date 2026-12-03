@@ -46,6 +46,22 @@ describe('walking', () => {
     expect(eyeStep).toBeLessThan(groundStep * 0.35);
   });
 
+  it('the mouse turns the head at once, up to the sky, and the view comes back to the horizon when the walk ends', () => {
+    const cam = new OrbitCamera(1.5);
+    cam.setImmediate(0.3, 0.2, 0.01);
+    cam.stand(EYE);
+    for (let i = 0; i < 90; i++) cam.update(1 / 60);
+    const heading = cam.heading;
+    cam.look(100, -2000);
+    expect(cam.heading).toBeGreaterThan(heading);
+    cam.update(1 / 60);
+    const up = cam.camera.position.clone().normalize();
+    expect(cam.camera.getWorldDirection(up.clone()).dot(up)).toBeGreaterThan(0.9);
+    cam.stand(0);
+    for (let i = 0; i < 90; i++) cam.update(1 / 60);
+    expect(cam.tiltOffset).toBeGreaterThan(-1.21);
+  });
+
   it('never puts the eye under the ground, and keeps it near its own height on flat land', () => {
     const over = walk(bumpy, 300);
     expect(Math.min(...over)).toBeGreaterThan(0);

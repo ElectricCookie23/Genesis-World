@@ -95,6 +95,8 @@ Captured on a real GPU (WebGPU, High preset) during review. The ages strip at th
 | `U` | Allow the camera to dive under the sea |
 | `P` / `H` | Postcard mode / hide the interface |
 | `W` `A` `S` `D` | Walk, while walking (Ground panel) |
+| Mouse | Look around, while walking; `Esc` frees the mouse, a click on the picture takes it again |
+| `R` `F` | Rise and sink, while walking |
 | `Esc` | Close panels, stop following or walking |
 | `?` | The full list in the game |
 
