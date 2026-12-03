@@ -2,6 +2,19 @@
 
 > **`master` is the owner's saved master version (2026-12-03, `ac6464d`). Do not touch it in any way unless the owner explicitly says so.** Work continues on `main` and `claude/sweet-keller-8gmglc`.
 
+## Now (2026-12-03): the interface, by the owner's division of work
+
+The owner: the fix session works on the interface, the Mac session on the game mechanics, notes in HANDOFF.md (see the section there). `master` is frozen. Done today (F49, F50): walking without the bounce; a welcome card; the bar shortened with Go to and More menus; the real age on the top-left card; a skipped opening in orbit; arriving in an age flies to its greatest city; a clearer typeface.
+
+**Queue for the interface, in order** (each: change, look with `scripts/checks/uitour.cjs` or `newplayer.cjs`, test, push):
+1. The species card and the creature card: what an animal is, at a glance (the card is a long list of gene bars).
+2. A small goal tracker on screen (the Goals panel exists but is out of sight): the current goal and how near it is, dismissable.
+3. The Ages panel: pictures of each age instead of a list of words, so a player can see what they are choosing.
+4. The chronicle: group by age, let a player follow one country.
+5. Keyboard: a key for Go to (`G` is taken by Experiments; perhaps `Enter` or `F` when nothing is selected) and for Ages.
+6. Ground panel: make "walk here" the first thing in it, with the Mac session's mouse look.
+Checks in the software renderer here: keep the 3D picture small (`addInitScript` that sets `renderer.setSize(320, 190)`), or a city at street level stalls the page and the connection to it is lost.
+
 ## PAUSED 2026-11-30, about 21:50 UTC (owner asked for a pause). Read this first.
 
 **Everything is committed and pushed; `main` and `claude/sweet-keller-8gmglc` are the same. Nothing is running.** The hourly "continue" task is switched off; switch it on again when the owner says resume (`update_trigger`, enabled true).
