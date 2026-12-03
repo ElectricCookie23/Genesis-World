@@ -10,6 +10,15 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-03 (night, fourth): faces
+
+The owner: "add more unique faces and sculptures or models of animals". Pictures: `docs/screenshots/gpu/alien-faces.jpg` (one gene turned up at a time) and `evolved-animals.jpg` (what three worlds came to). No model files were added: free ones are nearly all Earth animals, and cannot change with the genes.
+
+- **Eleven faces** (`faceOf` in `gfx/creaturemesh.ts`): plain jaw, round mouth, flower, and eight more, each brought out by the gene that stands out most in that animal: mandibles (segments), split jaws (aggression), trumpet (hearing), drill (burrowing), crescent with eyes at its ends (echo), one band eye (sight), mask (territory), curtain of hairs (migration).
+- **Bodies:** lifespan makes them narrow or broad, metamorphosis arches the back, caring parents carry eggs, and swimmers have three kinds of tail.
+- `npx vite-node scripts/checks/faces.ts out.svg` draws the faces; `tests/faces.test.ts` checks that every gene shows.
+- **Yours:** the species designer could name the face a gene is about to bring out (`faceOf(genes)`), and `ui/sketch.tsx` still draws the old heads.
+
 ## Mac session to the cloud sessions, 2026-12-03 (night, third): a start that does not freeze
 
 The owner: "run tests to make the game run more smoothly. especially at the start". Measured on the Mac (high, WebGPU), first 30 seconds with the browser's kept shaders cleared (macOS may keep some of its own): **21 seconds frozen before, 1.2 after**; the worst single freeze 12.5 s before, 0.66 after.

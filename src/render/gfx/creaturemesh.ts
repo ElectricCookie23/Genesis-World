@@ -126,6 +126,21 @@ class Mesh {
   }
 }
 
+/**
+ * The faces an animal with a head and eyes may have, each with the gene that brings it out. The one whose gene stands out
+ * most, against what is usual for it in living animals (the middle value and the spread, over 188 species of eight worlds),
+ * is the face it wears; one in which none does has a plain jaw.
+ */
+const FACES: [face: string, gene: number, usual: number, spread: number][] = [
+  ['mandibles', G.Segments, 0.27, 0.27], ['split', G.Aggression, 0.2, 0.19], ['trumpet', G.Hearing, 0.26, 0.19], ['drill', G.Burrow, 0.15, 0.25],
+  ['bar', G.Echo, 0.19, 0.22], ['visor', G.Sight, 0.36, 0.25], ['mask', G.Territorial, 0.19, 0.24], ['comb', G.Migration, 0.34, 0.21],
+];
+export function faceOf(g: ArrayLike<number>): string {
+  let face = 'jaw', most = 0.4;
+  for (const [name, gene, usual, spread] of FACES) { const out = (g[gene]! - usual) / spread; if (out > most) { most = out; face = name; } }
+  return face;
+}
+
 const rgb = (c: Color, k = 1): V3 => [c.r * k, c.g * k, c.b * k];
 
 export function buildCreatureModel(g: Float32Array): CreatureModel {
@@ -136,7 +151,12 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
   const ratio = 1.1 + 4.4 * Math.pow(g[G.BodyRatio]!, 0.9);
   const L = 1;
   const H = (L / ratio) * (1 + 0.25 * g[G.Insulation]!);
-  const W = H * (0.85 + 0.3 * g[G.Armor]!);
+  // (what lives long is broad, and what lives fast is narrow, like a leaf on its edge)
+  const W = H * (0.85 + 0.3 * g[G.Armor]!) * (0.55 + 1.6 * Math.pow(g[G.Lifespan]!, 1.6));
+  // what changes its shape as it grows keeps the curl it had in the egg
+  const arch = H * 0.9 * Math.max(0, g[G.Metamorphosis]! - 0.2);
+  /** How far the curl lifts the body at a place along it. */
+  const rise = (x: number): number => arch * Math.sin(Math.PI * Math.max(0, Math.min(1, x / L + 0.5)));
   const walker = hasLimbs && (kind === Limb.Legs || kind === Limb.Wings);
   const swimmer = !walker;
   // legs carry weight: a giant's are short and thick for its body, and none are stilts (the old range reached 1.95 body
@@ -145,13 +165,14 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
   // a small head is no head at all, only a round mouth at the end of the body in a ring of arms, with the eyes along the
   // flanks; what has no eyes opens its whole head like a flower; the rest have a jaw
   const maw = g[G.Head]! < 0.34, petals = !maw && g[G.EyeCount]! < 0.17;
+  const face = maw || petals ? '' : faceOf(g), blunt = face === 'mandibles' || face === 'split' || face === 'trumpet' || face === 'drill';
   const legLen = walker ? H * (0.35 + 0.6 * g[G.LimbLength]! + 1.5 * Math.pow(g[G.LimbLength]!, 3)) * (1 - 0.22 * Math.max(0, g[G.Size]! - 0.6) / 0.4) : 0;
   const bodyY = legLen + H * 0.5;
   const segs = Math.max(1, Math.min(6, 1 + Math.round(g[G.Segments]! * 5)));
   // a neck no longer than the legs and body can balance
   const neck = maw ? 0 : Math.min(H * 3.4 * g[G.Neck]!, legLen * 1.4 + H * 1.3);
   const hs = H * (maw ? (walker ? 0.75 : 0.56) : 0.36 + 0.62 * g[G.Head]!);
-  const snout = maw ? 0.4 : 1 + 0.5 * g[G.Diet]!;
+  const snout = maw ? 0.4 : blunt ? 0.85 : 1 + 0.5 * g[G.Diet]!;
   // an animal on one pair of legs needs a tail to stand against
   const biped = walker && (kind === Limb.Wings || Math.max(1, Math.round(g[G.LimbPairs]! * 4)) === 1);
   const tail = L * 1.15 * Math.max(g[G.Tail]!, biped ? 0.36 : 0);
@@ -213,7 +234,7 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
   const skinAt = (u: number, th: number, lift: number): V3 => {
     const ry = H * 0.5 * depthAt(u), rz = W * 0.5 * widthAt(u);
     const c = Math.cos(th), sn = Math.sin(th), e = 0.87;
-    return [-L / 2 + u * L, bodyY + H * 0.04 * Math.sin(u * Math.PI) + Math.sign(c) * Math.pow(Math.abs(c), e) * (ry + lift), Math.sign(sn) * Math.pow(Math.abs(sn), e) * (rz + lift)];
+    return [-L / 2 + u * L, bodyY + (H * 0.04 + arch) * Math.sin(u * Math.PI) + Math.sign(c) * Math.pow(Math.abs(c), e) * (ry + lift), Math.sign(sn) * Math.pow(Math.abs(sn), e) * (rz + lift)];
   };
   if (tail > 0.08) {
     const n = 7;
@@ -238,7 +259,7 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
     // the belly hangs a little between the legs of a grazer; the back carries a low ridge
     const sag = walker ? H * 0.035 * bell(u, 0.45, 0.2) * (1 - hunterish) : 0;
     st.push({
-      x, y: bodyY + H * 0.04 * Math.sin(u * Math.PI) - sag, ry: H * r * depthAt(u), rz: W * r * widthAt(u), kind: swimmer ? RIG.tail : RIG.body, w: swimmer ? 0.3 * (1 - u) * (1 - u) : 0,
+      x, y: bodyY + (H * 0.04 + arch) * Math.sin(u * Math.PI) - sag, ry: H * r * depthAt(u), rz: W * r * widthAt(u), kind: swimmer ? RIG.tail : RIG.body, w: swimmer ? 0.3 * (1 - u) * (1 - u) : 0,
       sq: walker ? 2.3 - 0.2 * hunterish : 2, ridge: walker ? 0.06 : 0.1, lump,
     });
   }
@@ -259,11 +280,12 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
   // animals: the jaw is a plain scoop or a hooked shear, not a muzzle with lips.
   const hN = 16;
   const hx0 = hasNeck ? headX - hs * 0.25 : front.x + hs * 0.05, hy = hasNeck ? headY : front.y + H * 0.12;
-  const neckR = hasNeck ? Math.max(0.2, (hs / H) * 0.34) * (H / hs) : Math.min(0.5, (front.ry / hs) * 0.9);
+  const neckR = hasNeck ? 0.6 * Math.max(0.2, (hs / H) * 0.34) * (H / hs) : Math.min(0.5, (front.ry / hs) * 0.9);
   /** Half-height and half-width of the head at t (0 back of the skull .. 1 tip of the jaw), in head sizes. */
   const headR = (t: number): number => {
     if (maw) return 0.5 * Math.sqrt(1 - 0.7 * t * t);
     if (petals && t > 0.4) return 0.36;
+    if (blunt && t > 0.4) return 0.5 * Math.sqrt(Math.max(0.03, 1 - ((t - 0.4) / 0.62) ** 2));
     const grow = Math.min(1, t / 0.3);
     const skull = neckR + (0.5 - neckR) * grow * grow * (3 - 2 * grow);
     const fore = Math.max(0, (t - 0.38) / 0.62);
@@ -283,7 +305,7 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
     st.push({
       x: hx0 + t * headLen, y: hy - hs * 0.05 * t - hook,
       ry: hs * r, rz: hs * r * (0.98 - 0.22 * fore), kind: RIG.head, w: 1,
-      sq: 2.2, ridge: 0.16 * bell(t, 0.36, 0.1), low: maw || petals ? 1 : 1 - 0.78 * fore * fore * (3 - 2 * fore), face: Math.max(0, Math.min(1, (t - 0.3) / 0.4)), brow: 0.22 * bell(t, 0.42, 0.1),
+      sq: 2.2, ridge: 0.16 * bell(t, 0.36, 0.1), low: maw || petals || blunt ? 1 : 1 - 0.78 * fore * fore * (3 - 2 * fore), face: Math.max(0, Math.min(1, (t - 0.3) / 0.4)), brow: 0.22 * bell(t, 0.42, 0.1),
     });
   }
   // ---- loft the skin
@@ -342,7 +364,8 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
   const eyeGlow: V3 = g[G.Nocturnal]! > 0.6 ? rgb(new Color().setHSL(g[G.GlowHue]!, 0.8, 0.5), 0.6) : [0, 0, 0];
   // one eye looks forward from the brow; pairs sit on the sides of the skull; an odd one out sits above and between
   const paired = eyes - (eyes % 2), rowsOfEyes = paired / 2;
-  for (let e = 0; e < eyes; e++) {
+  const barW = hs * (0.9 + 1.1 * g[G.Echo]!);
+  for (let e = 0; e < (face === 'visor' ? 0 : eyes); e++) {
     const middle = e >= paired;
     const side = middle ? 0 : e % 2 === 0 ? 1 : -1;
     const row = middle ? 0 : Math.floor(e / 2);
@@ -357,8 +380,9 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
       m.ball(at, [es, es, es], 8, iris, [swimmer ? RIG.tail : RIG.body, 0, 0, side || 1], [at[0], at[1], at[2], es], ZONE.eye, eyeGlow);
       continue;
     }
+    if (face === 'bar' && !middle) { const s = 1 - row * 0.24; c[0] = hx0 + headLen * 0.45 + hs * 0.55 * s * s; c[1] = hy + hs * 0.1; c[2] = side * barW * s; }
     // an animal of many eyes carries them on stalks, to look several ways at once
-    const stalk = hs * 1.5 * Math.max(0, g[G.EyeCount]! - 0.42);
+    const stalk = face === 'bar' ? 0 : hs * 1.5 * Math.max(0, g[G.EyeCount]! - 0.42);
     if (stalk > hs * 0.05) {
       const foot: V3 = [...c];
       c[0] -= stalk * 0.15 * row; c[1] += stalk * (1 - 0.2 * row); c[2] += side * stalk * (0.35 + 0.3 * row);
@@ -385,6 +409,35 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
         if (hunterish > 0.3) for (let i = 1; i <= 3; i++) { const t = i / 4.5, c = at(len * (0.85 * t - 0.45 * t * t) + hs * 0.03, r * (0.9 + 1.5 * t * t)); m.ball(c, [hs * 0.06, hs * 0.025, hs * 0.025], 5, hornC, headRig, [0, 0, 0, 0], ZONE.bone); }
       }
     }
+  } else if (blunt) {
+    const mx = hx0 + headLen * 0.86, my = hy - hs * 0.06;
+    if (face === 'mandibles') {
+      for (let k = 0; k < 2; k++) for (const side of [1, -1]) {
+        const len = hs * (1.15 - 0.4 * k) * (0.7 + g[G.Segments]! * 0.7), path: V3[] = [], radii: number[] = [];
+        for (let i = 0; i <= 8; i++) { const t = i / 8; path.push([mx - hs * 0.12 + len * t * (1.05 - 0.25 * t), my - hs * (0.02 + 0.24 * k) + hs * 0.08 * t, side * (hs * 0.2 + len * 0.62 * Math.sin(Math.PI * Math.pow(t, 0.8) * 0.92))]); radii.push(hs * 0.13 * (1 - 0.88 * t) * (1 - 0.25 * k)); }
+        m.tube(path, radii, 7, k ? rgb(mark, 1.1) : hornC, () => headRig, [0, 0, 0, 0], ZONE.bone);
+      }
+    } else if (face === 'split') {
+      const n = 3 + Math.round(g[G.Aggression]!), len = hs * (0.8 + 0.6 * g[G.Aggression]!);
+      m.ball([mx - hs * 0.02, my, 0], [hs * 0.1, hs * 0.26, hs * 0.26], 10, [0.16, 0.035, 0.05], headRig, [0, 0, 0, 0], ZONE.bone);
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2, path: V3[] = [], radii: number[] = [], out = (t: number): number => hs * (0.26 + 0.34 * Math.sin(Math.PI * t * 0.85)), at = (t: number, r: number): V3 => [mx - hs * 0.15 + len * t, my + Math.cos(a) * r, Math.sin(a) * r];
+        for (let i = 0; i <= 7; i++) { const t = i / 7; path.push(at(t, out(t))); radii.push(hs * 0.17 * (1 - 0.85 * t)); }
+        m.tube(path, radii, 7, rgb(base, 0.9), () => headRig, [0, 0, 0, 0], ZONE.skin);
+        for (let i = 2; i <= 6; i++) { const t = i / 7; m.tube([at(t, out(t) - hs * 0.08 * (1 - t)), at(t + 0.02, out(t) - hs * 0.17), at(t + 0.03, out(t) - hs * 0.25)], [hs * 0.035, hs * 0.02, 0.002], 4, hornC, () => headRig, [0, 0, 0, 0], ZONE.bone); }
+      }
+    } else if (face === 'trumpet') {
+      const len = hs * (0.7 + 1.1 * g[G.Hearing]!), wide = hs * (0.4 + 0.5 * g[G.Hearing]!), path: V3[] = [], radii: number[] = [];
+      for (let i = 0; i <= 10; i++) { const t = i / 10; path.push([mx - hs * 0.15 + len * t, my + hs * 0.35 * t * t, 0]); radii.push(hs * 0.2 + (wide - hs * 0.2) * Math.pow(t, 3)); }
+      m.tube(path, radii, 14, rgb(mark, 1.1), () => headRig, [0, 0, 0, 0], ZONE.limb);
+      const deep = path[8]!; m.ball(deep, [hs * 0.03, radii[8]! * 0.95, radii[8]! * 0.95], 12, [0.16, 0.035, 0.05], headRig, [0, 0, 0, 0], ZONE.bone);
+    } else {
+      const len = hs * (0.9 + 0.9 * g[G.Burrow]!), path: V3[] = [], radii: number[] = [], coil: V3[] = [], thin: number[] = [];
+      for (let i = 0; i <= 8; i++) { const t = i / 8; path.push([mx - hs * 0.25 + len * t, my, 0]); radii.push(hs * 0.4 * (1 - t) + hs * 0.015); }
+      for (let i = 0; i <= 48; i++) { const t = i / 48, r = hs * 0.4 * (1 - t) + hs * 0.02, a = t * Math.PI * 7; coil.push([mx - hs * 0.25 + len * t, my + Math.cos(a) * r, Math.sin(a) * r]); thin.push(hs * 0.06 * (1 - 0.7 * t)); }
+      m.tube(path, radii, 12, rgb(mark, 0.9), () => headRig, [0, 0, 0, 0], ZONE.bone);
+      m.tube(coil, thin, 5, hornC, () => headRig, [0, 0, 0, 0], ZONE.bone);
+    }
   } else {
     const from = 0.42, n = 7;
     // (nearly shut: the mouth is a line along the side of the head, not a cavity)
@@ -406,6 +459,23 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
     m.tube(path, radii, 10, jawC, () => headRig, [0, 0, 0, 0], ZONE.skin, (hs * (0.11 + 0.05 * hunterish)) / Math.max(0.02, Math.max(...radii)));
     m.sheet(roof, [0.16, 0.035, 0.05], () => headRig, ZONE.bone);
   }
+  // ---- what some jawed faces wear: a crescent with the eyes at its ends, one eye in a band, a mask of bone, a curtain of hairs
+  if (face === 'bar') {
+    const path: V3[] = [], radii: number[] = [];
+    for (let i = 0; i <= 12; i++) { const s = i / 6 - 1; path.push([hx0 + headLen * 0.45 + hs * 0.55 * s * s - hs * 0.06, hy + hs * 0.1, barW * s]); radii.push(hs * (0.26 - 0.1 * Math.abs(s))); }
+    m.tube(path, radii, 9, rgb(base, 0.95), () => headRig, [0, 0, 0, 0], ZONE.skin, 0.6);
+  } else if (face === 'visor') {
+    const shine: V3 = [iris[0] * 0.9, iris[1] * 0.9, iris[2] * 0.9], r = hs * (0.08 + 0.06 * g[G.EyeSize]!);
+    for (let i = 0; i <= 14; i++) { const a = (i / 14 - 0.5) * 3.4, t = 0.5, w = hs * headR(t) * 1.04; m.ball([hx0 + headLen * t, hy - hs * 0.03 + Math.cos(a) * w, Math.sin(a) * w], [r * 1.5, r, r], 7, iris, headRig, [0, 0, 0, 0], ZONE.bone, shine); }
+  } else if (face === 'mask') {
+    const tall = hs * (0.9 + 1.3 * g[G.Territorial]!), grid: V3[][] = [];
+    for (let r = 0; r <= 4; r++) { const t = r / 4; grid.push(Array.from({ length: 9 }, (_, c): V3 => { const s = c / 4 - 1, w = hs * (0.42 + 0.5 * Math.sin(Math.PI * (0.15 + 0.7 * t))); return [hx0 + headLen * 0.34 - tall * 0.28 * t - w * 0.35 * s * s, hy + hs * 0.22 + tall * t * (c % 2 && r === 4 ? 0.72 : 1) * (1 - 0.18 * s * s), s * w]; })); }
+    m.sheet(grid, hornC, () => headRig, ZONE.bone);
+    for (const side of [1, -1]) m.ball([hx0 + headLen * 0.34 - tall * 0.13, hy + hs * 0.22 + tall * 0.5, side * hs * 0.36], [hs * 0.07, tall * 0.13, hs * 0.12], 8, rgb(second, 1.6), headRig, [0, 0, 0, 0], ZONE.bone);
+  } else if (face === 'comb') {
+    const long = hs * (0.5 + 0.9 * g[G.Migration]!);
+    for (let k = 0; k < 15; k++) { const a = (k / 14 - 0.5) * 2.7, t = 0.62 + 0.32 * Math.cos(a), w = hs * headR(Math.min(0.9, t)), x = hx0 + headLen * t, z = Math.sin(a) * w, y = hy - hs * 0.12; m.tube([[x, y, z], [x + long * 0.06, y - long * 0.55, z * 1.15], [x - long * 0.05, y - long, z * 1.1]], [hs * 0.035, hs * 0.028, hs * 0.006], 5, k % 2 ? rgb(second, 1.7) : rgb(belly, 1), () => headRig, [0, 0, 0, 0], ZONE.limb); }
+  }
   if (g[G.Ornament]! > 0.25) {
     const tall = hs * (0.2 + 0.55 * g[G.Ornament]!);
     const grid: V3[][] = [];
@@ -420,7 +490,7 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
     m.sheet(grid, rgb(second, 1.5), () => headRig, ZONE.membrane);
   }
   // ---- a trunk: the curious reach out and handle things
-  if (g[G.Curiosity]! > 0.55) {
+  if (g[G.Curiosity]! > 0.55 && !blunt && !maw && !petals) {
     const len = hs * (0.7 + 2.6 * (g[G.Curiosity]! - 0.55)), path: V3[] = [], radii: number[] = [];
     for (let i = 0; i <= 8; i++) { const t = i / 8; path.push([hx0 + headLen * 0.9 + len * 0.45 * Math.sin(t * 1.9), hy - hs * 0.1 - len * 0.75 * t * t + (t > 0.7 ? len * 0.35 * (t - 0.7) : 0), 0]); radii.push(hs * 0.13 * (1 - 0.62 * t)); }
     m.tube(path, radii, 8, rgb(base, 0.95), () => headRig, [0, 0, 0, 0], ZONE.limb);
@@ -504,7 +574,7 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
       const around = ((p + 0.5) / legPairs) * Math.PI;
       const lx = p === legPairs ? -L * 0.38 : ring ? Math.cos(around) * L * 0.36 : legPairs === 1 ? (third ? L * 0.2 : 0.05) : -L * 0.34 + (p / (legPairs - 1)) * L * 0.68;
       for (const side of p === legPairs ? [1] : [1, -1]) {
-        const hipY = bodyY - H * 0.04, hipZ = p === legPairs ? 0 : side * W * (ring ? 0.14 + 0.24 * Math.sin(around) : 0.27);
+        const hipY = bodyY - H * 0.04 + rise(lx), hipZ = p === legPairs ? 0 : side * W * (ring ? 0.14 + 0.24 * Math.sin(around) : 0.27);
         const phase = (p + (side > 0 ? 0 : 1)) % 2;
         // hind legs bend the other way from fore legs
         const sideCode = side * (p < legPairs / 2 && legPairs > 1 ? 2 : 1);
@@ -579,7 +649,7 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
             const s = c / 3 - 0.5;
             // (the trailing edge is notched between the rays)
             const chord = H * 0.62 * (1 - t * 0.8) * (c === 0 && r % 2 ? 0.86 : 1);
-            row.push([fx + s * chord - t * len * 0.45, bodyY - H * 0.2 - t * len * 0.25, side * (W * 0.42 + t * len * 0.85)]);
+            row.push([fx + s * chord - t * len * 0.45, bodyY - H * 0.2 + rise(fx) - t * len * 0.25, side * (W * 0.42 + t * len * 0.85)]);
           }
           grid.push(row);
         }
@@ -614,7 +684,7 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
   }
   // tail fluke for swimmers
   // (not on one with several tails: those drive it)
-  if (tail > 0.08 && tail <= L * 0.62 && swimmer && !skirted) {
+  if (tail > 0.08 && tail <= L * 1.02 && swimmer && !skirted) {
     const tx = -L / 2 - tail + 0.02;
     const grid: V3[][] = [];
     for (let r = 0; r <= 4; r++) {
@@ -622,7 +692,10 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
       const row: V3[] = [];
       for (let c = 0; c <= 2; c++) {
         const s = c / 2;
-        row.push([tx + tail * 0.12 - s * H * (0.5 + 0.9 * Math.abs(t)), bodyY - tail * 0.1 + t * H * 1.5 * (0.35 + 0.65 * s), 0]);
+        // a paddle on the long-limbed, a level fan on the round, and a fork on the rest
+        const fan = ratio < 2, paddle = !fan && g[G.LimbLength]! > 0.75, out = H * (paddle ? 1.5 * Math.sqrt(1 - 3.6 * t * t) : fan ? 1.1 : 0.5 + 0.9 * Math.abs(t));
+        const across = t * H * (fan ? 2.2 : 1.5) * (paddle ? 0.6 + 0.4 * Math.sin(s * Math.PI) : 0.35 + 0.65 * s);
+        row.push([tx + tail * 0.12 - s * out, bodyY - tail * 0.1 + (fan ? 0 : across), fan ? across : 0]);
       }
       grid.push(row);
     }
@@ -642,14 +715,14 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
           // broad at the root, swept back and drawn to a point, the trailing edge scalloped between three fingers and
           // hanging a little below the leading edge (as a flat rectangle it read as a board)
           const chord = L * 0.7 * Math.pow(1 - t, 0.75) * (1 - 0.28 * Math.abs(Math.sin(t * Math.PI * 3)) * s * s) + L * 0.03;
-          row.push([0.22 - t * t * L * 0.34 - s * chord, bodyY + H * 0.3 + Math.sin(t * Math.PI) * H * 0.14 - s * s * H * 0.14, side * (W * 0.36 + t * span)]);
+          row.push([0.22 - t * t * L * 0.34 - s * chord, bodyY + rise(0) + H * 0.3 + Math.sin(t * Math.PI) * H * 0.14 - s * s * H * 0.14, side * (W * 0.36 + t * span)]);
         }
         grid.push(row);
       }
       m.sheet(grid, wingC, (r) => [RIG.wing, r / 7, 0, side], ZONE.membrane);
       // the arm along the leading edge
       const path: V3[] = [], radii: number[] = [];
-      for (let i = 0; i <= 5; i++) { const t = i / 5; path.push([0.22 - t * t * L * 0.34, bodyY + H * 0.3 + Math.sin(t * Math.PI) * H * 0.14, side * (W * 0.36 + t * span)]); radii.push(H * 0.08 * (1 - t * 0.8)); }
+      for (let i = 0; i <= 5; i++) { const t = i / 5; path.push([0.22 - t * t * L * 0.34, bodyY + rise(0) + H * 0.3 + Math.sin(t * Math.PI) * H * 0.14, side * (W * 0.36 + t * span)]); radii.push(H * 0.08 * (1 - t * 0.8)); }
       m.tube(path, radii, 5, limbC, (i) => [RIG.wing, i / 5, 0, side], [0, 0, 0, 0], ZONE.limb);
     }
   }
@@ -665,7 +738,7 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
         for (let c = 0; c <= 3; c++) {
           const t = c / 3, edge = Math.abs(t - 0.5) * 2;
           // (it stands out from the flank above the legs; hung low it sat between them like a rag)
-          row.push([-span / 2 + t * span, bodyY + H * 0.08 - out * H * 0.1, side * (W * 0.34 + out * W * 0.85 * (1 - 0.4 * edge * edge))]);
+          row.push([-span / 2 + t * span, bodyY + H * 0.08 + rise(-span / 2 + t * span) - out * H * 0.1, side * (W * 0.34 + out * W * 0.85 * (1 - 0.4 * edge * edge))]);
         }
         grid.push(row);
       }
@@ -704,7 +777,7 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n, side = i % 2 === 0 ? 1 : -1;
       const px = -L * 0.44 + u * L * 0.86;
-      const top = bodyY + H * 0.5 * taper(u) * 0.93;
+      const top = bodyY + rise(px) + H * 0.5 * taper(u) * 0.93;
       const s = size * (0.45 + 0.55 * Math.pow(Math.sin(Math.min(1, u * 1.15) * Math.PI), 0.8)) * (0.9 + 0.2 * (((i * 7) % 5) / 4));
       const lean = side * 0.32;
       const grid: V3[][] = [];
@@ -745,12 +818,17 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
     }
   }
   // ---- more than one tail
-  if (tail > L * 0.62) {
+  if (tail > L * 1.02) {
     for (const side of [1, -1]) {
       const path: V3[] = [], radii: number[] = [], long = tail * 0.85;
       for (let i = 0; i <= 8; i++) { const t = i / 8; path.push([-L / 2 + H * 0.1 - long * t, bodyY + long * 0.42 * t * t, side * (W * 0.12 + long * 0.34 * t)]); radii.push(Math.max(0.004, H * 0.17 * (1 - t) * (swimmer ? 0.8 : 1))); }
       m.tube(path, radii, 8, rgb(mark, 0.95), (i) => [RIG.tail, i / 8, 0, side], [0, 0, 0, 0], ZONE.limb);
     }
+  }
+  // ---- eggs: parents that care carry theirs on their backs, set in two rows
+  if (g[G.Care]! > 0.27) {
+    const r = H * (0.06 + 0.16 * g[G.Care]!);
+    for (let k = 0; k < 10; k++) { const at = skinAt(0.2 + Math.floor(k / 2) * 0.14, (k % 2 ? 1 : -1) * 0.5, r * 0.3); m.ball(at, [r, r, r], 8, rgb(glowC, 0.5), [RIG.body, 0, 0, 1], [0, 0, 0, 0], ZONE.bladder); }
   }
   // ---- ornament: a sail along the back, in the second colour
   if (g[G.Ornament]! > 0.4) {
@@ -761,7 +839,7 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
       for (let c = 0; c <= 8; c++) {
         const u = c / 8;
         const hgt = ch * Math.pow(Math.sin(u * Math.PI), 0.7) * (0.85 + 0.15 * Math.cos(u * Math.PI * 8));
-        row.push([-L * 0.35 + u * L * 0.6, bodyY + H * 0.45 * taper(0.2 + u * 0.6) + (r / 3) * hgt, 0]);
+        row.push([-L * 0.35 + u * L * 0.6, bodyY + rise(-L * 0.35 + u * L * 0.6) + H * 0.45 * taper(0.2 + u * 0.6) + (r / 3) * hgt, 0]);
       }
       grid.push(row);
     }
@@ -769,13 +847,13 @@ export function buildCreatureModel(g: Float32Array): CreatureModel {
   }
   // gas-bladder drifters: slow winged bodies carry a great pale float above them
   if (flying && g[G.Metabolism]! < 0.3 && g[G.Size]! > 0.45) {
-    m.ball([0, bodyY + H * 1.7, 0], [L * 0.55, H * 1.1, W * 1.1], 18, rgb(second, 1.3), [RIG.body, 0, 0, 1], [0, 0, 0, 0], ZONE.bladder);
+    m.ball([0, bodyY + rise(0) + H * 1.7, 0], [L * 0.55, H * 1.1, W * 1.1], 18, rgb(second, 1.3), [RIG.body, 0, 0, 1], [0, 0, 0, 0], ZONE.bladder);
   }
   // living islands and walking forests: giants that carry a grove on their backs
   if (g[G.Size]! > 0.85 && (g[G.Water]! > 0.7 ? g[G.Armor]! > 0.25 : g[G.ColorChange]! > 0.6)) {
     for (let t = 0; t < 5; t++) {
       const tx = -L * 0.3 + t * L * 0.15, tz = (t % 2 ? 1 : -1) * W * 0.18;
-      const by = bodyY + H * 0.4;
+      const by = bodyY + rise(tx) + H * 0.4;
       m.tube([[tx, by, tz], [tx, by + H * 0.45, tz], [tx, by + H * 0.9, tz]], [H * 0.2, H * 0.14, 0.004], 6, [0.12, 0.42, 0.16], () => [RIG.body, 0, 0, 1], [0, 0, 0, 0], ZONE.grove);
     }
   }

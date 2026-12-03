@@ -201,7 +201,7 @@ export class CreatureLayer {
         list.push({
           key, species: h.species[i]!, region: r, medium, home, e1, e2, h: hash(key * 31 + 5),
           pace: 0.45 + 1.9 * info.genes[G.Metabolism]! + 0.7 * info.genes[G.LimbLength]!, roam: 0.4 + 1.5 * Math.max(info.genes[G.Boldness]!, info.genes[G.Migration]!) - 0.35 * info.genes[G.Territorial]!,
-          dart: 3 + 26 * Math.max(info.genes[G.Curiosity]! * 0.7, info.genes[G.Aggression]!, 0.7 - info.genes[G.Size]!), hops: medium === 1 && info.genes[G.Size]! < 0.72 && Math.round(info.genes[G.LimbPairs]! * 4) <= 1,
+          dart: 3 + 26 * Math.max(info.genes[G.Curiosity]! * 0.7, info.genes[G.Aggression]!, 0.7 - info.genes[G.Size]!), hops: medium === 1 && info.genes[G.Metabolism]! > 0.35 && info.genes[G.Size]! < 0.72 && Math.round(info.genes[G.LimbPairs]! * 4) <= 1,
           size: ANIMAL_BASE + ANIMAL_SPAN * Math.pow(info.genes[G.Size]!, 1.3), social: info.genes[G.Sociality]!, fed: h.fed[i]!,
           pos: home.clone(), fwd: e1.clone(), moving: 0, cell, night: info.genes[G.Nocturnal]!,
           larva: info.genes[G.Metamorphosis]! > 0.6 && hash(key * 53 + 7) < 0.35,
