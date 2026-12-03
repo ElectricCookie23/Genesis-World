@@ -46,8 +46,9 @@ describe('eclipses (feature 96)', () => {
   it('a world with no moon records no eclipse, and a world with one does', () => {
     const run = (moons: number): number => {
       const sim = new Simulation('amber-reef-101', 9);
+      sim.sky.list = []; for (let k = 0; k < moons; k++) sim.sky.add(1, 60);
       sim.moons = moons; sim.bornMoons = moons;
-      for (let t = 0; t < 40e6; t += 15000) { sim.step(15000); if (moons === 0) sim.moons = 0; }
+      for (let t = 0; t < 40e6; t += 15000) { sim.step(15000); if (moons === 0) { sim.sky.list = []; sim.moons = 0; } }
       return sim.events.events.filter((e) => e.type === 'eclipse').length;
     };
     expect(run(0)).toBe(0);

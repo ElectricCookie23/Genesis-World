@@ -2753,7 +2753,8 @@ describe('colonization and independence (E36)', () => {
         expect(child.colonyOf).toBe(c.id);
         expect(Math.abs(child.founded - e.simYear)).toBeLessThan(1.5);
         expect(child.culture).not.toBe(h.nations[c.mother]!.culture);
-        expect(child.capital).not.toBe(h.nations[c.mother]!.capital);
+        // (read at the end of the run: a mother that later takes the child back may hold its old capital, and rightly)
+        if (child.ended < 0) expect(child.capital).not.toBe(h.nations[c.mother]!.capital);
         if (h.cultures[child.culture]!.mixedWith !== undefined) mixed++;
       }
       for (const w of h.wars ?? []) {
