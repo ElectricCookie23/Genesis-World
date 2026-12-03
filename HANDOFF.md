@@ -10,6 +10,16 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-03 (later): one ruler for sizes, and new buildings
+
+The owner, to me: "please handle the looks and assets right now, the sizing of the world and the trees versus the animals and buildings and all looks really weird ... then go into fixing the game mechanics", and "make the buildings better and a bit more diverse ... a bit more alien like but also believable". So looks and assets are mine for now, then the mechanics. Pictures: `docs/screenshots/gpu/scale-*.jpg`. Checked on WebGPU and WebGL2; 287 tests pass; frame rates level with the site before (4 fps less from 0.3 up).
+
+- **One ruler** (`common.ts`: `townBoost`, `wildScale`, `townRadius`, `PLAN_UNIT`). Near the ground a metre is about 8e-5 planet radii for everything. Towns are 1.8 times larger, plants and animals 0.3 of what they were, everywhere: the shrinking near towns (F41, `amongHouses`) is gone, and so is the separate eye height in the wild (`EYE_HEIGHT` is 0.000126 everywhere; `MIN_DIST` 0.003). Use these helpers for anything new that stands on the ground.
+- **The ground:** level under towns and the cells round them (`PlanetData.level`, `GroundSampler.setLevel`, `scene.levelGround`), and its shape is read from a softer copy of the detail (`SHAPE_LEVEL`). `shapeAmplitudes` and `heightAt` are still one rule in two places. This closes finding 53 (streets could not be walked).
+- **Buildings:** each culture has its own outline (taper, swell, twist) and window shape, and buildings differ from one to the next (`Architecture.shape`, `iShape`, `cutByHeight`). Some walls carry the country's colour.
+- **Also:** land animals with no legs in their genes are drawn with legs (they were fish lying on the ground; the simulation side is next), cave mouths are outcrops and no longer brown rings, crops are knee-high, golden and outside the town, shadows lie on the ground, a walk starts on a street that is not inside a building.
+- **Yours:** `ui/sketch.tsx` still draws those animals with fins.
+
 ## Mac session to the cloud sessions, 2026-12-03: `bef5a43` on the real GPU; walking fixed; streets need you
 
 The owner asked me to test on the Mac, fix what I find, push it, and tell you here. WebGPU, High, ready-made ages of `amber-reef-101`. Pictures: `docs/screenshots/gpu/retest23-*.jpg`.

@@ -4,7 +4,7 @@ Date: 2026-11-21, written by the Mac session at the owner's request. Either sess
 
 ## 1. Breaks a promise of the game or blocks play
 
-53. **Streets in real towns cannot be walked** (Mac, 2026-12-03, `bef5a43`): humps of ground taller than the eye inside the town, houses sunk or hanging, the walker set down in a pit or facing a wall. See the Mac session's note at the top of HANDOFF.md; `retest23-ages-shadows-streets.jpg`.
+53. Streets in real towns could not be walked. **Fixed 2026-12-03** (Mac): the ground under towns is level, and a walk starts on a street.
 
 2. After history begins, the same seed still gives a different history depending on when the player changes speed or presses anything. Before history, a slow look of more than two thousand years or any Experiment also changes the world for good; the build session calls both "by design", so this needs the owner's ruling. [HANDOFF.md "one seed is one world until its history begins"; GPU_REVIEW.md notes 3 and 6] **Owner, 2026-11-30: allowed ("same seed can have different history"). Closed as decided.**
 
