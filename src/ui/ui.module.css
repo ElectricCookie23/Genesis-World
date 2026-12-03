@@ -295,3 +295,9 @@
 .ageText b { font: 500 17px/1.15 'Cormorant Garamond', serif; }
 .ageText .sub { font-size: 11px; line-height: 1.4; }
 
+/* ---- a kind of animal at a glance: a row of words, then the two things to do with it */
+.traits { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 2px; }
+.traits span { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.1); }
+.cardActions { display: flex; gap: 6px; margin: 10px 0 2px; flex-wrap: wrap; }
+.cardActions .btn { font-size: 12px; padding: 6px 11px; }
+

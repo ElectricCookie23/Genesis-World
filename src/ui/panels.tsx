@@ -161,6 +161,41 @@ export function describe(sp: SpeciesInfo): string {
 
 const SHOWN_GENES = [G.Size, G.Diet, G.Intelligence, G.Sociality, G.Aggression, G.Armor, G.Sight, G.Insulation, G.Nocturnal, G.Water, G.Offspring, G.Care];
 
+/** What a kind of animal is, at a glance: a few words read from its genes (only the marked ones). */
+export function traitsOf(genes: ArrayLike<number>): string[] {
+  const g = (i: number) => genes[i] ?? 0;
+  const out: string[] = [];
+  out.push(g(G.Diet) >= HUNTER_DIET ? 'hunter' : g(G.Diet) < 0.2 ? 'plant-eater' : 'eats anything');
+  out.push(g(G.Water) > 0.65 ? 'lives in water' : g(G.Water) < 0.35 ? 'lives on land' : 'shore and shallows');
+  if (g(G.Sociality) > 0.6) out.push('in herds'); else if (g(G.Sociality) < 0.25) out.push('alone');
+  if (g(G.Nocturnal) > 0.6) out.push('by night');
+  if (g(G.Armor) > 0.6) out.push('armoured');
+  if (g(G.Venom) > 0.6) out.push('venomous');
+  if (g(G.Toxicity) > 0.6) out.push('poisonous');
+  if (g(G.Glow) > 0.6) out.push('glows');
+  if (g(G.Burrow) > 0.6) out.push('burrows');
+  if (g(G.Migration) > 0.6) out.push('migrates');
+  if (g(G.WarmBlood) > 0.6) out.push('warm-blooded');
+  if (g(G.Intelligence) > 0.6) out.push('clever');
+  return out;
+}
+
+function Traits({ genes }: { genes: ArrayLike<number> }) {
+  return <div class={css.traits}>{traitsOf(genes).map((t) => <span key={t}>{t}</span>)}</div>;
+}
+
+function GeneBars({ genes, shown }: { genes: ArrayLike<number>; shown: number[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button class={css.link} style={{ margin: '10px 0 4px' }} onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'hide the genes' : 'all its genes'}</button>
+      {open && shown.map((gi) => (
+        <div class={css.gene} key={gi}><span>{GENE_NAMES[gi]}</span><i><b style={{ width: `${(genes[gi] ?? 0) * 100}%` }} /></i></div>
+      ))}
+    </>
+  );
+}
+
 export function SpeciesCard() {
   const s = useStore();
   const sp = s.species.get(s.selectedSpecies);
@@ -174,7 +209,13 @@ export function SpeciesCard() {
         <h2><i class={css.swatch} style={{ color: hsl(sp.genes[G.Hue]!) }} />{sp.name}</h2>
         <button class={css.close} aria-label="Close" onClick={() => update({ selectedSpecies: -1 })}>✕</button>
       </div>
-      <div class={css.desc}>{describe(sp)}</div>
+      <Traits genes={sp.genes} />
+      {sp.extinctYear < 0 && (
+        <div class={css.cardActions}>
+          <button class={css.btn} title="Go down to the ground where most of them live" onClick={() => actions.flyToCell(sp.homeCell, 0.03)}>go down to them</button>
+          <button class={css.btn} onClick={() => actions.flyToCell(sp.homeCell, 0.5)}>show where</button>
+        </div>
+      )}
       <div class={css.kv}>
         <span>status</span><b style={{ fontWeight: 400 }}>{sp.extinctYear >= 0 ? `extinct, ${formatYear(sp.extinctYear).toLowerCase()}` : 'living'}</b>
         {s.future?.origins[sp.id] && <><span>origin</span><b style={{ fontWeight: 400 }}>{s.future.origins[sp.id] === 'engineered' ? 'made by a people, not evolved' : s.future.origins[sp.id] === 'revived' ? 'brought back from extinction' : 'raised to a mind by another people'}</b></>}
@@ -184,22 +225,12 @@ export function SpeciesCard() {
         <span>appeared</span><b style={{ fontWeight: 400 }}>{formatYear(sp.bornYear).toLowerCase()}</b>
         <span>lasted</span><b style={{ fontWeight: 400 }}>{shortYear((sp.extinctYear >= 0 ? sp.extinctYear : now) - sp.bornYear)}</b>
       </div>
-      <div style={{ margin: '10px 0 4px' }} class={css.sub}>GENES</div>
-      {SHOWN_GENES.map((gi) => (
-        <div class={css.gene} key={gi}><span>{GENE_NAMES[gi]}</span><i><b style={{ width: `${sp.genes[gi]! * 100}%` }} /></i></div>
-      ))}
+      <div class={css.desc} style={{ marginTop: '10px' }}>{describe(sp)}</div>
       {lineage.length > 0 && (
-        <>
-          <div style={{ margin: '10px 0 4px' }} class={css.sub}>LINEAGE</div>
-          {lineage.map((p) => <div key={p.id}><button class={css.link} onClick={() => actions.selectSpecies(p.id)}>{p.name}</button></div>)}
-        </>
+        <div class={css.sub} style={{ marginTop: '8px' }}>descended from {lineage.map((p, i) => <span key={p.id}>{i > 0 ? ' ← ' : ''}<button class={css.link} style={{ marginRight: 0 }} onClick={() => actions.selectSpecies(p.id)}>{p.name}</button></span>)}</div>
       )}
-      <div style={{ marginTop: '12px' }}>
-        {sp.extinctYear < 0 && <button class={css.link} onClick={() => actions.flyToCell(sp.homeCell, 0.5)}>fly there</button>}
-        {/* (from where "fly there" stops the animals themselves cannot be seen: they are drawn from close to the ground) */}
-        {sp.extinctYear < 0 && <button class={css.link} title="Go down to the ground where most of them live" onClick={() => actions.flyToCell(sp.homeCell, 0.03)}>go down to it</button>}
-        {sp.eventId >= 0 && <button class={css.link} onClick={() => update({ whyEvent: sp.eventId })}>why did it appear?</button>}
-      </div>
+      <GeneBars genes={sp.genes} shown={SHOWN_GENES} />
+      {sp.eventId >= 0 && <div style={{ marginTop: '6px' }}><button class={css.link} onClick={() => update({ whyEvent: sp.eventId })}>why did it appear?</button></div>}
     </div>
   );
 }
@@ -219,17 +250,15 @@ export function CreatureCard() {
         <h2><i class={css.swatch} style={{ color: hsl(sp.genes[G.Hue]!) }} />{c.name}</h2>
         <button class={css.close} aria-label="Close" onClick={() => { actions.followCreature(false); update({ creature: null }); }}>✕</button>
       </div>
-      <div class={css.desc}><i>{sp.name}</i>. {describe(sp)}</div>
+      <Traits genes={sp.genes} />
+      <div class={css.desc} style={{ marginTop: '8px' }}><i>{sp.name}</i>. {describe(sp)}</div>
       <div class={css.kv}>
         <span>doing</span><b style={{ fontWeight: 400 }}>{c.action}</b>
         <span>age</span><b style={{ fontWeight: 400 }}>{c.age}</b>
         <span>length</span><b style={{ fontWeight: 400 }}>{metres(sp.metres)}</b>
         <span>its kind</span><b style={{ fontWeight: 400 }}><Num value={sp.pop} format={bigNumber} /></b>
       </div>
-      <div style={{ margin: '10px 0 4px' }} class={css.sub}>GENES</div>
-      {SHOWN_GENES.slice(0, 8).map((gi) => (
-        <div class={css.gene} key={gi}><span>{GENE_NAMES[gi]}</span><i><b style={{ width: `${sp.genes[gi]! * 100}%` }} /></i></div>
-      ))}
+      <GeneBars genes={sp.genes} shown={SHOWN_GENES} />
       <div style={{ margin: '10px 0 2px' }} class={css.sub}>FAMILY</div>
       <FamilyTreeView creature={c.key} />
       {lineage.length > 0 && <div style={{ margin: '10px 0 2px' }} class={css.sub}>LINEAGE</div>}

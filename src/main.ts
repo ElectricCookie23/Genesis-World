@@ -144,7 +144,7 @@ async function boot(): Promise<void> {
     const made = await readyWorld(READY_SEED);
     update({ ready: made });
     const age = wanted && seed === READY_SEED ? made?.ages.find((a) => a.key === wanted) : undefined;
-    if (age) { pendingLoad = await loadReadyAge(seed, age); arriving = arrivedAt = age.towns > 0 ? HISTORY_SPEED - 1 : HISTORY_SPEED + 1; showCityOnArrival = age.towns > 0; }
+    if (age) { try { pendingLoad = await loadReadyAge(seed, age); } catch { update({ notice: `The ${age.name} could not be fetched: this is a new world from the beginning. Ages (E) can try again.` }); window.setTimeout(() => update({ notice: '' }), 9000); } } if (age && pendingLoad) { arriving = arrivedAt = age.towns > 0 ? HISTORY_SPEED - 1 : HISTORY_SPEED + 1; showCityOnArrival = age.towns > 0; }
     update({ slots: ((await get('genesis:slots')) as SlotInfo[] | undefined) ?? [] });
   } catch { /* storage unavailable: play without saves */ }
   // the other future: a second simulation started from a fork of this one, running alongside

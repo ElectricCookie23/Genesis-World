@@ -23,9 +23,23 @@ export function readyWorld(seed: string): Promise<ReadyWorld | null> {
 export async function loadReadyAge(seed: string, age: ReadyAge, onProgress?: (share: number) => void): Promise<SaveState> {
   const res = await fetch(`${BASE}${seed}/${age.file}`);
   if (!res.ok || !res.body) throw new Error(`the ready-made world could not be fetched (${res.status})`);
-  // count the bytes as they arrive, then unpack
+  // count the bytes as they arrive, then unpack. (A server that says the file is gzip-encoded has the browser unpack
+  // it on the way: the bytes then arrive already unpacked, and unpacking them again failed, which left a visitor in a
+  // new world with no word why. The first two bytes say which it is.)
   let got = 0;
-  const counted = res.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({ transform(chunk, ctl) { got += chunk.length; onProgress?.(Math.min(1, got / Math.max(1, age.bytes))); ctl.enqueue(chunk); } }));
-  const text = await new Response(counted.pipeThrough(new DecompressionStream('gzip') as unknown as ReadableWritablePair<Uint8Array, Uint8Array>)).text();
+  const parts: Uint8Array[] = [];
+  const reader = res.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value); got += value.length; onProgress?.(Math.min(1, got / Math.max(1, age.bytes)));
+  }
+  const bytes = new Uint8Array(got);
+  let at = 0;
+  for (const part of parts) { bytes.set(part, at); at += part.length; }
+  const packed = bytes[0] === 0x1f && bytes[1] === 0x8b;
+  const text = packed
+    ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip') as unknown as ReadableWritablePair<Uint8Array, Uint8Array>)).text()
+    : new TextDecoder().decode(bytes);
   return decodeSave(text);
 }
