@@ -104,7 +104,7 @@ export class Props {
     if (this.slots.has(kind)) return;
     const { rest, cap } = PROPS[kind];
     const g = propGeometry(model, kind);
-    const { iDir, iQuat, iData } = packAttributes(g, [{ name: 'iDir', size: 3 }, { name: 'iQuat', size: 4 }, { name: 'iData', size: 4 }], cap, { instanced: true, dynamic: true }) as { iDir: InterleavedBufferAttribute; iQuat: InterleavedBufferAttribute; iData: InterleavedBufferAttribute };
+    const { iDir, iQuat, iData } = packAttributes(g, [{ name: 'iDir', size: 3 }, { name: 'iQuat', size: 4 }, { name: 'iData', size: 4 }], cap, { instanced: true }) as { iDir: InterleavedBufferAttribute; iQuat: InterleavedBufferAttribute; iData: InterleavedBufferAttribute };
     const material = new MeshBasicNodeMaterial({ side: DoubleSide });
     const rotate = (v: N, q: N): N => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2));
     const aDir: N = attribute('iDir', 'vec3'), aQuat: N = attribute('iQuat', 'vec4'), aData: N = attribute('iData', 'vec4'); // size, seed

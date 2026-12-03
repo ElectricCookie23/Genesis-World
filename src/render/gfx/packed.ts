@@ -2,7 +2,7 @@
 // WebGPU draws with at most 8 vertex buffers, and every separate BufferAttribute is a buffer of
 // its own, so a model with many attributes (plants: 10, animals: 14) cannot be drawn at all there.
 // Attributes packed here share one buffer and count once.
-import { DynamicDrawUsage, InstancedInterleavedBuffer, InterleavedBuffer, InterleavedBufferAttribute, Mesh, type BufferGeometry, type Material } from 'three/webgpu';
+import { InstancedInterleavedBuffer, InterleavedBuffer, InterleavedBufferAttribute, Mesh, type BufferGeometry, type Material } from 'three/webgpu';
 
 /**
  * A mesh drawn `count` times, where the shader places each copy itself from instanced attributes.
@@ -35,11 +35,12 @@ export interface PackedField {
 
 /**
  * Adds the fields to the geometry as attributes that share one buffer and returns them by name.
- * `instanced` makes them advance once per instance instead of once per vertex; `dynamic` marks the
- * buffer as rewritten often. Setting `needsUpdate` on any returned attribute uploads the whole buffer.
+ * `instanced` makes them advance once per instance instead of once per vertex. Setting `needsUpdate` on any returned
+ * attribute uploads the whole buffer. (Never mark a buffer `DynamicDrawUsage`: three.js then uploads it every frame,
+ * changed or not, and over a town that was most of the frame.)
  */
 export function packAttributes(
-  geo: BufferGeometry, fields: PackedField[], count: number, opts: { instanced?: boolean; dynamic?: boolean } = {},
+  geo: BufferGeometry, fields: PackedField[], count: number, opts: { instanced?: boolean } = {},
 ): Record<string, InterleavedBufferAttribute> {
   let stride = 0;
   for (const f of fields) stride += f.size;
@@ -47,7 +48,6 @@ export function packAttributes(
   let offset = 0;
   const out: Record<string, InterleavedBufferAttribute> = {};
   const buffer = opts.instanced ? new InstancedInterleavedBuffer(array, stride, 1) : new InterleavedBuffer(array, stride);
-  if (opts.dynamic) buffer.setUsage(DynamicDrawUsage);
   for (const f of fields) {
     if (f.data) {
       const every = f.data.length === f.size;

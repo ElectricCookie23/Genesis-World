@@ -676,6 +676,9 @@ function plainBuilding(district: District, central: number, era: number, r: numb
   return central > 0.45 && r < 0.4 ? 'tower' : r > 0.95 ? 'dome' : 'house';
 }
 
+/** Things that move or stretch in a way of their own. */
+const ALONE = new Set<string>(['bridge', 'scaffold', 'hoist', 'crane', 'cart']);
+
 export class Towns {
   /** The shadow each kind of building lays on the ground. */
   private shadows = new Map<Building, Copies>();
@@ -712,6 +715,8 @@ export class Towns {
   constructor(private grid: Grid, data: PlanetData, erosionTex: Texture, cloudShadow: (p: N) => N, cap = 4000) {
     this.budget = cap;
     const rotate = (v: N, q: N): N => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2));
+    const made = new Map<string, MeshBasicNodeMaterial>();
+    const tall: N = uniform(1).onObjectUpdate(({ object }: N) => object.userData.tall), eave: N = uniform(1).onObjectUpdate(({ object }: N) => object.userData.eave);
     for (const kind of BUILDINGS) {
       const boat = kind === 'boat';
       const slotCap = boat ? 96 : kind === 'house' || kind === 'road' ? cap : kind === 'hut' || kind === 'wall' ? Math.ceil(cap / 2) : kind === 'rail' || kind === 'canal' || kind === 'arch' || kind === 'pole' || kind === 'pipe' || kind === 'pylon' ? Math.ceil(cap / 8) : WONDER_MODELS.has(kind) ? 24 : kind === 'gate' || kind === 'lake' ? 64 : kind === 'scaffold' || kind === 'hoist' || kind === 'crane' ? 48 : kind === 'cart' ? 160 : Math.ceil(cap / 4);
@@ -736,173 +741,180 @@ export class Towns {
         { name: 'iStyle', size: 3 },
         // the outline of its walls and the shape of its windows: see `Architecture.shape`
         { name: 'iShape', size: 4 },
-      ], slotCap, { instanced: true, dynamic: true }) as { iDir: InterleavedBufferAttribute; iQuat: InterleavedBufferAttribute; iData: InterleavedBufferAttribute; iTint: InterleavedBufferAttribute; iLight: InterleavedBufferAttribute; iForm: InterleavedBufferAttribute; iWall: InterleavedBufferAttribute; iStyle: InterleavedBufferAttribute; iShape: InterleavedBufferAttribute };
-      const material = new MeshBasicNodeMaterial({ side: DoubleSide });
-      const aDir: N = attribute('iDir', 'vec3'), aQuat: N = attribute('iQuat', 'vec4'), aData: N = attribute('iData', 'vec4');
-      // boats ride the sea, rocking a little; everything else stands on the ground
-      const bobbing = sin(uTime.mul(1.3).add(aData.y.mul(40))).mul(0.000006);
-      const radius: N = boat ? float(1).add(uSeaKm.mul(EXAG)).add(bobbing) : groundRadiusNode(data, erosionTex, aDir);
-      const base: N = aDir.mul(radius);
-      const roll: N = boat ? (vec3 as any)(0, sin(uTime.mul(1.1).add(aData.y.mul(30))).mul(0.06).mul((positionGeometry as any).z), 0) : vec3(0, 0, 0);
-      // Nothing is built in the water. Sites are chosen by the nearest cell, but the drawn ground is blended between
-      // cells and can dip under the tide inside a land cell: such a building shrinks to nothing (huts stood half
-      // under water in the surf).
-      const aForm: N = attribute('iForm', 'vec4');
-      const shaped = HEIGHT[kind] !== undefined;
-      // A people of the water builds out into the shallows (system E13): its buildings stand where the bottom is a
-      // little under the surface, with their floors no deeper than a part of their own height.
-      const seaR: N = float(1).add(uSeaKm.mul(EXAG));
-      const depthOk: N = shaped ? aForm.w.mul(0.00011) : float(0);
-      const dry: N = boat ? float(1) : step(seaR.add(0.00002).sub(depthOk), radius);
-      let facing: N = normalGeometry;
-      if (DRAPED.has(kind)) {
-        // Streets and walls lie along the ground: every corner finds the ground under itself, where a building
-        // stands level on the ground under its middle. (As rigid slabs, stretches of road on a slope were half
-        // buried and a street read as a row of dashes.)
-        // A stretch whose middle is under water is not drawn at all, and a corner that would fall in the water is
-        // pulled back to the middle of its stretch. (Seen on a real GPU: paving running off the shore into the sea.)
-        const local: N = rotate((positionGeometry as any).mul(aData.x).mul(dry), aQuat);
-        const lift: N = dot(local, aDir);
-        const flat: N = local.sub(aDir.mul(lift));
-        const shore: N = float(1).add(uSeaKm.mul(EXAG)).add(0.00002);
-        const reach: N = groundRadiusNode(data, erosionTex, normalize(aDir.add(flat)));
-        const above: N = step(shore, reach);
-        const under: N = normalize(aDir.add(flat.mul(above)));
-        material.positionNode = under.mul(mix(radius, reach, above).add(lift.mul(above)).add(0.000003));
-      } else {
-        let geo: N = (positionGeometry as any).add(roll);
-        if (HEIGHT[kind] !== undefined) {
-          // A building under construction (system E12) carries how far along it is as a negative number where a
-          // finished one carries its share of lit windows. It is drawn up to that height and no further: the
-          // foundation first, the walls rising, the roof closing over last.
-          // the roof first, as steep as its builders like it: everything above the eaves is stretched
-          const eave = EAVES[kind] ?? HEIGHT[kind]!;
-          const aStyle: N = attribute('iStyle', 'vec3');
-          // (the roof's pitch and its shape come in one number: see `roofCode`)
-          const hipSteps: N = floor(aStyle.x.mul(0.1));
-          const pitch: N = aStyle.x.sub(hipSteps.mul(10));
-          // (system E14) a hipped roof: the ridge stops short of the ends of the house, so the roof slopes down at both
-          // ends as well; half-hipped, it stops half as short
-          const ridgeIn: N = kind === 'house' || kind === 'hall' ? hipSteps.mul(0.31).mul(step(eave + 0.01, geo.y)) : float(0);
-          geo = (vec3 as any)(geo.x.mul(float(1).sub(ridgeIn)), (min as any)(geo.y, eave).add((max as any)(geo.y.sub(eave), 0).mul(pitch)), geo.z);
-          // a wall goes on down into the ground, or on a slope its lower side stood in the air (not under a floor lifted on posts)
-          geo = geo.sub((vec3 as any)(0, step(geo.y.abs(), 0.002).mul(step(aForm.z, 0.01)).mul(0.9), 0));
-          if (curved) {
-            // the outline of its builders' tradition, a little different in every building; the taller, the more of it
-            const aShape: N = attribute('iShape', 'vec4'), much = Math.min(1, HEIGHT[kind]! / 3);
-            const v: N = geo.y.div(HEIGHT[kind]!).clamp(0, 1), own: N = fract(aData.y.mul(17.3)).mul(0.9).add(0.5).mul(much);
-            const wide: N = float(1).sub(aShape.x.mul(v).mul(own)).add(aShape.y.mul(sin(v.mul(Math.PI))).mul(own));
-            const turn: N = aShape.z.mul(v).mul(own).mul(step(1.5, HEIGHT[kind]!));
-            const turned = (p: N): N => (vec3 as any)(p.x.mul(cos(turn)).add(p.z.mul(sin(turn))), p.y, p.z.mul(cos(turn)).sub(p.x.mul(sin(turn))));
-            geo = turned(geo.mul((vec3 as any)(wide, 1, wide)));
-            facing = turned(facing);
+      ], slotCap, { instanced: true }) as { iDir: InterleavedBufferAttribute; iQuat: InterleavedBufferAttribute; iData: InterleavedBufferAttribute; iTint: InterleavedBufferAttribute; iLight: InterleavedBufferAttribute; iForm: InterleavedBufferAttribute; iWall: InterleavedBufferAttribute; iStyle: InterleavedBufferAttribute; iShape: InterleavedBufferAttribute };
+      // One shader for all the buildings that are drawn alike: what differs between them is how tall they are and where their
+      // roofs begin, which each carries with it. (One for each of the eighty kinds was seconds of work, at the start.)
+      const plan = [boat, DRAPED.has(kind), HEIGHT[kind] !== undefined, curved, kind === 'house' || kind === 'hall', ALONE.has(kind) ? kind : ''].join();
+      let material = made.get(plan);
+      if (!material) {
+        material = new MeshBasicNodeMaterial({ side: DoubleSide });
+        made.set(plan, material);
+        const aDir: N = attribute('iDir', 'vec3'), aQuat: N = attribute('iQuat', 'vec4'), aData: N = attribute('iData', 'vec4');
+        // boats ride the sea, rocking a little; everything else stands on the ground
+        const bobbing = sin(uTime.mul(1.3).add(aData.y.mul(40))).mul(0.000006);
+        const radius: N = boat ? float(1).add(uSeaKm.mul(EXAG)).add(bobbing) : groundRadiusNode(data, erosionTex, aDir);
+        const base: N = aDir.mul(radius);
+        const roll: N = boat ? (vec3 as any)(0, sin(uTime.mul(1.1).add(aData.y.mul(30))).mul(0.06).mul((positionGeometry as any).z), 0) : vec3(0, 0, 0);
+        // Nothing is built in the water. Sites are chosen by the nearest cell, but the drawn ground is blended between
+        // cells and can dip under the tide inside a land cell: such a building shrinks to nothing (huts stood half
+        // under water in the surf).
+        const aForm: N = attribute('iForm', 'vec4');
+        const shaped = HEIGHT[kind] !== undefined;
+        // A people of the water builds out into the shallows (system E13): its buildings stand where the bottom is a
+        // little under the surface, with their floors no deeper than a part of their own height.
+        const seaR: N = float(1).add(uSeaKm.mul(EXAG));
+        const depthOk: N = shaped ? aForm.w.mul(0.00011) : float(0);
+        const dry: N = boat ? float(1) : step(seaR.add(0.00002).sub(depthOk), radius);
+        let facing: N = normalGeometry;
+        if (DRAPED.has(kind)) {
+          // Streets and walls lie along the ground: every corner finds the ground under itself, where a building
+          // stands level on the ground under its middle. (As rigid slabs, stretches of road on a slope were half
+          // buried and a street read as a row of dashes.)
+          // A stretch whose middle is under water is not drawn at all, and a corner that would fall in the water is
+          // pulled back to the middle of its stretch. (Seen on a real GPU: paving running off the shore into the sea.)
+          const local: N = rotate((positionGeometry as any).mul(aData.x).mul(dry), aQuat);
+          const lift: N = dot(local, aDir);
+          const flat: N = local.sub(aDir.mul(lift));
+          const shore: N = float(1).add(uSeaKm.mul(EXAG)).add(0.00002);
+          const reach: N = groundRadiusNode(data, erosionTex, normalize(aDir.add(flat)));
+          const above: N = step(shore, reach);
+          const under: N = normalize(aDir.add(flat.mul(above)));
+          material.positionNode = under.mul(mix(radius, reach, above).add(lift.mul(above)).add(0.000003));
+        } else {
+          let geo: N = (positionGeometry as any).add(roll);
+          if (HEIGHT[kind] !== undefined) {
+            // A building under construction (system E12) carries how far along it is as a negative number where a
+            // finished one carries its share of lit windows. It is drawn up to that height and no further: the
+            // foundation first, the walls rising, the roof closing over last.
+            // the roof first, as steep as its builders like it: everything above the eaves is stretched
+                      const aStyle: N = attribute('iStyle', 'vec3');
+            // (the roof's pitch and its shape come in one number: see `roofCode`)
+            const hipSteps: N = floor(aStyle.x.mul(0.1));
+            const pitch: N = aStyle.x.sub(hipSteps.mul(10));
+            // (system E14) a hipped roof: the ridge stops short of the ends of the house, so the roof slopes down at both
+            // ends as well; half-hipped, it stops half as short
+            const ridgeIn: N = kind === 'house' || kind === 'hall' ? hipSteps.mul(0.31).mul(step(eave.add(0.01), geo.y)) : float(0);
+            geo = (vec3 as any)(geo.x.mul(float(1).sub(ridgeIn)), (min as any)(geo.y, eave).add((max as any)(geo.y.sub(eave), 0).mul(pitch)), geo.z);
+            // a wall goes on down into the ground, or on a slope its lower side stood in the air (not under a floor lifted on posts)
+            geo = geo.sub((vec3 as any)(0, step(geo.y.abs(), 0.002).mul(step(aForm.z, 0.01)).mul(0.9), 0));
+            if (curved) {
+              // the outline of its builders' tradition, a little different in every building; the taller, the more of it
+              const aShape: N = attribute('iShape', 'vec4'), much: N = tall.div(3).min(1);
+              const v: N = geo.y.div(tall).clamp(0, 1), own: N = fract(aData.y.mul(17.3)).mul(0.9).add(0.5).mul(much);
+              const wide: N = float(1).sub(aShape.x.mul(v).mul(own)).add(aShape.y.mul(sin(v.mul(Math.PI))).mul(own));
+              const turn: N = aShape.z.mul(v).mul(own).mul(step(1.5, tall));
+              const turned = (p: N): N => (vec3 as any)(p.x.mul(cos(turn)).add(p.z.mul(sin(turn))), p.y, p.z.mul(cos(turn)).sub(p.x.mul(sin(turn))));
+              geo = turned(geo.mul((vec3 as any)(wide, 1, wide)));
+              facing = turned(facing);
+            }
+            // then its builders' proportions (system E13): as tall and as wide as they build
+            geo = geo.mul((vec3 as any)(aForm.y, aForm.x, aForm.y));
+            const built: N = aData.z.negate().mul(tall.mul(1.02)).mul(aForm.x);
+            const rising: N = step(aData.z, -0.0005);
+            geo = (vec3 as any)(geo.x, (min as any)(geo.y, mix(float(1e3), built, rising)), geo.z);
+            // then its floor is lifted on its posts, or sunk into the ground so that only the top shows
+            // (a lift is a height in model units; a sink is a share of the building's own height, so that a mound always shows)
+            geo = geo.add((vec3 as any)(0, mix(aForm.z, aForm.z.mul(aForm.x).mul(tall), step(aForm.z, 0)), 0));
+          } else if (kind === 'bridge') {
+            // (its form is how high it hangs and how far it reaches, in plan units)
+            geo = (vec3 as any)(geo.x.mul(aForm.y), geo.y.add(aForm.x), geo.z);
+          } else if (kind === 'scaffold') {
+            // as tall as what it stands round
+            geo = geo.mul((vec3 as any)(1, aData.w, 1));
+          } else if (kind === 'hoist' || kind === 'crane') {
+            // the jib swings slowly back and forth over the work
+            const a: N = sin(uTime.mul(0.4).add(aData.y.mul(40))).mul(0.9);
+            geo = (vec3 as any)(geo.x.mul(cos(a)).add(geo.z.mul(sin(a))), geo.y, geo.z.mul(cos(a)).sub(geo.x.mul(sin(a))));
+          } else if (kind === 'cart') {
+            // carts going to and fro along the front of the site
+            geo = geo.add((vec3 as any)(sin(uTime.mul(1.1).add(aData.y.mul(50))).mul(2.6), 0, sin(uTime.mul(0.7).add(aData.y.mul(31))).mul(0.9)));
           }
-          // then its builders' proportions (system E13): as tall and as wide as they build
-          geo = geo.mul((vec3 as any)(aForm.y, aForm.x, aForm.y));
-          const built: N = aData.z.negate().mul(HEIGHT[kind]! * 1.02).mul(aForm.x);
-          const rising: N = step(aData.z, -0.0005);
-          geo = (vec3 as any)(geo.x, (min as any)(geo.y, mix(float(1e3), built, rising)), geo.z);
-          // then its floor is lifted on its posts, or sunk into the ground so that only the top shows
-          // (a lift is a height in model units; a sink is a share of the building's own height, so that a mound always shows)
-          geo = geo.add((vec3 as any)(0, mix(aForm.z, aForm.z.mul(aForm.x).mul(HEIGHT[kind]!), step(aForm.z, 0)), 0));
-        } else if (kind === 'bridge') {
-          // (its form is how high it hangs and how far it reaches, in plan units)
-          geo = (vec3 as any)(geo.x.mul(aForm.y), geo.y.add(aForm.x), geo.z);
-        } else if (kind === 'scaffold') {
-          // as tall as what it stands round
-          geo = geo.mul((vec3 as any)(1, aData.w, 1));
-        } else if (kind === 'hoist' || kind === 'crane') {
-          // the jib swings slowly back and forth over the work
-          const a: N = sin(uTime.mul(0.4).add(aData.y.mul(40))).mul(0.9);
-          geo = (vec3 as any)(geo.x.mul(cos(a)).add(geo.z.mul(sin(a))), geo.y, geo.z.mul(cos(a)).sub(geo.x.mul(sin(a))));
-        } else if (kind === 'cart') {
-          // carts going to and fro along the front of the site
-          geo = geo.add((vec3 as any)(sin(uTime.mul(1.1).add(aData.y.mul(50))).mul(2.6), 0, sin(uTime.mul(0.7).add(aData.y.mul(31))).mul(0.9)));
+          // (standing in the shallows, a building's floor is at the surface less a part of its height, not on the bottom)
+          const stand: N = shaped ? (max as any)(radius, seaR.sub(aData.x.mul(tall).mul(aForm.x).mul(0.45))) : radius;
+          material.positionNode = aDir.mul(stand).add(rotate(geo.mul(aData.x).mul(dry), aQuat));
         }
-        // (standing in the shallows, a building's floor is at the surface less a part of its height, not on the bottom)
-        const stand: N = shaped ? (max as any)(radius, seaR.sub(aData.x.mul(HEIGHT[kind] ?? 1).mul(aForm.x).mul(0.45))) : radius;
-        material.positionNode = aDir.mul(stand).add(rotate(geo.mul(aData.x).mul(dry), aQuat));
+        const nW: N = varying(normalize(rotate(facing, aQuat)));
+        const vPart: N = varying(attribute('bpart', 'float'));
+        const vUv: N = varying(attribute('buv', 'vec2'));
+        const vData: N = varying(aData);
+        const vTint: N = varying(attribute('iTint', 'vec3')), vLight: N = varying(attribute('iLight', 'vec3'));
+        const vBase: N = varying(base);
+        const is = (k: number): N => step(abs(vPart.sub(k)), 0.5);
+        const tech: N = vData.w;
+        // walls go from mud and timber to stone to pale composite as a people learns to build
+        // (system E13) what the land gives: a town's walls are of its own material while it is young, dressed stone
+        // of the same cast in its middle ages, and keep a memory of it under the pale composites of a late age
+        const local: N = varying(attribute('iWall', 'vec3'));
+        const wall: N = mix(mix(local, mix(vec3(0.56, 0.54, 0.5), local, 0.45), smoothstep(0.25, 0.6, tech)), mix(vec3(0.78, 0.8, 0.82).mul(vTint.mul(0.6).add(0.55)), local, 0.22), smoothstep(0.75, 0.98, tech))
+          .mul(fract(vData.y.mul(7.3)).mul(0.45).add(0.72))
+          // (some walls are faced in the country's own colour, more of them as its people learn to make it)
+          .mul(mix(vec3(1, 1, 1), vTint.mul(1.15).add(0.12), step(0.55, fract(vData.y.mul(23.9))).mul(smoothstep(0.3, 0.9, tech)).mul(curved ? 0.75 : 0)));
+        const roof: N = mix(vec3(0.42, 0.34, 0.18), vTint.mul(0.55).add(0.08), smoothstep(0.3, 0.55, tech));
+        // windows: a grid on the wall; each pane is lit or dark for the whole night
+        // (system E13) a people that wants many windows cuts them closer together
+        const vStyle: N = varying(attribute('iStyle', 'vec3'));
+        const wUv: N = (vec2 as any)(vUv.x.mul(vStyle.y), vUv.y);
+        const cell: N = floor(wUv);
+        // the shape of a window is its builders' own: panes, round, tall slits or long bands
+        const px: N = fract(wUv.x), py: N = fract(vUv.y), vPane: N = varying(attribute('iShape', 'vec4').w);
+        const within = (x0: number, x1: number, y0: number, y1: number): N => step(x0, px).mul(step(px, x1)).mul(step(y0, py)).mul(step(py, y1));
+        const pane = (k: number): N => step(abs(vPane.sub(k)), 0.5);
+        const inPane: N = within(0.22, 0.78, 0.3, 0.8).mul(pane(0)).add(step((vec2 as any)(px.sub(0.5), py.sub(0.55)).length(), 0.3).mul(pane(1))).add(within(0.36, 0.64, 0.12, 0.9).mul(pane(2))).add(within(0, 1, 0.42, 0.74).mul(pane(3)));
+        const paneRnd = fract(sin(dot(cell.add(vData.y.mul(91)), vec2(127.1, 311.7))).mul(43758.5453));
+        const litPane = step(paneRnd, vData.z).mul(inPane);
+        const glass = inPane.mul(is(PART.windows));
+        const up: N = normalize(vBase);
+        const L: N = uSunDir, M: N = uMoonDir;
+        const sunH = dot(up, L);
+        const day = smoothstep(-0.12, 0.22, sunH);
+        const night = float(1).sub(day);
+        // (the end under a ridge is wall on a gabled house; on a hipped one it has become part of the roof)
+        const hipped: N = step(0.5, floor(vStyle.x.mul(0.1)));
+        let albedo: N = wall.mul(is(PART.wall).add(is(PART.windows))).add(roof.mul(is(PART.roof))).add(mix(wall, roof, hipped).mul(is(PART.gable))).add(vec3(0.86, 0.82, 0.7).mul(is(PART.sail))).add(vec3(0.2, 0.14, 0.1).mul(is(PART.hull)))
+          // streets go from trodden earth to paving as a people learns to build
+          .add(mix(vec3(0.4, 0.32, 0.22), vec3(0.47, 0.46, 0.44), smoothstep(0.4, 0.75, tech)).mul(is(PART.road)))
+          // water in a canal or an aqueduct's channel
+          .add(vec3(0.16, 0.36, 0.52).mul(is(PART.water)))
+          // the parks are planted with what grows here
+          .add(vec3(this.uLeaf as any).mul(fract(vData.y.mul(5.1)).mul(0.5).add(0.8)).mul(is(PART.leaf)));
+        albedo = mix(albedo, vec3(0.06, 0.08, 0.1), glass.mul(0.85));
+        // and one that decorates bands every floor of its walls in its own colour
+        albedo = mix(albedo, vTint.mul(0.6).add(0.12), vStyle.z.mul(0.75).mul(step(0.86, fract(vUv.y))).mul(is(PART.wall).add(is(PART.windows))));
+        // a wreck (system E20) carries a negative age: it is all of one colour, the colour of what wrecked it (char, rubble, mud, ash)
+        albedo = mix(albedo, local.mul(fract(vData.y.mul(7.3)).mul(0.3).add(0.82)), step(vData.w, -0.5));
+        const sunColor: N = mix(vec3(uLook.dusk), vec3(uLook.star), smoothstep(-0.05, 0.4, sunH));
+        const sunVis = smoothstep(-0.08, 0.1, sunH).mul(cloudShadow(vBase)).mul(eclipseLight(vBase));
+        const sky: N = mix(vec3(uHazeTint), vec3(0.6, 0.6, 0.6), 0.45).mul(0.4).mul(day).mul(dot(nW, up).mul(0.35).add(0.65));
+        const moon: N = vec3(uLook.moon).mul(uMoonLight.mul(0.05)).mul(max(dot(nW, M), 0).mul(0.7).add(0.3)).mul(smoothstep(-0.1, 0.25, dot(up, M))).mul(night);
+        const V: N = normalize(cameraPosition.sub(positionWorld));
+        const glint = (max as any)(dot(V.add(L).normalize(), nW), 0).pow(60).mul(glass).mul(sunVis).mul(1.2);
+        let color: N = albedo.mul(sunColor.mul(max(dot(nW, L), 0).mul(0.85).add(0.15)).mul(sunVis).mul(1.1).add(secondSun(nW, up)).add(sky).add(moon).add(vec3(0.012, 0.016, 0.022))).add(sunColor.mul(glint));
+        // the late ages light their buildings for show: a running line of light at every floor, on some of them, in the
+        // country's colour or its opposite
+        // (not on town walls, bridges and pipes: along a shore it was a band of glittering noise)
+        const neon: N = !curved ? float(0) : step(0.93, fract(vUv.y)).mul(is(PART.wall).add(is(PART.windows))).mul(step(0.5, fract(vData.y.mul(51.3)))).mul(smoothstep(0.8, 0.95, tech)).mul(step(0, vData.z));
+        // (and each building is lit in a colour of its own: the country's, lamp yellow, or rose)
+        const ownLamp: N = fract(vData.y.mul(19.7)), late: N = smoothstep(0.55, 0.8, tech);
+        const lamp: N = mix(vLight, mix(vec3(1.25, 0.74, 0.34), vec3(1.05, 0.34, 0.62), step(0.8, ownLamp)), step(0.42, ownLamp).mul(late));
+        const neonColor: N = mix(lamp, (vec3 as any)(1.5, 1.5, 1.5).sub(vLight).max(0.1), step(0.75, fract(vData.y.mul(13.7))));
+        color = color.add(neonColor.mul(neon).mul(sin(uTime.mul(1.6).add(vData.y.mul(40)).sub(vUv.y.mul(1.3))).mul(0.45).add(0.7)).mul(night.mul(1.3).add(0.04)));
+        // lamplight in the nation's colour; fires burn day and night
+        const flicker = sin(uTime.mul(9).add(vData.y.mul(60))).mul(0.2).add(0.85);
+        // (system E20) a building on fire carries a share of lit windows of 2: flame shows through every window by day or
+        // night, and the walls and roof glow with it, more toward the top, unsteadily
+        const burn = step(1.5, vData.z);
+        const blaze = sin(uTime.mul(13).add(vData.y.mul(47)).add(vUv.y.mul(5))).mul(0.3).add(0.7).mul(burn);
+        color = color.add(vec3(2.0, 0.55, 0.06).mul(blaze).mul(inPane.mul(is(PART.windows)).add(is(PART.roof).mul(0.4)).add(is(PART.wall).mul(fract(vUv.y)).mul(0.22))));
+        color = color.add(lamp.mul(litPane.mul(is(PART.windows))).mul(night).mul(mix(float(1.8), float(0.75), late)))
+          .add(mix(vec3(3.4, 1.3, 0.25), vLight.mul(1.1), smoothstep(0.45, 0.75, tech)).mul(is(PART.flame)).mul(flicker).mul(night.mul(0.8).add(0.35)));
+        material.colorNode = color;
+        // Whatever of a building is right at the camera is not drawn, as with plants: low over a town the view went
+        // inside a roof and showed the back of its walls.
+        material.alphaTest = 0.5;
+        material.opacityNode = step(ign().mul(0.999).add(0.0005), smoothstep(this.uNear.mul(0.4), this.uNear, cameraPosition.sub(positionWorld).length()));
       }
-      const nW: N = varying(normalize(rotate(facing, aQuat)));
-      const vPart: N = varying(attribute('bpart', 'float'));
-      const vUv: N = varying(attribute('buv', 'vec2'));
-      const vData: N = varying(aData);
-      const vTint: N = varying(attribute('iTint', 'vec3')), vLight: N = varying(attribute('iLight', 'vec3'));
-      const vBase: N = varying(base);
-      const is = (k: number): N => step(abs(vPart.sub(k)), 0.5);
-      const tech: N = vData.w;
-      // walls go from mud and timber to stone to pale composite as a people learns to build
-      // (system E13) what the land gives: a town's walls are of its own material while it is young, dressed stone
-      // of the same cast in its middle ages, and keep a memory of it under the pale composites of a late age
-      const local: N = varying(attribute('iWall', 'vec3'));
-      const wall: N = mix(mix(local, mix(vec3(0.56, 0.54, 0.5), local, 0.45), smoothstep(0.25, 0.6, tech)), mix(vec3(0.78, 0.8, 0.82).mul(vTint.mul(0.6).add(0.55)), local, 0.22), smoothstep(0.75, 0.98, tech))
-        .mul(fract(vData.y.mul(7.3)).mul(0.45).add(0.72))
-        // (some walls are faced in the country's own colour, more of them as its people learn to make it)
-        .mul(mix(vec3(1, 1, 1), vTint.mul(1.15).add(0.12), step(0.55, fract(vData.y.mul(23.9))).mul(smoothstep(0.3, 0.9, tech)).mul(curved ? 0.75 : 0)));
-      const roof: N = mix(vec3(0.42, 0.34, 0.18), vTint.mul(0.55).add(0.08), smoothstep(0.3, 0.55, tech));
-      // windows: a grid on the wall; each pane is lit or dark for the whole night
-      // (system E13) a people that wants many windows cuts them closer together
-      const vStyle: N = varying(attribute('iStyle', 'vec3'));
-      const wUv: N = (vec2 as any)(vUv.x.mul(vStyle.y), vUv.y);
-      const cell: N = floor(wUv);
-      // the shape of a window is its builders' own: panes, round, tall slits or long bands
-      const px: N = fract(wUv.x), py: N = fract(vUv.y), vPane: N = varying(attribute('iShape', 'vec4').w);
-      const within = (x0: number, x1: number, y0: number, y1: number): N => step(x0, px).mul(step(px, x1)).mul(step(y0, py)).mul(step(py, y1));
-      const pane = (k: number): N => step(abs(vPane.sub(k)), 0.5);
-      const inPane: N = within(0.22, 0.78, 0.3, 0.8).mul(pane(0)).add(step((vec2 as any)(px.sub(0.5), py.sub(0.55)).length(), 0.3).mul(pane(1))).add(within(0.36, 0.64, 0.12, 0.9).mul(pane(2))).add(within(0, 1, 0.42, 0.74).mul(pane(3)));
-      const paneRnd = fract(sin(dot(cell.add(vData.y.mul(91)), vec2(127.1, 311.7))).mul(43758.5453));
-      const litPane = step(paneRnd, vData.z).mul(inPane);
-      const glass = inPane.mul(is(PART.windows));
-      const up: N = normalize(vBase);
-      const L: N = uSunDir, M: N = uMoonDir;
-      const sunH = dot(up, L);
-      const day = smoothstep(-0.12, 0.22, sunH);
-      const night = float(1).sub(day);
-      // (the end under a ridge is wall on a gabled house; on a hipped one it has become part of the roof)
-      const hipped: N = step(0.5, floor(vStyle.x.mul(0.1)));
-      let albedo: N = wall.mul(is(PART.wall).add(is(PART.windows))).add(roof.mul(is(PART.roof))).add(mix(wall, roof, hipped).mul(is(PART.gable))).add(vec3(0.86, 0.82, 0.7).mul(is(PART.sail))).add(vec3(0.2, 0.14, 0.1).mul(is(PART.hull)))
-        // streets go from trodden earth to paving as a people learns to build
-        .add(mix(vec3(0.4, 0.32, 0.22), vec3(0.47, 0.46, 0.44), smoothstep(0.4, 0.75, tech)).mul(is(PART.road)))
-        // water in a canal or an aqueduct's channel
-        .add(vec3(0.16, 0.36, 0.52).mul(is(PART.water)))
-        // the parks are planted with what grows here
-        .add(vec3(this.uLeaf as any).mul(fract(vData.y.mul(5.1)).mul(0.5).add(0.8)).mul(is(PART.leaf)));
-      albedo = mix(albedo, vec3(0.06, 0.08, 0.1), glass.mul(0.85));
-      // and one that decorates bands every floor of its walls in its own colour
-      albedo = mix(albedo, vTint.mul(0.6).add(0.12), vStyle.z.mul(0.75).mul(step(0.86, fract(vUv.y))).mul(is(PART.wall).add(is(PART.windows))));
-      // a wreck (system E20) carries a negative age: it is all of one colour, the colour of what wrecked it (char, rubble, mud, ash)
-      albedo = mix(albedo, local.mul(fract(vData.y.mul(7.3)).mul(0.3).add(0.82)), step(vData.w, -0.5));
-      const sunColor: N = mix(vec3(uLook.dusk), vec3(uLook.star), smoothstep(-0.05, 0.4, sunH));
-      const sunVis = smoothstep(-0.08, 0.1, sunH).mul(cloudShadow(vBase)).mul(eclipseLight(vBase));
-      const sky: N = mix(vec3(uHazeTint), vec3(0.6, 0.6, 0.6), 0.45).mul(0.4).mul(day).mul(dot(nW, up).mul(0.35).add(0.65));
-      const moon: N = vec3(uLook.moon).mul(uMoonLight.mul(0.05)).mul(max(dot(nW, M), 0).mul(0.7).add(0.3)).mul(smoothstep(-0.1, 0.25, dot(up, M))).mul(night);
-      const V: N = normalize(cameraPosition.sub(positionWorld));
-      const glint = (max as any)(dot(V.add(L).normalize(), nW), 0).pow(60).mul(glass).mul(sunVis).mul(1.2);
-      let color: N = albedo.mul(sunColor.mul(max(dot(nW, L), 0).mul(0.85).add(0.15)).mul(sunVis).mul(1.1).add(secondSun(nW, up)).add(sky).add(moon).add(vec3(0.012, 0.016, 0.022))).add(sunColor.mul(glint));
-      // the late ages light their buildings for show: a running line of light at every floor, on some of them, in the
-      // country's colour or its opposite
-      // (not on town walls, bridges and pipes: along a shore it was a band of glittering noise)
-      const neon: N = !curved ? float(0) : step(0.93, fract(vUv.y)).mul(is(PART.wall).add(is(PART.windows))).mul(step(0.5, fract(vData.y.mul(51.3)))).mul(smoothstep(0.8, 0.95, tech)).mul(step(0, vData.z));
-      // (and each building is lit in a colour of its own: the country's, lamp yellow, or rose)
-      const ownLamp: N = fract(vData.y.mul(19.7)), late: N = smoothstep(0.55, 0.8, tech);
-      const lamp: N = mix(vLight, mix(vec3(1.25, 0.74, 0.34), vec3(1.05, 0.34, 0.62), step(0.8, ownLamp)), step(0.42, ownLamp).mul(late));
-      const neonColor: N = mix(lamp, (vec3 as any)(1.5, 1.5, 1.5).sub(vLight).max(0.1), step(0.75, fract(vData.y.mul(13.7))));
-      color = color.add(neonColor.mul(neon).mul(sin(uTime.mul(1.6).add(vData.y.mul(40)).sub(vUv.y.mul(1.3))).mul(0.45).add(0.7)).mul(night.mul(1.3).add(0.04)));
-      // lamplight in the nation's colour; fires burn day and night
-      const flicker = sin(uTime.mul(9).add(vData.y.mul(60))).mul(0.2).add(0.85);
-      // (system E20) a building on fire carries a share of lit windows of 2: flame shows through every window by day or
-      // night, and the walls and roof glow with it, more toward the top, unsteadily
-      const burn = step(1.5, vData.z);
-      const blaze = sin(uTime.mul(13).add(vData.y.mul(47)).add(vUv.y.mul(5))).mul(0.3).add(0.7).mul(burn);
-      color = color.add(vec3(2.0, 0.55, 0.06).mul(blaze).mul(inPane.mul(is(PART.windows)).add(is(PART.roof).mul(0.4)).add(is(PART.wall).mul(fract(vUv.y)).mul(0.22))));
-      color = color.add(lamp.mul(litPane.mul(is(PART.windows))).mul(night).mul(mix(float(1.8), float(0.75), late)))
-        .add(mix(vec3(3.4, 1.3, 0.25), vLight.mul(1.1), smoothstep(0.45, 0.75, tech)).mul(is(PART.flame)).mul(flicker).mul(night.mul(0.8).add(0.35)));
-      material.colorNode = color;
-      // Whatever of a building is right at the camera is not drawn, as with plants: low over a town the view went
-      // inside a roof and showed the back of its walls.
-      material.alphaTest = 0.5;
-      material.opacityNode = step(ign().mul(0.999).add(0.0005), smoothstep(this.uNear.mul(0.4), this.uNear, cameraPosition.sub(positionWorld).length()));
       const mesh = new Copies(g, material, slotCap);
+      mesh.userData.tall = HEIGHT[kind] ?? 1; mesh.userData.eave = EAVES[kind] ?? HEIGHT[kind] ?? 1;
       mesh.count = 0;
       mesh.frustumCulled = false;
       this.meshes.push(mesh);

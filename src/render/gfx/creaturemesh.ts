@@ -818,5 +818,5 @@ export function addCreatureInstanceData(model: CreatureModel, cap: number): Crea
   return packAttributes(model.geometry, [
     { name: 'iPos', size: 3 }, { name: 'iQuat', size: 4 }, { name: 'iData', size: 4 }, { name: 'iTint', size: 1 },
     { name: 'iSkinA', size: 4, data: model.skinA }, { name: 'iSkinB', size: 4, data: model.skinB }, { name: 'iSkinC', size: 4, data: model.skinC },
-  ], cap, { instanced: true, dynamic: true }) as unknown as CreatureInstanceData;
+  ], cap, { instanced: true }) as unknown as CreatureInstanceData;
 }

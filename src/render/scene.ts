@@ -224,10 +224,37 @@ export class GenesisScene {
     this.cam.groundRadius = (x, y, z) => this.surfaceRadius(x, y, z);
   }
 
+  /** Milliseconds spent this frame on things drawn for the first time. */
+  private newWork = 0;
+
   async init(): Promise<void> {
     await this.renderer.init();
     const backend = (this.renderer.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend;
     this.backend = backend ? 'webgpu' : 'webgl2';
+    // What stands in the world is drawn once its shader is ready, and the page does not wait for it: built while the page
+    // waited, they froze a first visit for eighteen seconds. (Pictures made once, for later use, still wait for theirs.)
+    if (backend) {
+      const b = this.renderer.backend as unknown as { createRenderPipeline(o: { scene: unknown }, promises: Promise<unknown>[] | null): void };
+      const make = b.createRenderPipeline.bind(b);
+      b.createRenderPipeline = (o, promises) => make(o, promises ?? (o.scene === this.scene ? [] : null));
+    }
+    // A thing drawn for the first time has its shader written first, which takes milliseconds: a few of them a frame, and
+    // the rest the frame after. (The whole world in one frame was a freeze of three seconds.)
+    const met = new WeakMap<object, WeakSet<object>>();
+    // (set on the renderer itself: `setRenderObjectFunction` is put aside while a pass draws the scene)
+    const drawObject = this.renderer.renderObject.bind(this.renderer);
+    this.renderer.renderObject = (object, scene, camera, geometry, material, group, lights, clipping, passId) => {
+      // (nothing to draw: the towns, herds and forests that are not here yet were prepared all the same, every one of them)
+      if ((object as { count?: number }).count === 0) return;
+      const draw = (): void => drawObject(object, scene, camera, geometry, material, group, lights, clipping, passId);
+      if (scene !== this.scene || met.get(object)?.has(material)) return draw();
+      if (this.newWork > 10) return;
+      const t = performance.now();
+      draw();
+      this.newWork += performance.now() - t;
+      if (!met.has(object)) met.set(object, new WeakSet());
+      met.get(object)!.add(material);
+    };
     this.resize();
   }
 
@@ -1101,6 +1128,7 @@ export class GenesisScene {
   }
 
   frame(dt: number): void {
+    this.newWork = 0;
     this.time += dt;
     uTime.value = this.time;
     this.dayAngle += dt * ((Math.PI * 2) / 80) * this.daySpeed;

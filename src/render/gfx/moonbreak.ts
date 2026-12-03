@@ -3,7 +3,7 @@
 // glow, it breaks with a flash, and the pieces then go the way the sim says. Into a ring, spreading along the old path
 // and wrapping round the world while the ring fades in; into a cloud that drifts and rains some of its pieces onto the
 // planet; or outward, thrown clear and lost.
-import { BufferAttribute, DynamicDrawUsage, IcosahedronGeometry, InstancedMesh, Matrix4, Quaternion, Vector3, type Mesh, type Scene } from 'three';
+import { BufferAttribute, IcosahedronGeometry, InstancedMesh, Matrix4, Quaternion, Vector3, type Mesh, type Scene } from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { attribute, dot, float, max, mix, normalize, normalWorld, uniform, vec3 } from 'three/tsl';
 import { RNG } from '../../sim/rng';
@@ -53,7 +53,6 @@ export class MoonBreak {
     // newly broken faces glow red-orange, and cool
     mat.colorNode = mix(rock, vec3(1.0, 0.45, 0.12).mul(1.6), this.glow.mul(float(0.85)));
     this.mesh = new InstancedMesh(geo, mat, N);
-    this.mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
     this.mesh.renderOrder = 4;

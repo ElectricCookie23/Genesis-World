@@ -1,7 +1,7 @@
 // Creatures: low-poly bodies generated from genomes, animated in the vertex shader,
 // and placed near the camera from the real populations around it.
 import {
-  BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, DynamicDrawUsage, IcosahedronGeometry, InstancedBufferAttribute,
+  BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, IcosahedronGeometry, InstancedBufferAttribute,
   type InterleavedBufferAttribute,
   InstancedMesh, Matrix4, MeshBasicNodeMaterial, OctahedronGeometry, Quaternion, Vector3, type PerspectiveCamera, type Texture,
 } from 'three/webgpu';

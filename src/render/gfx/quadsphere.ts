@@ -2,7 +2,7 @@
 // One square grid patch is instanced for every visible quadtree leaf; the vertex shader places each
 // patch on its cube face, projects it onto the sphere and lets the caller displace it. Patches split
 // as the camera approaches, and a downward skirt around every patch hides the cracks between levels.
-import { BufferAttribute, BufferGeometry, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, type Material, Vector3 } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, InstancedBufferAttribute, InstancedMesh, type Material, Vector3 } from 'three/webgpu';
 import { Fn, attribute, normalize, select, vec3 } from 'three/tsl';
 import { faceDirection } from './cubebake';
 
@@ -83,7 +83,6 @@ export class QuadSphere {
     geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
     geometry.setIndex(index);
     this.patch = new InstancedBufferAttribute(new Float32Array(maxPatches * 4), 4);
-    this.patch.setUsage(DynamicDrawUsage);
     geometry.setAttribute('qpatch', this.patch);
     this.mesh = new InstancedMesh(geometry, material, maxPatches);
     this.mesh.count = 0;

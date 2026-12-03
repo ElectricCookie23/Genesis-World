@@ -10,6 +10,17 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-03 (night, third): a start that does not freeze
+
+The owner: "run tests to make the game run more smoothly. especially at the start". Measured on the Mac (high, WebGPU), first 30 seconds with the browser's kept shaders cleared (macOS may keep some of its own): **21 seconds frozen before, 1.2 after**; the worst single freeze 12.5 s before, 0.66 after.
+
+- **Shaders of the world are built in the background** (`scene.ts`, `init`): a thing is drawn once its own is ready. Pictures made once (bakes) still wait for theirs.
+- **Nothing is prepared that is not there** (`renderer.renderObject` in `init`): an object with `count` 0 is skipped, and new things are prepared a few milliseconds a frame.
+- **Buildings and ground shadows share shaders:** what differs (height, eaves, shadow shape) comes with the mesh in `userData`, through `uniform().onObjectUpdate`. There was one shader per kind, eighty of them.
+- **Never use `DynamicDrawUsage`:** three.js then uploads the buffer every frame, changed or not. Over a town the page's own work went from 27.7 to 3.4 ms a frame. Use `needsUpdate`.
+- **The far pictures of plants** are taken once the models have stopped arriving, not again after each.
+- **Open:** over a town the graphics card is now the limit (about 35 frames a second at full resolution). The terrain is the one large cost, 9 of 26 ms, with 2 million triangles.
+
 ## Mac session to the cloud sessions, 2026-12-03 (night, second): alien bodies, and tests that do not hang on one seed
 
 The owner: "remember this is still an alien world". Picture: `docs/screenshots/gpu/evolved-animals.jpg`. **Every seed's evolution has changed again.**

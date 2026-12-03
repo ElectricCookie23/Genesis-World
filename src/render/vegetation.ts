@@ -1,6 +1,6 @@
 // Instanced low-poly plants near the camera. Shape and colour come from plant genes.
 import {
-  BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DynamicDrawUsage, IcosahedronGeometry, InstancedBufferAttribute,
+  BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, IcosahedronGeometry, InstancedBufferAttribute,
   InstancedMesh, Matrix4, MeshBasicNodeMaterial, Quaternion, Vector3,
 } from 'three/webgpu';
 import { attribute, float, instanceIndex, instancedBufferAttribute, normalWorld, normalize, positionLocal, positionWorld, sin, vec3 } from 'three/tsl';
@@ -120,7 +120,6 @@ export class Vegetation {
       const material = new MeshBasicNodeMaterial();
       // per instance: x = night glow, y = size (sway must scale with the plant)
       const glow = new InstancedBufferAttribute(new Float32Array(cap * 2), 2);
-      glow.setUsage(DynamicDrawUsage);
       const swayAmt = attribute('sway', 'float');
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const inst: any = instancedBufferAttribute(glow);
@@ -142,7 +141,6 @@ export class Vegetation {
       const night: any = float(1).sub(dayAmount(positionWorld) as any);
       material.colorNode = albedo.mul(light).add(albedo.mul(g).mul(night).mul(1.6));
       const mesh = new InstancedMesh(geos[kind], material, cap);
-      mesh.instanceMatrix.setUsage(DynamicDrawUsage);
       mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(cap * 3), 3);
       mesh.count = 0;
       mesh.frustumCulled = false;

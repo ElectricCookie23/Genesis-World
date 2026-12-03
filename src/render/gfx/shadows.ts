@@ -2,8 +2,8 @@
 // models set down on a table. Each now has a soft dark patch lying on the ground, reaching away from the star: long
 // at dusk and dawn, short at noon, gone at night and under cloud. They are not true shadows (nothing is traced):
 // one flat patch for each thing, drawn from the same per-thing data as the thing itself.
-import { DoubleSide, MeshBasicNodeMaterial, PlaneGeometry, type BufferGeometry, type InterleavedBufferAttribute, type Texture } from 'three/webgpu';
-import { attribute, cross, dot, float, max, normalize, positionGeometry, smoothstep, step, uv, varying, vec3 } from 'three/tsl';
+import { DoubleSide, MeshBasicNodeMaterial, PlaneGeometry, Vector3, type BufferGeometry, type InterleavedBufferAttribute, type Texture } from 'three/webgpu';
+import { attribute, cross, dot, float, max, normalize, positionGeometry, smoothstep, step, uniform, uv, varying, vec3 } from 'three/tsl';
 import { EXAG, uSeaKm, uSunDir } from '../common';
 import { Copies } from './packed';
 import type { PlanetData } from './planetdata';
@@ -18,23 +18,37 @@ export interface ShadowShape {
   wide: number;
   /** How dark at most, 0..1. */
   dark: number;
-  /** Which number of `iData` holds the size (0 by default). */
 }
 
 /**
  * The geometry and material of a shadow patch that shares its per-thing data (`iDir`: where it stands, `iData`: its
  * size first) with the mesh of the things themselves.
  */
-export function groundShadow(data: PlanetData, erosionTex: Texture, cloudShadow: (p: N) => N, iDir: InterleavedBufferAttribute, iData: InterleavedBufferAttribute, shape: ShadowShape, cap: number, heightOf?: (aData: N) => N): Copies {
+export function groundShadow(data: PlanetData, erosionTex: Texture, cloudShadow: (p: N) => N, iDir: InterleavedBufferAttribute, iData: InterleavedBufferAttribute, shape: ShadowShape, cap: number): Copies {
   const g: BufferGeometry = new PlaneGeometry(1, 1, 6, 2);
   g.setAttribute('iDir', iDir);
   g.setAttribute('iData', iData);
+  let material = made.get(data);
+  if (!material) made.set(data, (material = shadowMaterial(data, erosionTex, cloudShadow)));
+  const mesh = new Copies(g, material, cap);
+  mesh.userData.shade = new Vector3(shape.tall, shape.wide, shape.dark);
+  mesh.count = 0;
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 1;
+  return mesh;
+}
+
+/** One shader for every shadow of a planet (each kind of thing had its own, all prepared at the start): how tall, wide and dark it is comes with the mesh. */
+const made = new WeakMap<PlanetData, MeshBasicNodeMaterial>();
+
+function shadowMaterial(data: PlanetData, erosionTex: Texture, cloudShadow: (p: N) => N): MeshBasicNodeMaterial {
+  const shape: N = uniform(new Vector3()).onObjectUpdate(({ object }: N) => object.userData.shade);
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: DoubleSide });
   material.polygonOffset = true; material.polygonOffsetFactor = -6; material.polygonOffsetUnits = -6;
   // (where it stands may be given as a place in space, as an animal's is: only its direction is used)
   const aDir: N = normalize(attribute('iDir', 'vec3')), aData: N = attribute('iData', 'vec4');
   const size: N = aData.x;
-  const tall: N = (heightOf ? heightOf(aData) : size).mul(shape.tall);
+  const tall: N = size.mul(shape.x);
   // which way the shadow falls: away from the star, along the ground
   const sunUp = dot(aDir, uSunDir);
   const flat: N = uSunDir.sub(aDir.mul(sunUp));
@@ -42,7 +56,7 @@ export function groundShadow(data: PlanetData, erosionTex: Texture, cloudShadow:
   const side: N = normalize(cross(aDir, away));
   // its length is the height over the tangent of the star's height in the sky, and no more than a few heights
   const reach = tall.mul(float(1).sub(sunUp.mul(sunUp)).max(0).sqrt().div(sunUp.max(0.2))).min(tall.mul(3.5));
-  const wide = size.mul(shape.wide);
+  const wide = size.mul(shape.y);
   // the patch: from a little behind the foot out to the end of the reach
   const u: N = (positionGeometry as any).x.add(0.5), v: N = (positionGeometry as any).y;
   // (wider than the thing itself all round: with the star high the shadow is mostly under it, and what shows is the
@@ -65,12 +79,8 @@ export function groundShadow(data: PlanetData, erosionTex: Texture, cloudShadow:
   // only by day, fading as the star nears the horizon, and not where cloud already shades the ground
   const day = smoothstep(0.02, 0.2, vUp);
   material.colorNode = vec3(0.01, 0.012, 0.03);
-  material.opacityNode = soft.mul(nearFoot).mul(day).mul(max(cloudShadow(vBase), 0.25).sub(0.25).div(0.75)).mul(shape.dark).mul(step01(size)).mul(vDry);
-  const mesh = new Copies(g, material, cap);
-  mesh.count = 0;
-  mesh.frustumCulled = false;
-  mesh.renderOrder = 1;
-  return mesh;
+  material.opacityNode = soft.mul(nearFoot).mul(day).mul(max(cloudShadow(vBase), 0.25).sub(0.25).div(0.75)).mul(shape.z).mul(step01(size)).mul(vDry);
+  return material;
 }
 
 /** 1 where a thing is really there (its size is not nothing): unused places in the buffers have size 0. */

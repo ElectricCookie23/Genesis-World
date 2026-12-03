@@ -31,7 +31,7 @@ export function createDustDisc(): Mesh {
 }
 
 // ---------------------------------------------------------------- particles
-import { DynamicDrawUsage, InstancedBufferAttribute, Sprite, SpriteNodeMaterial, Vector3 as V3 } from 'three/webgpu';
+import { InstancedBufferAttribute, Sprite, SpriteNodeMaterial, Vector3 as V3 } from 'three/webgpu';
 import { cameraPosition, instancedBufferAttribute, normalize, vec2 } from 'three/tsl';
 import type { Grid } from '../sim/world';
 import type { CellSnapshot } from '../shared/protocol';
@@ -57,7 +57,6 @@ export class ParticleSystem {
   private dirty = false;
 
   constructor(private grid: Grid) {
-    for (const a of [this.start, this.vel, this.data, this.tint]) a.setUsage(DynamicDrawUsage);
     for (let i = 0; i < MAX_PARTICLES; i++) this.data.setXYZW(i, -1e6, 1, 0, 0);
     const material = new SpriteNodeMaterial({ transparent: true, depthWrite: false });
     const s: any = instancedBufferAttribute(this.start);

@@ -1,7 +1,7 @@
 // Small things that mark a place: the bones of a creature that died out there, and the dark mouths
 // of caves on steep mountainsides.
 import {
-  BufferAttribute, BufferGeometry, CircleGeometry, CylinderGeometry, DynamicDrawUsage, IcosahedronGeometry, InstancedBufferAttribute, MeshBasicNodeMaterial, Quaternion,
+  BufferAttribute, BufferGeometry, CircleGeometry, CylinderGeometry, IcosahedronGeometry, InstancedBufferAttribute, MeshBasicNodeMaterial, Quaternion,
   TorusGeometry, Vector3, type Texture,
 } from 'three/webgpu';
 import { Copies } from './packed';
@@ -67,7 +67,6 @@ export class Caves {
     this.iDir = new InstancedBufferAttribute(new Float32Array(cap * 3), 3);
     this.iQuat = new InstancedBufferAttribute(new Float32Array(cap * 4), 4);
     this.iData = new InstancedBufferAttribute(new Float32Array(cap * 2), 2);
-    for (const a of [this.iDir, this.iQuat, this.iData]) a.setUsage(DynamicDrawUsage);
     g.setAttribute('iDir', this.iDir); g.setAttribute('iQuat', this.iQuat); g.setAttribute('iData', this.iData);
     const material = new MeshBasicNodeMaterial();
     const aDir: N = attribute('iDir', 'vec3'), aQuat: N = attribute('iQuat', 'vec4'), aData: N = attribute('iData', 'vec2');

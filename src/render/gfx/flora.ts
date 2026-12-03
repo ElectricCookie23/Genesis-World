@@ -3,7 +3,7 @@
 // of them baked from three angles at load); underfoot there is a dense ring of grass and ground
 // plants. Which form grows where comes from the genes of the local plant species.
 import {
-  BufferGeometry, Color, DataTexture, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, LinearFilter, Mesh, MeshBasicNodeMaterial,
+  BufferGeometry, Color, DataTexture, DoubleSide, InstancedBufferAttribute, LinearFilter, Mesh, MeshBasicNodeMaterial,
   OrthographicCamera, PlaneGeometry, Quaternion, RGBAFormat, RenderTarget, Scene, UnsignedByteType, Vector3, type InterleavedBufferAttribute, type Texture,
   type WebGPURenderer,
 } from 'three/webgpu';
@@ -127,6 +127,8 @@ export class Flora {
   private baking = false;
   /** A model arrived while the atlas was being photographed: photograph it again when that is done. */
   private rebake = false;
+  /** When the last made model came in: the far pictures are taken once they have stopped coming, not again for each. */
+  private modelAt = performance.now();
   /** Which forms are drawn from a made model, not from the generated one. */
   readonly fromModels = new Set<Form>();
   private cells?: CellSnapshot;
@@ -232,7 +234,6 @@ export class Flora {
       const iData = new InstancedBufferAttribute(new Float32Array(cap * 4), 4); // size, form index, glow, seed
       const iTint = new InstancedBufferAttribute(new Float32Array(cap * 3), 3);
       const iTint2 = new InstancedBufferAttribute(new Float32Array(cap * 3), 3);
-      for (const a of [iDir, iData, iTint, iTint2]) a.setUsage(DynamicDrawUsage);
       g.setAttribute('iDir', iDir); g.setAttribute('iData', iData); g.setAttribute('iTint', iTint); g.setAttribute('iTint2', iTint2);
       const blank = new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat, UnsignedByteType);
       blank.needsUpdate = true;
@@ -287,7 +288,6 @@ export class Flora {
       const iDir = new InstancedBufferAttribute(new Float32Array(cap * 3), 3);
       const iData = new InstancedBufferAttribute(new Float32Array(cap * 4), 4); // size, yaw, wind, seed
       const iTint = new InstancedBufferAttribute(new Float32Array(cap * 3), 3);
-      for (const a of [iDir, iData, iTint]) a.setUsage(DynamicDrawUsage);
       g.setAttribute('iDir', iDir); g.setAttribute('iData', iData); g.setAttribute('iTint', iTint);
       const material = new MeshBasicNodeMaterial({ side: DoubleSide });
       const aDir: N = attribute('iDir', 'vec3'), aData: N = attribute('iData', 'vec4');
@@ -409,6 +409,8 @@ export class Flora {
       const pixels = await Promise.all(targets.map((rt) => renderer.readRenderTargetPixelsAsync(rt, 0, 0, this.tile, this.tile) as unknown as Promise<Uint8Array>));
       for (let f = 0; f < FORMS.length; f++) {
         for (let v = 0; v < VIEWS; v++) {
+          // (the page draws a frame between one picture and the next)
+          await new Promise((r) => setTimeout(r));
           const px = pixels[f * VIEWS + v]!;
           // spread colour into the empty texels around the plant so filtering does not darken its edges
           const tile = new Uint8Array(this.tile * this.tile * 4);
@@ -422,8 +424,8 @@ export class Flora {
               const o = (y * this.tile + x) * 4;
               if (src[o + 3]! > 127) continue;
               let r = 0, g = 0, b = 0, n = 0;
-              for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as [number, number][]) {
-                const xx = x + dx, yy = y + dy;
+              for (let k = 0; k < 4; k++) {
+                const xx = x + (k === 0 ? 1 : k === 1 ? -1 : 0), yy = y + (k === 2 ? 1 : k === 3 ? -1 : 0);
                 if (xx < 0 || yy < 0 || xx >= this.tile || yy >= this.tile) continue;
                 const q = (yy * this.tile + xx) * 4;
                 if (src[q + 3]! > 127 || (src[q]! + src[q + 1]! + src[q + 2]! > 0 && pass > 0)) { r += src[q]!; g += src[q + 1]!; b += src[q + 2]!; n++; }
@@ -477,6 +479,7 @@ export class Flora {
     slot.limit = Math.min(slot.cap, Math.max(48, Math.floor(MODEL_TRIANGLES / Math.max(1, model.triangles))));
     this.fromModels.add(form);
     if (this.baking) this.rebake = true;
+    this.modelAt = performance.now();
     this.baked = false;
     this.dirty = true;
   }
@@ -584,7 +587,7 @@ export class Flora {
   update(focus: Vector3, dist: number, camera: Vector3, renderer?: WebGPURenderer): void {
     const cells = this.cells;
     if (!cells) return;
-    if (!this.baked && renderer) void this.bake(renderer);
+    if (!this.baked && renderer && performance.now() - this.modelAt > 1500) void this.bake(renderer);
     // (about two fifths of the way to what is being looked at, and never more than a large crown)
     this.uNear.value = Math.max(0.0005, Math.min(0.003, dist * 0.42));
     this.updateGrass(cells, camera, dist);

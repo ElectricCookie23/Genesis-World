@@ -1,6 +1,6 @@
 // Tornadoes: a twisting funnel of dust from the ground to the cloud base under a storm cell over
 // land, swaying like a rope. Over a big fire the same funnel burns orange.
-import { DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, MeshBasicNodeMaterial, CylinderGeometry, type Texture } from 'three/webgpu';
+import { DoubleSide, InstancedBufferAttribute, MeshBasicNodeMaterial, CylinderGeometry, type Texture } from 'three/webgpu';
 import { Copies } from './packed';
 import { attribute, cameraPosition, cos, cross, dot, float, mix, normalGeometry, normalize, positionGeometry, positionWorld, pow, sin, smoothstep, uv, varying, vec3 } from 'three/tsl';
 import { EXAG, uSunDir, uTime } from '../common';
@@ -23,7 +23,6 @@ export class Tornadoes {
     const g = new CylinderGeometry(1, 1, 1, 14, 28, true).translate(0, 0.5, 0);
     this.iDir = new InstancedBufferAttribute(new Float32Array(cap * 3), 3);
     this.iData = new InstancedBufferAttribute(new Float32Array(cap * 4), 4); // seed, fire, strength, unused
-    this.iDir.setUsage(DynamicDrawUsage); this.iData.setUsage(DynamicDrawUsage);
     g.setAttribute('iDir', this.iDir); g.setAttribute('iData', this.iData);
     const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: DoubleSide });
     const aDir: N = attribute('iDir', 'vec3'), aData: N = attribute('iData', 'vec4');

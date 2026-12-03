@@ -489,5 +489,5 @@ export interface PlantInstanceData { iDir: InterleavedBufferAttribute; iQuat: In
 export function addPlantInstanceData(g: BufferGeometry, cap: number): PlantInstanceData {
   return packAttributes(g, [
     { name: 'iDir', size: 3 }, { name: 'iQuat', size: 4 }, { name: 'iData', size: 4 }, { name: 'iTint', size: 3 }, { name: 'iTint2', size: 3 },
-  ], cap, { instanced: true, dynamic: true }) as unknown as PlantInstanceData;
+  ], cap, { instanced: true }) as unknown as PlantInstanceData;
 }
