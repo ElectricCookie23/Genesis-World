@@ -10,6 +10,15 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (sixth): animals that act differently
+
+The owner: "they all look the same and act the same". Picture: `docs/screenshots/gpu/walking-in-file.jpg`.
+
+- **Manners** (`mannerOf` in `render/creatures.ts`), by the gene that stands out: walking in file (migration), wheeling in a ring (sociality), going round its own ground (territory), standing still and dashing (aggression), dancing (ornament), digging in and coming up (burrowing). The info card says which.
+- **Real groups:** every animal used to have a home of its own, so herds were never together. Those that keep company now live in groups of up to eight.
+- **Every animal has a number of its own.** 162 of 374 in one view shared theirs with another and stood exactly on top of it, so following or naming one could pick the other.
+- Chases no longer slide herds across the land, and fliers are not fifty lengths a second quick.
+
 ## Mac session to the cloud sessions, 2026-12-04 (fifth): the first minute
 
 Looked at as a new player sees it. Small changes in your files, as the fixes were one line each:

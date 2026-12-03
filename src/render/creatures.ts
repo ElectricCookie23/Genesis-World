@@ -49,6 +49,21 @@ export function isGolden(key: number): boolean {
   return hash(key * 977 + 13) < 0.0015;
 }
 
+/**
+ * What a kind of animal does with its days, by the gene that stands out most in it against what is usual for that gene in
+ * living animals (the middle value and the spread, as for `faceOf`); the rest wander about their herd.
+ */
+const MANNERS = [
+  ['march', G.Migration, 0.34, 0.21, 'walking in file'], ['wheel', G.Sociality, 0.77, 0.26, 'wheeling with its kind'], ['patrol', G.Territorial, 0.19, 0.24, 'going round its ground'],
+  ['dash', G.Aggression, 0.2, 0.19, 'standing dead still'], ['dance', G.Ornament, 0.19, 0.31, 'dancing'], ['dig', G.Burrow, 0.15, 0.25, 'digging'],
+] as const;
+export type Manner = (typeof MANNERS)[number][0] | 'wander';
+export function mannerOf(g: ArrayLike<number>): Manner {
+  let manner: Manner = 'wander', most = 0.4;
+  for (const [name, gene, usual, spread] of MANNERS) { const out = (g[gene]! - usual) / spread; if (out > most) { most = out; manner = name; } }
+  return manner;
+}
+
 export interface Individual {
   key: number;
   species: number;
@@ -62,6 +77,9 @@ export interface Individual {
   size: number;
   /** How it moves, from its genes: how fast it lives, how far it roams, how much it stops and darts, and whether it hops. */
   pace: number; roam: number; dart: number; hops: boolean;
+  manner: Manner;
+  /** The group it lives with (one number for all of it), and its place in that group. */
+  pack: number; mate: number;
   social: number;
   fed: number;
   /** Current world position and whether it is moving, updated every frame. */
@@ -175,6 +193,9 @@ export class CreatureLayer {
     }
     const scale = total > this.budget ? this.budget / total : 1;
     const list: Individual[] = [];
+    // how many of a kind have been placed in a region (it may have several herds of one kind there: counted from nothing
+    // each time, the second stood exactly where the first did, under the same numbers)
+    const placed = new Map<number, number>();
     const reg = this.regions;
     const { elevation, seaLevel } = cells;
     for (let i = 0; i < n; i++) {
@@ -184,12 +205,16 @@ export class CreatureLayer {
       const r = h.region[i]!;
       const a = reg.cellStart[r]!, b = reg.cellStart[r + 1]!;
       const medium = h.fly[i]! > 0.45 ? 2 : h.land[i]! > 0.5 ? 1 : 0;
-      for (let k = 0; k < count; k++) {
-        const key = (r * 4099 + h.species[i]! * 131 + k) | 0;
+      const kind = r * 4099 + h.species[i]! * 131, manner = mannerOf(info.genes), first = placed.get(kind) ?? 0;
+      placed.set(kind, first + count);
+      // those that keep company live in groups of up to eight, about one place; the rest each have their own
+      const group = info.genes[G.Sociality]! > 0.35 && manner !== 'patrol' ? 8 : 1;
+      for (let k = first; k < first + count; k++) {
+        const key = (kind + k) | 0, pack = kind + k - (k % group);
         // a home cell of the right kind (land or water) inside the region
         let cell = -1;
         for (let tries = 0; tries < 8 && cell < 0; tries++) {
-          const cnd = reg.cellList[a + Math.floor(hash(key * 7 + tries * 13) * (b - a))]!;
+          const cnd = reg.cellList[a + Math.floor(hash(pack * 7 + tries * 13) * (b - a))]!;
           const land = elevation[cnd]! > seaLevel + 0.01;
           if (medium === 2 || (medium === 1) === land) cell = cnd;
         }
@@ -199,7 +224,7 @@ export class CreatureLayer {
         if (e1.lengthSq() < 0.5) e1.set(1, 0, 0);
         const e2 = new Vector3().crossVectors(home, e1).normalize();
         list.push({
-          key, species: h.species[i]!, region: r, medium, home, e1, e2, h: hash(key * 31 + 5),
+          key, species: h.species[i]!, region: r, medium, home, e1, e2, h: hash(key * 31 + 5), manner, pack, mate: k % group,
           pace: 0.45 + 1.9 * info.genes[G.Metabolism]! + 0.7 * info.genes[G.LimbLength]!, roam: 0.4 + 1.5 * Math.max(info.genes[G.Boldness]!, info.genes[G.Migration]!) - 0.35 * info.genes[G.Territorial]!,
           dart: 3 + 26 * Math.max(info.genes[G.Curiosity]! * 0.7, info.genes[G.Aggression]!, 0.7 - info.genes[G.Size]!), hops: medium === 1 && info.genes[G.Metabolism]! > 0.35 && info.genes[G.Size]! < 0.72 && Math.round(info.genes[G.LimbPairs]! * 4) <= 1,
           size: ANIMAL_BASE + ANIMAL_SPAN * Math.pow(info.genes[G.Size]!, 1.3), social: info.genes[G.Sociality]!, fed: h.fed[i]!,
@@ -329,23 +354,49 @@ export class CreatureLayer {
   private place(ind: Individual, t: number, out: Vector3): void {
     const air = ind.medium === 2, sea = ind.medium === 0;
     const A = (air ? 0.011 : sea ? 0.006 : 0.0035) * ind.roam;
-    const herd = hash(((ind.key / 16) | 0) * 977 + ind.species);
-    const w1 = (0.05 + 0.05 * herd) * (air ? 2.4 : 1) * ind.pace, w2 = w1 * 0.37;
+    const herd = hash(ind.pack * 977 + ind.species);
+    // (fliers are quick enough already: those that live fast crossed fifty times their own length in a second)
+    const w1 = (0.05 + 0.05 * herd) * (air ? 1.6 * Math.min(1.3, ind.pace) : ind.pace), w2 = w1 * 0.37;
     // the herd drifts; each member keeps its own place in it and stops now and then
-    const hx = A * (Math.sin(w1 * t + herd * 40) + 0.5 * Math.sin(w2 * t + herd * 17));
-    const hy = A * (Math.cos(w1 * 0.8 * t + herd * 23) + 0.5 * Math.sin(w2 * 1.3 * t + herd * 5));
+    const mate = ind.mate;
+    // (one walking in file treads where the one before it trod, a length or two behind)
+    const ht = ind.manner === 'march' ? t - (mate * ind.size * 1.7) / (A * w1) : t;
+    const hx = A * (Math.sin(w1 * ht + herd * 40) + 0.5 * Math.sin(w2 * ht + herd * 17));
+    const hy = A * (Math.cos(w1 * 0.8 * ht + herd * 23) + 0.5 * Math.sin(w2 * 1.3 * ht + herd * 5));
     const spread = 0.0009 + 0.0042 * (1 - ind.social);
     const tw = t * ind.pace + ind.dart * Math.sin(0.11 * t + ind.h * 50);
     const ang = ind.h * 6.283 + 0.07 * tw * (ind.h > 0.5 ? 1 : -1);
     const rad = spread * (0.35 + 0.65 * hash(ind.key * 3 + 1));
-    const x = hx + Math.cos(ang) * rad, y = hy + Math.sin(ang) * rad;
+    let x = hx + Math.cos(ang) * rad, y = hy + Math.sin(ang) * rad;
+    const own = ind.h * 6.283;
+    if (ind.manner === 'march') { x = hx; y = hy; }
+    else if (ind.manner === 'wheel') {
+      // all round one middle the same way, each in its place in the ring
+      const a = mate * 0.7 + t * 0.22 * ind.pace * (herd > 0.5 ? 1 : -1), r = spread * 0.5 + ind.size * 2.2;
+      x = hx * 0.5 + Math.cos(a) * r; y = hy * 0.5 + Math.sin(a) * r;
+    } else if (ind.manner === 'patrol') {
+      // round the edge of its own ground, off by itself
+      const a = own + w1 * 1.5 * t * (ind.h > 0.5 ? 1 : -1), r = A * (0.9 + 0.12 * Math.sin(a * 3 + own));
+      x = Math.cos(a) * r; y = Math.sin(a) * r;
+    } else if (ind.manner === 'dash') {
+      // stock still, then somewhere else at a run
+      const u = t / (4 + 5 * ind.h) + own, i = Math.floor(u), f = Math.max(0, (u - i - 0.8) / 0.2), k = f * f * (3 - 2 * f);
+      const at = (n: number): [number, number] => { const a = hash(ind.key * 7 + n * 13) * 6.283, r = spread * (0.5 + 1.4 * hash(ind.key * 3 + n * 29)); return [Math.cos(a) * r, Math.sin(a) * r]; };
+      const p = at(i), q = at(i + 1);
+      x = p[0] + (q[0] - p[0]) * k; y = p[1] + (q[1] - p[1]) * k;
+    } else if (ind.manner === 'dance') {
+      // small quick turns on a spot of its own
+      const a = t * 0.7 * ind.pace * (mate % 2 ? 1 : -1) + own;
+      x = hx * 0.3 + Math.cos(own) * rad + Math.cos(a) * ind.size * 0.6; y = hy * 0.3 + Math.sin(own) * rad + Math.sin(a) * ind.size * 0.6;
+    }
     // seasonal migration: wandering species follow the summer toward the pole and back
     out.copy(ind.home).addScaledVector(ind.e1, x).addScaledVector(ind.e2, y + (ind.migrate > 0.5 ? this.season * 0.012 * ind.migrate : 0));
     if (ind.rival) {
       // every so often the hunters close in and the prey herd bolts the other way
       const pulse = Math.pow(Math.max(0, Math.sin(0.045 * t + herd * 9)), 4);
       this.chase = pulse;
-      const k = ind.hunter ? 0.75 * pulse : -0.5 * pulse;
+      // (they run no further than they could: drawn all the way toward a herd in the next country, they slid over the land)
+      const k = (ind.hunter ? 0.75 : -0.5) * pulse * Math.min(1, 0.03 / Math.max(1e-6, ind.rival.distanceTo(ind.home)));
       out.addScaledVector(ind.rival, k).addScaledVector(ind.home, -k);
     }
     out.normalize();
@@ -402,6 +453,9 @@ export class CreatureLayer {
         // left out for that stretch: they used to be lifted to the surface and walked on the sea.
         r = this.groundRadius(ind, a);
         if (r < sea - size * 0.45) continue;
+        // a digger goes down into the ground now and then, and comes up again
+        if (ind.manner === 'dig') { const s = Math.sin(time * 0.17 + ind.h * 60), d = Math.max(0, Math.min(1, (s - 0.35) / 0.3)); r -= d * d * (3 - 2 * d) * size * 1.5; }
+        else if (ind.manner === 'dance' && !asleep) r += Math.abs(Math.sin(time * 1.9 + ind.h * 9)) * size * 0.18;
         if (ind.hops && !asleep && speed > 0.00004) r += Math.abs(Math.sin(time * (2 + ind.pace) + ind.h * 60)) * size * 0.45;
       }
       else if (ind.medium === 0) {
@@ -504,6 +558,8 @@ export function describeIndividual(ind: Individual, info: SpeciesInfo): { name: 
   else if (ind.rival && ind.moving > 0.8) action = hunter ? 'chasing prey' : 'fleeing a hunter';
   else if (ind.moving > 0.65) action = hunter ? 'stalking' : ind.fed < 0.8 ? 'searching for food' : 'walking with the herd';
   else action = hunter ? 'resting' : 'grazing';
+  // (unless it is being hunted or hunting, what its kind is known for)
+  if (!(ind.rival && ind.moving > 0.8) && ind.manner !== 'wander') action = MANNERS.find((m) => m[0] === ind.manner)![4];
   void sizeMetres;
   if (isGolden(ind.key)) action += ' (a rare golden one)';
   return { name, age, action };
