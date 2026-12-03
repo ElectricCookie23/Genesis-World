@@ -352,6 +352,10 @@ export class Flora {
       // (turned side on: seen from above, a crown of two clumps one behind the other was a snowman)
       mesh.rotation.y = Math.PI / 3;
       scene.add(mesh);
+      // (from above, two copies crossed: a crown of two clumps was a bow tie)
+      const crossed = new Mesh(mesh.geometry, material);
+      crossed.rotation.y = mesh.rotation.y + Math.PI / 2;
+      scene.add(crossed);
       const W = this.tile * FORMS.length, H = this.tile * VIEWS;
       const atlas = new Uint8Array(W * H * 4);
       const prevTarget = renderer.getRenderTarget();
@@ -386,8 +390,9 @@ export class Flora {
       // draw every tile first, then read them all back together
       const targets: RenderTarget[] = [];
       for (let f = 0; f < FORMS.length; f++) {
-        mesh.geometry = this.geos.get(FORMS[f]!)!;
+        mesh.geometry = crossed.geometry = this.geos.get(FORMS[f]!)!;
         for (let v = 0; v < VIEWS; v++) {
+          crossed.visible = v > 0;
           const elev = v === 0 ? 0 : v === 1 ? Math.PI / 4 : Math.PI / 2 - 0.001;
           cam.position.set(0, BAKE_CENTRE + Math.sin(elev) * 4, Math.cos(elev) * 4);
           cam.up.set(0, 1, 0);

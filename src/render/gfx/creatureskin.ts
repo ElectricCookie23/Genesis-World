@@ -7,7 +7,7 @@ import {
   abs, attribute, cameraPosition, cos, cross, dot, float, floor, fract, frontFacing, length, max, mix, normalGeometry, normalize, positionGeometry, positionWorld,
   pow, reflect, select, sin, smoothstep, sqrt, step, varying, vec2, vec3,
 } from 'three/tsl';
-import { SENSE_MARK, uHazeTint, uMoonDir, uSenseMark, uSunDir, uTime } from '../common';
+import { SENSE_MARK, uHazeTint, uMoonDir, uSenseMark, uSunDir, uTime, uUnderwater } from '../common';
 import { secondSun } from '../lighting';
 import { COVER, RIG, ZONE } from './creaturemesh';
 import { uLook } from './look';
@@ -176,7 +176,9 @@ export function makeCreatureMaterial(data: PlanetData, erosionTex: Texture, clou
   const fres = pow(float(1).sub(nv), 4);
   const sheen: N = vec3(uHazeTint).mul(day.mul(0.5).add(0.01)).mul(fres).mul(wet.mul(0.7).add(gloss.mul(0.2)));
   const velvet = pow(float(1).sub(nv), 3).mul(is(cover, COVER.fur).add(is(cover, COVER.feathers).mul(0.5))).mul(patterned).mul(0.3).mul(day);
-  let color: N = albedo.mul(sunColor.mul(diffuse).mul(sunVis).mul(1.1).add(secondSun(Nrm, up)).add(sky).add(moon).add(vec3(0.012, 0.016, 0.022)))
+  let color: N = albedo.mul(sunColor.mul(diffuse).mul(sunVis).mul(1.1).add(secondSun(Nrm, up)).add(sky).add(moon).add(vec3(0.012, 0.016, 0.022))
+    // (under water at night there is a little light from everywhere, or a swimmer is a black shape)
+    .add((vec3 as any)(0.09, 0.14, 0.16).mul(night).mul(uUnderwater)))
     .add(albedo.mul(sunColor).mul(through).mul(sunVis).mul(1.5))
     .add(sunColor.mul(spec)).add(sheen).add(albedo.mul(velvet));
   // living light: eyes of night animals, and markings that glow (the whole of a glowing animal a little, or one with

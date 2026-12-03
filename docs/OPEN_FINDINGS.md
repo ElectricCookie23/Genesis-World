@@ -19,7 +19,8 @@ Date: 2026-11-21, written by the Mac session at the owner's request. Either sess
 16. In the saved film, a white area with stepped, cell-shaped edges covers much of the globe in the impact shot. The fix session noted it and did not change it. [GPU_REVIEW.md "First GPU look at Sections 5 and 6" item 1, `retest11-webgpu-documentary-frames.jpg`]
 17. Marks on the sea: from low height the sun's glint is a field of hard white speckles that may shimmer in motion, and a ragged dark blue blotch sat on turquoise shallows and was never explained. [GPU_REVIEW.md note 4, `retest18-no-figures-look.jpg`; "Check of commit 841782b" new observation 1, `retest10-webgpu-beach-0.006.jpg`]
 
-54. Under the sea a fish can fill the whole view; at night it is solid black. (Mac, 2026-12-03, `retest23-senses-sea-sky.jpg`)
+54. Under the sea a fish filled the view and was black at night. **Fixed 2026-12-03** (Mac).
+56. Animals can live fully on land without legs (`fitLand` in `sim/creatures.ts` gives a body that cannot walk 0.42 of the fit). They are drawn with legs. A stricter 0.3 removed them in eight worlds of eight (`scripts/legs.ts`) but land life then came too late in others and eleven tests failed, so it was not kept. (Mac, 2026-12-03)
 55. From orbit at night a soft brown disc lies on the planet; cause not known. (Mac, 2026-12-03, same picture)
 
 ## 3. Performance
