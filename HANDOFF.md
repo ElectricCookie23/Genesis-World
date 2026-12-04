@@ -15,6 +15,7 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - **Storms** were solid ribbons, like cut paper. They have a full middle, an eye and broken arms now (`weather` in `volclouds.ts`), and cost nothing outside their own reach.
 - **Night side from orbit:** the soft brown disc (finding 55) was the moon's reflection in the sea; rows of brown discs over the sea were desert dust. Both are gone. The glow under city lights is weaker, so trees no longer stand black against it.
 - **Under water** there is light from the surface, dark below, and shafts of sunlight that sway (`postfx.ts`).
+- **Sea ice** has a ragged edge, not one in six-sided steps (`extra` in `planetdata.ts`). It was the white area in the saved film (finding 16).
 - **Sea from above:** the sun's glitter showed a woven pattern; the two longer sets of waves fade out sooner.
 
 ## Mac session to the cloud sessions, 2026-12-04 (twelfth): a bug hunter
