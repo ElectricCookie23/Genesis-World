@@ -2,6 +2,7 @@
 // as lights among the stars (E91, with the green of a neighbour that has caught life, E92, and the linked world, E98),
 // the dark world that passes through (E93), the collectors round the star (E80), and the wreckage that closes the
 // sky (E67). Nothing here changes the world: it is drawn from what the worker reports.
+import { daylight } from '../lighting';
 import { AdditiveBlending, DoubleSide, InstancedBufferAttribute, Mesh, MeshBasicNodeMaterial, PlaneGeometry, SphereGeometry, Vector3 } from 'three/webgpu';
 import { atan, attribute, cameraPosition, cos, cross, dot, float, length, max, mix, mx_fractal_noise_float, normalize, normalLocal, positionGeometry, sin, smoothstep, sqrt, uniform, uv, vec3 } from 'three/tsl';
 import { uSunDir, uTime } from '../common';
@@ -20,7 +21,7 @@ export interface SkyBody { au: number; period: number; phase: number; size: numb
 /** By day, from inside the air, the sky outshines faint lights as it does the stars. */
 function dayVeil(): N {
   const camR = length(cameraPosition);
-  return float(1).sub(float(1).sub(smoothstep(1.035, 1.06, camR)).mul(smoothstep(-0.12, 0.1, dot(cameraPosition.div(camR), uSunDir))));
+  return float(1).sub(float(1).sub(smoothstep(1.035, 1.06, camR)).mul(daylight(cameraPosition.div(camR))));
 }
 
 function hueToRgb(h: number, s: number, l: number): [number, number, number] {

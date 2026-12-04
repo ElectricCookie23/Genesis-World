@@ -537,6 +537,8 @@ export class GenesisScene {
     this.planet.mesh.visible = false;
     this.scene.add(this.planet.mesh, this.ocean.sphere.mesh, this.clouds.mesh);
     this.vegetation = new Flora(grid, this.data, this.erosion.texture, this.clouds.shadow, this.plantBudget, this.plantModels, this.grassBudget, this.imposterTile, hashSeed(seed) % 100000);
+    const rivers = this.riverMap;
+    this.vegetation.wet = (x, y, z) => rivers.wet(x, y, z);
     this.vegetation.pigmentA = this.look.pigmentA;
     this.vegetation.pigmentB = this.look.pigmentB;
     for (const m of this.vegetation.meshes) this.scene.add(m);

@@ -25,6 +25,8 @@ export interface StarClass {
   youngFlares: number;
   /** Whether a planet warm enough for water is close enough that tides stop its spin and settle its axis upright. */
   tideLocked: boolean;
+  /** How strongly ice cools a world under this star's light, against ice under the Sun's. */
+  iceCools: number;
 }
 
 /**
@@ -41,13 +43,16 @@ export interface StarClass {
  *   rotation and XUV through a star's life, Johnstone et al. 2021, 10.1051/0004-6361/202038407).
  * - Tidal locking: around M dwarfs the habitable zone lies so close that the planet's spin is slowed to match its orbit
  *   (Kasting et al. 1993, 10.1006/icar.1993.1010; circulation of synchronous planets, Haqq-Misra et al. 2018, 10.3847/1538-4357/aa9f1f).
+ * - Ice: it throws visible light back and soaks up the near infrared a cool star mostly gives, so ice ages hardly feed
+ *   themselves around red stars (von Paris et al. 2013, 10.1089/ast.2013.0993), and by the same rule do so more around hot
+ *   ones. The sizes are ours.
  */
 export const STAR_CLASSES: Record<StarType, StarClass> = {
-  red: { spectral: 'M', mass: 0.35, kelvin: 3300, luminosity: 0.015, lifeGyr: 200, companions: 0.27, youngFlares: 20, tideLocked: true },
-  orange: { spectral: 'K', mass: 0.75, kelvin: 4600, luminosity: 0.3, lifeGyr: 25, companions: 0.41, youngFlares: 2, tideLocked: false },
-  yellow: { spectral: 'G', mass: 1.0, kelvin: 5770, luminosity: 1, lifeGyr: 10, companions: 0.46, youngFlares: 0, tideLocked: false },
-  white: { spectral: 'F', mass: 1.35, kelvin: 6600, luminosity: 3.2, lifeGyr: 4.2, companions: 0.5, youngFlares: 0, tideLocked: false },
-  'blue-white': { spectral: 'A', mass: 2.0, kelvin: 8600, luminosity: 16, lifeGyr: 1.25, companions: 0.44, youngFlares: 0, tideLocked: false },
+  red: { spectral: 'M', mass: 0.35, kelvin: 3300, luminosity: 0.015, lifeGyr: 200, companions: 0.27, youngFlares: 20, tideLocked: true, iceCools: 0.35 },
+  orange: { spectral: 'K', mass: 0.75, kelvin: 4600, luminosity: 0.3, lifeGyr: 25, companions: 0.41, youngFlares: 2, tideLocked: false, iceCools: 0.7 },
+  yellow: { spectral: 'G', mass: 1.0, kelvin: 5770, luminosity: 1, lifeGyr: 10, companions: 0.46, youngFlares: 0, tideLocked: false, iceCools: 1 },
+  white: { spectral: 'F', mass: 1.35, kelvin: 6600, luminosity: 3.2, lifeGyr: 4.2, companions: 0.5, youngFlares: 0, tideLocked: false, iceCools: 1.35 },
+  'blue-white': { spectral: 'A', mass: 2.0, kelvin: 8600, luminosity: 16, lifeGyr: 1.25, companions: 0.44, youngFlares: 0, tideLocked: false, iceCools: 1.5 },
 };
 
 /**

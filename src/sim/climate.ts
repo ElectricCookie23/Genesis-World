@@ -196,11 +196,12 @@ export function longCycleOffset(state: ClimateState, simYear: number): number {
 /**
  * Update temperature for the current moment.
  * yearFrac: 0..1 position in the year, or -1 to use the annual mean (high time speeds).
+ * iceCools: how strongly ice cools the world under its star's light (`StarClass`).
  */
-export function updateTemperature(world: World, state: ClimateState, simYear: number, yearFrac: number): void {
+export function updateTemperature(world: World, state: ClimateState, simYear: number, yearFrac: number, iceCools = 1): void {
   const { grid, elevation, seaLevel, temperature } = world;
   const { lat, count, neighbors, ncount } = grid;
-  const iceFeedback = -6 * Math.max(0, state.iceFraction - 0.08);
+  const iceFeedback = -6 * iceCools * Math.max(0, state.iceFraction - 0.08);
   const solar = (state.solar - 1) * 60;
   state.globalOffset = longCycleOffset(state, simYear) + state.greenhouse - state.aerosol + state.forced + iceFeedback + solar;
   const seasonal = yearFrac >= 0;

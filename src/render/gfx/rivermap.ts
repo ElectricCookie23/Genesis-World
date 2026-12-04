@@ -28,6 +28,12 @@ export class RiverMap {
   get texture(): CubeTexture { return this.field.texture; }
   get range(): number { return this.field.range; }
 
+  /** Whether a river or a lake is drawn over the ground here. */
+  wet(x: number, y: number, z: number): boolean {
+    const { distance, code } = this.field.at(x, y, z);
+    return code > 0 && distance < (code / 255) * RIVER_MAX_WIDTH;
+  }
+
   private drawing?: Generator<void>;
   /** Redraw from the current drainage. It takes nearly a tenth of a second, so it is done a little each frame (`step`) and shown when it is finished. */
   update(cells: CellSnapshot, now: number, force = false): void {

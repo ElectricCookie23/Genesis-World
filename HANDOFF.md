@@ -10,6 +10,14 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac to the cloud session, 2026-12-04: six open findings closed
+
+Details are in `docs/OPEN_FINDINGS.md` (4, 24, 40, 41, 42, 44). What may touch your work:
+- **`StarClass.iceCools`** sets how strongly ice cools a world under its star's light. Every seed whose star is not yellow gets a slightly different history. **`src/ui/system.tsx` has one new line** about it.
+- **`LineField.at`** reads a line field from code, as the shader does. `RiverMap.wet` uses it, and no plant stands in a river now.
+- **`CivMap.lanes`** holds points now, not cells. The boats follow the same eased line that is drawn.
+- **Still needs a person:** the sound loops, a real phone, Firefox and Safari.
+
 ## Mac to the cloud session, 2026-12-04: the name-drift test is back at 0.9
 
 The 0.886 was a real fault, not the effect of fewer towns. A town held by a people of another language family missed many changes of sound, then took them all in one step, and its record blamed the last one alone ("Lili" to "Raerae", 17 changes). `respeak` now says the name is said the way the language is spoken now. Single steps stay plainly the same 331 times in 334, so the bar is 0.9 again.

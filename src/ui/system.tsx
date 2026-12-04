@@ -200,6 +200,7 @@ export function System() {
               <span>steady life</span><b>{rc.starClass.lifeGyr >= 100 ? 'longer than the universe has existed' : `about ${rc.starClass.lifeGyr} billion years`}</b>
               {rc.flareRate > 0 && <><span>when young</span><b>{rc.star === 'red' ? 'flares often, less as it ages' : 'flares now and then'}</b></>}
               {rc.starClass.tideLocked && <><span>tides</span><b>the star's pull holds the axis upright</b></>}
+              {rc.starClass.iceCools !== 1 && <><span>ice</span><b>{rc.starClass.iceCools < 1 ? 'soaks up this red light: ice ages stay mild' : 'throws this blue light back: ice ages run deep'}</b></>}
               <span>core</span><b>{s.stats.coreDead ? 'still: no field, the air thinning' : 'turning: a field round the world'}</b>
             </div>
             <div style={{ marginTop: '6px' }}><button class={css.link} onClick={() => update({ panel: 'tools' })}>change any of this in Experiments, under Cosmos</button></div>

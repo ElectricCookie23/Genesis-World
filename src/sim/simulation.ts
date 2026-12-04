@@ -189,10 +189,10 @@ export class Simulation {
       const [lo, hi] = this.recipe.tiltRange, deg = (this.climate.tilt * 180) / Math.PI;
       this.climate.tilt = ((lo + ((deg - 14) / 16) * (hi - lo)) * Math.PI) / 180;
     }
-    updateTemperature(this.world, this.climate, 0, -1);
+    updateTemperature(this.world, this.climate, 0, -1, this.recipe.starClass.iceCools);
     updateMoisture(this.world, this.climate, 60);
     updateSnow(this.world, this.climate, 1000);
-    updateTemperature(this.world, this.climate, 0, -1);
+    updateTemperature(this.world, this.climate, 0, -1, this.recipe.starClass.iceCools);
     classifyBiomes(this.world, this.climate);
     computeDrainage(this.world);
     this.baseTemp = this.climate.meanTemp - this.longCycle();
@@ -332,7 +332,7 @@ export class Simulation {
     c.aerosol *= Math.exp(-dt / 6);
     c.forced *= Math.exp(-dt / 30000);
     c.greenhouse += (2.5 - c.greenhouse) * (1 - Math.exp(-dt / 2.5e6));
-    updateTemperature(w, c, this.simYear, seasonal ? this.yearFrac : -1);
+    updateTemperature(w, c, this.simYear, seasonal ? this.yearFrac : -1, this.recipe.starClass.iceCools);
     updateMoisture(w, c, 1);
     updateSnow(w, c, dt);
     // ice sheets lock up water: sea level falls in cold eras and rises in warm ones

@@ -9,6 +9,9 @@ type N = any;
 /** Light from the companion sun, where the world has one, on a surface with normal n where the ground's up is `up`: its own colour. Add to the light that multiplies the albedo. */
 export const secondSun = (n: N, up: N): N => vec3(uLook.star2).mul(max(dot(n, uSun2Dir), 0).mul(0.8).add(0.2)).mul(smoothstep(-0.1, 0.25, dot(up, uSun2Dir))).mul(uSun2).mul(0.45);
 
+/** How much daylight there is where the ground's up is `up`, from either sun: it drowns the stars and the small lights of the sky. */
+export const daylight = (up: N): N => max(smoothstep(-0.12, 0.1, dot(up, uSunDir)), smoothstep(-0.12, 0.1, dot(up, uSun2Dir)).mul(uSun2).mul(0.9));
+
 /** Light arriving at a surface point with normal n at world position p. Multiply by albedo. */
 export const surfaceLight = Fn(([n, p]: [N, N]) => {
   const up = normalize(p);

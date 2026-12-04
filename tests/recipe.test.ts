@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { worldRecipe, STAR_CLASSES, STAR_ODDS, type StarType } from '../src/shared/recipe';
 import { Simulation } from '../src/sim/simulation';
+import { updateTemperature } from '../src/sim/climate';
 
 const seeds = Array.from({ length: 4000 }, (_, i) => `recipe-${i}`);
 const findSeed = (t: StarType) => seeds.find((s) => worldRecipe(s).star === t)!;
@@ -50,6 +51,17 @@ describe('the world recipe', () => {
     expect(red.recipe.flareRate).toBeGreaterThan(0);
     expect(sun.recipe.flareRate).toBe(0);
     expect((red.climate.tilt * 180) / Math.PI).toBeLessThanOrEqual(8.01);
+  });
+
+  it('the same ice cools a world less under a red star than under a white one', () => {
+    const cooled = (star: StarType): number => {
+      const { world, climate, recipe } = new Simulation(findSeed(star), 6);
+      const at = (ice: number): number => { climate.iceFraction = ice; updateTemperature(world, climate, 0, -1, recipe.starClass.iceCools); return climate.globalOffset; };
+      return at(0) - at(0.5);
+    };
+    expect(cooled('red')).toBeGreaterThan(0);
+    expect(cooled('yellow')).toBeGreaterThan(cooled('red') * 2);
+    expect(cooled('white')).toBeGreaterThan(cooled('yellow'));
   });
 
   it('a blue-white star burns out sooner', () => {

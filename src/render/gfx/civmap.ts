@@ -28,8 +28,8 @@ export class CivMap {
   private pts = new Float32Array(3 * 256);
   roadCount = 0;
   laneCount = 0;
-  /** Sea lanes as chains of cells, for the boats. */
-  lanes: number[][] = [];
+  /** Sea lanes as chains of points (x, y, z triples), for the boats. */
+  lanes: Float32Array[] = [];
   get towns(): SettlementInfo[] { return this.settlements; }
 
   constructor(private grid: Grid, private bake: CubeBake, roadSize = 512) {
@@ -115,17 +115,19 @@ export class CivMap {
       const net = buildNetworks(this.grid, cells, this.settlements);
       this.roads.clear();
       const { pos } = this.grid;
-      const stamp = (path: number[], code: number, bend: number) => {
+      const stamp = (path: number[], code: number, bend: number, ease = 0): number => {
         const n = Math.min(path.length, 256);
         for (let i = 0; i < n; i++) { const c = path[i]!; this.pts[i * 3] = pos[c * 3]!; this.pts[i * 3 + 1] = pos[c * 3 + 1]!; this.pts[i * 3 + 2] = pos[c * 3 + 2]!; }
+        // a ship does not tack from cell to cell: every point is drawn toward the two beside it, a few times over
+        for (; ease > 0; ease--) for (let i = 3, was = [0, 1, 2].map((k) => this.pts[k]!); i < (n - 1) * 3; i++) { const p = this.pts[i]!; this.pts[i] = (was[i % 3]! + 2 * p + this.pts[i + 3]!) / 4; was[i % 3] = p; }
         this.roads.chain(this.pts, n, () => code, bend);
+        return n;
       };
       for (const r of net.roads) stamp(r.cells, Math.max(1, Math.min(127, Math.round(r.importance * 127))), 0.0012);
-      for (const l of net.lanes) stamp(l.cells, 128 + Math.max(0, Math.min(127, Math.round(l.importance * 127))), 0.0006);
+      this.lanes = net.lanes.map((l) => this.pts.slice(0, 3 * stamp(l.cells, 128 + Math.max(0, Math.min(127, Math.round(l.importance * 127))), 0.0006, 5)));
       this.roads.commit();
       this.roadCount = net.roads.length;
       this.laneCount = net.lanes.length;
-      this.lanes = net.lanes.map((l) => l.cells);
     }
     return true;
   }

@@ -35,7 +35,7 @@ import { eclipseLight } from './eclipse';
 type N = any;
 
 // (gable: the wall under the end of a ridge. It is wall on a gabled house and roof on a hipped one: system E14.)
-const PART = { wall: 0, roof: 1, windows: 2, flame: 3, sail: 4, hull: 5, road: 6, water: 7, gable: 8, leaf: 9 } as const;
+const PART = { wall: 0, roof: 1, windows: 2, flame: 3, sail: 4, hull: 5, road: 6, water: 7, gable: 8, leaf: 9, bronze: 10 } as const;
 export const BUILDINGS = ['hut', 'house', 'hall', 'tower', 'dome', 'spire', 'boat', 'road', 'wall', 'gate', 'scaffold', 'hoist', 'crane', 'cart', 'rail', 'canal', 'arch', 'pole', 'pipe', 'pylon', 'lake',
   // what only a late age builds: the Age of Engines, of Signals, of Orbit, and the Age Beyond
   'factory', 'rowhouse', 'slab', 'highrise', 'mast', 'skytower', 'hangar', 'arcology', 'needle', 'pod', 'disc',
@@ -583,10 +583,10 @@ export function buildBuilding(kind: Building): BufferGeometry {
       s.box(0, 3.6, 0, 0.6, 0.4, 2.5, PART.wall, PART.wall);
       // the bell: a crown, shoulders, a long waist and a flaring lip
       s.ring(0, 0, 3.3, 0.16, 3.6, 0.16, 8, PART.hull);
-      s.ring(0, 0, 3.3, 0.5, 3.3, 0, 12, PART.roof);
-      s.ring(0, 0, 3.0, 0.62, 3.3, 0.5, 12, PART.roof);
-      s.ring(0, 0, 1.5, 0.74, 3.0, 0.62, 12, PART.roof);
-      s.ring(0, 0, 1.0, 0.98, 1.5, 0.74, 12, PART.roof);
+      s.ring(0, 0, 3.3, 0.5, 3.3, 0, 24, PART.bronze);
+      s.ring(0, 0, 3.0, 0.62, 3.3, 0.5, 24, PART.bronze);
+      s.ring(0, 0, 1.5, 0.74, 3.0, 0.62, 24, PART.bronze);
+      s.ring(0, 0, 1.0, 0.98, 1.5, 0.74, 24, PART.bronze);
       s.ring(0, 0, 0.6, 0.1, 1.2, 0.1, 6, PART.hull);
       break;
     case 'greatdome':
@@ -755,7 +755,7 @@ export class Towns {
   private slots = new Map<Building, Slot>();
   private settlements: TownInfo[] = [];
   private nationOf = new Map<number, Nation>();
-  private lanes: number[][] = [];
+  private lanes: Float32Array[] = [];
   private cells?: CellSnapshot;
   private lastFocus = new Vector3(9, 9, 9);
   private lastDist = -1;
@@ -931,6 +931,8 @@ export class Towns {
           .add(mix(vec3(uLook.oceanDeep), vec3(uLook.oceanShallow), 0.6).mul(is(PART.water)))
           // the parks are planted with what grows here
           .add(vec3(this.uLeaf as any).mul(fract(vData.y.mul(5.1)).mul(0.5).add(0.8)).mul(is(PART.leaf)));
+        // cast metal: dark bronze, green where the rain runs down it
+        albedo = albedo.add(mix(vTint.mul(0.42), vec3(0.2, 0.34, 0.27), smoothstep(0.2, 0.9, sin(vUv.x.mul(31)).mul(sin(vUv.x.mul(13).add(1))).mul(0.5).add(0.5)).mul(0.45)).mul(is(PART.bronze)));
         albedo = mix(albedo, vec3(0.06, 0.08, 0.1), glass.mul(0.85));
         // and one that decorates bands every floor of its walls in its own colour
         albedo = mix(albedo, vTint.mul(0.6).add(0.12), vStyle.z.mul(0.75).mul(step(0.86, fract(vUv.y))).mul(is(PART.wall).add(is(PART.windows))));
@@ -949,7 +951,7 @@ export class Towns {
         const sky: N = mix(vec3(uHazeTint), vec3(0.6, 0.6, 0.6), 0.45).mul(0.4).mul(day).mul(dot(nW, up).mul(0.35).add(0.65));
         const moon: N = vec3(uLook.moon).mul(uMoonLight.mul(0.05)).mul(max(dot(nW, M), 0).mul(0.7).add(0.3)).mul(smoothstep(-0.1, 0.25, dot(up, M))).mul(night);
         const V: N = normalize(cameraPosition.sub(positionWorld));
-        const glint = (max as any)(dot(V.add(L).normalize(), nW), 0).pow(60).mul(glass).mul(sunVis).mul(1.2);
+        const glint = (max as any)(dot(V.add(L).normalize(), nW), 0).pow(60).mul(glass.add(is(PART.bronze).mul(0.5))).mul(sunVis).mul(1.2);
         let color: N = albedo.mul(sunColor.mul(max(dot(nW, L), 0).mul(0.85).add(0.15)).mul(sunVis).mul(1.1).add(secondSun(nW, up)).add(sky).add(moon).add(vec3(0.012, 0.016, 0.022))).add(sunColor.mul(glint));
         // the late ages light their buildings for show: a running line of light at every floor, on some of them, in the
         // country's colour or its opposite
@@ -1284,8 +1286,8 @@ export class Towns {
     this.dirty = true;
   }
 
-  /** Settlements, the nations they belong to, and the sea lanes (chains of cells) boats follow. */
-  setTowns(settlements: TownInfo[], nations: Nation[], lanes: number[][]): void {
+  /** Settlements, the nations they belong to, and the sea lanes (chains of points) boats follow. */
+  setTowns(settlements: TownInfo[], nations: Nation[], lanes: Float32Array[]): void {
     this.settlements = settlements;
     this.byId.clear();
     for (const s of settlements) this.byId.set(s.id, s);
@@ -1803,17 +1805,17 @@ export class Towns {
     const a = new Vector3(), b = new Vector3(), p = new Vector3(), f = new Vector3();
     const view = Math.cos(Math.min(0.6, 0.1 + dist));
     for (let li = 0; li < this.lanes.length && boats.n < boats.cap; li++) {
-      const lane = this.lanes[li]!;
-      if (lane.length < 3) continue;
-      const fleet = 1 + (lane.length > 14 ? 1 : 0) + (lane.length > 30 ? 1 : 0);
+      const lane = this.lanes[li]!, steps = lane.length / 3;
+      if (steps < 3) continue;
+      const fleet = 1 + (steps > 14 ? 1 : 0) + (steps > 30 ? 1 : 0);
       for (let k = 0; k < fleet; k++) {
         // there and back again
-        const phase = (time * 0.012 * (0.7 + 0.6 * hash(li * 31 + k)) / Math.max(4, lane.length) * 10 + k / fleet + hash(li)) % 2;
+        const phase = (time * 0.012 * (0.7 + 0.6 * hash(li * 31 + k)) / Math.max(4, steps) * 10 + k / fleet + hash(li)) % 2;
         const back = phase > 1;
-        const t = (back ? 2 - phase : phase) * (lane.length - 1);
-        const i0 = Math.min(lane.length - 2, Math.floor(t)), ft = t - i0;
-        a.set(pos[lane[i0]! * 3]!, pos[lane[i0]! * 3 + 1]!, pos[lane[i0]! * 3 + 2]!);
-        b.set(pos[lane[i0 + 1]! * 3]!, pos[lane[i0 + 1]! * 3 + 1]!, pos[lane[i0 + 1]! * 3 + 2]!);
+        const t = (back ? 2 - phase : phase) * (steps - 1);
+        const i0 = Math.min(steps - 2, Math.floor(t)), ft = t - i0;
+        a.fromArray(lane, i0 * 3);
+        b.fromArray(lane, i0 * 3 + 3);
         p.copy(a).lerp(b, ft).normalize();
         if (p.dot(focus) < view) continue;
         f.copy(b).sub(a);

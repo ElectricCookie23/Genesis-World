@@ -1,4 +1,5 @@
 // Atmosphere (Rayleigh + Mie single scattering, ray marched), sky with stars, nebula and sun, and the moon.
+import { daylight } from './lighting';
 import {
   AdditiveBlending, BackSide, BufferAttribute, IcosahedronGeometry, Mesh, MeshBasicNodeMaterial, SphereGeometry, Vector3, Vector4,
 } from 'three/webgpu';
@@ -84,6 +85,10 @@ export function createAtmosphere(): Mesh {
     const phaseM = float((3 / (8 * Math.PI)) * (1 - g * g)).mul(mu.mul(mu).add(1))
       .div(float(2 + g * g).mul(pow(float(1 + g * g).sub(mu.mul(2 * g)), 1.5)));
     const color = sumR.mul(betaR).mul(phaseR).add(sumM.mul(betaM).mul(phaseM));
+    // the second sun's own daylight. Its light is not followed down through the air as the first sun's is: the air seen
+    // along this line is lit where that sun stands over it. (By its light alone the ground was bright under a black sky.)
+    const mu2 = dot(rd, uSun2Dir), mid: N = normalize(ro.add(rd.mul(tNear.add(tFar).mul(0.5))));
+    const second: N = vec3(1).sub(exp(betaR.mul(odR).negate())).mul(float(3 / (16 * Math.PI)).mul(mu2.mul(mu2).add(1))).mul(smoothstep(-0.12, 0.3, dot(mid, uSun2Dir))).mul(vec3(uLook.star2)).mul(uSun2).mul(0.35);
     // a rainbow: a ring of colour 42 degrees from the point opposite the star, red on the outside
     const away = dot(rd, L.negate());
     const bowAngle = away.clamp(-1, 1).acos();
@@ -104,7 +109,7 @@ export function createAtmosphere(): Mesh {
     // one under copper air was khaki). It keeps all its colour toward the rim.
     const over = select(hitPlanet, mix(float(1), float(0.35), smoothstep(0.05, 0.75, sqrt(max(discP, 0)).div(RP))), float(1));
     const lift = mix(over, mix(float(1.35), float(3.0), openSky).mul(thinHere), inside);
-    return color.mul(5).mul(lift).mul(vec3(uLook.star)).mul(uAtmo).mul(vec3(uGradeTint)).mul(select(discA.greaterThan(0), 1, 0)).add(bow.mul(vec3(uLook.star)));
+    return color.mul(vec3(uLook.star)).add(second).mul(5).mul(lift).mul(uAtmo).mul(vec3(uGradeTint)).mul(select(discA.greaterThan(0), 1, 0)).add(bow.mul(vec3(uLook.star)));
   });
   material.colorNode = scatter();
   const mesh = new Mesh(new IcosahedronGeometry(ATMO_RADIUS * 1.02, 6), material);
@@ -157,7 +162,7 @@ export function createSky(): Mesh {
   const camR = length(cameraPosition);
   // (the veil used to start lifting at 1.02, which a camera over high ground reaches: a GPU check saw faint stars by
   // day at 5 km. It now holds until well above the highest land.)
-  const veil = float(1).sub(float(1).sub(smoothstep(1.035, ATMO_RADIUS, camR)).mul(smoothstep(-0.12, 0.1, dot(cameraPosition.div(camR), uSunDir))));
+  const veil = float(1).sub(float(1).sub(smoothstep(1.035, ATMO_RADIUS, camR)).mul(daylight(cameraPosition.div(camR))));
   material.colorNode = stars.mul(pow(keepDark, 0.6)).add(nebula.mul(keepDark)).mul(veil).add(sun).add(sun2);
   const mesh = new Mesh(new SphereGeometry(400, 48, 32), material);
   mesh.frustumCulled = false;

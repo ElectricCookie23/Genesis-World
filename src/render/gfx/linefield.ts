@@ -40,9 +40,27 @@ export class LineField {
     }
   }
 
+  /** What is on the globe now, for `at`: the faces themselves may be half redrawn. */
+  private shown: Uint8Array[] = [];
   commit(): void {
+    this.shown = this.faces.map((f) => (f.image.data as Uint8Array).slice());
     for (const f of this.faces) f.needsUpdate = true;
     this.texture.needsUpdate = true;
+  }
+
+  /** How far the nearest line is from a unit direction (planet radii) and its code (0 for none near), as the shader reads them. */
+  at(x: number, y: number, z: number): { distance: number; code: number } {
+    const p = [x, y, z], axis = Math.abs(x) >= Math.abs(y) && Math.abs(x) >= Math.abs(z) ? 0 : Math.abs(y) >= Math.abs(z) ? 1 : 2, c = Math.abs(p[axis]!), s = Math.sign(p[axis]!);
+    const data = this.shown[axis * 2 + (s < 0 ? 1 : 0)];
+    if (!data) return { distance: Infinity, code: 0 };
+    const u = (axis === 0 ? -z * s : axis === 1 ? x : x * s) / c, v = (axis === 1 ? z * s : -y) / c;
+    const n = this.size, fx = Math.max(0, Math.min(n - 1.001, (u * 0.5 + 0.5) * n - 0.5)), fy = Math.max(0, Math.min(n - 1.001, (v * 0.5 + 0.5) * n - 0.5));
+    const x0 = Math.floor(fx), y0 = Math.floor(fy), sum = [0, 0, 0, 0];
+    for (let k = 0; k < 4; k++) {
+      const i = k & 1, j = k >> 1, w = (i ? fx - x0 : 1 - fx + x0) * (j ? fy - y0 : 1 - fy + y0), o = ((y0 + j) * n + x0 + i) * 4;
+      for (let q = 0; q < 4; q++) sum[q]! += data[o + q]! * w;
+    }
+    return { distance: (Math.hypot(sum[0]! - 127.5, sum[1]! - 127.5, sum[2]! - 127.5) / 127.5) * this.range, code: sum[3]! };
   }
 
   /** Stamp one straight piece between two unit directions into every face it touches. code = 1..255. */

@@ -1,5 +1,6 @@
 // Satellites: once a civilization reaches orbit, a sparse ring of small machines circles the planet.
 // They are single points of light, lit by the star, dark in the planet's shadow.
+import { daylight } from '../lighting';
 import { AdditiveBlending, InstancedBufferAttribute, MeshBasicNodeMaterial, PlaneGeometry, Vector3 } from 'three/webgpu';
 import { Copies } from './packed';
 import { attribute, cameraPosition, cos, cross, dot, float, length, max, normalize, positionGeometry, sin, smoothstep, sqrt, uniform, uv, vec3 } from 'three/tsl';
@@ -59,7 +60,7 @@ export class Satellites {
     // by day, from inside the air, the sky outshines them as it does the stars (they showed as one or two "stars" in
     // the daytime sky over a town on a real GPU)
     const camR = length(cameraPosition);
-    const veil = float(1).sub(float(1).sub(smoothstep(1.035, 1.06, camR)).mul(smoothstep(-0.12, 0.1, dot(cameraPosition.div(camR), uSunDir))));
+    const veil = float(1).sub(float(1).sub(smoothstep(1.035, 1.06, camR)).mul(daylight(cameraPosition.div(camR))));
     material.colorNode = vec3(uLook.star).mul(lit).mul(glint).mul(float(1).sub(smoothstep(0.1, 0.5, r))).mul(shown).mul(veil).mul(1.4);
     this.mesh = new Copies(g, material, count);
     this.mesh.frustumCulled = false;

@@ -2,7 +2,6 @@
 // light through and move in the wind; further out the same models are drawn as imposters (pictures
 // of them baked from three angles at load); underfoot there is a dense ring of grass and ground
 // plants. Which form grows where comes from the genes of the local plant species.
-import { lakeAt } from './rivermap';
 import {
   BufferGeometry, Color, DataTexture, DoubleSide, InstancedBufferAttribute, LinearFilter, Mesh, MeshBasicNodeMaterial,
   OrthographicCamera, PlaneGeometry, Quaternion, RGBAFormat, RenderTarget, Scene, UnsignedByteType, Vector3, type InterleavedBufferAttribute, type Texture,
@@ -141,6 +140,8 @@ export class Flora {
   private lastBuild = 0;
   private triCentre: Float32Array;
   private grassCell = 0;
+  /** Whether there is a river or a lake here: nothing that grows on land stands in it. */
+  wet: (x: number, y: number, z: number) => boolean = () => false;
   /** Living towns as x, y, z, radius, trees kept: the ground between their buildings is kept clear of plants. */
   private towns = new Float32Array(0);
   /** The towns near the patch being planted, and near the grass, same layout. */
@@ -196,7 +197,11 @@ export class Flora {
       const capSpots = smoothstep(0.75, 0.9, sin(vCard.x.mul(38)).mul(sin(vCard.y.mul(23))).mul(0.5).add(0.5));
       const capCol: N = mix(vTint, vec3(0.95, 0.92, 0.85), capSpots.mul(0.7));
       // foliage from a made model: the species' own colour over the model's light and dark
-      const massCol: N = vTint.mul(vColor).mul(vCard.w.mul(0.5).add(0.6)).mul(mix(float(0.78), float(1.12), smoothstep(0.0, 1.0, vCard.y)));
+      // (with veins that run out from the stem and fork on the way, and uneven flesh between them: a crown of one colour read as plastic)
+      const around: N = vCard.x.mul(Math.PI).add(sin(vAt.y.mul(19).add(vCard.x.mul(25))).mul(0.035));
+      const vein: N = smoothstep(0.0, 0.2, abs(sin(around.mul(11).add(0.5)))), fork: N = smoothstep(0.0, 0.3, abs(sin(around.mul(33).add(0.5))));
+      const flesh: N = sin(vAt.x.mul(31).add(sin(vAt.z.mul(23)).mul(1.7))).mul(sin(vAt.z.mul(29).add(sin(vAt.y.mul(27)).mul(1.5)))).mul(0.13).add(1);
+      const massCol: N = vTint.mul(vColor).mul(vCard.w.mul(0.5).add(0.6)).mul(mix(float(0.78), float(1.12), smoothstep(0.0, 1.0, vCard.y))).mul(vein.mul(0.3).add(0.7)).mul(mix(float(1), fork.mul(0.16).add(0.84), smoothstep(0.35, 0.6, vCard.y))).mul(flesh);
       const albedo: N = barkCol.mul(is(fp, PART.bark))
         .add(massCol.mul(is(fp, PART.mass)))
         .add(leafCol.mul(fThin.sub(is(fp, PART.petal))))
@@ -680,7 +685,7 @@ export class Flora {
           pos[ia * 3 + 2]! * w + pos[ib * 3 + 2]! * u + pos[ic * 3 + 2]! * v,
         ).normalize();
         const small = form === 'tuft' || form === 'fern' || form === 'flower';
-        if (!seaBed && lakeAt(cells, near) && Math.hypot(up.x - pos[near * 3]!, up.y - pos[near * 3 + 1]!, up.z - pos[near * 3 + 2]!) < 0.006) continue;
+        if (!seaBed && this.wet(up.x, up.y, up.z)) continue;
         // Where people have felled the woods, or fire has, the canopy is gone and only low plants are left. (Trees used to
         // stand wherever anything grew, so a land of five hundred towns was as wooded as one with none.)
         if (!seaBed && !small && genes && hash(t * 43 + k * 389) * 0.75 * height > canopy[ia]! * w + canopy[ib]! * u + canopy[ic]! * v) continue;
@@ -815,7 +820,7 @@ export class Flora {
         const veg = vegetation[cell]!;
         // (a few blades in the barest country, but none on a world where nothing lives)
         if (veg < 0.01 || hash(key + 2) > veg * 1.5 + 0.04) continue;
-        if (townsNear.length && !Flora.stands(townsNear, d[0], d[1], d[2], hash(key + 8), false)) continue;
+        if (townsNear.length && !Flora.stands(townsNear, d[0], d[1], d[2], hash(key + 8), false) || this.wet(d[0], d[1], d[2])) continue;
         const genes = this.plants.get(flora[cell]!)?.genes;
         const tHue = Math.max(0, Math.min(1, (genes ? genes[PG.LeafHue]! : 0.5) + (hash(key + 3) - 0.5) * 0.25));
         const light = 1.25 * (0.75 + 0.6 * hash(key + 4));
