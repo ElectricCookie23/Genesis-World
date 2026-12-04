@@ -175,7 +175,7 @@ describe('eras', () => {
     expect(eraOf(0)).toBe(0);
     expect(eraOf(0.22)).toBe(1);
     expect(eraOf(0.86)).toBe(6);
-    expect(eraOf(1.2)).toBe(ERAS.length - 1);
+    expect(ERAS[eraOf(1.2)]!.name).toBe('Age Beyond');
     expect(earthNote(4)).toBe('comparable to Earth around 1450');
     expect(earthNote(1)).toBe('comparable to Earth around 8000 BCE');
   });

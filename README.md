@@ -137,7 +137,7 @@ npx vite-node scripts/makeworlds.ts amber-reef-101 public/worlds
 | Option | Effect |
 |---|---|
 | `?seed=amber-reef-101` | Choose the world |
-| `&age=engines` | Open in an age of the ready-made world: `animals`, `camps`, `kilns`, `walls`, `sails`, `presses`, `engines`, `signals`, `orbit` or `beyond` |
+| `&age=engines` | Open in an age of the ready-made world: `life`, `seas`, `animals`, `giants`, `land`, `fires`, `fields`, `kilns`, `walls`, `sails`, `presses`, `engines`, `signals`, `orbit`, `beyond`, `rings`, `made-moons`, `fleets`, `war-moons` or `many-worlds` |
 | `&skip` | Skip the opening sequence |
 | `&fresh` | Ignore this seed's autosave and start again |
 | `&slot=3` | Load a named save slot |

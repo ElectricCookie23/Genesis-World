@@ -6,6 +6,9 @@ export function formatYear(y: number): string {
   return `Year ${(y / 1e9).toFixed(3)} billion`;
 }
 
+/** To the year: what a history is counted in, where `formatYear` would say the same thing for ten thousand years. */
+export const exactYear = (y: number): string => `Year ${Math.floor(y).toLocaleString('en-US')}`;
+
 export function shortYear(y: number): string {
   if (y < 10_000) return `${Math.floor(y)} y`;
   if (y < 1e6) return `${(y / 1000).toFixed(0)} ky`;

@@ -66,6 +66,27 @@ describe('E71 a tether and a ring', () => {
   });
 });
 
+describe('the far ages', () => {
+  it('moons are built, fleets fight, a war moon breaks a world, and new worlds arrive with their own life', () => {
+    const { sim } = spacefarers(SEED, { upload: false, silver: false });
+    sim.future.visitors = false;
+    inner(sim).at.ending = 1e9;
+    const worlds = sim.cosmos.bodies.length;
+    run(sim, inner(sim).at.ring! + 5 * 320 + 400);
+    const far = sim.future.far, when = (type: string): number => ofType(sim, type)[0]!.simYear;
+    expect(far.moons).toBe(3); expect(far.fleets).toBe(true); expect(far.gate).toBe(true); expect(['armed', 'fallen']).toContain(far.warMoon);
+    for (const [a, b] of [['orbital-ring', 'made-moon'], ['made-moon', 'star-fleet'], ['star-fleet', 'war-moon'], ['war-moon', 'world-broken'], ['war-moon', 'star-gate'], ['star-gate', 'world-arrives']] as const) expect(when(a)).toBeLessThan(when(b));
+    expect(ofType(sim, 'star-battle').length).toBeGreaterThan(1);
+    expect(sim.cosmos.bodies.filter((b) => b.broken).length).toBe(1);
+    expect(sim.cosmos.bodies.length).toBe(worlds + 4);
+    // and it all comes back from a save
+    const back = new Simulation(SEED, N, grid);
+    loadSimulation(back, saveSimulation(sim, 'far') as SaveState);
+    expect(back.future.info().far).toEqual(far);
+    expect(back.cosmos.bodies.length).toBe(worlds + 4);
+  });
+});
+
 describe('E72 arcologies', () => {
   it('a crowded high-tech world builds one', () => {
     const { sim } = spacefarers();

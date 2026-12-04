@@ -4,7 +4,7 @@
 import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry as Geometry, CatmullRomCurve3, CylinderGeometry, DoubleSide, IcosahedronGeometry, MeshBasicNodeMaterial, PlaneGeometry, SphereGeometry, TubeGeometry, Vector3, type BufferGeometry, type InterleavedBufferAttribute, type Texture } from 'three/webgpu';
 import { attribute, cos, cross, dot, float, floor, fract, mix, normalize, normalGeometry, positionGeometry, sin, smoothstep, step, uv, varying, vec2, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { uSunDir, uTime } from '../common';
+import { EXAG, uSeaKm, uSunDir, uTime } from '../common';
 import { Copies } from './packed';
 import type { PlanetData } from './planetdata';
 import { groundRadiusNode } from './terrain';
@@ -40,11 +40,11 @@ export function stretch(half: number, y: number): [number, number, number][][] {
 export function streetTraffic(data: PlanetData, erosionTex: Texture, from: Shared, cap: number): Copies {
   // a pod, flat underneath, on two rollers
   const pod = (): BufferGeometry => {
-    const b = new SphereGeometry(1, 9, 6).rotateZ(Math.PI / 2).scale(0.1, 0.038, 0.04), p = b.attributes.position!;
+    const b = new SphereGeometry(1, 7, 4).rotateZ(Math.PI / 2).scale(0.1, 0.038, 0.04), p = b.attributes.position!;
     for (let i = 0; i < p.count; i++) p.setY(i, 0.048 + p.getY(i) * (p.getY(i) < 0 ? 0.4 : 1));
     return b;
   };
-  const roller = (x: number): BufferGeometry => new CylinderGeometry(0.017, 0.017, 0.074, 6).rotateX(Math.PI / 2).translate(x, 0.035, 0);
+  const roller = (x: number): BufferGeometry => new CylinderGeometry(0.017, 0.017, 0.074, 5).rotateX(Math.PI / 2).translate(x, 0.035, 0);
   const g = mergeGeometries([1, -1].flatMap((lane) => [pod(), roller(0.05), roller(-0.05)].map((b) => {
     // (the second car is the first turned round)
     if (lane < 0) b.rotateY(Math.PI);
@@ -98,7 +98,9 @@ export function streetSides(data: PlanetData, erosionTex: Texture, from: Shared,
   const there: N = mix(step(0.5, d.w), step(0.34, d.w).mul(step(0.5, own)), lamp);
   const side: N = mix(float(1), step(0.75, own).mul(2).sub(1), lamp);
   const local: N = rotate((vec3 as any)(p.x, p.y, p.z.mul(side)).mul(d.x).mul(there), attribute('iQuat', 'vec4'));
-  const lift: N = dot(local, dir), at: N = normalize(dir.add(local.sub(dir.mul(lift))));
+  const lift: N = dot(local, dir), flat: N = local.sub(dir.mul(lift));
+  // (what would stand in the water is drawn back to the middle of the street, as the paving is)
+  const at: N = normalize(dir.add(flat.mul(step(float(1.00002).add(uSeaKm.mul(EXAG)), groundRadiusNode(data, erosionTex, normalize(dir.add(flat)))))));
   const material = new MeshBasicNodeMaterial({ side: DoubleSide });
   material.positionNode = at.mul(groundRadiusNode(data, erosionTex, at).add(lift));
   const night = nightAt(dir), vPart: N = varying(part), light: N = varying(attribute('iLight', 'vec3'));

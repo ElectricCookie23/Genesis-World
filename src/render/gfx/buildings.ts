@@ -120,13 +120,15 @@ type V3 = [number, number, number];
 /** A small mesh builder for boxes, roofs and rings. Every vertex carries a part id and a uv for windows. */
 class Shape {
   pos: number[] = []; nrm: number[] = []; part: number[] = []; uv: number[] = []; idx: number[] = [];
+  /** What is added from here on is built by some owners and not by others: 0 is the plain building, 1 to 4 its extras. Carried as the tenths of the part id. */
+  extra = 0;
   quad(a: V3, b: V3, c: V3, d: V3, part: number, uw = 1, vh = 1): void {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const l = Math.hypot(nx, ny, nz) || 1;
     nx /= l; ny /= l; nz /= l;
     const i = this.pos.length / 3;
-    for (const [p, u, v] of [[a, 0, 0], [b, uw, 0], [c, uw, vh], [d, 0, vh]] as [V3, number, number][]) { this.pos.push(...p); this.nrm.push(nx, ny, nz); this.part.push(part); this.uv.push(u, v); }
+    for (const [p, u, v] of [[a, 0, 0], [b, uw, 0], [c, uw, vh], [d, 0, vh]] as [V3, number, number][]) { this.pos.push(...p); this.nrm.push(nx, ny, nz); this.part.push(part + this.extra / 10); this.uv.push(u, v); }
     this.idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
   }
   private tri(a: V3, b: V3, c: V3, part: number): void {
@@ -135,7 +137,7 @@ class Shape {
     const l = Math.hypot(nx, ny, nz) || 1;
     nx /= l; ny /= l; nz /= l;
     const i = this.pos.length / 3;
-    for (const p of [a, b, c]) { this.pos.push(...p); this.nrm.push(nx, ny, nz); this.part.push(part); this.uv.push(0.5, 0.5); }
+    for (const p of [a, b, c]) { this.pos.push(...p); this.nrm.push(nx, ny, nz); this.part.push(part + this.extra / 10); this.uv.push(0.5, 0.5); }
     this.idx.push(i, i + 1, i + 2);
   }
   /** Four walls and a flat top. Sides carry `part`; uv counts windows across and floors up. */
@@ -164,6 +166,21 @@ class Shape {
       if (r1 < 1e-4) this.tri(p(a1, r0, y0), p(a0, r0, y0), [cx, y1, cz], part);
       else this.quad(p(a1, r0, y0), p(a0, r0, y0), p(a0, r1, y1), p(a1, r1, y1), part, 1, Math.max(1, Math.round((y1 - y0) / 0.3)));
     }
+  }
+  /** A round turret under a cap that swells out over it and comes to a point. */
+  turret(x: number, z: number, r: number, wall: number, top: number): void {
+    const h = top - wall;
+    this.ring(x, z, 0, r, wall, r, 8, PART.windows);
+    this.ring(x, z, wall, r, wall + h * 0.22, r * 1.4, 8, PART.roof);
+    this.ring(x, z, wall + h * 0.22, r * 1.4, wall + h * 0.55, r * 0.95, 8, PART.roof);
+    this.ring(x, z, wall + h * 0.55, r * 0.95, top, 0, 8, PART.roof);
+  }
+  /** A stalk with a swollen end: what a house breathes through. */
+  vent(x: number, z: number, y: number, top: number): void {
+    const b = top - y;
+    this.ring(x, z, y, 0.03, y + b * 0.6, 0.025, 5, PART.wall);
+    this.ring(x, z, y + b * 0.6, 0.025, y + b * 0.8, 0.07, 5, PART.wall);
+    this.ring(x, z, y + b * 0.8, 0.07, top, 0.02, 5, PART.hull);
   }
   /** A tree: a trunk and a round crown. */
   tree(x: number, z: number, y: number, h: number): void {
@@ -248,15 +265,29 @@ export function buildBuilding(kind: Building): BufferGeometry {
       // windowed walls, so that houses show lamplight at night like the larger buildings
       s.box(0, 0, 0, 1.0, 0.5, 0.7, PART.windows);
       s.gable(0, 0.5, 0, 1.1, 0.42, 0.8);
+      s.extra = 1; s.turret(0.46, 0.3, 0.16, 0.56, 1.0);
+      s.extra = 2; s.box(-0.22, 0, -0.48, 0.5, 0.34, 0.36, PART.windows); s.ring(-0.22, -0.48, 0.34, 0.36, 0.48, 0, 4, PART.roof, Math.PI / 4);
+      s.extra = 3; for (const x of [-0.28, -0.14]) s.vent(x, -0.1, 0.6, x < -0.2 ? 1.02 : 0.94);
+      // (a porch: a shell over the door, on two stalks)
+      s.extra = 4; s.quad([-0.26, 0.36, 0.6], [0.26, 0.36, 0.6], [0.2, 0.46, 0.34], [-0.2, 0.46, 0.34], PART.roof); for (const x of [-0.22, 0.22]) s.box(x, 0, 0.57, 0.025, 0.37, 0.025, PART.hull, PART.hull);
       break;
     case 'hall':
       s.box(0, 0, 0, 1.6, 0.75, 0.9, PART.windows);
       s.gable(0, 0.75, 0, 1.7, 0.5, 1.0);
       s.box(0.5, 0, 0.6, 0.5, 0.5, 0.4, PART.wall);
+      // a round end, fins up the long walls, a lantern on the ridge, a turret at the back
+      s.extra = 1; s.ring(-0.8, 0, 0, 0.42, 0.62, 0.42, 10, PART.windows); s.ring(-0.8, 0, 0.62, 0.48, 0.9, 0.34, 10, PART.roof); s.ring(-0.8, 0, 0.9, 0.34, 1.02, 0, 10, PART.roof);
+      s.extra = 2; for (const x of [-0.6, -0.2, 0.2, 0.6]) for (const z of [-1, 1]) if (z < 0 || x < 0.2) s.quad([x, 0, z * 0.45], [x, 0, z * 0.66], [x, 0.5, z * 0.56], [x, 0.74, z * 0.45], PART.wall);
+      s.extra = 3; s.ring(0, 0, 1.0, 0.13, 1.2, 0.13, 8, PART.flame); s.ring(0, 0, 1.2, 0.2, 1.35, 0, 8, PART.roof);
+      s.extra = 4; s.turret(0.72, -0.42, 0.18, 0.85, 1.35);
       break;
     case 'tower':
       s.box(0, 0, 0, 0.62, 2.3, 0.62, PART.windows);
       s.box(0, 2.3, 0, 0.42, 0.25, 0.42, PART.wall);
+      // galleries round it, a side stair in a tube, a swollen top
+      s.extra = 1; for (const y of [0.9, 1.6]) { s.ring(0, 0, y, 0.4, y + 0.06, 0.56, 10, PART.hull); s.ring(0, 0, y + 0.06, 0.56, y + 0.07, 0.4, 10, PART.wall); }
+      s.extra = 2; s.ring(-0.36, 0, 0, 0.15, 1.9, 0.13, 8, PART.windows); s.ring(-0.36, 0, 1.9, 0.17, 2.1, 0, 8, PART.roof);
+      s.extra = 3; s.ring(0, 0, 2.2, 0.3, 2.36, 0.46, 10, PART.windows); s.ring(0, 0, 2.36, 0.46, 2.62, 0, 10, PART.roof);
       break;
     case 'dome': {
       s.ring(0, 0, 0, 0.7, 0.5, 0.7, 12, PART.windows);
@@ -274,6 +305,10 @@ export function buildBuilding(kind: Building): BufferGeometry {
       s.box(0, 0, 0, 2.0, 0.62, 0.62, PART.windows);
       s.gable(0, 0.62, 0, 2.06, 0.38, 0.7);
       for (let i = 0; i < 4; i++) s.box(-0.75 + i * 0.5, 0.75, -0.12, 0.1, 0.34, 0.1, PART.wall);
+      // round bays along the front, or a turret at one end, or vents along the ridge
+      s.extra = 1; for (let i = 0; i < 4; i++) { s.ring(-0.75 + i * 0.5, 0.31, 0, 0.13, 0.48, 0.13, 7, PART.windows); s.ring(-0.75 + i * 0.5, 0.31, 0.48, 0.16, 0.6, 0, 7, PART.roof); }
+      s.extra = 2; s.turret(1.0, 0.2, 0.2, 0.72, 1.12);
+      s.extra = 3; for (let i = 0; i < 3; i++) s.vent(-0.5 + i * 0.5, 0.08, 0.8, 1.12);
       break;
     // ---- the Age of Signals: flat-roofed blocks, towers stepped back as they rise, and masts
     case 'slab':
@@ -741,7 +776,7 @@ export class Towns {
         let top = 0;
         for (let i = 0; i < at.count; i++) top = Math.max(top, at.getY(i));
         let hx = 0, hz = 0;
-        for (let i = 0; i < at.count; i++) if (at.getY(i) <= top * 0.34) { hx = Math.max(hx, Math.abs(at.getX(i))); hz = Math.max(hz, Math.abs(at.getZ(i))); }
+        for (let i = 0; i < at.count; i++) if (at.getY(i) <= top * 0.34 && Math.round(g.getAttribute('bpart').getX(i) * 10) % 10 === 0) { hx = Math.max(hx, Math.abs(at.getX(i))); hz = Math.max(hz, Math.abs(at.getZ(i))); }
         this.footprints.set(kind, [hx, hz]);
       }
       // per-building data in one shared buffer (WebGPU allows 8 vertex buffers per draw; separately these made 9)
@@ -779,6 +814,9 @@ export class Towns {
         const seaR: N = float(1).add(uSeaKm.mul(EXAG));
         const depthOk: N = shaped ? aForm.w.mul(0.00011) : float(0);
         const dry: N = boat ? float(1) : step(seaR.add(0.00002).sub(depthOk), radius);
+        // which of the extras this one was built with: two in five have each, by the building's own number
+        const tenth: N = fract((attribute('bpart', 'float') as any).add(0.02)).mul(10).floor();
+        const has: N = (max as any)(step(tenth, 0.5), step(fract(aData.y.mul(tenth.mul(17.3).add(13.7))), 0.42));
         let facing: N = normalGeometry;
         if (DRAPED.has(kind)) {
           // Streets and walls lie along the ground: every corner finds the ground under itself, where a building
@@ -807,7 +845,7 @@ export class Towns {
             const pitch: N = aStyle.x.sub(hipSteps.mul(10));
             // (system E14) a hipped roof: the ridge stops short of the ends of the house, so the roof slopes down at both
             // ends as well; half-hipped, it stops half as short
-            const ridgeIn: N = kind === 'house' || kind === 'hall' ? hipSteps.mul(0.31).mul(step(eave.add(0.01), geo.y)) : float(0);
+            const ridgeIn: N = kind === 'house' || kind === 'hall' ? hipSteps.mul(0.31).mul(step(eave.add(0.01), geo.y)).mul(step(tenth, 0.5)) : float(0);
             geo = (vec3 as any)(geo.x.mul(float(1).sub(ridgeIn)), (min as any)(geo.y, eave).add((max as any)(geo.y.sub(eave), 0).mul(pitch)), geo.z);
             // a wall goes on down into the ground, or on a slope its lower side stood in the air (not under a floor lifted on posts)
             geo = geo.sub((vec3 as any)(0, step(geo.y.abs(), 0.002).mul(step(aForm.z, 0.01)).mul(0.9), 0));
@@ -847,7 +885,7 @@ export class Towns {
           }
           // (standing in the shallows, a building's floor is at the surface less a part of its height, not on the bottom)
           const stand: N = shaped ? (max as any)(radius, seaR.sub(aData.x.mul(tall).mul(aForm.x).mul(0.45))) : radius;
-          material.positionNode = aDir.mul(stand).add(rotate(geo.mul(aData.x).mul(dry), aQuat));
+          material.positionNode = aDir.mul(stand).add(rotate(geo.mul(aData.x).mul(dry).mul(curved ? has : 1), aQuat));
         }
         const nW: N = varying(normalize(rotate(facing, aQuat)));
         const vPart: N = varying(attribute('bpart', 'float'));
@@ -1277,7 +1315,7 @@ export class Towns {
    * no street is drawn. For setting someone down in a town: on a street, not in a house.
    */
   private readonly probe = new Vector3();
-  streetNear(p: Vector3, out: Vector3): boolean {
+  streetNear(p: Vector3, out: Vector3, dry: (x: number, y: number, z: number) => boolean): boolean {
     const s = this.slots.get('road');
     if (!s || s.n === 0) return false;
     // (the pieces' numbers are read through their own accessors: all of a piece's data lies in one shared row)
@@ -1286,7 +1324,7 @@ export class Towns {
     for (let i = 0; i < s.n; i++) {
       const dx = dir.getX(i) - p.x, dy = dir.getY(i) - p.y, dz = dir.getZ(i) - p.z;
       const d = dx * dx + dy * dy + dz * dz;
-      if (d < near && !this.solidAt(this.probe.set(dir.getX(i), dir.getY(i), dir.getZ(i)), EYE_HEIGHT)) { near = d; best = i; }
+      if (d < near && dry(dir.getX(i), dir.getY(i), dir.getZ(i)) && !this.solidAt(this.probe.set(dir.getX(i), dir.getY(i), dir.getZ(i)), EYE_HEIGHT)) { near = d; best = i; }
     }
     if (best < 0) return false;
     out.set(dir.getX(best), dir.getY(best), dir.getZ(best));

@@ -33,6 +33,10 @@ export interface Body {
   /** 0 sterile, 1 microbes, 2 living mats, 3 a thin green. */
   lifeStage: number;
   lifeEvent: number;
+  /** Came into this system from elsewhere, in the far ages. */
+  guest?: boolean;
+  /** Broken to rubble by a war moon. */
+  broken?: boolean;
 }
 
 /** A nearby star that ships can be sent to. Its world is a real one: the seed code opens it. */
@@ -83,7 +87,7 @@ export interface CosmosInfo {
   starPhase: number;
   swell: number;
   au: number;
-  bodies: { name: string; kind: BodyKind; au: number; period: number; phase: number; size: number; hue: number; life: number; lifeStage: number; lifeSince: number }[];
+  bodies: { name: string; kind: BodyKind; au: number; period: number; phase: number; size: number; hue: number; life: number; lifeStage: number; lifeSince: number; guest?: boolean; broken?: boolean }[];
   /** The gas giant's slow cycle: where it is in it (0 = comets fall inward) and how long it lasts. */
   giantCycle: number;
   giantPhase: number;
@@ -223,6 +227,14 @@ export class Cosmos {
       causes: [impact.id], importance: 2, data: { body: b.name },
     });
     b.life = 0.004; b.lifeSince = sim.simYear; b.lifeStage = 1; b.lifeEvent = ev.id;
+  }
+
+  /** A world comes into the system from elsewhere and stays (the Age of Many Worlds). It brings its own life. `r` is the caller's, so that nothing else changes. */
+  arrive(r: RNG, year: number): Body {
+    const au = this.au * (1.15 + 0.2 * this.bodies.filter((b) => b.guest).length);
+    const b: Body = { name: placeName(r), kind: r.chance(0.7) ? 'rock' : 'ice', au, period: Math.pow(au, 1.5), phase: r.next(), size: r.range(0.5, 1.5), hue: r.next(), life: 0.6, room: 0.6, lifeSince: year, lifeStage: 3, lifeEvent: -1, guest: true };
+    this.bodies.push(b);
+    return b;
   }
 
   /** A wandering planet passes through the system: the home world's path is bent, its axis rocked, and comets shaken loose. */
@@ -382,7 +394,7 @@ export class Cosmos {
   info(sim: Simulation): CosmosInfo {
     return {
       starName: this.starName, starPhase: this.starPhase, swell: this.swell, au: this.au,
-      bodies: this.bodies.map((b) => ({ name: b.name, kind: b.kind, au: b.au, period: b.period, phase: b.phase, size: b.size, hue: b.hue, life: b.life, lifeStage: b.lifeStage, lifeSince: b.lifeSince })),
+      bodies: this.bodies.map((b) => ({ name: b.name, kind: b.kind, au: b.au, period: b.period, phase: b.phase, size: b.size, hue: b.hue, life: b.life, lifeStage: b.lifeStage, lifeSince: b.lifeSince, guest: b.guest, broken: b.broken })),
       giantCycle: this.cycle, giantPhase: this.giantPhase(sim.simYear, sim.cometNext), nextComet: sim.cometNext,
       flybys: this.flybys, bursts: this.bursts, stars: this.stars, fleets: this.fleets, reports: this.reports,
     };

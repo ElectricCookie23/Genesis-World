@@ -49,6 +49,8 @@ import { MachineCities } from './gfx/machinecities';
 import { Traffic } from './gfx/traffic';
 import { Visitors, type VisitKind } from './gfx/visitors';
 import { SkyWorks, type SkyBody } from './gfx/skyworks';
+import { FarSky } from './gfx/farsky';
+import type { FarWorks } from '../sim/future';
 import { Towns } from './gfx/buildings';
 import { Tornadoes, type Twister } from './gfx/tornado';
 import { Caves, buildRibcage } from './gfx/landmarks';
@@ -122,6 +124,7 @@ export class GenesisScene {
   satellites?: Satellites;
   /** The other worlds of the system, the dark world passing, the collectors round the star, the wreckage in orbit. */
   skyworks?: SkyWorks;
+  readonly farSky = new FarSky();
   towns?: Towns;
   tornadoes?: Tornadoes;
   caves?: Caves;
@@ -298,8 +301,10 @@ export class GenesisScene {
   private afootEye = 0;
 
   /** What the worker reports of the star system and of what a late people has put in the sky. */
-  setSkyWorks(homeAu: number, bodies: SkyBody[], linked: boolean, shade: number, debris: number, closed: boolean): void {
-    this.skyworks?.setSystem(homeAu, bodies, linked);
+  setSkyWorks(homeAu: number, bodies: (SkyBody & { guest?: boolean; broken?: boolean })[], linked: boolean, shade: number, debris: number, closed: boolean, far?: FarWorks): void {
+    // (worlds that came from elsewhere, and what is left of a broken one, are near enough to be drawn as themselves)
+    this.skyworks?.setSystem(homeAu, bodies.filter((b) => !b.guest && !b.broken), linked);
+    if (far) this.farSky.set(far, bodies.filter((b) => b.guest), bodies.some((b) => b.broken));
     this.skyworks?.setWorks(shade, debris, closed);
   }
 
@@ -328,6 +333,13 @@ export class GenesisScene {
   /** How many cities the machines have built for themselves. */
   setMachineCities(count: number): void { this.machineCities?.set(count, this.lastCells, this.townCells); }
   private visitors?: Visitors;
+
+  /** A battle between fleets, or a world being broken, is played out in seconds whatever the speed of the years. */
+  showFar(what: 'battle' | 'break'): void {
+    const c = this.cam.camera, e = c.matrixWorld.elements, right = new Vector3(e[0]!, e[1]!, e[2]!), up = new Vector3(e[4]!, e[5]!, e[6]!);
+    if (what === 'battle') this.farSky.fight(50, c.position, right, up, this.time);
+    else this.farSky.breakWorld(c.position, new Vector3(-e[8]!, -e[9]!, -e[10]!), right, up, this.time);
+  }
 
   showRogue(seconds: number): void {
     const e = this.cam.camera.matrixWorld.elements;
@@ -524,6 +536,7 @@ export class GenesisScene {
     this.scene.add(this.satellites.mesh);
     this.skyworks = new SkyWorks(seedHash(`skyworks:${seed}`));
     for (const m of this.skyworks.meshes) this.scene.add(m);
+    this.scene.add(this.farSky.group);
     // the other planets of this system, placed along a tilted band of sky
     {
       let h = seedHash(`system:${seed}`);
@@ -1113,7 +1126,7 @@ export class GenesisScene {
       (uLook.star.value as Vector3).copy(this.starBase.color).lerp(this.starTmp.set(1.0, 0.36, 0.14).multiplyScalar(Math.max(this.starBase.color.x, this.starBase.color.y, this.starBase.color.z)), old * 0.8);
     }
     // (the age the leading country has reached, which is ahead of what any one town knows)
-    if (this.towns) this.towns.worldTech = Math.max(stats.maxTech, stats.history ? ERAS[Math.max(0, Math.min(ERAS.length - 1, stats.topEra ?? 0))]!.from + 0.05 : 0);
+    if (this.towns) this.towns.worldTech = Math.min(Math.max(stats.maxTech, stats.history ? ERAS[Math.max(0, Math.min(ERAS.length - 1, stats.topEra ?? 0))]!.from + 0.05 : 0), 1.3);
     this.satellites?.set(stats.maxTech >= 0.9 && stats.settlements > 0 ? Math.min(1, (stats.maxTech - 0.9) * 12 + 0.3) : 0);
     if (this.data) this.data.storms = stats.storms;
     if (this.clouds && this.grid) {
@@ -1216,6 +1229,7 @@ export class GenesisScene {
     // (at the fast speeds the other worlds would leap about the sky every frame: they keep the places they had)
     if (this.yearsPerSecond <= 5) this.skyYear = this.simYearShown;
     this.skyworks?.update(this.time, this.skyYear, uSunDir.value as Vector3);
+    this.farSky.update(this.time, dt, this.cam.camera.position);
     if (this.cometMesh) {
       const age = this.time - this.cometFrom;
       const on = age >= 0 && age < this.cometFor;

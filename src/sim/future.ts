@@ -5,6 +5,7 @@
 // E73 engineered life that escapes.            E78 geoengineering, which can backfire.
 // E74 de-extinction.                           E79 the ways it can end.
 // E75 uplift of another species.               E80 a swarm of collectors round the star.
+// And past the ring, the far ages: made moons, fleets, war moons, and worlds that come here from elsewhere.
 //
 // One clock drives it all: the years a people has lived on with the means of the space age. Each step waits for
 // its year, for the knowledge, and sometimes for a reason (a crowded world, a climate gone wrong). The dates and
@@ -13,7 +14,9 @@
 import { hashSeed, RNG } from './rng';
 import type { Simulation } from './simulation';
 import type { SimEvent } from './events';
-import { G, GENE_COUNT } from './genetics';
+import { G, GENE_COUNT, PG } from './genetics';
+import { SLOTS } from './plants';
+import { FAR_ERA } from './history/eras';
 import type { Settlement } from './civilization';
 
 export type Origin = 'engineered' | 'revived' | 'uplifted' | 'arrived';
@@ -28,7 +31,19 @@ export const ENDING_TEXT: Record<Exclude<Ending, ''>, [string, string]> = {
   withdrawal: ['The lights go out', 'One by one the cities go dark, not in ruin but switched off. Whoever they became no longer needs streets or windows. The monuments are kept clean by machines, and nothing else on the planet shows they are still here.'],
 };
 
+/** What the far ages have put in the sky. */
+export interface FarWorks {
+  /** Moons that were built: 1.4 is one finished and the next four tenths done. */
+  moons: number;
+  fleets: boolean;
+  /** A weapon the size of a moon. */
+  warMoon: '' | 'building' | 'armed' | 'fallen';
+  /** A ring that ships come and go through, from other stars. */
+  gate: boolean;
+}
+
 export interface FutureInfo {
+  far: FarWorks;
   /** 0 nothing, 1 a tether to orbit, 2 a ring round the world. */
   ring: number;
   ringCell: number;
@@ -66,6 +81,9 @@ export class Future {
   shade = 0;
   projects = 0;
   private nextProject = 0;
+  far: FarWorks = { moons: 0, fleets: false, warMoon: '', gate: false };
+  private nextBattle = -1;
+  private battles = 0;
   ending: Ending = '';
   private seen = 0;
   /** Ships from elsewhere that have come, when the next one does (clock years), and the event of the last. */
@@ -93,6 +111,8 @@ export class Future {
     if (this.noted[key] === undefined) this.noted[key] = make().id;
     return this.noted[key]!;
   }
+  /** The far ages have begun and have not all come yet. */
+  get unfolding(): boolean { return this.ring >= 2 && !this.ending && !this.did('world-arrives-3'); }
   private did(key: string): boolean { return this.noted[key] !== undefined; }
 
   step(sim: Simulation, dt: number): void {
@@ -137,6 +157,8 @@ export class Future {
       sim.climate.ringShadow = Math.max(sim.climate.ringShadow, 0.35);
       this.once('ring', () => sim.emit({ type: 'orbital-ring', cellId: this.ringCell, title: 'The ring is closed', description: 'The stations along the equator have been joined, span by span, into one structure that circles the world. At noon its shadow crosses the ground as a line a few fields wide. At night it is a second horizon of lights.', causes: [this.noted['tether'] ?? cause], importance: 3 }));
     }
+
+    if (this.ring >= 2) this.farther(sim, t, top());
 
     // ---- E72 arcologies and sea cities: built when there is a reason
     if (t >= this.at.arcology! && civ.maxTech >= 1.1) {
@@ -250,6 +272,92 @@ export class Future {
 
   /** A number for this visit that does not draw on the stream every other thing here is drawn from. */
   private dice(k: number): number { return new RNG(hashSeed(`visit:${this.at.tether}:${this.visits}:${k}`)).next(); }
+
+  /** Luck for the far ages, 0..1, that draws on no stream of random numbers. */
+  private fate(what: string): number { return new RNG(hashSeed(`far:${this.at.tether}:${what}`)).next(); }
+
+  /** The far ages. Each begins two or three centuries after the last, and what is built in one is still there in the next. */
+  private farther(sim: Simulation, t: number, st: Settlement): void {
+    const civ = sim.civ, far = this.far;
+    const since = (age: number): number => t - this.at.ring! - age * 230 - (age ? 80 * this.fate(`age${age}`) : 0);
+    let age = 0;
+    while (age < 4 && since(age + 1) >= 0) age++;
+    if (civ.historyActive) civ.h.topEra = Math.max(civ.h.topEra, FAR_ERA + age);
+    const tell = (key: string, title: string, description: string, importance: 1 | 2 | 3, after: string, data?: SimEvent['data'], speciesIds?: number[]): number =>
+      this.once(key, () => sim.emit({ type: key.replace(/-?\d+$/, ''), cellId: st.cell, title, description, causes: [this.noted[after] ?? this.spaceEvent].filter((x) => x >= 0), importance, data, speciesIds }));
+
+    // ---- moons that were built
+    if (age >= 1) {
+      far.moons = Math.max(far.moons, Math.min(3, 0.4 + since(1) / 110));
+      const said = ['A moon is built', 'A second made moon', 'A third made moon'];
+      const how = [`It began as a yard for ships. Now it is round, and has its own tides, its own weather indoors, and a name: the people of ${st.name} can see the streets on it at night.`, 'It hangs lower than the first and turns faster. There are children on it who have never stood on the world below, and do not care to.', 'It was built hollow, with its farms on the inside. From the ground it shines a little, like a lamp behind paper.'];
+      for (let i = 0; i < Math.floor(far.moons); i++) tell(`made-moon-${i}`, said[i]!, how[i]!, i ? 2 : 3, i ? `made-moon-${i - 1}` : 'ring');
+    }
+    // ---- fleets, and what fleets are for
+    if (age >= 2) {
+      far.fleets = true;
+      tell('star-fleet', 'The fleets go up', `Hulls longer than ${st.name} is wide are drawn out of the yards one after another and hang in rows above the world. They are said to be for carrying things.`, 3, 'made-moon-0');
+      if (this.nextBattle < 0 || this.nextBattle > t + 400) this.nextBattle = t + 50;
+      if (t >= this.nextBattle) {
+        const n = this.battles++, won = this.fate(`battle${n}`) < 0.65, foe = this.elsewhere(2);
+        this.nextBattle = t + 80 + 140 * this.fate(`gap${n}`);
+        if (!won) st.pop *= 0.85;
+        tell(`star-battle-${n}`, won ? `The ${foe} fleet is broken above ${st.name}` : `The ${foe} break through over ${st.name}`,
+          won ? `For a night there are more lights in the sky than stars, and they are moving. In the morning pieces of ${foe} ships come down burning over the sea, and people stand on the roofs and count them.` : `The line above the world does not hold. ${st.name} burns in three places before the yards can send up more, and the ${foe} leave when they choose to.`, 2, 'star-fleet', { won: won ? 1 : 0 });
+      }
+    }
+    // ---- a weapon the size of a moon, what it does, and what becomes of it
+    if (age >= 3) {
+      const s = since(3), doomed = sim.cosmos.bodies[2];
+      tell('war-moon', 'Something is being built behind the moons', 'It is round, and it is in slices, like a fruit held apart by its stone. No one has said what it is for. No one who works on it has come home to be asked.', 3, 'star-fleet');
+      if (!far.warMoon) far.warMoon = 'building';
+      if (s >= 60 && far.warMoon === 'building') { far.warMoon = 'armed'; tell('war-moon-lit', 'The war moon is lit', 'The light between its slices comes on, and does not go off. Every country in the world, and several that are not in this world, send someone to ask what is wanted of them.', 2, 'war-moon'); }
+      if (s >= 100 && far.warMoon === 'armed' && doomed && !doomed.broken) {
+        doomed.broken = true; doomed.life = 0; doomed.lifeStage = 0;
+        this.regard = Math.max(-1, this.regard - 0.5);
+        tell('world-broken', `${doomed.name} is gone`, `It took less time than it takes to say it. A line of light went out from the war moon, and where ${doomed.name} had been since before there was anyone to name it there is a cloud, spreading. It was done to show that it could be.`, 3, 'war-moon');
+      }
+      if (s >= 170 && far.warMoon === 'armed' && this.fate('fall') < 0.7) {
+        far.warMoon = 'fallen';
+        tell('war-moon-falls', 'The war moon is put out', 'A few small ships went in between the slices, where nothing large could follow. The light came on, as it did before, and this time it stayed inside. The slices are still up there, drifting a little further apart each year.', 3, 'world-broken');
+      }
+    }
+    // ---- worlds that come here, and bring what lives on them
+    if (age >= 4) {
+      far.gate = true;
+      tell('star-gate', 'A door is opened', 'Between the made moons they have hung a ring that is wider than a sea, with nothing in it. On the first day the nothing ripples, and a ship comes out that no one here sent.', 3, 'star-fleet');
+      for (let i = 0; i < 4; i++) if (since(4) >= 30 + i * 110 && !this.did(`world-arrives-${i}`)) this.newWorld(sim, i, st, tell);
+    }
+  }
+
+  private newWorld(sim: Simulation, i: number, st: Settlement, tell: (key: string, title: string, description: string, importance: 1 | 2 | 3, after: string, data?: SimEvent['data'], speciesIds?: number[]) => number): void {
+    const r = new RNG(hashSeed(`world:${this.at.tether}:${i}`)), world = sim.cosmos.arrive(r, sim.simYear), region = sim.regions.regionOf[st.cell]!;
+    // a plant of that world that can stand this one's weather (it keeps the leaf and the thirst of what grows here), and is like nothing here otherwise
+    const grows = sim.plants.species[sim.plants.dominant[region]!];
+    if (grows && !grows.aquatic) {
+      const g = grows.genes.slice();
+      for (const k of [PG.LeafHue, PG.FlowerHue, PG.Fruit, PG.Thorns]) g[k] = r.next();
+      g[PG.Height] = r.range(0.5, 1); g[PG.Glow] = r.range(0.6, 1); g[PG.Growth] = 0.8; g[PG.Dispersal] = 0.9;
+      const sp = sim.plants.addSpecies(g, -1, sim.simYear);
+      for (const at of [region, ...Array.from({ length: sim.regions.grid.ncount[region]! }, (_, j) => sim.regions.grid.neighbors[region * 6 + j]!)]) {
+        if (sim.regions.land[at]! <= 0.2) continue;
+        // (land here is full: it takes the place of whatever was doing worst)
+        const c = sim.plants.slotCover.subarray(at * SLOTS, (at + 1) * SLOTS);
+        if (!sim.plants.seed(at, sp.id, 0.25)) { c[c.indexOf(Math.min(...c))] = 0; sim.plants.seed(at, sp.id, 0.25); }
+      }
+    }
+    // and an animal
+    const like = sim.creatures.species.filter((s) => s.extinctYear < 0 && s.ref[G.Water]! < 0.4 && !sim.civ.sapient.includes(s.id)).sort((a, b) => b.pop - a.pop)[0];
+    let animal = null;
+    if (like) {
+      const g = Array.from(like.ref);
+      for (const k of [G.Hue, G.Hue2, G.PatternType, G.LimbPairs, G.LimbType, G.Neck, G.Ornament, G.EyeCount, G.Size]) g[k] = r.next();
+      g[G.Glow] = r.range(0.4, 1); g[G.LimbPairs] = Math.max(0.3, g[G.LimbPairs]!);
+      animal = sim.releaseSpecies(st.cell, g);
+    }
+    const ev = tell(`world-arrives-${i}`, `${world.name} comes to stay`, `${['Its own star was dying, so it was moved.', 'It had been adrift for longer than there has been life here, and was caught.', 'Its people steered it here, and asked first.', 'No one steered it. It simply comes in from the dark one year, slows, and stops.'][i]} ${world.name} now circles this star, near enough to see its seas. Within a year its seed is found growing outside ${st.name}${animal ? `, and something is eating it: ${animal.name}` : ''}.`, 3, 'star-gate', { hue: world.hue }, animal ? [animal.id] : []);
+    if (animal) animal.eventId = ev;
+  }
 
   /** Four peoples of other worlds come to this one, each with its own name and its own reasons. */
   private elsewhere(kind: number): string {
@@ -403,6 +511,6 @@ export class Future {
   }
 
   info(): FutureInfo {
-    return { ring: this.ring, ringCell: this.ringCell, arcologies: this.arcologies, origins: this.origins, machines: this.machines, machineCities: this.did('machine-cities') ? 1 + Math.max(0, Math.floor((this.clock - this.at.machines! - 400) / 30)) : 0, uploaded: this.uploaded, shade: this.shade, projects: this.projects, ending: this.ending };
+    return { far: this.far, ring: this.ring, ringCell: this.ringCell, arcologies: this.arcologies, origins: this.origins, machines: this.machines, machineCities: this.did('machine-cities') ? 1 + Math.max(0, Math.floor((this.clock - this.at.machines! - 400) / 30)) : 0, uploaded: this.uploaded, shade: this.shade, projects: this.projects, ending: this.ending };
   }
 }

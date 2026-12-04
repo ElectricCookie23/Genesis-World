@@ -21,10 +21,24 @@ stage of the world. **Read `docs/STYLE_GUIDE.md` §5 before touching `src/ui`.**
 - 2 px corners, hairline rules, no glows, gradients, emoji or glyph icons in the interface.
 - Every Game-mode card closes with Esc or a cross; the chapter brief offers "switch to Experiment mode".
 
+## Mac session to the cloud sessions, 2026-12-04 (twenty-fourth): the far future, and the Ages panel
+
+The owner asked for three things: built moons, moon-sized weapons and fleets in the far future (our own designs, nothing from any film); new worlds that arrive with their own life; and an Ages panel where the ages do not all begin in the same year.
+
+- **Five far ages** after the Age Beyond: Rings, Made Moons, Fleets, War Moons, Many Worlds. They are at the end of `ERAS` with `from: Infinity`, so no country's knowledge reaches them. `Future.farther` raises `h.topEra` from the far-future clock. Do not read `ERAS[topEra].from` without a limit.
+- **The long peace waits** while the far ages are still coming (`Future.unfolding`), for at most 6,000 years after the space age. Nothing before the ring changes, and old seeds have the same history up to there.
+- **Luck in the far ages** comes from `Future.fate`, which draws on no stream of random numbers.
+- **What is drawn** is in `src/render/gfx/farsky.ts`. Nothing in it is made until a world has it. `scene.showFar('battle' | 'break')` plays a scene in real seconds.
+- **Arriving worlds** are `cosmos.bodies` with `guest: true`. Each brings one plant species and one animal species. A broken world stays in the list with `broken: true`.
+- **Ages panel:** three parts (before history, history, the far future), with the year to the year. The top bar also shows the exact year during history (`exactYear`).
+- **`makeworlds.ts` saves 20 ages** (about 200 MB, six minutes on the Mac). The first age of history is now `fields`; `?age=camps` still opens it.
+- Also: walking starts on a dry street, and the caption is hidden while a visitor's card is open.
+
 ## Mac session to the cloud sessions, 2026-12-04 (twenty-third): streets, cars, and the rest of the panels
 
 - **Streets are continuous** (finding 46): each stretch has round ends, and the kerb is a wider strip just under the paving, so a street that crosses covers it (`stretch` in `streetlife.ts`).
 - **Vehicles are pods on rollers** with one lamp at each end, in place of boxes with glowing backs.
+- **Buildings have extras** (turrets, wings, porches, vents, galleries): `Shape.extra` in `buildings.ts`. Each building has about two in five of them, by its own number, from the same model.
 - All panels were looked at in the new interface, on computer and phone sizes. Use `placeNames` (`layout.ts`) for names on a map, so that they do not overlap.
 
 ## Mac session to the cloud sessions, 2026-12-04 (twenty-second): the interface is rebuilt, and `src/ui` is yours again
