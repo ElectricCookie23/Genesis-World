@@ -14,7 +14,7 @@ import { GoToMenu, MoreMenu } from './menus';
 import { VisitCard } from './visit';
 import { EventFeed, GAME_NAME, ModeChooser, ModeSwitch, TrialCard } from './modes';
 import { bigNumber, formatYear } from './format';
-import { LEFT_REACH, hueOf, narrationPlace } from './layout';
+import { LEFT_REACH, hueOf, epochOf, narrationPlace } from './layout';
 import { DynastyPanel } from './dynasty';
 import { LanguagesPanel } from './tongues';
 import { GalleryPanel } from './gallery';
@@ -83,6 +83,9 @@ export function App() {
   const hidden = s.uiHidden || s.postcard || !!s.film || s.walking || s.skyView;
   // the interface takes its colour from this world's own sky
   useEffect(() => { if (s.seed) document.documentElement.style.setProperty('--hue', hueOf(worldLook(s.seed).skyColor).toFixed(0)); }, [s.seed]);
+  // and its palette from where the world has got to: rock, mats, the first oxygen, wild life, then the ages of a people
+  const epoch = epochOf(st);
+  useEffect(() => { document.documentElement.dataset.epoch = epoch; }, [epoch]);
   const topRow = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = topRow.current;

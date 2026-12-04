@@ -15,6 +15,20 @@ export function hueOf([r, g, b]: readonly [number, number, number]): number {
   return (Math.atan2(0.0259 * l + 0.7828 * m - 0.8087 * s, 1.978 * l - 2.4286 * m + 0.4506 * s) * 180 / Math.PI + 360) % 360;
 }
 
+/** The look of the interface for where the world has got to (docs/STYLE_GUIDE.md §5): bare rock, microbial mats, the
+ *  first oxygen, wild life, then the ages of a people by the furthest any of them has come. Each has its own palette,
+ *  taken from what that time is made of (lava and sulphur; mats and banded iron; chlorophyll and sea; pollen and leaf;
+ *  firelight and ochre; bronze and lapis; paper and printer's red; sodium lamps and steel; spacecraft orange). */
+export type Epoch = 'rock' | 'mats' | 'bloom' | 'wild' | 'camps' | 'kilns' | 'press' | 'engines' | 'orbit';
+export function epochOf(st: { stage: string; history?: boolean; settlements?: number; topEra?: number } | null | undefined): Epoch {
+  if (!st) return 'rock';
+  if ((st.settlements ?? 0) > 0) {
+    const e = st.topEra ?? 0;
+    return e >= 8 ? 'orbit' : e >= 6 ? 'engines' : e === 5 ? 'press' : e >= 2 ? 'kilns' : 'camps';
+  }
+  return st.stage === 'animals' ? 'wild' : st.stage === 'algae' ? 'bloom' : st.stage === 'microbes' ? 'mats' : 'rock';
+}
+
 /** The most the line of narration across the bottom of the screen is wide: 760 pixels, or 88 in a hundred of a narrow screen. */
 export function narrationWidth(screen: number): number {
   return Math.min(760, 0.88 * screen);

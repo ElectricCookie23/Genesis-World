@@ -724,13 +724,13 @@ export function Experiments() {
         {game && <div class={css.campBank}><span class={css.insight}>◆ {s.campaign!.insight}</span><span class={css.sub}>Insight to spend. Each nudge shows its price; more kinds open as the mission goes on.</span></div>}
         {!s.handsOff && shown.map(([g, about, tools]) => (
           <div key={g}>
-            <div class={css.toolGroup}><b>{GROUP_TAB[g]?.[0] ?? g}</b><span class={css.sub}>{about}</span>{open && !open.has(g) && <span class={css.campLocked}>🔒︎ opens later in the mission</span>}</div>
+            <div class={css.toolGroup}><b>{GROUP_TAB[g]?.[0] ?? g}</b><span class={css.sub}>{about}</span>{open && !open.has(g) && <span class={css.campLocked}>opens later in the mission</span>}</div>
             {tools.map(([id, name, what]) => (
               <Fragment key={id}>
                 <button class={`${css.tool} ${s.tool === id ? css.toolOn : ''}`} aria-pressed={s.tool === id} disabled={!!open && (!open.has(g) || nudgePrice(s.campaign!, id) > s.campaign!.insight) && s.tool !== id} onClick={() => update({ tool: s.tool === id ? '' : id, predict: null })}>
-                  <i aria-hidden="true">{TOOL_MARK[id] ?? '\u2022'}</i>
+                  <i aria-hidden="true">{(TOOL_MARK[id] ?? '\u2022') + '\uFE0E'}</i>
                   <span><b>{name}</b><span class={css.sub}>{what}</span></span>
-                  <em>{s.tool === id ? 'click the planet · cancel' : open ? (open.has(g) ? `${nudgePrice(s.campaign!, id)} ◆${s.campaign!.discount === id ? ' (half price)' : ''}` : '🔒︎') : 'choose'}</em>
+                  <em>{s.tool === id ? 'click the planet · cancel' : open ? (open.has(g) ? `${nudgePrice(s.campaign!, id)} ◆${s.campaign!.discount === id ? ' (half price)' : ''}` : 'locked') : 'choose'}</em>
                 </button>
                 {s.tool === id && <Predict tool={id} />}
               </Fragment>

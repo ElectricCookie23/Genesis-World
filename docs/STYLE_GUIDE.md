@@ -51,24 +51,51 @@ with a date or a place.
 
 All tokens are defined once at the top of `src/ui/ui.module.css`. Use the variable, not the raw value.
 
-**The interface takes its colour from the world.** `--hue` is the hue of this world's own sky (`hueOf` in `layout.ts`, set
-by `App`). Every surface, ink and accent is an `oklch()` of that hue at a fixed lightness, so each world looks its own
-and text reads the same on all of them.
+**The interface is the mission's own equipment: a field logbook and its instruments.** It is read like a printed survey
+sheet, not like a software dashboard.
+
+**Its colours follow the world.** App sets `data-epoch` on the page from where the world has got to (`epochOf` in
+`layout.ts`), and each stage has five colours taken from what that time is made of. They ease from one stage to the next
+over four seconds, as the world itself changes.
+
+| Epoch | When | Ground, accent, learning colour |
+|---|---|---|
+| `rock` | a bare world | basalt; lava; sulphur |
+| `mats` | microbes | dark green-grey; the blue-green of the first makers of oxygen; the red of the iron it rusted |
+| `bloom` | algae, oxygen rising | sea-dark; chlorophyll; open sea |
+| `wild` | animals | moss-dark; pollen; leaf |
+| `camps` | the first settlements | hearth-brown; firelight; red ochre |
+| `kilns` | kilns, walls, sails | fired-clay dark; bronze; lapis |
+| `press` | the printing press | ink-dark; paper; the printer's red |
+| `engines` | engines and signals | soot; sodium lamps; steel |
+| `orbit` | orbit and beyond | night; spacecraft orange; the blue of a planet seen from above |
 
 | Token | Use |
 |---|---|
-| `--well`, `--surface`, `--raised`, `--line` | The ground of a drawing; panels and the frame; hovered or chosen things; rules and borders |
+| `--surface`, `--well`, `--raised`, `--line` | Panels and the frame; behind a drawing; hovered or chosen things; rules and borders |
 | `--ink-strong`, `--ink`, `--ink-soft` | Titles; text; labels and secondary text |
-| `--accent`, `--accent-soft`, `--on-accent` | The one highlight colour, a wash of it, and text set on it |
-| `--learn`, `--learn-soft` | What is learnt (the science, the "Now" card) and the Insight it earns: the hue across from the sky's |
+| `--accent`, `--accent-soft`, `--on-accent` | The stage's one highlight colour, a wash of it, and text set on it |
+| `--learn`, `--learn-soft` | What is learnt (the science, the "Now" card) and the Insight it earns |
 | `--good`, `--bad` | Good or bad for life. The same on every world |
 
 Colour never carries meaning alone: a change also has an arrow and a sign, and a warning also has a word.
 
-- **Type:** Archivo everywhere (`--face`), 600 for titles, 400 for text, 13.5 px and never under 11. Titles of the game and the
-  year are set a little wide (`font-stretch`). Figures are tabular. Species names are in italics. Sentence case, no spaced capitals.
-- **Shape:** 5 or 6 px corners on what floats, none on what is part of the frame. No blur and no shadows.
-- **Motion:** things enter in a quarter to half a second. Nothing flashes. All of it stops under `prefers-reduced-motion`.
+- **Type: two faces, each with a job.** IBM Plex Sans Condensed (`--face`) is the instrument face: labels, figures,
+  controls, the strip and the rail. Source Serif 4 (`--read`) is the book face: headings, the chronicle, cards, the brief
+  of a chapter, the narration and anything read as prose. Figures are tabular. Species names are in italics. Sentence
+  case, no spaced capitals, no monospace.
+- **Shape:** 2 px corners, hairline rules. A box that names what it holds has its label set into its top rule, as on a
+  specimen label (`.learn`, `.campGoal`). No blur, no shadows, no glows, no gradients on the interface, no coloured
+  stripe down one side of a box.
+- **No emoji and no glyph icons in the interface.** Marks are drawn (`icons.tsx`, the stars in `campaign.tsx`) or are
+  words. A glyph that has to stay (an event's mark in the chronicle) is forced to text with U+FE0E.
+- **Lists of choices are ruled rows**, not grids of boxes with an icon on top (the mode chooser, the chapters).
+- **Motion:** things enter in a quarter to half a second. Nothing flashes or bounces. All of it stops under
+  `prefers-reduced-motion`.
+
+What this look avoids, and why: the tells of a template interface (one hue tinted through everything, purple or cyan
+accents on near-black, frosted glass, glows, uppercase spaced labels, monospace for a "technical" feel, emoji as icons,
+grids of identical cards, every box rounded and shadowed). See the notes of 2026-12-04 in `docs/DECISIONS_FIX.md`.
 
 ## 6. Layout: a frame round the picture
 

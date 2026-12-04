@@ -10,7 +10,7 @@ import css from './ui.module.css';
 const GROUP_NAME: Record<string, string> = { Ecological: 'Life', Environmental: 'Climate', Geological: 'Rock', Astronomical: 'Sky', Cosmic: 'Cosmos' };
 
 function Stars({ n, of = 3 }: { n: number; of?: number }) {
-  return <span class={css.stars} aria-label={`${n} of ${of} stars`}>{Array.from({ length: of }, (_, i) => <i key={i} class={i < n ? css.starOn : ''}>★</i>)}</span>;
+  return <span class={css.stars} aria-label={`${n} of ${of} stars`}>{Array.from({ length: of }, (_, i) => <i key={i} class={i < n ? css.starOn : ''}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.5 5.4 5.9.7-4.4 4 1.2 5.8L10 14.8l-5.2 2.9L6 11.9l-4.4-4 5.9-.7z" fill={i < n ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" /></svg></i>)}</span>;
 }
 
 /** Beside the title: the chapter, its progress, and the Insight in hand. */
@@ -36,7 +36,7 @@ export function CampaignHud() {
       )}
       {!finished && !s.stats?.history && (
         <button class={css.campSkip} disabled={s.stats?.skipTo != null} onClick={(e) => { e.stopPropagation(); actions.campaignSkip(); }} onKeyDown={(e) => e.stopPropagation()} title="Run time forward until this chapter's objective is met">
-          {s.stats?.skipTo != null ? '⏩ skipping ahead…' : '⏩ Skip ahead to the objective'}
+          {s.stats?.skipTo != null ? 'skipping ahead…' : 'Skip ahead to the objective'}
         </button>
       )}
       {!finished && (() => {
@@ -148,7 +148,7 @@ export function CampaignCards() {
           <h2 id="camp-t">{prev.title}</h2>
           <div class={css.campBigStars}><Stars n={c.lastStars} /></div>
           <p>{prev.objective.replace(/\.$/, '')}: done. <b class={css.insight}>+{c.lastReward} ◆</b></p>
-          {(c.lastTime ?? 0) > 0 && <p class={css.campTime}>⏱ {clock(c.lastTime!)}{c.lastBest === -1 ? <b> · a new best on this world</b> : c.lastBest != null ? ` · best ${clock(c.lastBest)}` : ''}</p>}
+          {(c.lastTime ?? 0) > 0 && <p class={css.campTime}>Time {clock(c.lastTime!)}{c.lastBest === -1 ? <b> · a new best on this world</b> : c.lastBest != null ? ` · best ${clock(c.lastBest)}` : ''}</p>}
           <ul class={css.campStarList}>
             <li class={css.starOn}>★ Objective reached</li>
             <li class={c.lastHealthy ? css.starOn : ''}>★ The living world kept above half its health</li>
@@ -208,8 +208,8 @@ function CopyResult({ seed }: { seed: string }) {
 function TodaysWorld({ seed }: { seed: string }) {
   const today = todaysSeed();
   return seed === today
-    ? <p class={css.campToday}>☀︎ This is <b>today's world</b>: everyone who plays today has this planet. Compare your score.</p>
-    : <p class={css.campToday}>☀︎ <button class={css.link} onClick={() => actions.newWorld(today)}>Play today's world</button>: one planet for everyone today, to compare scores.</p>;
+    ? <p class={css.campToday}>This is <b>today's world</b>: everyone who plays today has this planet. Compare your score.</p>
+    : <p class={css.campToday}><button class={css.link} onClick={() => actions.newWorld(today)}>Play today's world</button>: one planet for everyone today, to compare scores.</p>;
 }
 
 /** The mission panel: every chapter with its stars, how Insight is earned, and what the nudges cost. */
@@ -231,7 +231,7 @@ export function CampaignPanel() {
           <div key={ch.id} class={`${css.campRow} ${i === c.chapter ? css.campRowNow : ''} ${i > c.chapter ? css.campRowLocked : ''}`}>
             <span class={css.campNum}>{i + 1}</span>
             <span><b>{ch.title}</b><span class={css.sub}>{i > c.chapter ? 'locked' : ch.objective}</span>{i === c.chapter && <span class={css.goalMeter}><i style={{ width: `${Math.round(c.progress * 100)}%` }} /></span>}</span>
-            {i < c.chapter ? <span class={css.campDone}><Stars n={c.stars[i] ?? 1} />{c.times?.[i] ? <em>{clock(c.times[i]!)}{c.bestTimes?.[i] != null && c.bestTimes[i]! < c.times[i]! ? ` · best ${clock(c.bestTimes[i]!)}` : ''}</em> : null}</span> : i === c.chapter ? <span class={css.sub}>now</span> : <span class={css.sub}>🔒︎</span>}
+            {i < c.chapter ? <span class={css.campDone}><Stars n={c.stars[i] ?? 1} />{c.times?.[i] ? <em>{clock(c.times[i]!)}{c.bestTimes?.[i] != null && c.bestTimes[i]! < c.times[i]! ? ` · best ${clock(c.bestTimes[i]!)}` : ''}</em> : null}</span> : i === c.chapter ? <span class={css.sub}>now</span> : <span class={css.sub}>locked</span>}
           </div>
         ))}
         <div class={css.toolGroup} style={{ marginTop: '14px' }}><b>Research requests</b><span class={css.sub}>{c.requestsDone ?? 0} done</span></div>
@@ -256,7 +256,7 @@ export function CampaignPanel() {
           <span><b>{PAPER_TITLES[Math.min(c.chapter, PAPER_TITLES.length - 1)]}</b><span class={css.sub}>Write up what this chapter has shown. Each paper costs more than the last.</span></span>
           <button class={css.btn} disabled={(c.paperPrice ?? 100) > c.insight} onClick={() => actions.campaignPublish()}>{c.paperPrice ?? 100} ◆</button>
         </div>
-        {(c.papers ?? []).length > 0 && <ul class={css.campEarn}>{(c.papers ?? []).map((ch, i) => <li key={i}>📄︎ <i>{PAPER_TITLES[ch]}</i>{(c.papers ?? []).slice(0, i).includes(ch) ? ' (a second study)' : ''}</li>)}</ul>}
+        {(c.papers ?? []).length > 0 && <ul class={css.campEarn}>{(c.papers ?? []).map((ch, i) => <li key={i}><i>{PAPER_TITLES[ch]}</i>{(c.papers ?? []).slice(0, i).includes(ch) ? ' (a second study)' : ''}</li>)}</ul>}
         <div class={css.toolGroup} style={{ marginTop: '14px' }}><b>Earning Insight</b></div>
         <ul class={css.campEarn}>
           <li><b>+{EARN.study}</b> trace why something happened ("why it happened" on any event)</li>

@@ -69,6 +69,10 @@ export function eventColor(type: string): string {
 
 /** A one-glyph thumbnail for an event type. */
 export function eventGlyph(type: string): string {
+  // (drawn as type, never as a coloured emoji)
+  return glyphOf(type) + '\uFE0E';
+}
+function glyphOf(type: string): string {
   switch (type) {
     case 'eruption': case 'super-eruption': return '▲';
     case 'volcanic-winter': case 'impact-winter': return '☁';
