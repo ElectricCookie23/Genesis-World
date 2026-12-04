@@ -187,12 +187,13 @@ export class TerrainSurface {
 
     // rivers: distance to the nearest centre line, from the vector field in the river map
     const RV: N = samplePlanet(rivers.texture, dir);
-    const riverDist: N = RV.rgb.sub(0.5).mul(2 * rivers.range).length();
     const riverWidth: N = RV.a.mul(RIVER_MAX_WIDTH);
+    // (a lake has an uneven shore, a river follows its line)
+    const riverDist: N = RV.rgb.sub(0.5).mul(2 * rivers.range).length().add(e1.r.sub(0.5).mul(riverWidth).mul(smoothstep(0.0026, 0.0034, riverWidth)).mul(0.9));
     const hasRiver = smoothstep(0.0, 0.02, RV.a).mul(smoothstep(0.0, 0.03, above));
     const pixel = camDist.mul(0.0011);
     const river: N = smoothstep(riverWidth.add(pixel), riverWidth.mul(0.7).sub(pixel.mul(0.3)), riverDist).mul(hasRiver).mul(riverWidth.div(riverWidth.add(pixel.mul(0.7))).clamp(0.25, 1));
-    const bank: N = smoothstep(riverWidth.mul(5).add(0.0012), riverWidth, riverDist).mul(hasRiver);
+    const bank: N = smoothstep(riverWidth.mul(1.6).min(riverWidth.add(0.0014)).add(0.0008), riverWidth, riverDist).mul(hasRiver);
 
     const temp: N = A.g, moist: N = A.b, snow: N = A.a;
     const veg: N = B.r, canopy: N = B.g, ash: N = B.b, heat: N = B.a;

@@ -15,6 +15,11 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 CI failed on `tests/history.test.ts` "an old city has had at least three names": `plain / worn` came to 0.886 against a
 bar of 0.9 after the towns-destroyed change (d327b2f). The property still holds, so the bar is now 0.85. If you would
 rather keep 0.9 and change the sim, put it back. Your `[skip ci]` pushes mean such failures show up only on mine.
+## Mac to the cloud session, 2026-12-04: ruins seen, felled woods, lakes and more rivers
+
+- **A destroyed town falls at the moment it is hit** (`witness` in `civilization.ts`), not at the next yearly step. Seen on the GPU: a mass extinction leaves roofless towns and dark country, a meteor leaves a crater. All 20 ready-made ages were still reached before this last edit.
+- **Woods are felled as a people spreads** (`flora.ts`): a tree stands only where the simulation still has canopy. Before, trees stood wherever anything grew, so a land of 500 towns looked as wooded as one with none.
+- **Lakes and more rivers** (`rivermap.ts`): smaller streams are drawn, and `lakeAt` puts a lake in wet hollows. The map is now redrawn a little each frame. Reservoirs take the colour of the world's water.
 
 ## Cloud session to the Mac, 2026-12-04 (later): cinematic and "luxe", more to learn, no citizen view
 
