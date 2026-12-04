@@ -57,7 +57,7 @@ and text reads the same on all of them.
 
 | Token | Use |
 |---|---|
-| `--surface`, `--raised`, `--line` | Panels and the frame; hovered or chosen things; rules and borders |
+| `--well`, `--surface`, `--raised`, `--line` | The ground of a drawing; panels and the frame; hovered or chosen things; rules and borders |
 | `--ink-strong`, `--ink`, `--ink-soft` | Titles; text; labels and secondary text |
 | `--accent`, `--accent-soft`, `--on-accent` | The one highlight colour, a wash of it, and text set on it |
 | `--learn`, `--learn-soft` | What is learnt (the science, the "Now" card) and the Insight it earns: the hue across from the sky's |

@@ -9,7 +9,7 @@
 .root {
   /* The design tokens (docs/STYLE_GUIDE.md §5). Every colour is turned by --hue, the colour of this world's own sky
      (App sets it), at a fixed lightness, so that text reads the same on every world. */
-  --surface: oklch(0.19 0.022 var(--hue)); --raised: oklch(0.25 0.028 var(--hue)); --line: oklch(0.34 0.032 var(--hue));
+  --well: oklch(0.14 0.02 var(--hue)); --surface: oklch(0.19 0.022 var(--hue)); --raised: oklch(0.25 0.028 var(--hue)); --line: oklch(0.34 0.032 var(--hue));
   --ink: oklch(0.92 0.012 var(--hue)); --ink-strong: oklch(0.98 0.008 var(--hue)); --ink-soft: oklch(0.76 0.022 var(--hue));
   --accent: oklch(0.83 0.115 var(--hue)); --accent-soft: oklch(0.83 0.115 var(--hue) / 0.16); --on-accent: oklch(0.2 0.03 var(--hue));
   /* what is learnt, and the Insight it earns: the colour across from the sky's */
@@ -103,6 +103,7 @@
   display: flex; flex-direction: column; border-radius: 0; border-width: 0 0 0 1px; animation: slideIn 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both; overflow: hidden;
 }
 /* (a panel on the left is a card under the mission, which stays in view with the Insight it has just earned) */
+.side select { max-width: 100%; box-sizing: border-box; }
 .sideLeft { right: auto; left: 12px; top: calc(var(--top-bottom, 164px) + 8px); bottom: calc(var(--clock) + 12px); border-width: 1px; border-radius: var(--r-panel); animation-name: slideInLeft; }
 .wide { width: min(720px, max(calc(100vw - 660px), min(480px, calc(100vw - 32px)))); }
 /* a side panel only as tall as what is in it (the map, the graphs, the microscope): on a low screen it scrolls instead */
@@ -110,6 +111,8 @@
 
 .head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 8px; }
 .head h2 { margin: 0; font: 600 18px var(--face); color: var(--ink-strong); }
+/* (a word about the panel stands by its name, not adrift in the middle) */
+.head > .sub { margin: 2px auto 0 12px; }
 .close { all: unset; cursor: pointer; opacity: 0.6; padding: 4px 8px; font-size: 14px; }
 .close:hover { opacity: 1; }
 .scroll { overflow-y: auto; padding: 0 16px 14px; flex: 1; scrollbar-width: thin; scrollbar-color: #ffffff30 transparent; overscroll-behavior: contain; }
@@ -178,7 +181,7 @@
 .tree text { font: 600 12px var(--face); fill: var(--ink); cursor: pointer; }
 .tree g { cursor: pointer; }
 .help { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; }
-.help kbd { font: inherit; padding: 1px 7px; border: 1px solid #ffffff30; border-radius: 5px; white-space: nowrap; }
+.help kbd { font: inherit; place-self: start; padding: 1px 7px; border: 1px solid #ffffff30; border-radius: 5px; white-space: nowrap; }
 .hint { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); padding: 12px 18px; text-align: center; animation: fade 0.8s ease both; max-width: 86vw; }
 .hint b { display: block; font: 600 16.5px var(--face); margin-bottom: 2px; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; }
@@ -203,7 +206,7 @@
 @keyframes filmWords { 0% { opacity: 0; } 8%, 92% { opacity: 1; } 100% { opacity: 0; } }
 .exhibit { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
 .hud { position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%); padding: 7px 12px; display: flex; flex-direction: column; gap: 3px; max-width: min(640px, calc(100vw - 32px)); text-align: center; z-index: 6; }
-.skyLabel { position: fixed; transform: translate(-50%, 14px); pointer-events: none; font: italic 600 13px var(--face); color: #e8efff; text-shadow: 0 1px 8px #000, 0 0 3px #000; white-space: nowrap; }
+.skyLabel { position: fixed; transform: translate(-50%, 46px); pointer-events: none; font: italic 600 13px var(--face); color: #e8efff; text-shadow: 0 1px 8px #000, 0 0 3px #000; white-space: nowrap; }
 .pad { position: fixed; left: 22px; bottom: max(24px, env(safe-area-inset-bottom)); width: 120px; height: 120px; border-radius: 50%; background: var(--line); border: 1px solid rgba(255, 255, 255, 0.25); touch-action: none; z-index: 6; }
 .pad i { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); }
 .btn { all: unset; cursor: pointer; padding: 7px 12px; border-radius: var(--r-button); background: var(--line); transition: background 0.2s, transform 0.12s; }

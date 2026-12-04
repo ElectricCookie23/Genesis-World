@@ -94,8 +94,8 @@ export function App() {
   const last = s.chronicle.length ? s.events[s.chronicle[s.chronicle.length - 1]!] : undefined;
   return (
     <div class={css.root} style={zoom !== 1 ? { zoom, width: `${100 / zoom}vw`, height: `${100 / zoom}vh`, right: 'auto', bottom: 'auto' } : undefined}>
-      {!s.opening && s.overlay === 'nations' && <NationLabels />}
-      {!s.opening && s.overlay === 'none' && s.showCountries && s.nations.length > 1 && !s.walking && <NationLabels faint />}
+      {!s.opening && s.overlay === 'nations' && !s.film && <NationLabels />}
+      {!s.opening && s.overlay === 'none' && s.showCountries && s.nations.length > 1 && !s.walking && !s.film && <NationLabels faint />}
       {!s.opening && s.skyMessage && !hidden && <SkyMessage />}
       {!s.opening && (
         <div class={`${css.fade} ${hidden || s.welcome ? css.hidden : ''}`}>

@@ -71,7 +71,7 @@ export function Microscope() {
     <div class={`${css.panel} ${css.side} ${css.short}`}>
       <div class={css.head}><h2>Under the lens</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div style={{ padding: '0 14px 14px' }}>
-        <canvas ref={ref} width={352} height={240} style={{ width: '100%', borderRadius: '8px', display: 'block' }} />
+        <canvas ref={ref} width={352} height={240} style={{ width: '100%', borderRadius: 'var(--r-button)', display: 'block' }} />
         <p class={css.sub} style={{ margin: '8px 0 0' }}>
           {life <= 0 ? 'Nothing lives here yet, at any size.' : `A drop from the country under the centre of the view. ${m.life > 0.5 ? 'It is thick with life: many animals share this ground.' : m.life > 0.15 ? 'A fair crowd of small things.' : 'Thinly peopled.'} ${m.germ > 0.4 ? 'A good part of what swims here lives inside other animals: sickness is being bred.' : m.germ > 0.15 ? 'A few of them are the kind that make animals ill.' : 'Almost none of it does any harm.'}`}
         </p>

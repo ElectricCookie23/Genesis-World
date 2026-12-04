@@ -512,7 +512,7 @@ export function CrossSection() {
   return (
     <div class={`${css.panel} ${css.side} ${css.wide} ${css.short}`}>
       <div class={css.head}><h2>Cross-section</h2><span class={css.sub}>the ground under the centre of the view, west to east</span><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
-      <div style={{ padding: '0 14px 10px' }}><canvas ref={ref} width={720} height={300} style={{ width: '100%', borderRadius: '8px', display: 'block' }} /></div>
+      <div style={{ padding: '0 14px 10px' }}><canvas ref={ref} width={720} height={300} style={{ width: '100%', borderRadius: 'var(--r-button)', display: 'block' }} /></div>
       <Strata />
     </div>
   );
@@ -549,7 +549,7 @@ function MigrationArrows() {
   const moves = recentMigrations(s.events);
   if (!moves.length) return null;
   return (
-    <svg viewBox="0 0 720 360" preserveAspectRatio="none" style={{ position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', pointerEvents: 'none', overflow: 'hidden', borderRadius: '8px' }}>
+    <svg viewBox="0 0 720 360" preserveAspectRatio="none" style={{ position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', pointerEvents: 'none', overflow: 'hidden', borderRadius: 'var(--r-button)' }}>
       <defs>
         {Object.entries(MOVE_COLOUR).map(([k, c]) => <marker key={k} id={`mv-${k}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill={c} /></marker>)}
       </defs>
@@ -589,7 +589,7 @@ export function FlatMap() {
         {(makers.length > 0 || s.mapOf < -1 || s.realms.some((r) => r.ended < 0 && r.trade)) && (
           <div class={css.sub} style={{ margin: '0 0 8px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
             <span>Show</span>
-            <select value={String(whose ? whose.id : s.mapOf < -1 ? s.mapOf : -1)} onChange={(e) => { const v = Number((e.target as HTMLSelectElement).value); if (v === -3) actions.openWars(); else if (v === -6) actions.openPlagues(); else if (v === -7) actions.openGreatWars(); else update({ mapOf: v, mapNote: '' }); }} style={{ background: '#1b1f2a', color: 'var(--ink)', border: '1px solid #ffffff2a', borderRadius: '5px', padding: '3px 6px', font: '400 12.5px system-ui, sans-serif' }}>
+            <select value={String(whose ? whose.id : s.mapOf < -1 ? s.mapOf : -1)} onChange={(e) => { const v = Number((e.target as HTMLSelectElement).value); if (v === -3) actions.openWars(); else if (v === -6) actions.openPlagues(); else if (v === -7) actions.openGreatWars(); else update({ mapOf: v, mapNote: '' }); }} style={{ background: 'var(--well)', color: 'var(--ink)', border: '1px solid #ffffff2a', borderRadius: '5px', padding: '3px 6px', font: '400 12.5px system-ui, sans-serif' }}>
               <option value="-1">the true world</option>
               <option value="-2">trade routes, coloured by what they carry</option>
               <option value="-3">the wars, battle by battle</option>
@@ -602,7 +602,7 @@ export function FlatMap() {
           </div>
         )}
         <div style={{ position: 'relative' }}>
-          <canvas ref={ref} width={720} height={360} style={{ width: '100%', borderRadius: '8px', cursor: 'crosshair', display: 'block' }}
+          <canvas ref={ref} width={720} height={360} style={{ width: '100%', borderRadius: 'var(--r-button)', cursor: 'crosshair', display: 'block' }}
             onClick={(e) => { const r = (e.target as HTMLCanvasElement).getBoundingClientRect(); actions.mapClick((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }} />
           {!whose && s.mapOf >= -1 && <MigrationArrows />}
         </div>
@@ -614,7 +614,7 @@ export function FlatMap() {
             {s.greatWars && s.greatWars.length > 0 && (
               <div class={css.sub} style={{ margin: '0 0 6px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <span>War</span>
-                <select value={String(s.greatShown)} onChange={(e) => update({ greatShown: Number((e.target as HTMLSelectElement).value) })} style={{ background: '#1b1f2a', color: 'var(--ink)', border: '1px solid #ffffff2a', borderRadius: '5px', padding: '3px 6px', font: '400 12.5px system-ui, sans-serif' }}>
+                <select value={String(s.greatShown)} onChange={(e) => update({ greatShown: Number((e.target as HTMLSelectElement).value) })} style={{ background: 'var(--well)', color: 'var(--ink)', border: '1px solid #ffffff2a', borderRadius: '5px', padding: '3px 6px', font: '400 12.5px system-ui, sans-serif' }}>
                   {s.greatWars.map((g) => <option key={g.id} value={String(g.id)}>{g.name}{g.world ? ' (a world war)' : ''}, {yearsAgo(Math.max(0, Math.round((s.stats?.simYear ?? 0) - g.began)))}{g.ended < 0 ? ' (still being fought)' : ''}</option>)}
                 </select>
               </div>
@@ -626,7 +626,7 @@ export function FlatMap() {
                 <>
                   <div class={css.when} style={{ color: 'var(--ink)', margin: '0 0 6px' }}>{g.world && <>{g.own}, {g.name}. </>}{g.text} {g.eventId >= 0 && <button class={css.link} style={{ marginRight: 0 }} title="How it began" onClick={() => update({ whyEvent: g.eventId })}>how it began</button>}{g.endEvent >= 0 && <> <button class={css.link} style={{ marginRight: 0 }} title="The peace" onClick={() => update({ whyEvent: g.endEvent })}>the peace</button></>}</div>
                   {(g.taken ?? []).length > 0 && <div class={css.when} style={{ color: 'var(--ink)', margin: '0 0 6px' }}>Under a new flag since: {g.taken.slice(0, 8).map((t, i) => <span key={i}>{i > 0 ? ', ' : ''}<button class={css.link} style={{ marginRight: 0 }} onClick={() => actions.flyToCell(t.cell)}>{t.town}</button></span>)}{g.taken.length > 8 ? ` and ${g.taken.length - 8} more` : ''}.</div>}
-                  {g.institutions.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px', letterSpacing: '0.08em' }}>What the peace set up{g.holds ? '' : ' (IT HAS SINCE FAILED)'}</div>}
+                  {g.institutions.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px',  }}>What the peace set up{g.holds ? '' : ' (IT HAS SINCE FAILED)'}</div>}
                   {g.institutions.map((i) => (
                     <div key={i.kind} class={css.when} style={{ color: 'var(--ink)', margin: '0 0 3px' }}>
                       {i.own}, {i.name}. {i.eventId >= 0 && <button class={css.link} style={{ marginRight: 0 }} onClick={() => update({ whyEvent: i.eventId })}>what it is for</button>} {i.cell >= 0 && <button class={css.link} style={{ marginRight: 0 }} onClick={() => actions.flyToCell(i.cell)}>show place</button>}
@@ -644,7 +644,7 @@ export function FlatMap() {
             {s.plagues && s.plagues.length > 0 && (
               <div class={css.sub} style={{ margin: '0 0 6px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <span>Plague</span>
-                <select value={String(s.plagueShown)} onChange={(e) => update({ plagueShown: Number((e.target as HTMLSelectElement).value) })} style={{ background: '#1b1f2a', color: 'var(--ink)', border: '1px solid #ffffff2a', borderRadius: '5px', padding: '3px 6px', font: '400 12.5px system-ui, sans-serif' }}>
+                <select value={String(s.plagueShown)} onChange={(e) => update({ plagueShown: Number((e.target as HTMLSelectElement).value) })} style={{ background: 'var(--well)', color: 'var(--ink)', border: '1px solid #ffffff2a', borderRadius: '5px', padding: '3px 6px', font: '400 12.5px system-ui, sans-serif' }}>
                   {s.plagues.map((p) => <option key={p.id} value={String(p.id)}>{p.name} ({p.own}), {yearsAgo(Math.max(0, Math.round((s.stats?.simYear ?? 0) - p.began)))}{p.ended < 0 ? ' (still abroad)' : ''}</option>)}
                 </select>
               </div>
@@ -672,7 +672,7 @@ export function FlatMap() {
             {s.wars && s.wars.length > 0 && (
               <div class={css.sub} style={{ margin: '0 0 6px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <span>War</span>
-                <select value={String(s.warShown)} onChange={(e) => update({ warShown: Number((e.target as HTMLSelectElement).value) })} style={{ background: '#1b1f2a', color: 'var(--ink)', border: '1px solid #ffffff2a', borderRadius: '5px', padding: '3px 6px', font: '400 12.5px system-ui, sans-serif' }}>
+                <select value={String(s.warShown)} onChange={(e) => update({ warShown: Number((e.target as HTMLSelectElement).value) })} style={{ background: 'var(--well)', color: 'var(--ink)', border: '1px solid #ffffff2a', borderRadius: '5px', padding: '3px 6px', font: '400 12.5px system-ui, sans-serif' }}>
                   {s.wars.map((w) => <option key={w.id} value={String(w.id)}>{w.attacker} against {w.defender}, {yearsAgo(Math.max(0, Math.round((s.stats?.simYear ?? 0) - w.year)))}{w.ended < 0 ? ' (still being fought)' : ''}</option>)}
                 </select>
                 <span><span style={{ color: '#e0563a' }}>●</span> the attacker won <span style={{ color: '#4f8fe0' }}>●</span> the defender won; a white ring: the town changed hands</span>
@@ -894,7 +894,7 @@ export function NationLabels({ faint = false }: { faint?: boolean }) {
   return (
     <div ref={ref} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
       {top.map((n) => (
-        <div key={n.capital} style={{ position: 'absolute', left: 0, top: 0, opacity: 0, display: 'flex', alignItems: 'center', gap: '7px', whiteSpace: 'nowrap', fontFamily: 'var(--face)', fontSize: `${Math.round(15 + Math.min(9, Math.log10(1 + n.pop) * 2.2))}px`, letterSpacing: '0.06em', color: '#f4efe2', textShadow: '0 1px 6px rgba(0,0,0,0.95), 0 0 2px rgba(0,0,0,0.9)', transition: 'opacity 0.4s' }}>
+        <div key={n.capital} style={{ position: 'absolute', left: 0, top: 0, opacity: 0, display: 'flex', alignItems: 'center', gap: '7px', whiteSpace: 'nowrap', fontFamily: 'var(--face)', fontSize: `${Math.round(15 + Math.min(9, Math.log10(1 + n.pop) * 2.2))}px`, color: '#f4efe2', textShadow: '0 1px 6px rgba(0,0,0,0.95), 0 0 2px rgba(0,0,0,0.9)', transition: 'opacity 0.4s' }}>
           <EmblemSvg nation={n} size={15} />
           <span>{n.name}</span>
         </div>
@@ -1088,14 +1088,14 @@ export function NationPanel() {
           if (!cells.length) return null;
           return (
             <div key={era} style={{ margin: '0 0 10px' }}>
-              <div class={css.sub} style={{ margin: '0 0 4px', letterSpacing: '0.08em' }}>{era.toUpperCase()}</div>
+              <div class={css.sub} style={{ margin: '0 0 4px',  }}>{era}</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
                 {cells.map((t) => (
                   <span
                     key={t.slot}
                     title={t.state === 1 ? `${t.name}: "${t.own.toLowerCase()}" in their tongue, discovered ${ago(t.year)}` : t.state === 2 ? `${t.name}: nothing in their land makes this possible` : `${t.name}: not yet discovered`}
                     style={{
-                      font: '500 11px/1.2 system-ui, sans-serif', padding: '3px 7px', borderRadius: '10px', whiteSpace: 'nowrap',
+                      font: '500 11px/1.2 system-ui, sans-serif', padding: '3px 7px', borderRadius: 'var(--r-button)', whiteSpace: 'nowrap',
                       border: `1px solid ${t.state === 1 ? FIELD_COLOUR[t.field] : '#ffffff26'}`,
                       background: t.state === 1 ? `${FIELD_COLOUR[t.field]}2e` : 'transparent',
                       color: t.state === 1 ? 'var(--ink-strong)' : '#ffffff66', textDecoration: t.state === 2 ? 'line-through' : 'none', fontWeight: t.key ? 700 : 500,
@@ -1111,21 +1111,21 @@ export function NationPanel() {
             {Object.entries(FIELD_COLOUR).map(([f, c]) => <span key={f}><span style={{ color: c }}>●</span> {f}</span>)}
           </div>
         )}
-        {d && d.people.length > 0 && <div class={css.sub} style={{ margin: '8px 0 6px', letterSpacing: '0.08em' }}>People on record</div>}
+        {d && d.people.length > 0 && <div class={css.sub} style={{ margin: '8px 0 6px',  }}>People on record</div>}
         {d && d.people.length > 0 && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(236px, 1fr))', gap: '8px', margin: '0 0 10px' }}>
             {d.people.slice(0, s.quality === 'low' ? 8 : 24).map((p) => <PersonCard key={p.id} p={p} genes={s.species.get(d.species)?.genes} year={year} />)}
           </div>
         )}
         {d && d.people.length <= 2 && d.rulers.length > 1 && <p class={css.sub}>Generals, reformers, storytellers, explorers, artists and scholars are recorded only while time runs at the pace of history or slower.</p>}
-        {d && d.houses.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px', letterSpacing: '0.08em' }}>Ruling houses</div>}
+        {d && d.houses.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px',  }}>Ruling houses</div>}
         {d && d.houses.slice(0, 12).map((x) => (
           <div key={x.id} class={css.when} style={{ color: 'var(--ink-soft)', margin: '0 0 3px' }}>
             <button class={css.link} style={{ marginRight: '6px', fontSize: '11.5px' }} onClick={() => actions.openDynasty(x.id)}>{x.name}</button>
             {x.generations} {x.generations === 1 ? 'generation' : 'generations'}, {x.reigns} {x.reigns === 1 ? 'reign' : 'reigns'}{x.ended < 0 ? ', on the throne now' : `, lost the throne ${ago(x.ended)}`}
           </div>
         ))}
-        {d && d.rulers.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px', letterSpacing: '0.08em' }}>Rulers on record</div>}
+        {d && d.rulers.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px',  }}>Rulers on record</div>}
         {d && [...d.rulers].reverse().slice(0, 30).map((r) => (
           <div key={`${r.name}${r.from}`} class={css.when} style={{ color: 'var(--ink-soft)', margin: '0 0 3px' }}>
             {r.name}, {r.house}: {r.to < 0 ? `reigning, came to power ${ago(r.from)}` : `ruled ${years(Math.max(1, Math.round(r.to - r.from)))}, ${r.fate}`}
@@ -1258,7 +1258,7 @@ export function nameLine(st: SettlementInfo, year: number): string {
 function Fact({ label, children }: { label: string; children: ComponentChildren }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '78px 1fr', gap: '10px', margin: '0 0 7px', alignItems: 'baseline' }}>
-      <span class={css.sub} style={{ letterSpacing: '0.08em', fontSize: '10.5px', textTransform: 'uppercase' }}>{label}</span>
+      <span class={css.sub} style={{ fontSize: '10.5px',  }}>{label}</span>
       <span class={css.sub} style={{ color: '#d5d0c4', lineHeight: 1.5 }}>{children}</span>
     </div>
   );

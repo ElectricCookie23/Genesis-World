@@ -84,7 +84,7 @@ export function LanguagesPanel() {
         {chosen && (
           <div style={{ display: 'flex', gap: '14px', flexDirection: small ? 'column' : 'row', alignItems: 'flex-start' }}>
             <div style={{ flex: 'none', width: small ? '100%' : '230px' }}>
-              <div class={css.sub} style={{ margin: '0 0 4px', letterSpacing: '0.08em' }}>The family tree</div>
+              <div class={css.sub} style={{ margin: '0 0 4px',  }}>The family tree</div>
               {rows.map(({ lang, depth, last }) => (
                 <button
                   key={lang.id}
@@ -111,7 +111,7 @@ export function LanguagesPanel() {
               </p>
               <div class={css.when} style={{ color: 'var(--ink)' }}>{chosen.sounds}</div>
               <div class={css.when} style={{ color: 'var(--ink-soft)', margin: '4px 0 10px' }}>{chosen.grammar}</div>
-              <div class={css.sub} style={{ margin: '0 0 4px', letterSpacing: '0.08em' }}>The same words in {cols.length} TONGUES</div>
+              <div class={css.sub} style={{ margin: '0 0 4px',  }}>The same words in {cols.length} tongues</div>
               <div style={{ display: 'grid', gridTemplateColumns: `minmax(64px, 0.8fr) repeat(${cols.length}, minmax(0, 1fr))`, columnGap: '10px', rowGap: '1px', font: '400 12.5px/1.4 system-ui, sans-serif' }}>
                 <span class={css.sub}>meaning</span>
                 {cols.map((c, i) => (
@@ -128,7 +128,7 @@ export function LanguagesPanel() {
                 ))}
               </div>
               {near && <p class={css.sub} style={{ margin: '6px 0 10px' }}>{chosen.name} and {near.name} share {Math.round((1 - unlike(chosen, near)) * 100)}% of their sounds over these words{far ? `; ${chosen.name} and ${far.name}, ${Math.round((1 - unlike(chosen, far)) * 100)}%` : ''}. Greener words are closer to {chosen.name}.</p>}
-              <div class={css.sub} style={{ margin: '0 0 4px', letterSpacing: '0.08em' }}>Things said in it</div>
+              <div class={css.sub} style={{ margin: '0 0 4px',  }}>Things said in it</div>
               {chosen.samples.map((x, i) => (
                 <div key={i} style={{ margin: '0 0 6px' }}>
                   <div style={{ font: '600 13.5px/1.3 system-ui, sans-serif', color: 'var(--ink-strong)' }}>{x.text}</div>
@@ -142,7 +142,7 @@ export function LanguagesPanel() {
                 const shown = ['water', 'sun', 'moon', 'fire', 'hill', 'forest', 'people', 'herd', 'town', 'king', 'eye', 'star', 'three', 'go'];
                 return (
                   <>
-                    <div class={css.sub} style={{ margin: '10px 0 4px', letterSpacing: '0.08em', display: 'flex', gap: '10px', alignItems: 'baseline' }}>
+                    <div class={css.sub} style={{ margin: '10px 0 4px', display: 'flex', gap: '10px', alignItems: 'baseline' }}>
                       <span>How it is written: the {sc.name}</span>
                       <button class={css.link} style={{ marginRight: 0, letterSpacing: 0 }} title="Show or hide what each sign means" onClick={() => update({ rosetta: !s.rosetta })}>Rosetta {s.rosetta ? 'on' : 'off'}</button>
                     </div>
@@ -172,7 +172,7 @@ export function LanguagesPanel() {
                 );
               })()}
               {!chosen.script && chosen.speakers && <p class={css.sub} style={{ margin: '8px 0' }}>No one writes it yet.</p>}
-              {chosen.changes.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px', letterSpacing: '0.08em' }}>How its sounds have changed</div>}
+              {chosen.changes.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px',  }}>How its sounds have changed</div>}
               {chosen.changes.slice().reverse().map((c, i) => <div key={i} class={css.when} style={{ color: 'var(--ink-soft)' }}>{yearsAgo(Math.max(0, Math.round(year - c.year)))}, {c.note}.</div>)}
             </div>
           </div>
