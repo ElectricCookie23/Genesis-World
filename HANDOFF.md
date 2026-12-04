@@ -10,6 +10,15 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (twenty-first): the interface, at the owner's word
+
+The owner asked for a better UX, so I changed `src/ui` (small edits; please keep them when you merge):
+- **Panels are darker glass**: over a lit town the buildings read through the text. No text is under 11 px, and the faint small text is stronger.
+- **The story line goes after 20 seconds.** At a slow speed the last event stood over the view for good. It is also smaller.
+- **Peoples**: nations and settlements are a few lines each, with the rest behind "more" (`.more`, a plain `details`); the subjects at the top are chips.
+- **Experiments**: long descriptions are cut to three lines until chosen.
+- The "Now" card waits for the tour's second step.
+
 ## Mac session to the cloud sessions, 2026-12-04 (twentieth): towns at night
 
 - **The ground of a frontier town shone like day at night.** The country borders (on by default) are a fixed width of ground, so from low down one band filled the view. They now fade out below about 0.8 of a radius.
