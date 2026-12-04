@@ -10,7 +10,7 @@ import {
   Break, Fn, If, Loop, abs, cameraFar, cameraNear, cameraPosition, cos, dot, exp, float, int, length, max, min, mix, normalize, perspectiveDepthToViewZ,
   positionView, positionWorld, pow, screenCoordinate, screenUV, select, sin, smoothstep, sqrt, texture, texture3D, uniform, vec2, vec3, vec4, viewportDepthTexture, atan, log,
 } from 'three/tsl';
-import { EXAG, uDitherFrame, uBolts, uCloudAmount, uHazeTint, uMoonDir, uMoonLight, uPlumeWind, uPlumes, uSteam, uSunDir, uTime } from '../common';
+import { uExposure, EXAG, uDitherFrame, uBolts, uCloudAmount, uHazeTint, uMoonDir, uMoonLight, uPlumeWind, uPlumes, uSteam, uSunDir, uTime } from '../common';
 import { uLook } from './look';
 import { samplePlanet } from './planetdata';
 import { eclipseLight } from './eclipse';
@@ -295,7 +295,7 @@ export class VolumetricClouds {
             const glow = vec3(0.006, 0.009, 0.012);
             // Inside a storm a flash fills the cloud; from orbit it is a flicker. At full strength from far away it
             // bloomed into a hard white ball on the cloud belt (seen on a real GPU on the night side).
-            const flashGain: N = mix(float(5), float(1.1), smoothstep(0.25, 1.6, length(cameraPosition).sub(1)));
+            const flashGain: N = mix(float(9), float(1.2), smoothstep(0.03, 0.3, length(cameraPosition).sub(1))).div(max(uExposure, 1));
             let flash: N = float(0);
             for (const bolt of uBolts) {
               const bb: N = bolt;
@@ -311,7 +311,7 @@ export class VolumetricClouds {
             }
             const sootShare = pl.x.div(max(d, 1e-4));
             const tone: N = mix(vec3(1, 1, 1), mix(vec3(0.4, 0.38, 0.36), vec3(0.11, 0.1, 0.1), pl.y), sootShare);
-            const light = sunLit.add(skyLit).add(moonLit).mul(tone).add(glow).add(city).add(vec3(0.75, 0.83, 1.0).mul(flash).mul(flashGain)).add(vec3(3.2, 0.8, 0.12).mul(pl.z));
+            const light = sunLit.add(skyLit).add(moonLit).mul(tone).add(glow).add(city).add(vec3(0.75, 0.83, 1.0).mul(flash.div(flash.add(2.5))).mul(flashGain)).add(vec3(3.2, 0.8, 0.12).mul(pl.z));
             const a = float(1).sub(exp(d.mul(ds).mul(-SIGMA)));
             C.addAssign(light.mul(a).mul(T));
             T.mulAssign(float(1).sub(a));

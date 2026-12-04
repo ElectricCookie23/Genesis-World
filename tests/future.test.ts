@@ -307,6 +307,10 @@ describe('E79 far-future endings', () => {
     sim.step(10);
     expect(sim.future.ending).toBe('dark-age');
     expect(sim.future.clock).toBe(0);
+    // and once its people can reach orbit again, the story goes on
+    run(sim, 400);
+    expect(sim.future.ending).toBe('');
+    expect(sim.future.clock).toBeGreaterThan(0);
   });
 });
 

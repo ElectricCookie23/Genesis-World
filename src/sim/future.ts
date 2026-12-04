@@ -126,6 +126,9 @@ export class Future {
       if (e.type === 'nuclear-war' && this.clock > 0) { if (this.clock > 300) this.end(sim, 'dark-age', e.id); this.clock = 0; }
     }
     this.feral(sim);
+    // A dark age is over when someone can reach orbit again, and the story goes on from there. (It was an ending like the
+    // others, so a people that had climbed all the way back within a thousand years never had a future.)
+    if (this.ending === 'dark-age' && civ.maxTech >= 1.1 && sim.simYear - (sim.events.get(this.noted['ending']!)?.simYear ?? 0) >= 300) { this.ending = ''; delete this.noted['ending']; }
     if (this.spaceEvent < 0 || civ.living === 0 || civ.maxTech < 1.0 || this.ending) { this.dim(sim, dt); return; }
     // In the long peace nothing new is undertaken: a history that has stopped being made does not go on to build
     // rings or raise other species. The far future belongs to a history watched as it happens.

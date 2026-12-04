@@ -641,8 +641,9 @@ export class Flora {
     const q = new Quaternion(), yaw = new Quaternion(), up = new Vector3();
     const Y = new Vector3(0, 1, 0);
     const { elevation, vegetation, canopy, flora, seaLevel, snow, windE, windN, reef } = cells;
-    // plants are drawn larger from higher up so forests stay readable
-    const sizeBoost = (1 + Math.min(1.6, dist * 3.2)) * wild;
+    // plants are drawn larger from higher up so forests stay readable, until the colour of the ground carries them: from
+    // there they shrink away. (From a height of 2,000 km the trees of a felled island were a few balls larger than its towns.)
+    const sizeBoost = (1 + Math.min(1.6, dist * 3.2)) * wild * (1 - 0.8 * Math.max(0, Math.min(1, (dist - 0.09) / 0.2)));
     const A = this.pigmentA, B = this.pigmentB;
     for (const t of visible) {
       const ia = tris[t]!, ib = tris[t + 1]!, ic = tris[t + 2]!;

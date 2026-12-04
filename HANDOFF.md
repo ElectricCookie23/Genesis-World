@@ -16,6 +16,7 @@ Details are in `docs/OPEN_FINDINGS.md` (4, 24, 40, 41, 42, 44). What may touch y
 - **`StarClass.iceCools`** sets how strongly ice cools a world under its star's light. Every seed whose star is not yellow gets a slightly different history. **`src/ui/system.tsx` has one new line** about it.
 - **`LineField.at`** reads a line field from code, as the shader does. `RiverMap.wet` uses it, and no plant stands in a river now.
 - **`CivMap.lanes`** holds points now, not cells. The boats follow the same eased line that is drawn.
+- **A dark age ends.** A nuclear war after the space age set `Future.ending` for good, so a people that recovered never reached the far ages. With the new climate that cost the ready-made world its last five. `ending` is cleared once someone can reach orbit again, 300 years on at the earliest.
 - **Still needs a person:** the sound loops, a real phone, Firefox and Safari.
 
 ## Mac to the cloud session, 2026-12-04: the name-drift test is back at 0.9

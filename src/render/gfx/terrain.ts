@@ -345,11 +345,14 @@ export class TerrainSurface {
     const nearLava = smoothstep(0.4, 0.05, camDist);
     const flicker = mix(float(0.86), sin(uTime.mul(9).add(P.x.mul(700)).add(P.z.mul(500))).mul(0.2).add(0.8), nearLava);
     const crustN = mix(e1.r, e2.r.mul(0.6).add(e3.r.mul(0.4)), nearLava).add(sin(uTime.mul(0.3).add(e1.r.mul(20))).mul(0.03));
-    const crackW = heat.mul(0.55).add(0.03);
-    const lavaCracks = float(1).sub(smoothstep(crackW.mul(0.4), crackW, abs(crustN.sub(0.5)).mul(2)));
-    const crusted = smoothstep(0.08, 0.4, heat);
+    // (thin embers where little heat is left, and off the middle of the noise: from far that averages out to its middle, and
+    // everything that had ever burned was one flat peach-coloured patch)
+    const crackW = heat.mul(heat).mul(0.42).add(0.008);
+    const lavaCracks = float(1).sub(smoothstep(crackW.mul(0.4), crackW.add(0.02), abs(crustN.sub(0.6)).mul(2)));
+    const crusted = smoothstep(0.02, 0.3, heat);
     lit = mix(lit, lit.mul(0.25).add(vec3(0.02, 0.014, 0.012)), crusted.mul(0.8));
-    lit = lit.add(mix(vec3(2.6, 0.45, 0.04), vec3(4.2, 2.0, 0.5), lavaCracks.mul(heat)).mul(lavaCracks.mul(pow(max(heat, 0), 0.5)).mul(1.6).add(heat.mul(heat).mul(0.5))).mul(flicker));
+    const farGlow = crackW.mul(smoothstep(0.1, 0.5, camDist)).mul(0.7);
+    lit = lit.add(mix(vec3(2.6, 0.45, 0.04), vec3(4.2, 2.0, 0.5), lavaCracks.mul(heat).mul(heat)).mul(lavaCracks.add(farGlow).mul(smoothstep(0.0, 0.5, heat)).mul(1.4).add(heat.mul(heat).mul(heat).mul(0.5))).mul(flicker).div(max(uExposure, 1).sqrt()));
     // a meteor strike: a ring of fire racing outward over the ground, and a crater that glows for a while
     // No strike is under way while uImpact.w is negative. The age is clamped before the square root: the root of a
     // negative number is not a number on real GPUs, and multiplying by zero afterwards does not clear it, which
