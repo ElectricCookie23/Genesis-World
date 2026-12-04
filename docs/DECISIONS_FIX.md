@@ -218,3 +218,13 @@ into the interface in place of written instructions.
 - **A cue when an idea is learnt:** a note comes in under the strip ("New in your notebook: ..."), and the rail button
   carries a count of ideas not yet read. Opening the notebook clears it.
 - The notebook lists the newest idea first.
+
+## 2026-12-04: a sweep of the rest of the screens
+
+- Game mode chosen in a world that has already met the chapter's objective: the brief says so ("Already reached on this
+  world") and drops "What helps", in place of asking for what is already there.
+- The rail label "Experiments" was cut off at the rail's width in spaced capitals; it is "Lab" (the tooltip still says
+  Experiments).
+- The last figure of the strip (Animals) fell off the edge once the year grew long; the strip's gaps are a little tighter.
+- The tree of life, empty, is a small card that says what the tree will show (with the glossary's words), not a great
+  dark pane over half the planet.

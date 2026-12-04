@@ -181,7 +181,7 @@ export function App() {
           <nav class={css.rail} aria-label="Panels">
             <div class={css.railGroup} data-tour="play">
               {s.mode === 'play' && <RailButton panel="goals" icon="mission" label="Mission" title="The mission: chapters, stars and Insight (J)" />}
-              {(s.mode === 'experiment' || s.mode === 'play') && <RailButton panel="tools" icon="experiments" label="Experiments" title="Change something and see what follows (G)" />}
+              {(s.mode === 'experiment' || s.mode === 'play') && <RailButton panel="tools" icon="experiments" label="Lab" title="Experiments: change something and see what follows (G)" />}
               <RailButton panel="ages" icon="ages" label="Ages" title="Begin in any age, at once (E)" />
               <GoToMenu />
               <RailButton panel="ground" icon="ground" label="Ground" title="On the ground: a citizen, an anchor, a museum, a battle, an animal's senses, walking (B)" />

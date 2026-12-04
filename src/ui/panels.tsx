@@ -355,14 +355,15 @@ function renderTree(s: UIState) {
   const x = (y: number) => left + ((y - first) / Math.max(1, now - first)) * (W - left - right);
   const H = Math.max(60, row * rowH + 16);
   return (
-    <div class={`${css.panel} ${css.side} ${css.wide}`}>
+    // (wide only once there is a tree to draw: empty, it was a great dark pane over half the planet)
+    <div class={`${css.panel} ${css.side} ${all.length ? css.wide : ''}`} style={all.length ? undefined : { bottom: 'auto' }}>
       <div class={css.head}>
         <h2>Tree of life</h2>
         <span class={css.sub}>{s.stats?.livingSpecies ?? 0} living · {all.length} named</span>
         <button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button>
       </div>
       <div class={css.scroll}>
-        {all.length === 0 && <p class={css.sub}>No animals yet. The tree will grow from the first one.</p>}
+        {all.length === 0 && <p class={css.sub}>No animals yet. The tree will grow from the first one: each branch a new <Gloss text="species" />, each fork a split by <Gloss text="evolution" />, and each branch that stops an <Gloss text="extinction" />.</p>}
         <svg class={css.tree} viewBox={`0 0 ${W} ${H}`} style={{ height: `${H}px` }}>
           {all.map((sp) => {
             const r = rows.get(sp.id);

@@ -138,8 +138,8 @@ export function CampaignCards() {
           <div class={css.campKick}>Chapter {c.chapter + 1} of {CHAPTERS.length}</div>
           <h2 id="camp-t">{ch.title}</h2>
           <p><Gloss text={ch.brief} /></p>
-          <div class={css.campGoal}><span class={css.campKick}>Objective</span>{ch.objective}</div>
-          <div class={css.learn}><span class={css.learnKick}>What helps</span>{ch.helps}</div>
+          <div class={css.campGoal}><span class={css.campKick}>Objective</span>{ch.objective}{c.progress >= 1 && <span class={css.campAlready}>Already reached on this world: begin, and the chapter is yours at once.</span>}</div>
+          {c.progress < 1 && <div class={css.learn}><span class={css.learnKick}>What helps</span>{ch.helps}</div>}
           {fresh.length > 0 && <div class={css.campUnlock}>New nudges unlocked: <b>{fresh.join(', ')}</b>. Open Experiments to spend Insight on them.</div>}
           <div class={css.campStarsHow}><Stars n={3} /> reach the objective · keep the living world above half its health · study why two things happened (click "why it happened")</div>
           <div class={css.campActions}><span class={css.insight}>◆ {c.insight} Insight</span><button class={css.link} onClick={() => actions.setMode('experiment')} title="Leave the mission; it is kept for when you come back">switch to Experiment mode</button><button class={css.tourBtn + ' ' + css.tourNext} onClick={() => actions.campaignBegin()} autoFocus>{c.chapter === 0 ? 'Begin the mission' : 'Begin the chapter'}</button></div>
