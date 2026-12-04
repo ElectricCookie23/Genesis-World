@@ -119,7 +119,7 @@ export function Chronicle() {
           return (
             <Fragment key={id}>
               {head && <div class={css.chapter}>{ch}</div>}
-              <button class={css.entry} onClick={() => update({ whyEvent: id })} style={{ color: eventColor(e.type) }}>
+              <button class={`${css.entry} ${css.logRow}`} onClick={() => update({ whyEvent: id })} style={{ color: eventColor(e.type) }}>
                 <i class={css.dot} />
                 <div class={css.when} style={{ color: 'var(--ink)' }}>{formatYear(e.simYear)}{(() => { const own = localDate(s.realms, e); return own ? ` · ${own}` : ''; })()}</div>
                 <div class={`${css.what} ${e.importance >= 3 ? css.big : ''}`} style={{ color: e.hidden ? 'var(--secret)' : 'var(--ink)' }}>{e.hidden && <span style={{ color: 'var(--secret)' }}>{out.has(e.id) ? 'kept secret, and since come out: ' : 'kept secret: '}</span>}{e.importance >= 3 ? e.title : e.description}</div>

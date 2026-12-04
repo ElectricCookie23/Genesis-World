@@ -14,12 +14,12 @@ import type { Article, Atlas, IndexGroup, Lane, PastPlace, Records, Ref, Step } 
 import type { MemoryAsk } from '../shared/protocol';
 import type { ForecastInfo } from '../sim/forecast';
 import type { Shot } from '../game/film';
-import type { AnchorState, Battle, CitizenLife, Museum, Witness } from '../sim/ground';
+import type { AnchorState, Battle, Museum, Witness } from '../sim/ground';
 import type { Vision } from '../sim/senses';
 import type { WhatIfMaps, WhatIfState } from '../sim/whatif';
 
-export type Panel = 'none' | 'ages' | 'chronicle' | 'tree' | 'help' | 'tools' | 'settings' | 'guide' | 'peoples' | 'graphs' | 'designer' | 'map' | 'section' | 'nation' | 'dynasty' | 'site' | 'tongues' | 'gallery' | 'legends' | 'market' | 'diplomacy' | 'goals' | 'system' | 'microscope' | 'archive' | 'ground';
-export type GroundTab = 'citizen' | 'anchor' | 'witness' | 'museum' | 'battle' | 'senses' | 'explore';
+export type Panel = 'none' | 'ages' | 'chronicle' | 'tree' | 'help' | 'tools' | 'settings' | 'guide' | 'peoples' | 'graphs' | 'designer' | 'map' | 'section' | 'nation' | 'dynasty' | 'site' | 'tongues' | 'gallery' | 'legends' | 'market' | 'diplomacy' | 'goals' | 'system' | 'microscope' | 'archive' | 'ground' | 'notebook';
+export type GroundTab = 'anchor' | 'witness' | 'museum' | 'battle' | 'senses' | 'explore';
 export type MemoryTab = 'archive' | 'atlas' | 'braid' | 'records' | 'ancestry' | 'chronoscope' | 'forecasts' | 'whatif' | 'film';
 export type Overlay = 'none' | 'temp' | 'rain' | 'life' | 'people' | 'fossils' | 'nations' | 'fungal' | 'diversity' | 'oxygen';
 
@@ -131,7 +131,6 @@ export interface UIState {
   whatIfProblem: string;
   /** On the ground (expansion Section 5): which view is open and what the simulation has answered for each. */
   groundTab: GroundTab;
-  gCitizen: CitizenLife | null;
   gAnchor: { cell: number; states: AnchorState[] } | null;
   gWitness: Witness | null;
   /** The museum asked for: the nation, and what came back (null if that nation keeps none). */
@@ -313,8 +312,7 @@ export const state: UIState = {
   whatIfMaps: null,
   whatIfProblem: '',
   film: null,
-  groundTab: 'citizen',
-  gCitizen: null,
+  groundTab: 'anchor',
   gAnchor: null,
   gWitness: null,
   gMuseum: null,
@@ -450,7 +448,6 @@ export const actions = {
   /** Set the chronoscope's dial for a town (null puts the town back in the present). */
   setChrono: (_id: number, _year: number | null) => {},
   /** Meet a citizen of a town (E41); drop an anchor at a cell, or under the centre of the view (E45); find who saw an event and stand where they stood (E46). */
-  meet: (_town: number, _index: number) => {},
   dropAnchor: (_cell?: number) => {},
   eyewitness: (_eventId: number) => {},
   openMuseum: (_nation: number) => {},

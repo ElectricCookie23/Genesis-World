@@ -9,6 +9,7 @@ import { TOOL_GROUPS, TOOL_MARK } from './panels';
 import { bigNumber, formatYear } from './format';
 import { years } from './words';
 import { FIGURE_HELP, SCIENCE, eventScience } from './learn';
+import { Gloss } from './glossary';
 import css from './ui.module.css';
 
 export const GAME_NAME = 'Exo Planet Simulator';
@@ -90,7 +91,7 @@ export function EventFeed() {
         <div class={`${css.panel} ${css.feedCard} ${f.kind === 'age' ? css.feedAge : ''} ${(s.events[f.eventId]?.type ?? '').startsWith('climate-') ? css.feedClimate : ''}`} key={f.key}>
           <div class={css.feedKick}>{f.kind === 'age' ? 'A new age' : (s.events[f.eventId]?.type ?? '').startsWith('climate-') ? 'Climate' : 'Great event'} · {formatYear(f.year).toLowerCase()}</div>
           <b>{f.title}</b>
-          {f.text && <p>{f.text}</p>}
+          {f.text && <p><Gloss text={f.text} /></p>}
           {(() => { const e = s.events[f.eventId]; const sci = e ? eventScience(e.type, e.data?.key) : undefined; return sci && i === 0 ? <div class={`${css.learn} ${css.feedLearn}`}><span class={css.learnKick}>Why it matters</span>{sci}</div> : null; })()}
           <div class={css.feedActions}>
             {f.eventId >= 0 && <button class={css.link} onClick={() => update({ whyEvent: f.eventId })}>why it happened</button>}

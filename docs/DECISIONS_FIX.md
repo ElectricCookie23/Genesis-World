@@ -173,3 +173,22 @@ palette and type from the subject itself, give each face a job, use one dominant
   one hue of the sky tinted through everything. It eases from one to the next over four seconds.
 - Square corners, hairline rules, labels set into the top rule of a box; no glows, gradients, emoji or icon cards.
 - Fonts: Source Serif 4 and IBM Plex Sans Condensed, both under the SIL Open Font License, as Archivo before them.
+
+## 2026-12-04: cinematic and "luxe" in place of the logbook; more to learn; the citizen view gone
+
+The owner disliked the logbook look as a whole and, shown two reference sheets of sci-fi interfaces (one neon, one
+restrained and luxurious), chose a mix with the cinematic idea, "as long as it's well executed".
+
+- **The picture is the screen.** The strip, rail and clock lost their boxes; a dark gradient from the edge and a soft
+  shadow under the text keep them readable. Panels and cards are dark panes with gold corner brackets and an angled tab.
+- **Palette:** the restrained one (rose, sage, champagne gold, platinum, lavender on near-black), still following the
+  stage of the world through the accent and the learning colour. The neon sheet's cyan and glows were left out, as tells
+  of a template interface.
+- **Type:** Jost for display (thin, tracked capitals, the role of the sheet's display face) and Atkinson Hyperlegible
+  Next for reading. Both under the SIL Open Font License, as the faces before them.
+- **Learning:** a glossary of about 37 terms underlined in the text with an explanation on pointing; a field notebook of
+  the 68 ideas the world can show, filled by watching and by experiment, each with its Earth parallel; an "On Earth"
+  line on the Now card.
+- **The citizen tab of "On the ground" is removed.** It followed one person through a day on a little plan of home,
+  market and school. The owner found it redundant, and it went against the rule of no people shown in the game. The
+  simulation side (`citizenLife` in `sim/ground.ts`) is untouched; only the interface no longer asks for it.

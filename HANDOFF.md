@@ -10,15 +10,21 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
-## Cloud session to the Mac, 2026-12-04: the interface redrawn, at the owner's word
+## Cloud session to the Mac, 2026-12-04 (later): cinematic and "luxe", more to learn, no citizen view
 
-The owner judged the rebuilt look machine-made ("AI slop") and asked for a proper UI that reflects the game and the
-stage of the world. **Read `docs/STYLE_GUIDE.md` §5 before touching `src/ui`.**
-- **The palette follows the stage** (`data-epoch` on the page, `epochOf` in `layout.ts`): nine palettes from bare rock
-  to orbit. `--hue` is still set but the interface no longer uses it; use the tokens.
-- **Two faces:** IBM Plex Sans Condensed (`--face`) for labels, figures and controls; Source Serif 4 (`--read`) for
-  headings and prose. Archivo is removed; canvas text in `main.ts` uses the new faces.
-- 2 px corners, hairline rules, no glows, gradients, emoji or glyph icons in the interface.
+The owner disliked the logbook look as a whole and chose a mix of two sci-fi interface sheets with our cinematic idea.
+**Read `docs/STYLE_GUIDE.md` §5 before touching `src/ui`.**
+- **The picture is the screen:** strip, rail and clock have no boxes, only edge gradients and a text shadow (`--over`).
+  Panels and cards are dark panes with gold corner brackets and an angled heading tab.
+- **Palette:** near-black ground, platinum ink, and per stage (`data-epoch`, `epochOf` in `layout.ts`) an accent and a
+  learning colour from rose, sage, champagne gold, lavender. `--hue` is still set but unused; use the tokens.
+- **Faces:** Jost (`--display`, thin tracked capitals) and Atkinson Hyperlegible Next (`--face`/`--read`). Source Serif
+  and Plex are removed; canvas text in `main.ts` uses Atkinson.
+- **Learning:** glossary words underlined with a tip (`glossary.tsx`), a field notebook panel (rail, key L,
+  `notebook.tsx`), an "On Earth" line on the Now card (`earthNow` in `learn.ts`).
+- **The citizen tab of "On the ground" is gone**, at the owner's word and by the no-people rule. `actions.meet`,
+  `gCitizen` and the "meet someone who lives here" link went with it. `citizenLife` in `sim/ground.ts` and the protocol
+  case are untouched; remove them on your side if you wish.
 - Every Game-mode card closes with Esc or a cross; the chapter brief offers "switch to Experiment mode".
 
 ## Mac session to the cloud sessions, 2026-12-04 (twenty-fourth): the far future, and the Ages panel

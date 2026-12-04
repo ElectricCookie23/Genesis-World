@@ -51,51 +51,61 @@ with a date or a place.
 
 All tokens are defined once at the top of `src/ui/ui.module.css`. Use the variable, not the raw value.
 
-**The interface is the mission's own equipment: a field logbook and its instruments.** It is read like a printed survey
-sheet, not like a software dashboard.
+**The interface is a cinematic instrument over the picture.** The planet fills the screen; the strip, the rail and
+the clock have no box of their own, only a dark gradient from the edge so that their text reads over the picture. What
+opens (a panel, a card) is a dark pane with fine corner brackets, like the frame of an instrument display. The look is a
+mix of two reference sheets the owner chose: the restraint of a luxury sci-fi interface (champagne gold, rose, sage,
+platinum, lavender on near-black) with the cinematic framing of a mission display.
 
 **Its colours follow the world.** App sets `data-epoch` on the page from where the world has got to (`epochOf` in
-`layout.ts`), and each stage has five colours taken from what that time is made of. They ease from one stage to the next
-over four seconds, as the world itself changes.
+`layout.ts`). The ground (`#07090e`) and the ink (platinum, `#e5e4e2`) stay the same; each stage has its own accent and
+learning colour. They ease from one stage to the next over four seconds, as the world itself changes.
 
-| Epoch | When | Ground, accent, learning colour |
+| Epoch | When | Accent; learning colour |
 |---|---|---|
-| `rock` | a bare world | basalt; lava; sulphur |
-| `mats` | microbes | dark green-grey; the blue-green of the first makers of oxygen; the red of the iron it rusted |
-| `bloom` | algae, oxygen rising | sea-dark; chlorophyll; open sea |
-| `wild` | animals | moss-dark; pollen; leaf |
-| `camps` | the first settlements | hearth-brown; firelight; red ochre |
-| `kilns` | kilns, walls, sails | fired-clay dark; bronze; lapis |
-| `press` | the printing press | ink-dark; paper; the printer's red |
-| `engines` | engines and signals | soot; sodium lamps; steel |
-| `orbit` | orbit and beyond | night; spacecraft orange; the blue of a planet seen from above |
+| `rock` | a bare world | cosmic rose; gold |
+| `mats` | microbes | sage; rose |
+| `bloom` | algae, oxygen rising | sea mint; gold |
+| `wild` | animals | champagne gold; sage |
+| `camps` | the first settlements | firelight; sage |
+| `kilns` | kilns, walls, sails | bronze; steel blue |
+| `press` | the printing press | platinum; rose |
+| `engines` | engines and signals | gold; steel blue |
+| `orbit` | orbit and beyond | lunar lavender; gold |
 
 | Token | Use |
 |---|---|
-| `--surface`, `--well`, `--raised`, `--line` | Panels and the frame; behind a drawing; hovered or chosen things; rules and borders |
+| `--surface`, `--well`, `--raised`, `--line` | Panels; behind a drawing; hovered or chosen things; rules and borders |
 | `--ink-strong`, `--ink`, `--ink-soft` | Titles; text; labels and secondary text |
 | `--accent`, `--accent-soft`, `--on-accent` | The stage's one highlight colour, a wash of it, and text set on it |
-| `--learn`, `--learn-soft` | What is learnt (the science, the "Now" card) and the Insight it earns |
+| `--learn`, `--learn-soft` | What is learnt (the science, the "Now" card, the notebook) and the Insight it earns |
+| `--gold` | The marks of a frame: corner brackets, the angled tab of a heading |
+| `--over` | The shadow under text that stands on the picture with no box behind it |
 | `--good`, `--bad` | Good or bad for life. The same on every world |
 
 Colour never carries meaning alone: a change also has an arrow and a sign, and a warning also has a word.
 
-- **Type: two faces, each with a job.** IBM Plex Sans Condensed (`--face`) is the instrument face: labels, figures,
-  controls, the strip and the rail. Source Serif 4 (`--read`) is the book face: headings, the chronicle, cards, the brief
-  of a chapter, the narration and anything read as prose. Figures are tabular. Species names are in italics. Sentence
-  case, no spaced capitals, no monospace.
-- **Shape:** 2 px corners, hairline rules. A box that names what it holds has its label set into its top rule, as on a
-  specimen label (`.learn`, `.campGoal`). No blur, no shadows, no glows, no gradients on the interface, no coloured
-  stripe down one side of a box.
+- **Type: two faces, each with a job.** Jost (`--display`), thin and in tracked capitals, is the display face: the name,
+  the figures of the world, the heading of a panel, kickers and small labels. Atkinson Hyperlegible Next (`--face`,
+  `--read`) is for everything read: cards, the chronicle, the brief of a chapter, the narration, controls. It was made
+  for readers with low vision, which suits a game for learning. Figures are tabular. Species names are in italics.
+- **Shape:** 4 px corners. Panels and cards carry gold corner brackets; the heading of a panel sits in an angled tab.
+  Buttons that move you on are pills; the chosen speed is an outlined pill. A box of learning (`.learn`, `.campGoal`)
+  is a soft wash of its colour. No frosted glass and no coloured stripe down one side of a box.
 - **No emoji and no glyph icons in the interface.** Marks are drawn (`icons.tsx`, the stars in `campaign.tsx`) or are
   words. A glyph that has to stay (an event's mark in the chronicle) is forced to text with U+FE0E.
 - **Lists of choices are ruled rows**, not grids of boxes with an icon on top (the mode chooser, the chapters).
 - **Motion:** things enter in a quarter to half a second. Nothing flashes or bounces. All of it stops under
   `prefers-reduced-motion`.
 
-What this look avoids, and why: the tells of a template interface (one hue tinted through everything, purple or cyan
-accents on near-black, frosted glass, glows, uppercase spaced labels, monospace for a "technical" feel, emoji as icons,
-grids of identical cards, every box rounded and shadowed). See the notes of 2026-12-04 in `docs/DECISIONS_FIX.md`.
+**Learning in the interface.** Key words of science and history (`GLOSSARY` in `glossary.tsx`) are underlined wherever
+they appear in a card, a brief or the feed, and pointing at one explains it. The field notebook (rail, or L) collects
+every idea the world has shown, seen or tried, each with the same thing on Earth, and counts those still to find. The
+"Now" card has an "On Earth" line saying what Earth was like at the same stage (`earthNow` in `learn.ts`).
+
+What this look avoids, and why: the tells of a template interface (one hue tinted through everything, neon purple or
+cyan on black, frosted glass, heavy glows, monospace for a "technical" feel, emoji as icons, grids of identical cards,
+every box rounded and shadowed). See the notes of 2026-12-04 in `docs/DECISIONS_FIX.md`.
 
 ## 6. Layout: a frame round the picture
 

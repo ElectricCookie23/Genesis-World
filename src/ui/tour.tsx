@@ -4,7 +4,9 @@
 // something, read what followed.
 import { useEffect, useState } from 'preact/hooks';
 import { actions, togglePanel, update, useStore } from './store';
-import { stageNote } from './learn';
+import { earthNow, stageNote } from './learn';
+import { Gloss } from './glossary';
+const capitalise = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 import css from './ui.module.css';
 
 interface Step { target: string; title: string; text: string }
@@ -117,9 +119,10 @@ export function NowCard() {
       <button class={css.nowHead} onClick={() => fold(!open)} aria-expanded={open}>
         <span class={css.learnKick}>Now</span><b>{note.name}</b><span aria-hidden="true" class={css.caret}>{open ? '▴' : '▾'}</span>
       </button>
+      <p class={css.onEarth}><span>On Earth</span> <Gloss text={capitalise(earthNow(st.stage, st.settlements, st.topEra ?? 0))} /></p>
       {open && (
         <div class={css.nowBody}>
-          <p>{note.now}</p>
+          <p><Gloss text={note.now} /></p>
           <div class={css.learn}><span class={css.learnKick}>Watch for</span>{note.watch}</div>
           <div class={css.learn}><span class={css.learnKick}>Try</span>{note.try}</div>
         </div>

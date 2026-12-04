@@ -1,4 +1,4 @@
-// On the ground (expansion Section 5): a citizen's day and life, the anchor, the eyewitness, the museum, the
+// On the ground (expansion Section 5): the anchor, the eyewitness, the museum, the
 // battlefield, an animal's senses, and walking about. What is shown is asked of the simulation and read from what it
 // keeps (sim/ground.ts); the page only draws it.
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -6,12 +6,11 @@ import { actions, update, useStore, type GroundTab } from './store';
 import { formatYear, hsl } from './format';
 import { CreatureSketch } from './sketch';
 import { Picture } from './art';
-import type { AnchorState, Battle, Place } from '../sim/ground';
+import type { AnchorState, Battle } from '../sim/ground';
 import css from './ui.module.css';
 import { years, yearsAgo } from './words';
 
 const TABS: [GroundTab, string, string][] = [
-  ['citizen', 'A citizen', 'one ordinary person, through a day and a life'],
   ['anchor', 'Anchor', 'one spot, across all of history'],
   ['witness', 'Eyewitness', 'a great event, from where someone stood'],
   ['museum', 'Museum', 'what a nation keeps of what came before it'],
@@ -25,83 +24,6 @@ function Ago({ year }: { year: number }) {
   const ago = now - year;
   if (ago >= 0 && ago < 200_000) return <span title={formatYear(year)}>{ago < 1.5 ? 'this year' : `${yearsAgo(Math.round(ago))}`}</span>;
   return <span>{formatYear(year).toLowerCase()}</span>;
-}
-
-// ---------------------------------------------------------------------------------------------- a citizen
-
-/** Where the places of a day lie on the little plan: a town seen from above, in the roughest terms. */
-const SPOT: Record<Place, [number, number, string]> = {
-  home: [70, 118, 'home'], fields: [34, 40, 'the fields'], workshops: [190, 126, 'workshops'], market: [150, 70, 'the market'], school: [232, 44, 'the school'], docks: [266, 112, 'the water'],
-};
-
-function CitizenView() {
-  const s = useStore();
-  const towns = s.settlements.filter((t) => t.ruined < 0).sort((a, b) => b.pop - a.pop).slice(0, 60);
-  const c = s.gCitizen;
-  const [at, setAt] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [english, setEnglish] = useState(false);
-  useEffect(() => { if (!c && towns.length) actions.meet(towns[0]!.id, 7); }, [towns.length]);
-  useEffect(() => { setAt(0); }, [c?.name, c?.town]);
-  useEffect(() => {
-    if (!playing || !c) return;
-    const t = window.setInterval(() => setAt((i) => { if (i >= c.day.length - 1) { setPlaying(false); return i; } return i + 1; }), 4200);
-    return () => window.clearInterval(t);
-  }, [playing, c]);
-  if (!towns.length) return <p class={css.sub}>Nobody lives in a town yet.</p>;
-  const stop = c?.day[Math.min(at, (c?.day.length ?? 1) - 1)];
-  const town = c ? s.settlements.find((t) => t.id === c.town) : undefined;
-  return (
-    <div>
-      <div class={css.row}>
-        <select class={css.find} style={{ flex: 1, margin: 0 }} value={c?.town ?? -1} onChange={(e) => actions.meet(Number((e.target as HTMLSelectElement).value), 7)}>
-          {towns.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-        </select>
-        <button class={css.btn} onClick={() => c && actions.meet(c.town, c.index + 13)}>someone else</button>
-      </div>
-      {!c && <p class={css.sub}>Knocking.</p>}
-      {c && stop && (
-        <>
-          <div class={css.goalTitle}><b style={{ fontSize: '21px' }}>{c.name}</b><span class={css.sub}>{c.age}, {c.trade}, of {c.townName}</span></div>
-          <div class={css.sub}>Shares a home with {c.household.map((p) => `${p.name} (${p.age}, ${p.trade})`).join(', ')}.</div>
-          {c.saying && (
-            <div style={{ margin: '8px 0' }}>
-              <div class={css.article} style={{ margin: 0, fontStyle: 'italic' }}>"{c.saying.text}"</div>
-              <button class={css.link} onClick={() => setEnglish(!english)}>{english ? 'hide what it means' : 'what does that mean?'}</button>
-              {english && <div class={css.sub}>{c.saying.gloss}<br />{c.saying.english}</div>}
-            </div>
-          )}
-          <div class={css.goalTitle} style={{ marginTop: '10px' }}><b>Their day</b><span class={css.sub}>{String(stop.hour).padStart(2, '0')}:00</span></div>
-          <svg viewBox="0 0 300 150" style={{ width: '100%', background: 'var(--well)', borderRadius: 'var(--r-button)', display: 'block' }} role="img" aria-label="A plan of the day">
-            {c.day.slice(1).map((d, i) => { const a = SPOT[c.day[i]!.place], b = SPOT[d.place]; return <line key={i} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#ffffff22" stroke-dasharray="3 4" />; })}
-            {(Object.keys(SPOT) as Place[]).filter((p) => c.day.some((d) => d.place === p)).map((p) => (
-              <g key={p}><circle cx={SPOT[p][0]} cy={SPOT[p][1]} r="13" fill={p === stop.place ? '#f0c27a33' : '#ffffff0d'} stroke={p === stop.place ? '#f0c27a' : '#ffffff33'} /><text x={SPOT[p][0]} y={SPOT[p][1] + 26} fill="#ffffff99" font-size="9" text-anchor="middle">{SPOT[p][2]}</text></g>
-            ))}
-            <circle cx={SPOT[stop.place][0]} cy={SPOT[stop.place][1]} r="4.5" fill="#ffe2a8" style={{ transition: 'cx 1.4s ease, cy 1.4s ease' }} />
-          </svg>
-          <div class={css.row}>
-            <button class={css.btn} onClick={() => { if (at >= c.day.length - 1) setAt(0); setPlaying(!playing); }}>{playing ? 'pause' : at >= c.day.length - 1 ? 'again' : 'follow the day'}</button>
-            <input type="range" min="0" max={c.day.length - 1} step="1" value={at} style={{ flex: 1 }} onInput={(e) => { setPlaying(false); setAt(Number((e.target as HTMLInputElement).value)); }} />
-          </div>
-          <div class={css.article} style={{ margin: 0 }}>{c.name} {stop.doing}.</div>
-          <div class={css.article} style={{ fontStyle: 'italic' }}>"{stop.thought}"</div>
-          {stop.eventId !== undefined && s.events[stop.eventId] && <button class={css.link} onClick={() => update({ whyEvent: stop.eventId!, panel: 'none' })}>what are they thinking of?</button>}
-          {town && <button class={css.link} onClick={() => { actions.flyToCell(town.cell, 0.02); }}>go to {c.townName}</button>}
-          <div class={css.goalTitle} style={{ marginTop: '12px' }}><b>Their life</b></div>
-          <div class={css.line}>
-            {c.life.map((l, i) => (
-              <div key={i} class={css.lineStep} style={{ borderColor: l.age < 0 ? '#8f96a8' : '#f0c27a', paddingBottom: '8px' }}>
-                <i style={{ background: l.age < 0 ? '#8f96a8' : '#f0c27a' }} />
-                <div class={css.sub}>{l.age < 0 ? `${years(-l.age)} before they were born` : `at ${l.age}`}</div>
-                <div class={css.article} style={{ margin: 0 }}>{l.text}</div>
-                {l.eventId !== undefined && s.events[l.eventId] && <button class={css.link} onClick={() => update({ whyEvent: l.eventId!, panel: 'none' })}>why did this happen?</button>}
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
 }
 
 // ---------------------------------------------------------------------------------------------- the anchor
@@ -442,7 +364,6 @@ export function Ground() {
           {TABS.map(([id, name]) => <button key={id} class={id === s.groundTab ? css.active : ''} onClick={() => update({ groundTab: id })}>{name}</button>)}
         </div>
         <div class={css.sub} style={{ margin: '0 0 10px' }}>{tab[2]}</div>
-        {s.groundTab === 'citizen' && <CitizenView />}
         {s.groundTab === 'anchor' && <AnchorView />}
         {s.groundTab === 'witness' && <WitnessView />}
         {s.groundTab === 'museum' && <MuseumView />}

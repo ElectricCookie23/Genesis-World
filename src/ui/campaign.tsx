@@ -5,6 +5,7 @@ import { CHAPTERS, DISCOVERIES, EARN, clock, todaysSeed, INSTRUMENTS, NUDGE_COST
 import { toolInfo } from './modes';
 import { useEffect } from 'preact/hooks';
 import { actions, togglePanel, update, useStore } from './store';
+import { Gloss } from './glossary';
 import css from './ui.module.css';
 
 const GROUP_NAME: Record<string, string> = { Ecological: 'Life', Environmental: 'Climate', Geological: 'Rock', Astronomical: 'Sky', Cosmic: 'Cosmos' };
@@ -136,7 +137,7 @@ export function CampaignCards() {
         {card === 'brief' && <>
           <div class={css.campKick}>Chapter {c.chapter + 1} of {CHAPTERS.length}</div>
           <h2 id="camp-t">{ch.title}</h2>
-          <p>{ch.brief}</p>
+          <p><Gloss text={ch.brief} /></p>
           <div class={css.campGoal}><span class={css.campKick}>Objective</span>{ch.objective}</div>
           <div class={css.learn}><span class={css.learnKick}>What helps</span>{ch.helps}</div>
           {fresh.length > 0 && <div class={css.campUnlock}>New nudges unlocked: <b>{fresh.join(', ')}</b>. Open Experiments to spend Insight on them.</div>}

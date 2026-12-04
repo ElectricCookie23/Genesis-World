@@ -124,3 +124,31 @@ const EVENT_SCIENCE: Record<string, string> = {
 export function eventScience(type: string, key?: string | number): string | undefined {
   return (typeof key === 'string' ? EVENT_SCIENCE[key] : undefined) ?? EVENT_SCIENCE[type];
 }
+
+/** When the same thing happened on Earth: one line for where this world has got to, so every stage is set beside the
+ *  one real history we know. */
+export function earthNow(stage: string, settlements: number, era: number): string {
+  if (settlements > 0) {
+    return [
+      'the Old Stone Age: hunters and gatherers, before about 12,000 years ago.',
+      'the first farms and villages, about 10,000 years ago.',
+      'pottery kilns and the first metals, about 7,000 years ago.',
+      'walled cities and the first writing, about 5,000 years ago.',
+      'ships, sea trade and empires, from about 3,000 years ago.',
+      'the printing press, from the 1450s, when knowledge began to spread fast.',
+      'steam engines and factories, from the 1770s.',
+      'the telegraph, electricity and radio, from the 1840s.',
+      'the space age: the first satellite, Sputnik 1, in 1957.',
+      'nothing yet: no people on Earth has gone this far.',
+    ][Math.max(0, Math.min(9, era))]!;
+  }
+  switch (stage) {
+    case 'barren': return 'more than 3.5 billion years ago: the oceans had formed, but nothing lived yet.';
+    case 'microbes': return '3.5 to 2.4 billion years ago, when only microbes lived, in the sea.';
+    case 'algae': return 'about 2.4 billion years ago, when algae first filled the air with oxygen.';
+    default: return 'from about 540 million years ago, when animals spread through the seas and then onto land.';
+  }
+}
+
+/** Every idea the notebook can hold: the science of each great event, and of each experiment. */
+export function allIdeas(): number { return Object.keys(EVENT_SCIENCE).length + Object.keys(SCIENCE).length; }

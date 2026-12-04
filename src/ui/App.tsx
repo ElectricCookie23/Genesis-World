@@ -27,6 +27,8 @@ import { HelpButton, NowCard, Tour } from './tour';
 import { ToolCursor } from './toolcursor';
 import { CampaignCards, CampaignHud, CampaignPanel } from './campaign';
 import { FIGURE_HELP } from './learn';
+import { Notebook } from './notebook';
+import { TermTip } from './glossary';
 import css from './ui.module.css';
 
 const STAGE: Record<string, string> = { barren: 'lifeless', microbes: 'microbes', algae: 'algae seas', animals: 'living world' };
@@ -63,6 +65,19 @@ function Trend({ dir, good = 1 }: { dir: number; good?: number }) {
 function RailButton({ panel, icon, label, title }: { panel: Panel; icon: IconName; label: string; title: string }) {
   const on = useStore().panel === panel;
   return <button class={on ? css.active : ''} aria-pressed={on} onClick={() => togglePanel(panel)} title={title}><Icon name={icon} />{label}</button>;
+}
+
+/** The last stretch of one figure, as a line under its name: read from the samples kept for the graphs, so it is the
+ *  world's own record and not an ornament. Nothing is drawn until there are a few samples. */
+function Spark({ of }: { of: 'temp' | 'oxygen' | 'species' | 'pop' }) {
+  const h = useStore().history;
+  const pts = h.slice(-48).map((x) => x[of]);
+  if (pts.length < 6) return null;
+  let lo = Math.min(...pts), hi = Math.max(...pts);
+  if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+  const W = 38, H = 9;
+  const d = pts.map((v, i) => `${i ? 'L' : 'M'}${((i / (pts.length - 1)) * W).toFixed(1)} ${(H - ((v - lo) / (hi - lo)) * H).toFixed(1)}`).join('');
+  return <svg class={css.spark} viewBox={`0 -1 ${W} ${H + 2}`} aria-hidden="true"><path d={d} /></svg>;
 }
 
 export function App() {
@@ -111,11 +126,11 @@ export function App() {
             <ModeSwitch /><HelpButton />
             {st && (
               <div class={css.stats} data-tour="stats" role="button" tabIndex={0} title="Open the graphs" onClick={() => togglePanel('graphs')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePanel('graphs'); } }}>
-                <span title={FIGURE_HELP.temp}>Temperature<b><Num value={st.meanTemp} format={(n) => `${n.toFixed(1)} °C`} /><Trend dir={tTemp} good={0} /></b></span>
-                <span title={FIGURE_HELP.oxygen}>Oxygen<b><Num value={st.oxygen * 100} format={(n) => `${n.toFixed(1)}%`} /><Trend dir={tOx} good={0} /></b></span>
+                <span title={FIGURE_HELP.temp}><i class={css.figHead}>Temperature<Spark of="temp" /></i><b><Num value={st.meanTemp} format={(n) => `${n.toFixed(1)} °C`} /><Trend dir={tTemp} good={0} /></b></span>
+                <span title={FIGURE_HELP.oxygen}><i class={css.figHead}>Oxygen<Spark of="oxygen" /></i><b><Num value={st.oxygen * 100} format={(n) => `${n.toFixed(1)}%`} /><Trend dir={tOx} good={0} /></b></span>
                 <span title={FIGURE_HELP.ice}>Ice<b><Num value={st.iceFraction * 100} format={(n) => `${n.toFixed(0)}%`} /><Trend dir={tIce} good={0} /></b></span>
-                <span title={FIGURE_HELP.species}>Species<b><Num value={st.livingSpecies} format={(n) => n.toFixed(0)} /><Trend dir={tSp} /></b></span>
-                <span title={FIGURE_HELP.pop}>Animals<b><Num value={st.population} format={bigNumber} /><Trend dir={tPop} /></b></span>
+                <span title={FIGURE_HELP.species}><i class={css.figHead}>Species<Spark of="species" /></i><b><Num value={st.livingSpecies} format={(n) => n.toFixed(0)} /><Trend dir={tSp} /></b></span>
+                <span title={FIGURE_HELP.pop}><i class={css.figHead}>Animals<Spark of="pop" /></i><b><Num value={st.population} format={bigNumber} /><Trend dir={tPop} /></b></span>
                 {st.settlements > 0 && <span title={FIGURE_HELP.towns}>Settlements<b><Num value={st.settlements} format={(n) => n.toFixed(0)} /><Trend dir={tTowns} /></b></span>}
                 {/* the climate and orbit trackers: their headline here, the rest in the graphs */}
                 {st.woes && (st.woes.total > 0 || Math.abs(st.woes.warming) > 0.5) && <span title={FIGURE_HELP.extremes}>Warming<b class={st.woes.warming > 2 ? css.hot : ''}>{st.woes.warming >= 0 ? '+' : '−'}{Math.abs(st.woes.warming).toFixed(1)} °C</b></span>}
@@ -130,6 +145,7 @@ export function App() {
             {s.panel === 'none' && !s.mobile && !s.welcome && s.tour !== 0 && s.whyEvent < 0 && <NowCard />}
           </div>
           {s.panel === 'chronicle' && <Chronicle />}
+          {s.panel === 'notebook' && <Notebook />}
           {s.panel === 'tree' && <Tree />}
           {s.panel === 'help' && <Help />}
           {s.panel === 'tools' && <Experiments />}
@@ -167,6 +183,7 @@ export function App() {
               <RailButton panel="ground" icon="ground" label="Ground" title="On the ground: a citizen, an anchor, a museum, a battle, an animal's senses, walking (B)" />
             </div>
             <div class={css.railGroup} data-tour="read">
+              <RailButton panel="notebook" icon="notebook" label="Notebook" title="Field notebook: every idea of science you have met, with the same on Earth (L)" />
               <RailButton panel="chronicle" icon="chronicle" label="Chronicle" title="Everything that has happened, and why (C)" />
               <RailButton panel="graphs" icon="graphs" label="Graphs" title="The world's figures over time" />
               <RailButton panel="tree" icon="tree" label="Tree" title="Tree of life (T)" />
@@ -191,6 +208,7 @@ export function App() {
       {!s.opening && !s.film && !s.walking && !s.postcard && <EventFeed />}
       {s.welcome && !s.opening && !s.film && <ModeChooser />}
       {s.tour >= 0 && !s.welcome && !s.opening && !s.film && <Tour zoom={zoom} />}
+      <TermTip />
       {!s.opening && !s.film && <ToolCursor zoom={zoom} />}
       {!s.opening && !s.film && <CampaignCards />}
       {s.film && <FilmOverlay />}
