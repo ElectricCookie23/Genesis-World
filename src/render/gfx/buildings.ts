@@ -13,7 +13,7 @@ import {
   uniform, varying, vec2, vec3,
 } from 'three/tsl';
 import { ign } from './flora';
-import { streetSides, streetTraffic, towerSigns, trains } from './streetlife';
+import { stretch, streetSides, streetTraffic, towerSigns, trains } from './streetlife';
 import { groundShadow } from './shadows';
 import type { Grid } from '../../sim/world';
 import type { CellSnapshot, SettlementInfo } from '../../shared/protocol';
@@ -120,7 +120,7 @@ type V3 = [number, number, number];
 /** A small mesh builder for boxes, roofs and rings. Every vertex carries a part id and a uv for windows. */
 class Shape {
   pos: number[] = []; nrm: number[] = []; part: number[] = []; uv: number[] = []; idx: number[] = [];
-  private quad(a: V3, b: V3, c: V3, d: V3, part: number, uw = 1, vh = 1): void {
+  quad(a: V3, b: V3, c: V3, d: V3, part: number, uw = 1, vh = 1): void {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const l = Math.hypot(nx, ny, nz) || 1;
@@ -371,17 +371,19 @@ export function buildBuilding(kind: Building): BufferGeometry {
       for (const [x0, x1, w0, w1] of [[-0.5, 0.1, 0.2, 0.22], [0.1, 0.55, 0.22, 0.02]] as [number, number, number, number][]) {
         for (const side of [1, -1]) {
           const a: V3 = [x0, -0.06, 0], b: V3 = [x1, -0.06, 0], c: V3 = [x1, 0.12, side * w1], d: V3 = [x0, 0.12, side * w0];
-          if (side > 0) (s as any).quad(a, b, c, d, PART.hull); else (s as any).quad(b, a, d, c, PART.hull);
+          if (side > 0) s.quad(a, b, c, d, PART.hull); else (s as any).quad(b, a, d, c, PART.hull);
         }
-        (s as any).quad([x0, 0.1, w0], [x1, 0.1, w1], [x1, 0.1, -w1], [x0, 0.1, -w0], PART.hull);
+        s.quad([x0, 0.1, w0], [x1, 0.1, w1], [x1, 0.1, -w1], [x0, 0.1, -w0], PART.hull);
       }
       s.box(0, 0.1, 0, 0.03, 0.75, 0.03, PART.hull, PART.hull);
-      (s as any).quad([0.02, 0.22, 0.0], [0.02, 0.8, 0.0], [0.36, 0.72, 0.1], [0.4, 0.26, 0.12], PART.sail);
+      s.quad([0.02, 0.22, 0.0], [0.02, 0.8, 0.0], [0.36, 0.72, 0.1], [0.4, 0.26, 0.12], PART.sail);
       s.ring(-0.45, 0, 0.14, 0.035, 0.24, 0, 5, PART.flame);
       break;
     case 'road':
-      // one stretch of street, a plan unit long (+x): a low slab that lies on the ground
-      s.box(0, 0, 0, 1.1, 0.006, 0.36, PART.road, PART.road);
+      // one stretch of street, a plan unit long (+x), lying on the ground
+      for (const [a, b, c, d] of stretch(0.18, 0.02)) s.quad(a!, b!, c!, d!, PART.road);
+      // (its sides are lit as its top is, or where one stretch lies a little above the next there was a black line)
+      s.nrm = s.nrm.map((_, i) => (i % 3 === 1 ? 1 : 0));
       break;
     case 'wall':
       // one stretch of town wall with a walk along the top and three merlons
