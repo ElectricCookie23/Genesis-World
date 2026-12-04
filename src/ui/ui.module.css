@@ -831,3 +831,54 @@ body { font-weight: 500; }
 .labPickHead { display: flex; justify-content: space-between; align-items: center; }
 .labPickHead .learnKick { margin: 0; color: var(--accent); }
 .labPick .predict { margin: 0; border: none; border-radius: 0; }
+
+/* ---- The title screen (owner: the old landing page had to go). Full screen over the planet, dark to the left and
+   bottom so the world shows on the right; the name huge in heavy caps; a readout of this world along the top; the
+   three ways to play as large chamfered cards along the bottom, each with its number, mark and a "Begin". */
+.welcomeBack:has(.splash) { background:
+  radial-gradient(ellipse 70% 90% at 75% 45%, transparent 0 40%, rgb(6 8 12 / 0.55) 100%),
+  linear-gradient(90deg, rgb(6 8 12 / 0.92) 0, rgb(6 8 12 / 0.7) 34%, transparent 62%),
+  linear-gradient(0deg, rgb(6 8 12 / 0.95) 0, rgb(6 8 12 / 0.6) 30%, transparent 52%); }
+.splash { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr auto; padding: 26px clamp(24px, 4vw, 64px) 28px; box-sizing: border-box; overflow-y: auto; }
+.splash::before, .splash::after { content: ''; position: absolute; width: 34px; height: 34px; border: 2px solid var(--accent); pointer-events: none; }
+.splash::before { top: 14px; left: 14px; border-right: 0; border-bottom: 0; }
+.splash::after { top: 14px; right: 14px; border-left: 0; border-bottom: 0; }
+.titleTop { display: flex; justify-content: flex-end; }
+.titleRead { display: flex; gap: 0; clip-path: var(--chamfer); background: rgb(6 8 12 / 0.7); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 30%, transparent); }
+.titleRead > span { display: flex; flex-direction: column; padding: 7px 16px; font: 600 15px/1.2 var(--display); letter-spacing: 0.04em; color: var(--ink-strong); border-left: 1px solid color-mix(in oklab, var(--accent) 22%, transparent); }
+.titleRead > span:first-child { border-left: 0; }
+.titleRead i { font: 700 9.5px/1.4 var(--display); font-style: normal; letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent); }
+.titleMain { align-self: center; max-width: 640px; }
+.titleKick { display: flex; align-items: center; gap: 12px; font: 700 12px var(--display); letter-spacing: 0.4em; text-transform: uppercase; color: var(--accent); }
+.titleKick > span { width: 120px; height: 10px; background: var(--stripes); }
+.titleName { margin: 14px 0 18px; font: 700 clamp(54px, 7.2vw, 112px)/0.9 var(--display); letter-spacing: 0.01em; text-transform: uppercase; color: var(--ink-strong); text-shadow: 0 4px 40px rgb(0 0 0 / 0.6); }
+.titleName > span { display: block; animation: titleIn 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.titleName > span:last-child { color: var(--accent); }
+@keyframes titleIn { from { opacity: 0; transform: translateX(-24px); letter-spacing: 0.08em; } to { opacity: 1; transform: none; } }
+.titleLead { margin: 0 0 18px; max-width: 520px; font: 500 17px/1.5 var(--read); color: var(--ink); }
+.titleModes { display: flex; flex-direction: column; gap: 12px; }
+.titleAsk { margin: 0; font: 700 13px var(--display); letter-spacing: 0.3em; text-transform: uppercase; color: var(--ink-strong); }
+.titleRow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.titleMode { all: unset; cursor: pointer; position: relative; box-sizing: border-box; display: grid; grid-template-columns: 52px 1fr; grid-template-rows: auto auto 1fr auto; column-gap: 14px; row-gap: 3px; padding: 18px 20px 16px; min-height: 196px; clip-path: var(--chamfer);
+  background: linear-gradient(160deg, color-mix(in oklab, var(--accent) 12%, rgb(10 12 18 / 0.92)), rgb(8 10 14 / 0.92)); box-shadow: inset 0 3px 0 var(--accent); animation: riseIn 0.8s ease both; transition: transform 0.18s, background 0.18s; }
+.titleMode:hover, .titleMode:focus-visible { transform: translateY(-4px); background: linear-gradient(160deg, color-mix(in oklab, var(--accent) 30%, rgb(10 12 18 / 0.92)), rgb(8 10 14 / 0.92)); outline: none; }
+.titleMode > i { grid-row: 1 / span 3; display: grid; place-items: center; width: 52px; height: 52px; clip-path: var(--chamfer); background: color-mix(in oklab, var(--accent) 20%, transparent); color: var(--accent); }
+.titleMode > i svg { width: 26px; height: 26px; }
+.titleMode:hover > i, .titleMode:focus-visible > i { background: var(--accent); color: var(--dark, #06080c); }
+.titleModeNo { position: absolute; top: 12px; right: 16px; font: 700 30px/1 var(--display); color: color-mix(in oklab, var(--ink-strong) 14%, transparent); }
+.titleMode b { font: 700 22px/1.1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-strong); }
+.titleMode em { font: 700 12px/1.3 var(--display); font-style: normal; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+.titleModeLong { grid-column: 1 / -1; margin-top: 10px; font-size: 13.5px; line-height: 1.5; color: var(--ink); }
+.titleGo { grid-column: 1 / -1; margin-top: 12px; display: inline-flex; align-items: center; gap: 8px; font: 700 12px var(--display); letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent); }
+.titleMode:hover .titleGo svg { transform: translateX(4px); transition: transform 0.18s; }
+.titleModeLast { box-shadow: inset 0 3px 0 var(--accent), inset 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent); }
+.splash .modeAlso { margin-top: 2px; }
+@media (prefers-reduced-motion: reduce) { .titleName > span, .titleMode { animation: none; } }
+.titleName { font-size: clamp(50px, 6.2vw, 100px); margin: 10px 0 14px; }
+.titleKey { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 640px; }
+.titleKey > div { margin: 0; padding: 8px 10px; border: 0; background: rgb(6 8 12 / 0.55); box-shadow: inset 2px 0 0 color-mix(in oklab, var(--accent) 50%, transparent); }
+.titleKey > div > .sub { font-size: 11.5px; line-height: 1.35; margin-top: 3px; }
+.titleKey .goalTitle { flex-direction: column; align-items: flex-start; gap: 0; }
+.titleMode { min-height: 0; padding: 16px 18px 14px; }
+.titleModeLong { margin-top: 8px; }
+.titleGo { margin-top: 8px; }

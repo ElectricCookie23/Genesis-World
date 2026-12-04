@@ -12,6 +12,7 @@ import { FIGURE_HELP, SCIENCE, eventScience } from './learn';
 import { Gloss } from './glossary';
 import { Icon, type IconName } from './icons';
 import { ColourKey } from './system';
+import { worldRecipe } from '../shared/recipe';
 import css from './ui.module.css';
 
 export const GAME_NAME = 'Exo Planet Simulator';
@@ -26,26 +27,39 @@ export const MODES: { id: Exclude<Mode, ''>; name: string; mark: IconName; short
 export function ModeChooser() {
   const s = useStore();
   const last = s.mode || 'play';
+  const k = worldRecipe(s.seed).starClass, st = s.stats;
+  // (the readout: what is known of this world before it starts, as figures only)
+  const read: [string, string][] = [['world', s.seed], ['star', `${k.spectral}-type · ${k.kelvin.toLocaleString('en-US')} K`], ...(st ? [['surface', `${st.meanTemp.toFixed(0)} °C`], ['moons', String(st.moons)]] as [string, string][] : [])];
   return (
     <div class={css.welcomeBack}>
-      <div class={`${css.panel} ${css.welcome}`} role="dialog" aria-modal="true" aria-labelledby="mode-q">
-        <div class={css.welcomeKicker}><span>{GAME_NAME}</span></div>
-        <h1 id="mode-q">How do you want to explore this world?</h1>
-        <p class={css.sub}>An alien planet whose rock, weather and life change by themselves, by the same laws as on Earth. Every species, war and invention has a cause you can trace. You can change mode at any time from the button at the top left.</p>
-        <ColourKey seed={s.seed} />
-        <div class={css.modeGrid}>
-          {MODES.map((m) => (
-            <button key={m.id} class={`${css.welcomeChoice} ${css.modeChoice}`} onClick={() => actions.setMode(m.id)} autoFocus={m.id === last}>
-              <i aria-hidden="true"><Icon name={m.mark} /></i>
-              <b>{m.name} mode</b>
-              <em>{m.short}</em>
-              <span>{m.long}</span>
-            </button>
-          ))}
+      <div class={css.splash} role="dialog" aria-modal="true" aria-labelledby="mode-q">
+        <div class={css.titleTop}>
+          <div class={css.titleRead} aria-label="This world">{read.map(([a, b]) => <span key={a}><i>{a}</i>{b}</span>)}</div>
         </div>
-        <div class={css.modeAlso}>
-          <button class={css.link} onClick={() => { actions.setMode('watch'); togglePanel('ages'); }}>or begin in an age already alive</button>
-          <span class={css.sub}>world {s.seed}</span>
+        <div class={css.titleMain}>
+          <div class={css.titleKick} aria-hidden="true"><span /></div>
+          <h1 class={css.titleName}>{GAME_NAME.split(' ').map((w, i) => <span key={i} style={{ animationDelay: `${0.15 + i * 0.12}s` }}>{w}</span>)}</h1>
+          <p class={css.titleLead}>{'An alien planet whose rock, weather and life change by themselves, by the same laws as on Earth. Every species, war and invention has a cause you can trace.'}</p>
+          <div class={css.titleKey}><ColourKey seed={s.seed} /></div>
+        </div>
+        <div class={css.titleModes}>
+          <h2 id="mode-q" class={css.titleAsk}>How do you want to explore this world?</h2>
+          <div class={css.titleRow}>
+            {MODES.map((m, i) => (
+              <button key={m.id} class={`${css.titleMode} ${m.id === last ? css.titleModeLast : ''}`} onClick={() => actions.setMode(m.id)} autoFocus={m.id === last} style={{ animationDelay: `${0.5 + i * 0.1}s` }}>
+                <span class={css.titleModeNo}>0{i + 1}</span>
+                <i aria-hidden="true"><Icon name={m.mark} /></i>
+                <b>{m.name} mode</b>
+                <em>{m.short}</em>
+                <span class={css.titleModeLong}>{m.long}</span>
+                <span class={css.titleGo} aria-hidden="true">Begin <svg viewBox="0 0 16 10" width="16" height="10"><path d="M1 5h13M10 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" /></svg></span>
+              </button>
+            ))}
+          </div>
+          <div class={css.modeAlso}>
+            <button class={css.link} onClick={() => { actions.setMode('watch'); togglePanel('ages'); }}>or begin in an age already alive</button>
+            <span class={css.sub}>You can change mode at any time from the button at the top left.</span>
+          </div>
         </div>
       </div>
     </div>
