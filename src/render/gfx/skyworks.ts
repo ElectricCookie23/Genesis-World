@@ -185,6 +185,11 @@ export class SkyWorks {
     this.rogueFor = seconds;
   }
 
+  /** Where planet `n` of the list stands in the sky, and where the dark world is. */
+  place(n: number): Vector3 { return new Vector3().fromBufferAttribute(this.bodyDir, n).multiplyScalar(SKY_AT); }
+  get shown(): number { return this.bodies.count; }
+  get darkWorld(): Mesh { return this.rogue; }
+
   /** Is the dark world in the sky just now? */
   get roguePassing(): boolean { return this.rogue.visible; }
 

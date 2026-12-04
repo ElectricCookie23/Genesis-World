@@ -1475,6 +1475,6 @@ export function Settings() {
 
 export function closeAll(): void {
   actions.followCreature(false);
-  update({ panel: 'none', whyEvent: -1, selectedSpecies: -1, tool: '', creature: null });
+  update({ panel: 'none', whyEvent: -1, selectedSpecies: -1, tool: '', creature: null, skyThing: '' });
 }
 void state;

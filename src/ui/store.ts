@@ -69,6 +69,8 @@ export interface UIState {
   selectedSpecies: number;
   /** The individual creature selected or followed. */
   creature: { key: number; species: number; name: string; age: string; action: string; following: boolean } | null;
+  /** What is being looked at in the sky ('' for nothing): the names `skyThings` in scene.ts gives. */
+  skyThing: string;
   milestone: SimEvent | null;
   notice: string;
   /** The ready-made world and its ages (null if there is none), and what is being fetched just now. */
@@ -250,6 +252,7 @@ export const state: UIState = {
   revealed: [],
   selectedSpecies: -1,
   creature: null,
+  skyThing: '',
   milestone: null,
   notice: '',
   ready: null,
@@ -391,6 +394,8 @@ export const actions = {
   copySeedLink: () => {},
   newWorld: (_seed?: string) => {},
   followCreature: (_on: boolean) => {},
+  /** What can be seen in the sky now, each once. */
+  skyThings: (): string[] => [],
   setQuality: (_q: UIState['quality']) => {},
   setMusicVolume: (_v: number) => {},
   setSoundVolume: (_v: number) => {},

@@ -4026,7 +4026,8 @@ export class Civilization {
       if (st.ruined >= 0) continue;
       if (st.nation >= 0 ? !speaks.has(st.nation) : st.tongue !== id) continue;
       const from = st.tongue ?? id;
-      if (this.descends(id, from)) this.rename(st, lang, year, why, -1, false);
+      // (a name kept as a fossil by other masters catches up on every change it missed at once: no single one made it)
+      if (this.descends(id, from)) this.rename(st, lang, year, compound(lang, st.head, st.modifier || undefined, year - 1) === st.name ? why : `said the way ${lang.name} is spoken now`, -1, false);
       else if (h.languages[from] && h.languages[from]!.family === lang.family) this.rename(st, lang, year, `said the way of its new people, who speak ${lang.name}`, -1, false);
     }
   }

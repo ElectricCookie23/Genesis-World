@@ -1842,9 +1842,8 @@ describe('place name drift (E22)', () => {
     }
     expect(three).toBeGreaterThan(5);
     expect(worn).toBeGreaterThan(20);
-    // (now and then one lost sound shifts where a long name is cut short, and it changes more; nearly always it is a small
-    // step. 0.886 once towns could be destroyed by a direct hit (d327b2f), so the bar is 0.85, not 0.9)
-    expect(plain / worn).toBeGreaterThan(0.85);
+    // (now and then one lost sound shifts where a long name is cut short, and it changes more; nearly always it is a small step)
+    expect(plain / worn).toBeGreaterThan(0.9);
     expect(parted).toBeGreaterThan(0);
     expect(renamed).toBeGreaterThanOrEqual(0);
   });
