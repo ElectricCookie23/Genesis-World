@@ -1,6 +1,5 @@
 import { colourKey } from '../src/render/gfx/look';
 import { describe, expect, it } from 'vitest';
-import { colourKey } from '../src/render/gfx/look';
 import { readFileSync } from 'node:fs';
 import { worldRecipe, STAR_CLASSES, STAR_ODDS, type StarType } from '../src/shared/recipe';
 import { Simulation } from '../src/sim/simulation';
