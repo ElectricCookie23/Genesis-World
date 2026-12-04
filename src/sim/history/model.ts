@@ -244,6 +244,14 @@ export interface HistoryState {
   peakEra?: number;
   /** The year the long peace began (nations and towns live on, history is no longer made), or -1. */
   peace?: number;
+  /** Globalism (owner, 2026-12-04): the year of the last union of countries, how many there have been, and the year the
+   *  last border went (one country for all of a people), or undefined. */
+  lastUnion?: number;
+  unions?: number;
+  lastUnionEvent?: number;
+  oneWorld?: number;
+  /** The country that took in all the others at the last border. */
+  oneNation?: number;
   /** The most people alive at once during the long peace: losing most of them breaks it. */
   peacePop?: number;
   /** The year the leading nation reached the top of knowledge, or -1. */

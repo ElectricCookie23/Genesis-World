@@ -501,6 +501,7 @@ function stats(s: Simulation): WorldStats {
     moons: s.moons,
     ring: s.ring,
     sky: s.sky.info(s.simYear),
+    woes: s.woes.info(s),
     binary: s.binary,
     eccentricity: s.eccentricity,
     flaring: s.flareUntil > s.simYear,

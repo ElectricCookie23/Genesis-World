@@ -3664,3 +3664,41 @@ describe('diplomacy (E34)', () => {
     expect(wars).toBeGreaterThan(0);
   });
 });
+
+describe('globalism: countries join, and at last the borders go (owner, 2026-12-04)', () => {
+  it('unions come only after the space age, by treaty; the last border leaves one country that does not break again', () => {
+    let lastBorders = 0, unions = 0;
+    for (let k = 0; k < 2; k++) {
+      const sim = atDawn(k);
+      if (!sim) continue;
+      const civ = sim.civ;
+      let oneSince = -1, splitAfter = 0;
+      for (let y = 0; y < 10000; y++) {
+        sim.step(1);
+        if (civ.h.oneNation !== undefined && y % 50 === 0) {
+          if (oneSince < 0) oneSince = y;
+          const one = civ.h.nations[civ.h.oneNation]!;
+          if (one.ended < 0) splitAfter = Math.max(splitAfter, civ.h.nations.filter((n) => n.ended < 0 && n.species === one.species).length);
+        }
+      }
+      const ev = sim.events.events;
+      const space = ev.find((e) => e.type === 'milestone' && e.data?.key === 'space-age');
+      for (const e of ev.filter((x) => x.type === 'union-of-countries')) {
+        unions++;
+        if (space) expect(e.simYear).toBeGreaterThanOrEqual(space.simYear);
+        const joined = civ.h.nations[Number(e.data!.other)]!;
+        expect(joined.ended).toBeGreaterThanOrEqual(0);
+        expect(e.causes.length).toBeGreaterThan(0);
+      }
+      const last = ev.find((e) => e.type === 'last-border');
+      if (last) {
+        lastBorders++;
+        expect(civ.h.oneWorld).toBe(last.simYear);
+        // every country of that people joined it, and while it stands it is the only one
+        expect(splitAfter).toBe(1);
+      }
+    }
+    expect(unions).toBeGreaterThan(0);
+    expect(lastBorders).toBeGreaterThan(0);
+  }, 600000);
+});

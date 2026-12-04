@@ -27,7 +27,7 @@ import { GOODS, bestTrade, prices, type Economy } from './history/trade';
 import { clash, describeBattle, siegeYears, type Army, type Battle, type BattleKind, type War } from './history/war';
 import { GRUDGE_YEARS, pactBetween, type Treaty, type TreatyKind } from './history/diplomacy';
 import { growsApart, odds, ready, shipped, waits, type Colony, type Standing } from './history/colony';
-import { ordinal } from './history/grammar';
+import { listing, ordinal } from './history/grammar';
 import { LEAGUE_HOLDS, chain, describeGreatWar, institutionName, isWorld, powers, purposeOf, victor, INSTITUTION_KINDS, type GreatWar, type Institution } from './history/greatwar';
 import { chooses, comesOut, dares, strikes, type Secret, steals, talks } from './history/secrets';
 import { BURST, BURST_EVERY, SPILL, WATCH_YEARS, armsLean, describeRace, drive, peers, tension, type Race } from './history/arms';
@@ -37,7 +37,7 @@ import { stillCleared } from './history/decay';
 import { answer, damage, hazards, type CalamityKind, type Ground, type Rebuild, type Scar } from './history/calamity';
 import { NETWORKS, emptyHistory, type Link, type Culture, type Dynasty, type HistoryState, type Nation, type Person, type Role, type Wonder, type WonderKind } from './history/model';
 import { SLOT_INDEX, WEB, borrowable, chooseNext, copyKnowledge, forget, levelOf, newKnowledge, shed, wayFor, type Land, type Leaning } from './history/tech';
-import { one } from './events';
+import { one, upperFirst } from './events';
 
 /** One layer in the ground of a town site (system E17). */
 /** One of the names a place has had (system E22). */
@@ -161,6 +161,10 @@ const DRY_BIOMES = new Set<number>([Biome.Desert, Biome.Shrubland, Biome.Savanna
 const SUMMARY_YEARS = 8;
 /** After a departure, the years over which the towns of home thin out before the long peace settles on those who stayed. */
 const STAYED_YEARS = 1200;
+/** Globalism: years after the space age before countries begin to join, years between unions, and years before the last border goes. */
+const UNION_AFTER = 150;
+const UNION_GAP = 90;
+const ONE_WORLD_AFTER = 1400;
 /** A people that has stood at the top of knowledge this long without leaving settles into the long peace. */
 const SUMMIT_YEARS = 3000;
 /** For this long after a last war no one will fight another. */
@@ -501,6 +505,8 @@ export class Civilization {
     this.partTongues(sim, year);
     // ---- the sky as people see it (system E8); nothing is recorded of it under a fast-forward
     if (this.fine) this.sky(sim, rng, y, year);
+    // ---- countries joining into unions, and at last into one (globalism, far on in a history)
+    this.globalise(sim, rng, y, year);
     // ---- the long peace: a history does not go on for ever
     let top = 0;
     for (const n of h.nations) if (n.ended < 0 && n.tech > top) top = n.tech;
@@ -1079,6 +1085,9 @@ export class Civilization {
    */
   private fate(sim: Simulation, rng: RNG, n: Nation, towns: Settlement[], y: number, year: number): boolean {
     const h = this.h, gp = sim.grid.pos;
+    // (the country of a whole people, after the last border, does not break into provinces again: it can still fall
+    // to what the planet does to it, but there is no old frontier left for a province to secede along)
+    if (h.oneNation === n.id) return false;
     const cap = this.settlements[n.capital]!;
     const spacing = Math.sqrt((4 * Math.PI) / sim.regions.count);
     const angle = (a: Settlement, b: Settlement): number => Math.acos(Math.max(-1, Math.min(1, gp[a.cell * 3]! * gp[b.cell * 3]! + gp[a.cell * 3 + 1]! * gp[b.cell * 3 + 1]! + gp[a.cell * 3 + 2]! * gp[b.cell * 3 + 2]!)));
@@ -3054,6 +3063,7 @@ export class Civilization {
    */
   private declare(sim: Simulation, n: Nation, col: Colony, year: number): void {
     const h = this.h, ev = sim.events.events;
+    if (h.oneNation === n.id) return;
     const mine = this.settlements.filter((st) => st.ruined < 0 && st.nation === n.id && st.colony === col.id);
     if (!mine.length) { col.gone = year; return; }
     let seat = this.settlements[col.seat]!;
@@ -4255,7 +4265,7 @@ export class Civilization {
     const spacing = Math.sqrt((4 * Math.PI) / sim.regions.count);
     const angle = (a: Settlement, b: Settlement): number => Math.acos(Math.max(-1, Math.min(1, gp[a.cell * 3]! * gp[b.cell * 3]! + gp[a.cell * 3 + 1]! * gp[b.cell * 3 + 1]! + gp[a.cell * 3 + 2]! * gp[b.cell * 3 + 2]!)));
     const others = towns.filter((st) => st.id !== cap.id && st.ruined < 0);
-    if (!others.length) return;
+    if (!others.length || this.h.oneNation === n.id) return;
     const seat = [...others].sort((a, b) => b.pop - a.pop).find((st) => angle(cap, st) > 1.2 * spacing) ?? others[0]!;
     const ev = sim.events.events[eventId];
     if (ev) { ev.description += ` ${claimant.name} is crowned in ${seat.name}. Towns choose a side, or have one chosen for them.`; ev.cellId = seat.cell; }
@@ -4413,6 +4423,81 @@ export class Civilization {
   }
 
   /** The records of a nation that has ceased to exist are closed. */
+  /**
+   * Globalism. Once a people has reached space, the countries that trade and talk with one another and have not fought
+   * for generations begin to join: a small country into a larger neighbour, by treaty, every century or so. When only a
+   * few are left and the space age is long established, the last of them sign themselves away together and there is
+   * one country for the whole people: the maps show coasts and rivers and no borders. (A union is a treaty, not a war:
+   * no town changes hands by force, and what either country knew the joined one knows.)
+   */
+  private globalise(sim: Simulation, rng: RNG, y: number, year: number): void {
+    const h = this.h;
+    if (this.spaceAgeYear < 0 || year - this.spaceAgeYear < UNION_AFTER) return;
+    if (year - (h.lastUnion ?? -1e9) < UNION_GAP) return;
+    const live = h.nations.filter((n) => n.ended < 0 && n.towns > 0);
+    const fighting = new Set<number>();
+    for (const w of h.wars ?? []) if (w.ended < 0) { fighting.add(w.a); fighting.add(w.b); }
+    const friendly = (a: Nation, b: Nation) => !fighting.has(a.id) && !fighting.has(b.id)
+      && year - (a.foes?.[b.id]?.year ?? -1e9) > 200 && year - (b.foes?.[a.id]?.year ?? -1e9) > 200;
+    for (const sp of new Set(live.map((n) => n.species))) {
+      const mine = live.filter((n) => n.species === sp).sort((a, b) => b.towns - a.towns || b.pop - a.pop);
+      if (mine.length < 2) continue;
+      const big = mine[0]!;
+      // ---- the last border: few countries left, long into the space age
+      if (year - this.spaceAgeYear >= ONE_WORLD_AFTER && (h.unions ?? 0) >= 3 && this.maxTech >= 1.15 && h.oneWorld === undefined && mine.every((n) => !fighting.has(n.id))) {
+        const culture = h.cultures[big.culture];
+        const was = mine.map((n) => n.name);
+        big.name = `the ${culture ? culture.name : 'United'} Commonwealth`;
+        const cap = this.settlements[big.capital];
+        const ev = sim.emit({
+          type: 'last-border', year, cellId: cap?.cell ?? -1, title: 'The last border',
+          description: `${upperFirst(listing(was))} sign one treaty at ${cap ? cap.name : 'the old capital'}, and are countries no longer. There is one government for all of them now, ${big.name}, with one voice for every town and no frontier anywhere: the maps show coasts and rivers and nothing else. The guard posts on the old borders are kept as museums.`,
+          causes: [big.eventId, h.lastUnionEvent ?? -1].filter((x) => x >= 0), importance: 3, speciesIds: [sp], data: { nation: big.id, joined: mine.length },
+        });
+        for (const n of mine.slice(1)) this.federate(sim, n, big, year, ev.id);
+        h.oneWorld = year; h.oneNation = big.id; h.lastUnion = year; h.unions = (h.unions ?? 0) + mine.length - 1; h.lastUnionEvent = ev.id;
+        return;
+      }
+      // ---- one union: the smallest country that has a friendly larger neighbour it is in touch with
+      for (const small of [...mine].reverse()) {
+        if (small === big && mine.length > 1) break;
+        const partner = mine.find((n) => n !== small && n.towns >= small.towns && friendly(n, small) && (n.contacts.includes(small.id) || small.contacts.includes(n.id)) && this.near(sim, n, small));
+        if (!partner) continue;
+        if (!rng.chance(Math.min(1, 0.35 + 0.1 * mine.length))) return;
+        const cap = this.settlements[partner.capital];
+        const total = partner.towns + small.towns;
+        const ev = sim.emit({
+          type: 'union-of-countries', year, cellId: cap?.cell ?? -1, title: `${upperFirst(small.name)} joins ${partner.name}`,
+          description: `After ${Math.round(year - Math.max(small.founded, partner.founded)).toLocaleString('en-US')} years side by side, ${small.name} votes to join ${partner.name}. No shot is fired: the border posts are opened, the two currencies become one, and the ${small.towns === 1 ? 'town of' : `${small.towns} towns of`} ${small.name} send members to the parliament at ${cap ? cap.name : 'the capital'}. ${partner.name} now has ${total} towns. ${mine.length - 1 === 1 ? 'Only one other country of their people is left.' : `${mine.length - 1} countries of their people are left.`}`,
+          causes: [small.eventId, partner.eventId].filter((x) => x >= 0), importance: total >= 12 ? 2 : 1, speciesIds: [sp], data: { nation: partner.id, other: small.id },
+        });
+        this.federate(sim, small, partner, year, ev.id);
+        h.lastUnion = year; h.unions = (h.unions ?? 0) + 1; h.lastUnionEvent = ev.id;
+        return;
+      }
+    }
+  }
+
+  /** Whether two countries' capitals lie close enough to be governed as one (generous in the space age). */
+  private near(sim: Simulation, a: Nation, b: Nation): boolean {
+    const p = sim.grid.pos, A = this.settlements[a.capital], B = this.settlements[b.capital];
+    if (!A || !B) return false;
+    const cos = p[A.cell * 3]! * p[B.cell * 3]! + p[A.cell * 3 + 1]! * p[B.cell * 3 + 1]! + p[A.cell * 3 + 2]! * p[B.cell * 3 + 2]!;
+    return Math.acos(Math.max(-1, Math.min(1, cos))) < 1.4;
+  }
+
+  /** One country joins another by treaty: every town it holds, what it knew, and its people. */
+  private federate(sim: Simulation, from: Nation, into: Nation, year: number, eventId: number): void {
+    const held = this.settlements.filter((st) => st.ruined < 0 && st.nation === from.id);
+    for (const st of held) { st.nation = into.id; sim.cellLog.note(st.cell, year, Log.Owner, into.id); }
+    into.towns += held.length; into.pop += from.pop;
+    const land = new Set(into.land);
+    for (let i = 0; i < WEB.length; i++) if (into.know.way[i]! < 0 && from.know.way[i]! >= 0 && wayFor(i, land) >= 0) { into.know.way[i] = wayFor(i, land); into.know.year[i] = year; }
+    for (const c of from.contacts) if (c !== into.id && !into.contacts.includes(c)) into.contacts.push(c);
+    if (from.golden) this.endGolden(sim, from, year, `the country joined ${into.name}`, eventId);
+    this.closeNation(from, year, 'joined');
+  }
+
   private closeNation(n: Nation, year: number, fate: string): void {
     const h = this.h;
     n.ended = year; n.pop = 0; n.towns = 0;

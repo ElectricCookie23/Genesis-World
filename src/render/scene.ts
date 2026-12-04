@@ -682,8 +682,9 @@ export class GenesisScene {
     const r = camR > 1.0001 ? ((h / 2) * (1 / Math.sqrt(camR * camR - 1))) / half : 1e9;
     return [(c.x * 0.5 + 0.5) * w, (-c.y * 0.5 + 0.5) * h, r];
   }
-  setNightMap(on: boolean): void {
-    uNightMap.value = on ? 1 : 0;
+  /** The country map: 1 (or true) at full strength, a fraction for a faint one, 0 off. */
+  setNightMap(on: boolean | number): void {
+    uNightMap.value = typeof on === 'number' ? on : on ? 1 : 0;
   }
 
   setSpecies(species: Map<number, SpeciesInfo>): void {

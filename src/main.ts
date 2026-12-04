@@ -376,7 +376,7 @@ async function boot(): Promise<void> {
   window.setInterval(() => { if (!state.opening && state.speedIndex > 0) send({ type: 'save', name: 'autosave', slot: 'auto' }); }, 120000);
 
   const fossilCells = () => [...state.species.values()].filter((x) => x.extinctYear >= 0 && x.peakPop > 2e4).map((x) => x.homeCell);
-  scene.onNations = (nations) => update({ nations });
+  scene.onNations = (nations) => { update({ nations }); countryMap(); };
   actions.project = (x, y, z) => scene.projectDir(x, y, z);
   actions.disc = () => scene.discOnScreen();
   actions.construction = (id) => scene.construction(id);
@@ -460,9 +460,12 @@ async function boot(): Promise<void> {
     send({ type: 'requestMemory', ask: { what: 'place', id, year } });
   };
   actions.openNation = (id) => { update({ panel: 'nation', nationDetail: state.nationDetail?.id === id ? state.nationDetail : null }); send({ type: 'requestNation', id }); };
+  /** The countries on the map: full strength with the nations overlay, faint by default once there are countries. */
+  function countryMap(): void { scene.setNightMap(state.overlay === 'nations' ? 1 : state.showCountries && state.overlay === 'none' && state.nations.length > 0 ? 0.45 : 0); }
+  actions.countryMap = countryMap;
   actions.setOverlay = (o) => {
     update({ overlay: o });
-    scene.setNightMap(o === 'nations');
+    countryMap();
     scene.setOverlay(o === 'fossils' || o === 'nations' || o === 'fungal' || o === 'diversity' || o === 'oxygen' ? 'none' : o, state.colorblind);
     scene.setFungalView(o === 'fungal', state.plants);
     if (o === 'diversity' || o === 'oxygen') send({ type: 'requestLayer', kind: o }); else scene.setLayerOverlay(null);
@@ -1400,6 +1403,7 @@ async function boot(): Promise<void> {
   let trialSampled = 0;
   // great events come in as cards down the side, a few at a time, each staying about twenty seconds (owner,
   // 2026-12-03: no black bars, "the event could come on the side")
+  let lastClimateCard = -1e9;
   const feedIn = (item: Omit<FeedItem, 'until'>, now = performance.now()) => {
     const feed = [{ ...item, until: now + 20000 }, ...state.feed.filter((f) => f.key !== item.key)].slice(0, 4);
     update({ feed });
@@ -1480,6 +1484,11 @@ async function boot(): Promise<void> {
         if (t) t.eventId = ev.id;
       }
       if (ev.importance >= 3) toasts.push(ev);
+      // a notable bad year (a record, a hard one) gets a card too, but at most one every ten seconds: a warm world has many
+      else if (ev.type.startsWith('climate-') && ev.importance >= 2 && performance.now() - lastClimateCard > 10_000) {
+        lastClimateCard = performance.now();
+        feedIn({ key: `c${ev.id}`, kind: 'moment', title: ev.title, text: ev.description, year: ev.simYear, eventId: ev.id, tone: 'climate' });
+      }
       // a new age somewhere in the world: a banner, for a few seconds
       if (ev.type === 'era' && ev.importance >= 2 && ev.data) {
         const d = ev.data;

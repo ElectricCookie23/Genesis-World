@@ -87,8 +87,8 @@ export function EventFeed() {
   return (
     <div class={`${css.feed} ${left ? css.feedLeft : ''}`} aria-label="Great events">
       {s.feed.slice(0, left || s.mobile ? 1 : 4).map((f) => (
-        <div class={`${css.panel} ${css.feedCard} ${f.kind === 'age' ? css.feedAge : ''}`} key={f.key}>
-          <div class={css.feedKick}>{f.kind === 'age' ? 'A NEW AGE' : 'GREAT EVENT'} · {formatYear(f.year).toUpperCase()}</div>
+        <div class={`${css.panel} ${css.feedCard} ${f.kind === 'age' ? css.feedAge : ''} ${(s.events[f.eventId]?.type ?? '').startsWith('climate-') ? css.feedClimate : ''}`} key={f.key}>
+          <div class={css.feedKick}>{f.kind === 'age' ? 'A NEW AGE' : (s.events[f.eventId]?.type ?? '').startsWith('climate-') ? 'CLIMATE' : 'GREAT EVENT'} · {formatYear(f.year).toUpperCase()}</div>
           <b>{f.title}</b>
           {f.text && <p>{f.text}</p>}
           <div class={css.feedActions}>
@@ -111,6 +111,7 @@ const FIGURES: { key: keyof Omit<Reading, 'year'>; label: string; fmt: (n: numbe
   { key: 'species', label: 'Animal species', fmt: (n) => n.toFixed(0), diff: (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(0)}`, colour: '#8fe3a0', good: 1 },
   { key: 'pop', label: 'Animals alive', fmt: bigNumber, diff: (n) => `${n >= 0 ? '+' : '−'}${bigNumber(Math.abs(n))}`, colour: '#e9e4d8', good: 1 },
   { key: 'tide', label: 'Tides (ours = 1)', fmt: (n) => `×${n.toFixed(n < 10 ? 2 : 0)}`, diff: (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(2)}`, colour: '#7fc8ff', good: 1 },
+  { key: 'extremes', label: 'Bad years a century', fmt: (n) => n.toFixed(0), diff: (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(0)}`, colour: '#ff8f7a', good: -1 },
   { key: 'moons', label: 'Moons', fmt: (n) => n.toFixed(0), diff: (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(0)}`, colour: '#d9d4ff', good: 1 },
   { key: 'towns', label: 'Settlements', fmt: (n) => n.toFixed(0), diff: (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(0)}`, colour: '#ffd59a', good: 1 },
 ];
@@ -118,6 +119,11 @@ const FIGURES: { key: keyof Omit<Reading, 'year'>; label: string; fmt: (n: numbe
 const WATCH: Record<string, string[]> = {
   shatter: ['moons', 'tide', 'temp', 'species'],
   moon: ['moons', 'tide', 'temp', 'species'],
+  carbon: ['temp', 'extremes', 'ice', 'towns'],
+  heat: ['temp', 'extremes', 'ice', 'species'],
+  scrub: ['temp', 'ice', 'extremes', 'species'],
+  veil: ['temp', 'extremes', 'land', 'species'],
+  current: ['temp', 'ice', 'extremes', 'species'],
   Astronomical: ['temp', 'ice', 'species', 'pop'],
   Cosmic: ['temp', 'oxygen', 'species', 'pop'],
   Geological: ['temp', 'land', 'species', 'pop'],

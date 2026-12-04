@@ -24,6 +24,7 @@ import { Forecasts } from './forecast';
 import { Industry } from './industry';
 import { moonSystem, worldRecipe, type WorldRecipe } from '../shared/recipe';
 import { Moons } from './moons';
+import { ClimateWoes } from './climatewoes';
 
 /** Sim years covered by one full ecological step (one tick at Epoch speed). */
 export const ECO_YEARS = 15000;
@@ -136,6 +137,9 @@ export class Simulation {
   ring = false;
   /** The moons themselves, their tides, the ring and any breakup under way (src/sim/moons.ts). */
   sky!: Moons;
+  /** The weather's extremes and what warming does to them (src/sim/climatewoes.ts). */
+  readonly woes = new ClimateWoes();
+  private woeRng!: RNG;
   private skyRng!: RNG;
   /** This world circles two suns. */
   binary = false;
@@ -201,6 +205,7 @@ export class Simulation {
     const moonRoll = this.rng.fork('moons').next();
     this.sky = new Moons(moonSystem(seed, this.recipe.star, moonRoll));
     this.skyRng = this.rng.fork('sky');
+    this.woeRng = this.rng.fork('woes');
     this.moons = this.bornMoons = this.sky.list.length;
     // hydrothermal vents: undersea volcanic sites
     for (const v of this.geology.volcanoes) if (this.world.elevation[v.cell]! < -0.5) this.plants.vents.add(this.regions.regionOf[v.cell]!);
@@ -348,6 +353,7 @@ export class Simulation {
     this.legacy.step(this);
     this.strange.step(this, dt);
     this.industry.step(this, dt);
+    this.woes.step(this, dt, this.woeRng);
     this.future.step(this, dt);
     this.sky.step(this, dt, this.skyRng);
     this.forecast.step(this, dt);
@@ -899,6 +905,18 @@ export class Simulation {
       for (let k = reg.cellStart[region]!; k < reg.cellStart[region + 1]!; k++) { const i = reg.cellList[k]!; if (w.elevation[i]! > w.seaLevel) { w.vegetation[i] = Math.max(w.vegetation[i]!, 0.85); w.ash[i] = 0; } }
       for (const sp of this.plants.species) if (sp.extinctYear < 0 && sp.cover > 1) this.plants.seed(region, sp.id, 0.05);
       ev = note('The land blooms', 'Rain falls kindly on one region, season after season, and everything that can grow there does. Food is easy; let us see who makes the most of it.');
+    } else if (tool === 'carbon') {
+      c.greenhouse = Math.min(12, c.greenhouse + 4);
+      ev = note('Carbon is poured into the air', 'As much carbon as a burning age would put up in a thousand years is put into the air at once. The heat it holds will take a long time to show in full, and far longer to go: the rock draws it back down over millions of years. Watch the bad years: the heatwaves, droughts and floods come more often as the air warms.');
+    } else if (tool === 'scrub') {
+      c.greenhouse = Math.max(0.5, c.greenhouse - 4);
+      ev = note('Carbon is drawn out of the air', 'Most of the carbon is taken out of the air, as the rock does over millions of years but all at once. The world will cool, the ice will grow, and the sea will fall as it does.');
+    } else if (tool === 'veil') {
+      this.woes.veil(this, 40);
+      ev = note('A veil over the sky', 'A haze of fine dust is spread through the high air, and kept there for forty years. It turns back part of the sunlight: the world cools for as long as it lasts, the sunsets are red, and the rains shift. When it is let go, the warmth comes back within a few years.');
+    } else if (tool === 'current') {
+      this.woes.stall(this, 3000);
+      ev = note('The ocean currents stall', 'The great currents that carry warm water from the tropics toward the poles slow and stop. Coasts that were kept mild by the sea turn cold and stormy, and the tropics hold their heat. They will start again, slowly, in about three thousand years.');
     } else if (tool === 'drought') {
       const reg = this.regions;
       for (let k = reg.cellStart[region]!; k < reg.cellStart[region + 1]!; k++) { const i = reg.cellList[k]!; if (w.elevation[i]! > w.seaLevel) w.vegetation[i] = w.vegetation[i]! * 0.25; }

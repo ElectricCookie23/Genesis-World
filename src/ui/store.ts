@@ -31,10 +31,10 @@ export interface OtherFuture { stats: WorldStats | null; events: SimEvent[]; for
 
 export type Mode = '' | 'play' | 'experiment' | 'watch';
 /** The figures an experiment is judged by. */
-export interface Reading { year: number; temp: number; oxygen: number; ice: number; species: number; pop: number; towns: number; land: number; tide: number; moons: number }
+export interface Reading { year: number; temp: number; oxygen: number; ice: number; species: number; pop: number; towns: number; land: number; tide: number; moons: number; extremes: number }
 export interface FeedItem { key: string; kind: 'moment' | 'age' | 'trial'; title: string; text: string; year: number; eventId: number; until: number; tone?: string }
 export interface Trial { key: number; tool: string; name: string; group: string; year: number; eventId: number; before: Reading; samples: Reading[] }
-export const readingOf = (st: WorldStats): Reading => ({ year: st.simYear, temp: st.meanTemp, oxygen: st.oxygen, ice: st.iceFraction, species: st.livingSpecies, pop: st.population, towns: st.settlements, land: st.landCover, tide: (st.sky?.tide ?? 1.46) / 1.46, moons: st.moons });
+export const readingOf = (st: WorldStats): Reading => ({ year: st.simYear, temp: st.meanTemp, oxygen: st.oxygen, ice: st.iceFraction, species: st.livingSpecies, pop: st.population, towns: st.settlements, land: st.landCover, tide: (st.sky?.tide ?? 1.46) / 1.46, moons: st.moons, extremes: st.woes?.recent ?? 0 });
 
 export interface UIState {
   stats: WorldStats | null;
@@ -74,6 +74,8 @@ export interface UIState {
   uiScale: number;
   /** The interface's own small sounds (a tick as a panel opens, a chord for a great moment). */
   uiSounds: boolean;
+  /** Countries shown on the map without the nations overlay: faint borders and colour, and their names from afar. */
+  showCountries: boolean;
   readyBusy: string;
   tool: string;
   slowOnEvents: boolean;
@@ -233,6 +235,7 @@ export const state: UIState = {
   notice: '',
   ready: null,
   welcome: false,
+  showCountries: (() => { try { return localStorage.getItem('genesis:countries') !== '0'; } catch { return true; } })(),
   uiSounds: (() => { try { return localStorage.getItem('genesis:uisounds') !== '0'; } catch { return true; } })(),
   uiScale: (() => { try { const v = Number(localStorage.getItem('genesis:uiscale')); return v >= 0.85 && v <= 1.4 ? v : 1; } catch { return 1; } })(),
   readyBusy: '',
@@ -368,6 +371,8 @@ export const actions = {
   loadSlot: (_slot: number) => {},
   deleteSlot: (_slot: number) => {},
   setOverlay: (_o: Overlay) => {},
+  /** Show or hide the faint country map as the setting and the countries change. */
+  countryMap: () => {},
   setColorblind: (_on: boolean) => {},
   rewind: (_index: number) => {},
   /** Skip ahead until some nation reaches this age (0 is the dawn of history), or to a moment before history (a key of BEFORE_HISTORY); -1 stops a skip under way. */

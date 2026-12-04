@@ -1,0 +1,57 @@
+// The weather's extremes and the climate experiments (src/sim/climatewoes.ts).
+import { describe, expect, it } from 'vitest';
+import { Simulation } from '../src/sim/simulation';
+import { buildGrid } from '../src/sim/world';
+import { ClimateWoes } from '../src/sim/climatewoes';
+import type { Settlement } from '../src/sim/civilization';
+
+const N = 15, SEED = 'amber-reef-101';
+const grid = buildGrid(N);
+const land = (sim: Simulation, skip = 0) => { let k = 0; for (let i = 0; i < sim.grid.count; i++) if (sim.world.elevation[i]! > sim.world.seaLevel + 0.1 && k++ === skip) return i; return 0; };
+const town = (sim: Simulation, cell: number, name: string): Settlement => {
+  const ev = sim.emit({ type: 'settlement', cellId: cell, title: `${name} is founded`, description: '', importance: 0, speciesIds: [1] });
+  const st = { id: sim.civ.settlements.length, name, cell, region: sim.regions.regionOf[cell]!, species: 1, pop: 800, tech: 0.5, founded: sim.simYear, lore: -1, eventId: ev.id, ruined: -1, painted: false, farms: true, stars: true, nation: -1, head: '', modifier: '', relic: -1 } as Settlement;
+  sim.civ.settlements.push(st);
+  return st;
+};
+// (a hand-made people on a young world: an experiment is made before they are set down, as their species is not on record)
+const peopled = (...tools: string[]) => { const sim = new Simulation(SEED, N, grid); sim.step(1000); for (const t of tools) sim.intervene(t, land(sim, 20), 1); for (let k = 0; k < 8; k++) town(sim, land(sim, 15 + k * 9), `Town${k}`); return sim; };
+const run = (sim: Simulation, years: number) => { for (let y = 0; y < years; y++) sim.step(1); };
+const extremes = (sim: Simulation) => sim.events.events.filter((e) => e.type.startsWith('climate-'));
+
+describe('extremes of weather', () => {
+  it('grow likelier with warming, as the IPCC finds for heat extremes', () => {
+    const w = new ClimateWoes();
+    const at = (x: number) => { w.warming = x; return w.odds(); };
+    expect(at(0)).toBe(1);
+    expect(at(1)).toBeGreaterThan(4); expect(at(1)).toBeLessThan(6);
+    expect(at(2)).toBeGreaterThan(12); expect(at(2)).toBeLessThan(16);
+    expect(at(4)).toBeGreaterThan(30);
+  });
+
+  it('come far more often after carbon is poured into the air, and hit the towns and the land', () => {
+    const calm = peopled(), warm = peopled('carbon');
+    run(calm, 800); run(warm, 800);
+    expect(warm.woes.warming).toBeGreaterThan(calm.woes.warming + 1);
+    expect(extremes(warm).length).toBeGreaterThan(extremes(calm).length * 2 + 3);
+    // each is placed, has its severity on record, and the first of each kind is a great event
+    for (const e of extremes(warm)) { expect(e.cellId).toBeGreaterThanOrEqual(0); expect(e.data!.severity).toBeGreaterThan(0); }
+    const kinds = new Set(extremes(warm).map((e) => e.type));
+    for (const k of kinds) expect(extremes(warm).find((e) => e.type === k)!.importance).toBe(3);
+    const info = warm.woes.info(warm);
+    expect(info.total).toBe(extremes(warm).length);
+    expect(info.worst).not.toBeNull();
+  }, 120000);
+
+  it('a veil over the sky cools the world while it lasts; stalled currents flow again when their time is up', () => {
+    const a = peopled(), b = peopled('veil');
+    run(a, 20); run(b, 20);
+    expect(b.climate.meanTemp).toBeLessThan(a.climate.meanTemp - 0.5);
+    b.woes.stall(b, 3000);
+    run(b, 5);
+    expect(b.climate.stall).toBeGreaterThan(0.9);
+    b.woes.stallUntil = b.simYear - 1;
+    run(b, 2);
+    expect(b.climate.stall).toBe(0);
+  }, 120000);
+});

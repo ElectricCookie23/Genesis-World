@@ -78,6 +78,7 @@ export function App() {
   return (
     <div class={css.root} style={zoom !== 1 ? { zoom, width: `${100 / zoom}vw`, height: `${100 / zoom}vh`, right: 'auto', bottom: 'auto' } : undefined}>
       {!s.opening && s.overlay === 'nations' && <NationLabels />}
+      {!s.opening && s.overlay === 'none' && s.showCountries && s.nations.length > 1 && !s.walking && <NationLabels faint />}
       {!s.opening && s.skyMessage && !hidden && <SkyMessage />}
       {!s.opening && (
         <div class={`${css.fade} ${hidden ? css.hidden : ''}`}>
@@ -98,7 +99,15 @@ export function App() {
               <span>species</span><b><Num value={st.livingSpecies} format={(n) => n.toFixed(0)} /><Trend dir={tSp} /></b>
               <span>animals</span><b><Num value={st.population} format={bigNumber} /><Trend dir={tPop} /></b>
               {st.settlements > 0 && <><span>settlements</span><b><Num value={st.settlements} format={(n) => n.toFixed(0)} /><Trend dir={tTowns} /></b></>}
-              {(() => { document.documentElement.style.setProperty('--feed-drop', s.industry && s.industry.launchedAt >= 0 ? '300px' : '196px'); return null; })()}
+              {(() => { document.documentElement.style.setProperty('--feed-drop', `${196 + (s.industry && s.industry.launchedAt >= 0 ? 104 : 0) + (st.woes && (st.woes.total > 0 || Math.abs(st.woes.warming) > 0.5) ? (st.woes.worst ? 104 : 86) : 0)}px`); return null; })()}
+              {/* the climate tracker: how far the air has warmed from what this world is used to, and the bad years it brings */}
+              {st.woes && (st.woes.total > 0 || Math.abs(st.woes.warming) > 0.5) && <>
+                <span class={css.climateHead}>climate</span>
+                <span>warming</span><b class={st.woes.warming > 2 ? css.hot : ''}>{st.woes.warming >= 0 ? '+' : '−'}{Math.abs(st.woes.warming).toFixed(1)} °C</b>
+                <span>sea level</span><b>{st.woes.seaRise >= 0 ? '+' : '−'}{Math.abs(st.woes.seaRise).toFixed(0)} m</b>
+                <span>bad years</span><b class={st.woes.recent >= 10 ? css.hot : ''}>{st.woes.recent} a century{st.woes.odds > 1.5 ? ` · ×${st.woes.odds.toFixed(0)}` : ''}</b>
+                {st.woes.worst && <><span>worst</span><b class={css.worstWoe} title={st.woes.worst.title}>{st.woes.worst.title}</b></>}
+              </>}
               {/* the orbit tracker, once this world has launched anything: crashes up there are counted here, not announced */}
               {s.industry && s.industry.launchedAt >= 0 && <>
                 <span class={css.orbitHead}>orbit</span>

@@ -433,6 +433,10 @@ export const TOOL_GROUPS: [string, string, [string, string, string][]][] = [
     ['heat', 'Warm the world', 'Add nine degrees to the air. Ice melts, seas rise.'],
     ['flood', 'Raise the sea', 'Lowlands drown. What lives there must move.'],
     ['drain', 'Lower the sea', 'Shallows become land: islands join the mainland and animals can walk where they swam.'],
+    ['carbon', 'Pour carbon into the air', 'A burning age\'s worth of carbon at once. The world warms over the following centuries, and the heatwaves, droughts and floods come more often and hit harder. The climate tracker counts them.'],
+    ['scrub', 'Draw carbon out', 'Take most of the carbon out of the air. The world cools, ice spreads, seas fall.'],
+    ['veil', 'Veil the sky', 'Fine dust in the high air for forty years: sunlight turned back, a cooler world while it lasts, then the warmth returns.'],
+    ['current', 'Stall the ocean currents', 'The sea stops carrying warmth toward the poles for three thousand years: coasts kept mild by the sea turn cold.'],
     ['lightning', 'Wildfire', 'One bolt on dry land. See what grows back.'],
     ['shield', 'Sheltered region', 'A control: keep disasters out of one region for three million years.'],
   ]],
@@ -450,7 +454,7 @@ const GROUP_TAB: Record<string, [string, string]> = {
 };
 export const TOOL_MARK: Record<string, string> = {
   flare: '\u2739', orbit: '\u2B2D', moon: '\u263E\uFE0E', core: '\u29BF', companion: '\u2609\uFE0E', meteor: '\u2604\uFE0E', comet: '\u2726', shatter: '\u25D0', rogue: '\u25CF', burst: '\u2737', tilt: '\u29B5',
-  mountain: '\u25B2', flip: '\u21C5', volcano: '\u25B4', quake: '\u2307', sink: '\u25BC', drain: '\u2913', bloom: '\u2766\uFE0E', drought: '\u2600\uFE0E', iceage: '\u2744\uFE0E', heat: '\u2600\uFE0E', flood: '\u2248', lightning: '\u03DF', shield: '\u25C8',
+  mountain: '\u25B2', flip: '\u21C5', volcano: '\u25B4', quake: '\u2307', sink: '\u25BC', drain: '\u2913', bloom: '\u2766\uFE0E', drought: '\u2600\uFE0E', iceage: '\u2744\uFE0E', heat: '\u2600\uFE0E', flood: '\u2248', lightning: '\u03DF', carbon: '\u2601\uFE0E', scrub: '\u21E9', veil: '\u25CC', current: '\u219D', shield: '\u25C8',
   plague: '\u273A', life: '\u273F\uFE0E',
 };
 
@@ -801,7 +805,7 @@ export function EmblemSvg({ nation, size = 22 }: { nation: Nation; size?: number
 /** Where a name may sit relative to its capital, in order of preference: above, below, right, left (in half-widths and heights). */
 const SPOTS: [number, number][] = [[0, -1], [0, 1], [1, 0], [-1, 0]];
 
-export function NationLabels() {
+export function NationLabels({ faint = false }: { faint?: boolean }) {
   const s = useStore();
   const ref = useRef<HTMLDivElement>(null);
   // Every sizeable nation is a candidate; how many names show is decided each frame from what faces the viewer.
@@ -842,7 +846,9 @@ export function NationLabels() {
               break;
             }
           }
-          el.style.opacity = free ? String(vis) : '0';
+          // (shown by default, the names give way as the camera comes down to the towns themselves)
+          const away = faint ? Math.max(0, Math.min(1, (window.innerHeight * 1.5 - discR) / (window.innerHeight * 0.7))) * 0.85 : 1;
+          el.style.opacity = free ? String(vis * away) : '0';
           el.style.transform = `translate(${(x + shift[0] * (w / 2 + 10)).toFixed(1)}px, ${(y + shift[1] * h * 0.85).toFixed(1)}px) translate(-50%, -50%)`;
         }
       }
@@ -1382,6 +1388,7 @@ export function Settings() {
           <span>Interface size<br /><span class={css.sub}>larger for a big screen or across a room</span></span>
           <span>{[0.9, 1, 1.15, 1.3].map((v) => <button class={css.btn} style={{ marginLeft: '4px', opacity: Math.abs(s.uiScale - v) < 0.01 ? 1 : 0.55 }} aria-pressed={Math.abs(s.uiScale - v) < 0.01} onClick={() => { update({ uiScale: v }); try { localStorage.setItem('genesis:uiscale', String(v)); } catch { /* storage may be blocked */ } }}>{v === 0.9 ? 'small' : v === 1 ? 'normal' : v === 1.15 ? 'large' : 'larger'}</button>)}</span>
         </div>
+        <div class={css.row}><span>Countries on the map<br /><span class={css.sub}>faint borders and colours, and their names from afar (the Nations view shows them in full)</span></span><button class={css.btn} onClick={() => { update({ showCountries: !s.showCountries }); try { localStorage.setItem('genesis:countries', s.showCountries ? '0' : '1'); } catch { /* storage may be blocked */ } actions.countryMap(); }}>{s.showCountries ? 'on' : 'off'}</button></div>
         <div class={css.row}><span>Interface sounds<br /><span class={css.sub}>a soft tick as a panel opens, a chord for a great moment</span></span><button class={css.btn} onClick={() => { update({ uiSounds: !s.uiSounds }); try { localStorage.setItem('genesis:uisounds', s.uiSounds ? '0' : '1'); } catch { /* storage may be blocked */ } }}>{s.uiSounds ? 'on' : 'off'}</button></div>
         <div class={css.row}><span>Slow down on big events</span><button class={css.btn} onClick={() => actions.setSlowOnEvents(!s.slowOnEvents)}>{s.slowOnEvents ? 'on' : 'off'}</button></div>
         <div class={css.row}><span>Documentary director<br /><span class={css.sub}>The camera flies to whatever just happened.</span></span><button class={css.btn} onClick={() => update({ director: !s.director })}>{s.director ? 'on' : 'off'}</button></div>

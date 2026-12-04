@@ -121,6 +121,8 @@ export interface WorldStats {
   /** The moons in detail (src/sim/moons.ts): each one's size (the first moon of a sun-like world is about 1) and
    *  distance in planet radii; how much ring there is (0..1); the tides (about 1.46 for one moon like ours); and a
    *  breakup under way, with how long ago it began in sim years. */
+  /** The climate tracker (src/sim/climatewoes.ts). */
+  woes?: import('../sim/climatewoes').ClimateWoesInfo;
   sky?: { moons: { id: number; size: number; dist: number }[]; ring: number; tide: number; breakup?: { outcome: 'ring' | 'ringmoon' | 'rubble' | 'scatter'; start: number; since: number; stage: number; moon: number } };
   binary: boolean;
   /** The cosmic experiments' lasting state: the orbit's stretch, a star in a flaring fit, a stilled core. */

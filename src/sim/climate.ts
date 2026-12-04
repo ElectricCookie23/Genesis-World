@@ -39,6 +39,8 @@ export interface ClimateState {
   solar: number;
   /** Cooling under the shadow of a ring system, deg C at the equator. */
   ringShadow: number;
+  /** Ocean currents stalled by the Experiments (0 flowing, 1 stopped): the sea no longer carries warmth to cold coasts. */
+  stall?: number;
   /** Static per-cell values: sin(latitude), rain band and cloud band factors. */
   sinLat: Float32Array;
   rainBand: Float32Array;
@@ -233,7 +235,8 @@ export function updateTemperature(world: World, state: ClimateState, simYear: nu
       const now = before + (t - before) * 0.22 + (s1 * 0.6 + s2 * 0.4 - before) * 0.45;
       sst[i] = now;
       const local = t;
-      t = t * 0.45 + now * 0.55;
+      const carry = 0.55 * (1 - (state.stall ?? 0));
+      t = t * (1 - carry) + now * carry;
       const anomaly = Math.abs(t - local);
       if (anomaly > anomalyBest) { anomalyBest = anomaly; anomalyCell = i; }
     } else sst[i] = t;

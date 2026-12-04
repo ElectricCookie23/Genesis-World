@@ -413,6 +413,9 @@
 .stats { cursor: pointer; }
 .stats:hover { border-color: rgba(233, 201, 141, 0.35); }
 .orbitHead { grid-column: 1 / -1; margin-top: 5px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 9.5px; letter-spacing: 0.2em; text-transform: uppercase; color: #9fc7ff; opacity: 0.85 !important; }
+.climateHead { grid-column: 1 / -1; margin-top: 5px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 9.5px; letter-spacing: 0.2em; text-transform: uppercase; color: #ffb08a; opacity: 0.85 !important; }
+.hot { color: #ff9a7a; }
+.worstWoe { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
 .statsMore { grid-column: 1 / -1; text-align: right; font-size: 10.5px; color: var(--accent); opacity: 0.8 !important; margin-top: 2px; }
 
 /* ---- great events down the side (in place of the black bars and the words across the middle) */
@@ -423,6 +426,7 @@
 /* (with a side panel open on the right and an experiment on the left, the latest event shows at the top in the middle) */
 .feedLeft { right: auto; left: 50%; transform: translateX(-50%); top: calc(max(14px, env(safe-area-inset-top)) + 104px); width: min(420px, calc(100vw - 32px)); }
 .feedCard { padding: 10px 12px 8px; animation: feedIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; border-left: 2px solid var(--accent); }
+.feedClimate { border-left-color: #ff8f6a; }
 .feedAge { border-left-color: #9fc7ff; }
 .feedCard > b { display: block; font: 500 18px/1.2 'Cormorant Garamond', serif; color: #fff4e0; margin: 2px 0 3px; }
 .feedCard p { margin: 0; font-size: 12px; line-height: 1.45; opacity: 0.82; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
