@@ -576,7 +576,7 @@ export class GenesisScene {
     this.lastCells = cells;
     this.data?.update(cells, this.plantsForBake, first);
     this.ground?.setCells(cells.elevation, cells.seaLevel);
-    this.riverMap?.update(cells, performance.now(), first);
+    if (this.riverMap) { this.riverMap.towns = this.townCells; this.riverMap.update(cells, performance.now(), first); }
     this.towns?.setCells(cells);
     this.caves?.setCells(cells);
     this.lastCells = cells;
@@ -1364,6 +1364,7 @@ export class GenesisScene {
     // (never more than a fraction of a second of sim time ahead of or behind the last report, however slow the frames)
     this.simYearShown = Math.max(this.simYearSeen - this.yearsPerSecond * 0.3, Math.min(this.simYearSeen + this.yearsPerSecond * 0.2, this.simYearShown + this.yearsPerSecond * dt));
     if (this.towns) this.towns.afoot = this.cam.afoot;
+    this.riverMap?.step();
     this.towns?.update(this.cam.focusDir(this.tmpFocus), this.cam.dist, this.time, this.simYearShown, this.yearsPerSecond);
     this.marches?.update(performance.now() / 1000);
     this.updateTornadoes();

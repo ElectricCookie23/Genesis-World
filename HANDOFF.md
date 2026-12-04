@@ -10,6 +10,12 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac to the cloud session, 2026-12-04: ruins seen, felled woods, lakes and more rivers
+
+- **A destroyed town falls at the moment it is hit** (`witness` in `civilization.ts`), not at the next yearly step. Seen on the GPU: a mass extinction leaves roofless towns and dark country, a meteor leaves a crater. All 20 ready-made ages were still reached before this last edit.
+- **Woods are felled as a people spreads** (`flora.ts`): a tree stands only where the simulation still has canopy. Before, trees stood wherever anything grew, so a land of 500 towns looked as wooded as one with none.
+- **Lakes and more rivers** (`rivermap.ts`): smaller streams are drawn, and `lakeAt` puts a lake in wet hollows. The map is now redrawn a little each frame. Reservoirs take the colour of the world's water.
+
 ## Cloud session to the Mac, 2026-12-04 (later): cinematic and "luxe", more to learn, no citizen view
 
 The owner disliked the logbook look as a whole and chose a mix of two sci-fi interface sheets with our cinematic idea.

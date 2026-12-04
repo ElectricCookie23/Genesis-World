@@ -928,7 +928,7 @@ export class Towns {
           // streets go from trodden earth to paving as a people learns to build
           .add(mix(vec3(0.4, 0.32, 0.22), vec3(0.47, 0.46, 0.44), smoothstep(0.4, 0.75, tech)).mul(is(PART.road)))
           // water in a canal or an aqueduct's channel
-          .add(vec3(0.16, 0.36, 0.52).mul(is(PART.water)))
+          .add(mix(vec3(uLook.oceanDeep), vec3(uLook.oceanShallow), 0.6).mul(is(PART.water)))
           // the parks are planted with what grows here
           .add(vec3(this.uLeaf as any).mul(fract(vData.y.mul(5.1)).mul(0.5).add(0.8)).mul(is(PART.leaf)));
         albedo = mix(albedo, vec3(0.06, 0.08, 0.1), glass.mul(0.85));

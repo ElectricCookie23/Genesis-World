@@ -2,6 +2,7 @@
 // light through and move in the wind; further out the same models are drawn as imposters (pictures
 // of them baked from three angles at load); underfoot there is a dense ring of grass and ground
 // plants. Which form grows where comes from the genes of the local plant species.
+import { lakeAt } from './rivermap';
 import {
   BufferGeometry, Color, DataTexture, DoubleSide, InstancedBufferAttribute, LinearFilter, Mesh, MeshBasicNodeMaterial,
   OrthographicCamera, PlaneGeometry, Quaternion, RGBAFormat, RenderTarget, Scene, UnsignedByteType, Vector3, type InterleavedBufferAttribute, type Texture,
@@ -679,6 +680,10 @@ export class Flora {
           pos[ia * 3 + 2]! * w + pos[ib * 3 + 2]! * u + pos[ic * 3 + 2]! * v,
         ).normalize();
         const small = form === 'tuft' || form === 'fern' || form === 'flower';
+        if (!seaBed && lakeAt(cells, near) && Math.hypot(up.x - pos[near * 3]!, up.y - pos[near * 3 + 1]!, up.z - pos[near * 3 + 2]!) < 0.006) continue;
+        // Where people have felled the woods, or fire has, the canopy is gone and only low plants are left. (Trees used to
+        // stand wherever anything grew, so a land of five hundred towns was as wooded as one with none.)
+        if (!seaBed && !small && genes && hash(t * 43 + k * 389) * 0.75 * height > canopy[ia]! * w + canopy[ib]! * u + canopy[ic]! * v) continue;
         if (!seaBed && townsNear.length && !Flora.stands(townsNear, up.x, up.y, up.z, hash(t * 61 + k * 211), !small && form !== 'shrub')) continue;
         const size = (seaBed ? (coral ? 0.0015 : form === 'fern' ? 0.0034 : 0.0013) : small ? 0.00045 : form === 'shrub' ? 0.0012 : 0.0021 + 0.0042 * hv) * sizeBoost * (0.8 + 0.4 * hash(t * 7 + k * 31));
         // colour: this world's pigments, with the leaf-hue gene running between the two
