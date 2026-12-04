@@ -128,6 +128,8 @@ function runWhatIf(): void {
 /** While a history is unfolding, time is held at the pace of history unless the user picks a faster speed on purpose. */
 const HISTORY_YPS = SPEEDS[HISTORY_SPEED]!.yearsPerSecond;
 let historyOverride = false;
+/** The speed time last ran at. */
+let ranAt = 0;
 let wasHistory = false;
 /** Highest era a snapshot has been kept for. */
 let snapshotEra = 0;
@@ -162,7 +164,12 @@ function warpSlice(): void {
     }
   }
   if (done) endWarp();
-  else { post({ type: 'stats', stats: stats(sim) }); setTimeout(warpSlice, 0); }
+  else {
+    post({ type: 'stats', stats: stats(sim) });
+    // (the goals are judged from the animals too, while a skip goes on)
+    if (sim.stage === 'animals' && performance.now() - lastSpecies > 900) { lastSpecies = performance.now(); post({ type: 'species', species: speciesList(sim) }); }
+    setTimeout(warpSlice, 0);
+  }
 }
 
 function endWarp(): void {
@@ -696,12 +703,17 @@ ctx.onmessage = (e: MessageEvent<ToWorker>) => {
         if (fresh.length) post({ type: 'events', events: fresh });
         break;
       }
-      case 'speed':
+      case 'speed': {
+        const was = speedIndex;
         speedIndex = Math.max(0, Math.min(SPEEDS.length - 1, msg.index));
+        slowTicks = 0;
+        // a pause, and going on from it as before, decide nothing: every card that stops time lifted the hold, and history raced by
+        if (speedIndex === 0 || (was === 0 && speedIndex === ranAt)) break;
+        ranAt = speedIndex;
         // choosing a faster speed while history runs is a decision to skip ahead: it lifts the hold
         historyOverride = !!sim && sim.civ.historyLive && SPEEDS[speedIndex]!.yearsPerSecond > HISTORY_YPS;
-        slowTicks = 0;
         break;
+      }
       case 'requestCells':
         cellsRequested = true;
         break;

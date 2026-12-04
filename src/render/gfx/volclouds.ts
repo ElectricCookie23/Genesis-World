@@ -217,10 +217,10 @@ export class VolumetricClouds {
           // the column leans downwind as it climbs, and spreads; ash tops flatten into an anvil
           const centre: N = (normalize as any)(src.xyz.add(wnd.xyz.mul(hN.mul(hN.add(0.4)))));
           const ang = sqrt(max(float(2).sub(dot(dir, centre).mul(2)), 0));
-          const width = float(0.012).add(pow(max(hN, 0), 1.5).mul(0.05)).add(smoothstep(0.7, 1.0, hN).mul(0.045).mul(wnd.w));
-          const billow = sin(p.x.mul(310).add(uTime.mul(0.4))).mul(sin(p.y.mul(270).sub(uTime.mul(0.3)))).mul(sin(p.z.mul(330))).mul(0.3).add(0.8);
+          const width = float(0.009).add(pow(max(hN, 0), 1.5).mul(0.026)).add(smoothstep(0.7, 1.0, hN).mul(0.018).mul(wnd.w));
+          const billow = sin(p.x.mul(150).add(uTime.mul(0.4))).mul(sin(p.y.mul(130).sub(uTime.mul(0.3)))).mul(sin(p.z.mul(160))).mul(0.55).add(0.75);
           const top = float(1).sub(smoothstep(mix(float(0.5), float(0.92), wnd.w), mix(float(0.7), float(1.0), wnd.w), hN));
-          const dens = exp(ang.div(width).pow2().negate()).mul(src.w).mul(billow).mul(top).mul(1.15);
+          const dens = exp(ang.div(width.mul(billow.mul(0.6).add(0.55))).pow2().negate()).mul(src.w).mul(billow).mul(top).mul(1.15);
           out.addAssign((vec3 as any)(dens, dens.mul(wnd.w), dens.mul(pow(float(1).sub(hN).max(0), 5)).mul(wnd.w).mul(0.5)));
         });
       }
@@ -367,10 +367,16 @@ export class VolumetricClouds {
 
   /** Place cyclones (cells of hurricanes and of the eternal storm). */
   setCyclones(dirs: [number, number, number][]): void {
-    for (let i = 0; i < uCyclones.length; i++) {
-      const u = uCyclones[i]!.value as Vector4;
-      const d = dirs[i];
-      if (d) u.set(d[0], d[1], d[2], 1); else u.w = 0;
+    // each slot keeps to its storm, which glides to where it is now; a new one grows, and one that is over fades
+    const left = [...dirs];
+    const free: Vector4[] = [];
+    for (const n of uCyclones) {
+      const u = n.value as Vector4;
+      const k = u.w > 0 ? left.findIndex((d) => d[0] * u.x + d[1] * u.y + d[2] * u.z > 0.997) : -1;
+      if (k < 0) { u.w = Math.max(0, u.w - 0.1); if (u.w === 0) free.push(u); continue; }
+      const d = left.splice(k, 1)[0]!, x = u.x + (d[0] - u.x) * 0.12, y = u.y + (d[1] - u.y) * 0.12, z = u.z + (d[2] - u.z) * 0.12, l = Math.hypot(x, y, z);
+      u.set(x / l, y / l, z / l, Math.min(1, u.w + 0.1));
     }
+    for (const u of free) { const d = left.shift(); if (d) u.set(d[0], d[1], d[2], 0.1); }
   }
 }

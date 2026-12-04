@@ -7,7 +7,7 @@ import {
   screenUV, select, sin, smoothstep, texture, vec2, vec3, vec4, viewportDepthTexture, viewportSharedTexture, cameraNear, cameraFar, perspectiveDepthToViewZ,
 } from 'three/tsl';
 import { secondSun } from '../lighting';
-import { EXAG, uHatch, uImpact, uOverlay, uHazeAmount, uHazeTint, uMoonDir, uMoonLight, uOceanFill, uSeaGlow, uSeaKm, uSunDir, uTideKm, uTime, uUnderwater } from '../common';
+import { EXAG, strikeLight, uHatch, uOverlay, uHazeAmount, uHazeTint, uMoonDir, uMoonLight, uOceanFill, uSeaGlow, uSeaKm, uSunDir, uTideKm, uTime, uUnderwater, uWave } from '../common';
 import { OceanFFT } from './fft';
 import { uLook } from './look';
 import { samplePlanet, type PlanetData } from './planetdata';
@@ -249,11 +249,12 @@ export class OceanSurface {
     }
 
     // a meteor strike sends a bright ring across the sea as well
-    // clamped before the square root: see the same lines in terrain.ts (a negative age made the whole sea black)
-    const impAge: N = max(uImpact.w, 0);
-    const impAng = sqrt(max(float(2).sub(dot(dir, uImpact.xyz).mul(2)), 0));
-    const impRing = exp(impAng.sub(impAge.mul(0.085)).div(impAge.sqrt().mul(0.012).add(0.006)).pow2().negate()).mul(exp(impAge.mul(-0.3))).mul(step(0, uImpact.w));
-    color = color.add(vec3(4.5, 2.6, 1.2).mul(impRing.mul(2)));
+    color = color.add(strikeLight(dir, e1.r));
+    // a tsunami: a broken white front that runs out over the sea with foam behind it
+    const waveAge: N = max(uWave.w, 0);
+    const waveAhead = sqrt(max(float(2).sub(dot(dir, uWave.xyz).mul(2)), 0)).sub(waveAge.mul(0.016).add(0.006));
+    const wave = select(waveAhead.greaterThan(0), exp(waveAhead.div(0.002).pow2().negate()), exp(waveAhead.div(0.012)));
+    color = color.add(vec3(0.5, 0.56, 0.58).mul(wave).mul(smoothstep(0.35, 0.65, e1.r).mul(0.85).add(0.15)).mul(exp(waveAge.mul(-0.12))).mul(step(0, uWave.w)).mul(float(1).sub(night.mul(0.92))));
 
     // a mass hatching lights the sea from below: a glow that spreads from where it began, then fades
     const hatchAge: N = max(uHatch.w, 0);

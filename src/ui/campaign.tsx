@@ -33,9 +33,9 @@ export function CampaignHud() {
           {c.requests!.map((id) => { const r = REQUESTS.find((x) => x.id === id); return r ? <li key={id} title={r.how}><span>◇ {r.title}</span><em>+{r.reward * (c.instruments?.includes('lab') ? 2 : 1)}</em></li> : null; })}
         </ul>
       )}
-      {!finished && c.skip && (
-        <button class={css.campSkip} disabled={c.skip.going || c.skip.cost > c.insight} onClick={(e) => { e.stopPropagation(); actions.campaignSkip(); }} title="Run time flat out to that moment, as the ages chooser does">
-          {c.skip.going ? `⏩ skipping to ${c.skip.name}…` : `⏩ Skip to ${c.skip.name} · ${c.skip.cost} ◆`}
+      {!finished && !s.stats?.history && (
+        <button class={css.campSkip} disabled={s.stats?.skipTo != null} onClick={(e) => { e.stopPropagation(); actions.campaignSkip(); }} onKeyDown={(e) => e.stopPropagation()} title="Run time forward until this chapter's objective is met">
+          {s.stats?.skipTo != null ? '⏩ skipping ahead…' : '⏩ Skip ahead to the objective'}
         </button>
       )}
       {!finished && (() => {

@@ -61,6 +61,9 @@ export class PlanetData {
 
   setLevel(level: Float32Array): void { this.bake.fill(this.level, 0, level); this.bake.commit(this.level); }
 
+  /** Cells at the centres of storms. */
+  storms: number[] = [];
+
   /** What is left to bake of the latest snapshot, one step a frame (see `update`). */
   private steps: (() => void)[] = [];
 
@@ -83,11 +86,14 @@ export class PlanetData {
     let cloud = 0;
     for (let i = 0; i < n; i++) cloud += cells.cloud[i]!;
     const thicker = Math.max(1, Math.min(3.5, (0.22 * n) / Math.max(1, cloud)));
+    // storms leave six-sided patches of cells full of cloud, which looked like a nut from orbit. Other cloud stays under
+    // 0.6, so that is the most drawn, but for the middle of a storm (volclouds.ts draws the shape of a cyclone itself)
+    const storms = new Set(this.storms);
     // terrain and climate
     if (land) made(this.height, 0, (i) => drawnHeight(this.grid, cells.elevation, cells.seaLevel, i));
     fill(this.height, 1, cells.temperature); fill(this.height, 2, cells.moisture); fill(this.height, 3, cells.snow); commit(this.height);
     fill(this.cover, 0, cells.vegetation); fill(this.cover, 1, cells.canopy); fill(this.cover, 2, cells.ash); fill(this.cover, 3, cells.lava); commit(this.cover);
-    fill(this.life, 0, cells.fields); fill(this.life, 1, cells.reef, 0.5, 0.5); fill(this.life, 2, cells.bloom); fill(this.life, 3, cells.cloud, thicker); commit(this.life);
+    fill(this.life, 0, cells.fields); fill(this.life, 1, cells.reef, 0.5, 0.5); fill(this.life, 2, cells.bloom); made(this.life, 3, (i) => (storms.has(i) ? Math.max(0.3, cells.cloud[i]!) : Math.min(0.6, cells.cloud[i]!)) * thicker); commit(this.life);
     fill(this.extra, 0, cells.trail ?? cells.lights);
     made(this.extra, 1, (i) => { const p = plants.get(cells.flora[i]!); return p ? p.genes[PG.LeafHue]! : 0.5; });
     made(this.extra, 2, (i) => Math.min(1, Math.hypot(cells.windE[i]!, cells.windN[i]!) * 0.7));

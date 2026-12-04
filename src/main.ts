@@ -32,7 +32,7 @@ import { newFires } from './game/fires';
 import { shareLink } from './game/share';
 import type { SlotInfo, UIState } from './ui/store';
 import { GOALS, emptyRecord, evaluateGoals, type GoalRecord } from './game/goals';
-import { CHAPTERS, DISCOVERIES, EARN, FAST_FORWARD, INSTRUMENTS, REQUESTS, STUCK_HELP, chapterProgress, crisisFrom, insightFromEvents, newCampaign, nextQuestion, nudgePrice, paperPrice, rankOf, scoreOf, starsFor, topUpRequests, upgradeCampaign, type CampaignRecord, type Looking } from './game/campaign';
+import { begunAgain, CHAPTERS, DISCOVERIES, EARN, INSTRUMENTS, REQUESTS, STUCK_HELP, chapterProgress, crisisFrom, insightFromEvents, newCampaign, nextQuestion, nudgePrice, paperPrice, rankOf, scoreOf, starsFor, topUpRequests, upgradeCampaign, type CampaignRecord, type Looking } from './game/campaign';
 import { SCIENCE } from './ui/learn';
 import { planFilm, shotAt, type Shot } from './game/film';
 import { vision } from './sim/senses';
@@ -284,6 +284,8 @@ async function boot(): Promise<void> {
   let campaignPay: (tool: string) => boolean = () => true;
   // ---- game mode, the campaign (src/game/campaign.ts): judged once a second beside the goals
   const campaignKey = `genesis:campaign:${seed}`;
+  /** Not a milestone of any world: a skip to it runs until it is stopped. */
+  const NEXT_CHAPTER = 'the-next-chapter';
   let camp: CampaignRecord = (() => {
     try { const c = JSON.parse(store.get(campaignKey) ?? 'null') as CampaignRecord | null; if (c && c.v === 1 && c.seed === seed) return upgradeCampaign(c); } catch { /* (a new one) */ }
     return newCampaign(seed);
@@ -293,6 +295,7 @@ async function boot(): Promise<void> {
   // (a chapter that has not moved for three minutes of play brings the field team's suggestion; a question every four)
   let bestProg = 0, movedAt = performance.now(), stuckAt = -1e9, lastQuizAt = performance.now();
   let outcome: { at: number; species: number; health: number; title: string } | null = null;
+  const crisisKinds = new Set<string>();
   const has = (id: string) => !!camp.instruments?.includes(id);
   const pop = (n: number, why: string) => {
     if (n === 0) return;
@@ -310,13 +313,11 @@ async function boot(): Promise<void> {
     const p = state.stats ? chapterProgress(ch, state.stats, goalMap()) : { progress: 0, done: false, note: '' };
     const banked = !!camp.banked?.includes(camp.chapter);
     const score = scoreOf(camp);
-    const ff = FAST_FORWARD[ch.id], st = state.stats;
-    const skip = ff && st && !p.done && !banked && !st.reached?.includes(ff.mark) ? { name: ff.name, cost: ff.cost, going: st.skipTo === ff.mark } : null;
     update({ campaign: {
       chapter: camp.chapter, insight: camp.insight, earned: camp.earned, stars: [...camp.stars], progress: camp.chapter >= CHAPTERS.length || banked ? 1 : p.progress, note: banked ? 'already reached: the world got here first' : p.note,
       minHealth: camp.minHealth, studiedHere: camp.studiedHere, failed: camp.failed, briefed: camp.briefed, lastStars: state.campaign?.lastStars ?? 0, lastReward: state.campaign?.lastReward ?? 0,
       lastHealthy: state.campaign?.lastHealthy, lastStudied: state.campaign?.lastStudied, instruments: [...(camp.instruments ?? [])], requests: [...(camp.requests ?? [])], requestsDone: camp.requestsDone?.length ?? 0,
-      right: camp.right ?? 0, asked: camp.asked?.length ?? 0, discount: camp.discount ?? '', score, best: Math.max(camp.best ?? 0, score), rank: rankOf(score), banked: [...(camp.banked ?? [])], papers: [...(camp.papers ?? [])], paperPrice: paperPrice(camp), seedbankUsed: !!camp.seedbankUsed, found: [...(camp.found ?? [])], skip, ...extra,
+      right: camp.right ?? 0, asked: camp.asked?.length ?? 0, discount: camp.discount ?? '', score, best: Math.max(camp.best ?? 0, score), rank: rankOf(score), banked: [...(camp.banked ?? [])], papers: [...(camp.papers ?? [])], paperPrice: paperPrice(camp), seedbankUsed: !!camp.seedbankUsed, found: [...(camp.found ?? [])], ...extra,
     } });
   };
   const campaignTick = () => {
@@ -324,6 +325,8 @@ async function boot(): Promise<void> {
     // (shown during the tour too, which points at it)
     if (state.welcome || state.tour >= 0) { showCamp(); return; }
     const st = state.stats;
+    if (begunAgain(camp, st)) { camp = newCampaign(seed); crisisFrom0 = -1; crisisKinds.clear(); update({ campaignCard: '', crisis: null }); }
+    camp.year = st.simYear;
     if (camp.failed || camp.chapter >= CHAPTERS.length) { showCamp(); return; }
     // the briefing of a chapter not yet read comes first, with time held
     if (camp.briefed < camp.chapter) { if (!state.campaignCard) { hold(); update({ campaignCard: 'brief' }); } showCamp(); return; }
@@ -373,7 +376,7 @@ async function boot(): Promise<void> {
       update({ notice: text }); window.setTimeout(() => { if (state.notice === text) update({ notice: '' }); }, 9000);
       saveCamp(); showCamp(); return;
     }
-    if (camp.lifeEver && st.stage === 'barren') { camp.failed = true; hold(); update({ campaignCard: 'fail' }); saveCamp(); showCamp(); return; }
+    if (camp.lifeEver && st.stage === 'barren') { camp.failed = true; if (st.skipTo === NEXT_CHAPTER) send({ type: 'warp', stop: true }); hold(); update({ campaignCard: 'fail' }); saveCamp(); showCamp(); return; }
     // objectives the world meets ahead of the mission are kept for when the mission gets there
     const goals = goalMap();
     // bonus discoveries, once each
@@ -393,6 +396,8 @@ async function boot(): Promise<void> {
       const lastHealthy = camp.minHealth >= 0.5, lastStudied = camp.studiedHere >= 2;
       const reward = EARN.chapter + EARN.star * stars;
       camp.stars[camp.chapter] = stars; camp.insight += reward; camp.earned += reward;
+      crisisKinds.clear();
+      if (st.skipTo === NEXT_CHAPTER) send({ type: 'warp', stop: true });
       camp.chapter++; camp.minHealth = 1; camp.studiedHere = 0; camp.nudges = 0; camp.discount = undefined;
       bestProg = 0; movedAt = now; stuckAt = -1e9;
       hold(); saveCamp();
@@ -418,8 +423,10 @@ async function boot(): Promise<void> {
     }
     // a crisis, at most one a minute and a quarter, never during a skip
     if (now - lastCrisisAt > 75000 && st.skipTo == null) {
-      const c = crisisFrom(state.events, crisisFrom0, camp.crisesSeen);
+      // (each kind once a chapter, nothing older than a few seconds of play, and no plague in crowded towns before there are towns)
+      const c = crisisFrom(state.events, crisisFrom0, camp.crisesSeen, new Set([...crisisKinds, ...(st.history ? [] : ['plague'])]), st.simYear - Math.max(50, 5 * st.yearsPerSecond));
       if (c) {
+        crisisKinds.add(c.key);
         if (has('beacon')) gain(5, 'early warning');
         lastCrisisAt = now; camp.crisesSeen.push(c.eventId); if (camp.crisesSeen.length > 200) camp.crisesSeen.shift(); hold();
         update({ crisis: { ...c, options: c.options.map((o) => (o.tool ? { ...o, cost: nudgePrice(camp, o.tool, true) } : { ...o, gain: o.gain * (has('forecast') ? 2 : 1) })) } });
@@ -429,6 +436,8 @@ async function boot(): Promise<void> {
   };
   window.setInterval(campaignTick, 1000);
   actions.campaignBegin = () => { camp.briefed = camp.chapter; lastCrisisAt = performance.now() - 30000; movedAt = performance.now(); saveCamp(); update({ campaignCard: '' }); release(); showCamp(); };
+  /** Runs time on until the chapter's objective is met (`campaignTick` stops it), or history begins. */
+  actions.campaignSkip = () => send({ type: 'warp', years: 1.5e9, untilMark: ['first-life', 'first-algae'][camp.chapter] ?? NEXT_CHAPTER });
   actions.campaignNext = () => { update({ campaignCard: '' }); if (camp.chapter >= CHAPTERS.length) release(); showCamp(); };
   const tryOut = (tool: string, cell: number) => {
     send({ type: 'tool', tool, cell, power: 0.8 });
@@ -460,14 +469,6 @@ async function boot(): Promise<void> {
     const it = INSTRUMENTS.find((x) => x.id === id);
     if (!it || has(id) || it.cost > camp.insight || it.chapter > camp.chapter) return;
     spend(it.cost, it.name); camp.instruments!.push(id); saveCamp(); showCamp();
-  };
-  actions.campaignSkip = () => {
-    const ff = FAST_FORWARD[CHAPTERS[Math.min(camp.chapter, CHAPTERS.length - 1)]!.id];
-    const st = state.stats;
-    if (!ff || !st || st.skipTo != null || st.reached?.includes(ff.mark) || camp.insight < ff.cost) return;
-    spend(ff.cost, `skip to ${ff.name}`); saveCamp();
-    if (state.speedIndex === 0) setSpeed(6);
-    actions.skipTo(ff.mark); showCamp();
   };
   actions.campaignPublish = () => {
     const price = paperPrice(camp);
@@ -1691,7 +1692,7 @@ async function boot(): Promise<void> {
     for (const ev of events) {
       state.events[ev.id] = ev;
       // a comet the chronicle reports hangs in the sky for a while (E47)
-      if (live && (ev.type === 'comet' || ev.type === 'tool-comet')) scene.showComet(90, ev.id);
+      if (live && (ev.type === 'comet' || ev.type === 'tool-comet')) { scene.showComet(90, ev.id); if (ev.type === 'tool-comet') scene.cometInView(); }
       // keep effect links current on the events we already hold
       for (const c of ev.causes) {
         const cause = state.events[c];
@@ -1733,7 +1734,11 @@ async function boot(): Promise<void> {
       // departure: the light rises from the greatest city
       if (ev.title === 'Departure') { const home = [...state.settlements].filter((x) => x.ruined < 0).sort((p1, p2) => p2.tech - p1.tech)[0]; if (home) scene.launchAt(home.cell); }
       if (ev.type === 'impact') { scene.flash(0.9); scene.impactAt(ev.cellId); }
+      else if (ev.type === 'earthquake' && ev.importance >= 1) scene.quakeAt(ev.cellId, !state.reducedMotion);
+      else if (ev.type === 'tsunami') scene.tsunamiAt(ev.cellId);
       else if (ev.type === 'super-eruption') scene.flash(0.35);
+      // (only the flare made by hand lights the sky: in a fit they come so fast that the screen would flicker)
+      else if (ev.type === 'flare') { scene.flareGlow = 40; if (ev.data?.byHand === 1) scene.flash(0.6, 0.2, 1); }
       else if (ev.type === 'gamma-burst') scene.flash(1, 0.6, 0.8);
       // the dark world is seen to pass; a rock turned aside is seen going by, and the light of what was sent up to meet it
       else if (ev.type === 'rogue-planet') scene.showRogue(70);

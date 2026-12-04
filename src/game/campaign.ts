@@ -27,12 +27,15 @@ export interface Chapter {
   unlocks: string[];
 }
 
+/** Kinds alive at once for a crowded world: eight worlds left alone all reached 30 and none reached 50 (`scripts/pace.ts`). */
+const CROWD = 30;
+
 export const CHAPTERS: Chapter[] = [
   { id: 'spark', title: 'The first spark', brief: 'This world has water, warmth from its star and the chemistry of rock and sea. On Earth, life began within a few hundred million years of the oceans forming, probably at hot vents on the sea floor.', objective: 'Life appears in the sea.', helps: 'Wait and watch, or spend Insight on Seed life (Life tab) to start it at once.', unlocks: ['Ecological'] },
   { id: 'breath', title: 'A breath of oxygen', brief: 'Some microbes learn to make food from sunlight, and give off oxygen as waste. On Earth this filled the air over hundreds of millions of years: the Great Oxidation Event, 2.4 billion years ago.', objective: 'Algae fill the seas, or oxygen reaches 5% of the air.', helps: 'Speed up time. Warmer, wetter worlds grow algae faster.', unlocks: ['Environmental'] },
   { id: 'green', title: 'Green land', brief: 'With oxygen comes an ozone layer that blocks harsh ultraviolet light, and plants can live on dry land. Their roots break rock into soil.', objective: 'The ozone layer forms, then a tenth of the land is green.', helps: 'Run time fast while the sea\'s algae fill the air with oxygen. Once the ozone layer is up, seed life or make land bloom; avoid freezing the world.', unlocks: ['Geological'] },
   { id: 'ashore', title: 'Out of the water', brief: 'Animals follow the plants ashore. On Earth, fish with sturdy fins crawled onto land about 375 million years ago, and every land animal descends from them.', objective: 'An animal spends most of its life on land.', helps: 'Lower the sea to give shallow-water animals more shore; plants on land feed the first land animals.', unlocks: [] },
-  { id: 'crowd', title: 'A crowded world', brief: 'Species split when populations are cut off from one another by seas, mountains or climate. Many separate habitats make many species.', objective: '42 kinds of animal alive at once.', helps: 'Raise mountains or sink land to split habitats. Disasters set evolution back, but survivors fill the gaps.', unlocks: ['Astronomical'] },
+  { id: 'crowd', title: 'A crowded world', brief: 'Species split when populations are cut off from one another by seas, mountains or climate. Many separate habitats make many species.', objective: `${CROWD} kinds of animal alive at once.`, helps: 'Raise mountains or sink land to split habitats. Disasters set evolution back, but survivors fill the gaps.', unlocks: ['Astronomical'] },
   { id: 'fires', title: 'Minds and fire', brief: 'Large brains cost a lot of energy and pay off for social animals that must remember, plan and cooperate. One such species learns to keep a fire and stay in one place.', objective: 'A thinking species founds its first settlement.', helps: 'Keep the world stable: crises wipe out the large, slow-breeding animals that minds evolve in.', unlocks: [] },
   { id: 'city', title: 'A city', brief: 'Farming makes more food than gathering, so some can stop farming and become builders, traders and record-keepers. Villages become towns, and towns become cities.', objective: 'One settlement grows into a city.', helps: 'Good harvests help: Make it bloom near the settlements. Droughts and plagues hold them back.', unlocks: ['Cosmic'] },
   { id: 'nations', title: 'A world of nations', brief: 'Towns join into countries, with borders, rulers, trade and war. Ideas and inventions travel along trade routes.', objective: '10 nations at once.', helps: 'Time and room: a people spread over many coasts and valleys forms many countries.', unlocks: [] },
@@ -51,8 +54,6 @@ export const NUDGE_COST: Record<string, number> = {
 /** Ways Insight is earned (shown in the panel, so a player knows what is worth doing). */
 /** Oxygen at which the ozone layer shields the land in full (src/sim/plants.ts), and the share of land that must be green. */
 const OZONE = 0.08, GREEN_LAND = 0.1;
-/** Kinds of animal alive at once for 'A crowded world': a world left alone settles at about forty (the Experiments goal asks for fifty). */
-const CROWD = 42;
 
 export const EARN = {
   start: 40,
@@ -136,6 +137,8 @@ export interface CampaignRecord {
   rewarded: number[];
   crisesSeen: number[];
   lifeEver: boolean;
+  /** The latest year seen: a lifeless world earlier than this has been begun again, not killed. */
+  year?: number;
   /** The chapter whose briefing has been read (-1 for none). */
   briefed: number;
   failed: boolean;
@@ -162,14 +165,6 @@ export interface CampaignRecord {
   found?: string[];
 }
 
-/** Chapters with a long wait the player can skip through, for Insight: the moment the world is run to (a key of
- *  BEFORE_HISTORY in src/shared/protocol.ts; the same skip the ages chooser makes). */
-export const FAST_FORWARD: Record<string, { mark: string; name: string; cost: number }> = {
-  green: { mark: 'first-land-plant', name: 'plants on land', cost: 20 },
-  ashore: { mark: 'first-steps', name: 'animals on land', cost: 25 },
-  fires: { mark: 'first-mind', name: 'a thinking animal', cost: 30 },
-};
-
 /** Bonus discoveries: goals that are not chapters, each paying once when the world reaches it. */
 export const DISCOVERIES: { id: string; title: string; reward: number }[] = [
   { id: 'wings', title: 'Take to the air', reward: 30 },
@@ -181,6 +176,9 @@ export const DISCOVERIES: { id: string; title: string; reward: number }[] = [
 export function newCampaign(seed: string): CampaignRecord {
   return { v: 1, seed, chapter: 0, insight: EARN.start, earned: EARN.start, spent: 0, stars: [], minHealth: 1, studiedHere: 0, nudges: 0, lastEvent: -1, studied: [], rewarded: [], crisesSeen: [], lifeEver: false, briefed: -1, failed: false, startedAt: Date.now(), banked: [], instruments: [], requests: [], requestsDone: [], asked: [], right: 0, papers: [], found: [] };
 }
+
+/** Whether the world has been started again (or gone back in) to before its life, so that the mission starts again too. */
+export const begunAgain = (c: CampaignRecord, stats: WorldStats): boolean => c.lifeEver && stats.stage === 'barren' && stats.simYear < (c.year ?? Infinity);
 
 /** The groups of nudges open in this chapter. */
 export function unlockedGroups(chapter: number): Set<string> {
@@ -214,7 +212,7 @@ export function chapterProgress(ch: Chapter, stats: WorldStats, goals: Map<strin
     return { progress, done, note };
   }
   if (ch.id === 'crowd') {
-    const n = stats.livingSpecies;
+    const n = stats.livingSpecies ?? 0;
     return { progress: Math.min(1, n / CROWD), done: n >= CROWD, note: `${n} of ${CROWD} kinds alive now` };
   }
   const g = goals.get(ch.id);
@@ -237,11 +235,11 @@ export function insightFromEvents(events: (SimEvent | undefined)[], from: number
   return { gain: Math.min(gain, 16), last, why };
 }
 
-/** A crisis to put to the player, from events since `from`, if one is due. */
-export function crisisFrom(events: (SimEvent | undefined)[], from: number, seen: number[]): Crisis | null {
+/** A crisis to put to the player, from events since `from`, if one is due (`not`: kinds that are not to be put now; `since`: nothing older than this year). */
+export function crisisFrom(events: (SimEvent | undefined)[], from: number, seen: number[], not: ReadonlySet<string> = new Set(), since = -Infinity): Crisis | null {
   for (let i = events.length - 1; i > from && i >= events.length - 400; i--) {
     const e = events[i];
-    if (!e || seen.includes(e.id) || e.data?.byHand === 1) continue;
+    if (!e || e.simYear < since || not.has(e.type) || seen.includes(e.id) || e.data?.byHand === 1) continue;
     const c = CRISES[e.type];
     // (a plague may be a sickness among wild animals or one in the towns: it is told in the event's own words)
     if (c) return { key: e.type, eventId: e.id, ...c, ...(e.type === 'plague' && e.title ? { title: e.title, text: e.description || c.text } : {}) };

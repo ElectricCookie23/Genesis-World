@@ -36,7 +36,7 @@ export interface FeedItem { key: string; kind: 'moment' | 'age' | 'trial'; title
 export interface CampaignView {
   chapter: number; insight: number; earned: number; stars: number[]; progress: number; note: string;
   minHealth: number; studiedHere: number; failed: boolean; briefed: number; lastStars: number; lastReward: number; lastHealthy?: boolean; lastStudied?: boolean;
-  instruments?: string[]; requests?: string[]; requestsDone?: number; right?: number; asked?: number; discount?: string; score?: number; best?: number; rank?: string; banked?: number[]; papers?: number[]; paperPrice?: number; seedbankUsed?: boolean; found?: string[]; skip?: { name: string; cost: number; going: boolean } | null;
+  instruments?: string[]; requests?: string[]; requestsDone?: number; right?: number; asked?: number; discount?: string; score?: number; best?: number; rank?: string; banked?: number[]; papers?: number[]; paperPrice?: number; seedbankUsed?: boolean; found?: string[];
 }
 export interface Trial { key: number; tool: string; name: string; group: string; year: number; eventId: number; before: Reading; samples: Reading[]; predicted?: -1 | 0 | 1 }
 export const readingOf = (st: WorldStats): Reading => ({ year: st.simYear, temp: st.meanTemp, oxygen: st.oxygen, ice: st.iceFraction, species: st.livingSpecies, pop: st.population, towns: st.settlements, land: st.landCover, tide: (st.sky?.tide ?? 1.46) / 1.46, moons: st.moons, extremes: st.woes?.recent ?? 0 });
@@ -414,6 +414,7 @@ export const actions = {
   startTour: () => {},
   /** The campaign: begin the chapter just briefed, go on after one is done, answer a crisis, start again. */
   campaignBegin: () => {},
+  campaignSkip: () => {},
   campaignNext: () => {},
   campaignChoose: (_i: number) => {},
   campaignRestart: () => {},
@@ -422,7 +423,6 @@ export const actions = {
   campaignHelp: () => {},
   campaignBuy: (_id: string) => {},
   campaignPublish: () => {},
-  campaignSkip: () => {},
   endTour: () => {},
   /** Play in a mode: 'play' (goals), 'experiment' (the tools and what they do) or 'watch' (hands off). */
   setMode: (_m: Mode) => {},

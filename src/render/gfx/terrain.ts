@@ -3,7 +3,7 @@ import { CRATERS, SHAPE_LEVEL } from './ground';
 // GPU-eroded detail, shaded per pixel with materials blended from slope, height, moisture and temperature.
 import { MeshBasicNodeMaterial, type Texture, type PerspectiveCamera } from 'three/webgpu';
 import { abs, atan, cameraPosition, cross, dot, exp, float, floor, Fn, fract, If, max, min, mix, normalize, positionWorld, pow, reflect, select, sin, smoothstep, sqrt, step, texture, varying, vec2, vec3, vec4 } from 'three/tsl';
-import { EXAG, uExposure, uUnderwater, uFossil, uFungal, uImpact, uOverlay, uHazeAmount, uHazeTint, uMolten, uMoonDir, uMoonLight, uRing, uSeaKm, uSun2, uSun2Dir, uSunDir, uTime, uYouth } from '../common';
+import { EXAG, strikeLight, uExposure, uUnderwater, uFossil, uFungal, uImpact, uOverlay, uHazeAmount, uHazeTint, uMolten, uMoonDir, uMoonLight, uRing, uSeaKm, uSun2, uSun2Dir, uSunDir, uTime, uYouth } from '../common';
 import { cloudShadowAt } from '../clouds';
 import type { ErosionBake } from './erosion';
 import { uLook } from './look';
@@ -349,12 +349,10 @@ export class TerrainSurface {
     const impAge: N = max(uImpact.w, 0);
     const impAng = sqrt(max(float(2).sub(dot(dir, uImpact.xyz).mul(2)), 0));
     const impOn = step(0, uImpact.w);
-    const ringR = impAge.mul(0.085);
-    const ring = exp(impAng.sub(ringR).div(impAge.sqrt().mul(0.012).add(0.006)).pow2().negate()).mul(exp(impAge.mul(-0.3))).mul(impOn);
     const rays = pow(sin(atan(dot(dir, t2).sub(dot(uImpact.xyz, t2)), dot(dir, t1).sub(dot(uImpact.xyz, t1))).mul(17).add(e1.r.mul(9))).mul(0.5).add(0.5), 3);
     const crater = exp(impAng.div(0.035).pow2().negate()).mul(exp(impAge.mul(-0.03))).mul(impOn);
-    const ejecta = exp(impAng.div(0.11).pow2().negate()).mul(rays).mul(exp(impAge.mul(-0.08))).mul(impOn).mul(0.6);
-    lit = lit.add(vec3(4.5, 2.4, 0.9).mul(ring.mul(2.5))).add(vec3(3.6, 0.9, 0.1).mul(crater.mul(e2.r.mul(1.2).add(0.4)).add(ejecta)));
+    const ejecta = exp(impAng.div(0.11).pow2().negate()).mul(rays).mul(exp(impAge.mul(-0.16))).mul(impOn).mul(0.4);
+    lit = lit.add(strikeLight(dir, e1.r)).add(vec3(3.6, 0.9, 0.1).mul(crater.mul(e2.r.mul(2.2).add(0.8)).add(ejecta)));
     // ---- civilization: city light in each nation's own colour, roads, and (with the Night Map on) borders
     if (civ) {
       const CA: N = samplePlanet(civ.a, dir);
