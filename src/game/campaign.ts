@@ -192,6 +192,10 @@ export interface CampaignRecord {
   best?: number;
   /** Papers published: the chapter each was written in. */
   papers?: number[];
+  /** Fieldwork done (src/game/fieldwork.ts), by task id. */
+  tasks?: string[];
+  /** The year the chapter in hand began: experiments since then count for its fieldwork. */
+  chapterYear?: number;
   /** The seed bank has already brought life back once. */
   seedbankUsed?: boolean;
   /** Bonus discoveries made (see DISCOVERIES). */

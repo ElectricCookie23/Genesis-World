@@ -955,25 +955,69 @@ function FamilyTreeView({ creature }: { creature: number }) {
 }
 
 /** The whole history as a thin strip: great events as ticks, rewind points as diamonds you can jump back to. */
+/** The stages of a world's story, each begun by a milestone (by its key): the bands along the timeline. */
+const BANDS: [string, string, string][] = [['', 'Lifeless', '#7d6f63'], ['first-life', 'Microbes', '#4f8f8a'], ['first-algae', 'Green seas', '#3f9a62'], ['first-animal', 'Animals', '#b49a3c'], ['first-fire', 'People', '#c4703c'], ['space-age', 'Space', '#5f86c8']];
+
+/** A short label for a year on the timeline's ruler. */
+function rulerYear(y: number): string {
+  const t = (n: number) => n.toFixed(n < 10 && n % 1 ? 1 : 0);
+  return y >= 1e9 ? `${t(y / 1e9)} bn` : y >= 1e6 ? `${t(y / 1e6)} m` : y >= 1e3 ? `${t(y / 1e3)} k` : `${Math.round(y)}`;
+}
+/** A round step for about `n` marks over `span` years. */
+function niceStep(span: number, n: number): number {
+  const raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  return [1, 2, 5, 10].map((m) => m * mag).find((x) => x >= raw) ?? 10 * mag;
+}
+
+/**
+ * The whole story of this world, from its first year to now, with where you are marked. Its stages are bands under
+ * their names. Once there are people, their short history gets the right third of the strip to itself (a second scale,
+ * shown by a break), or it would be a hair's width at the end of billions of years.
+ */
 export function TimelineStrip() {
   const s = useStore();
-  const now = s.stats?.simYear ?? 0;
-  if (now < 1e6) return <div />;
+  const now = Math.max(1, s.stats?.simYear ?? 0);
+  const at = (key: string) => { if (!key) return 0; for (const e of s.events) if (e && e.type === 'milestone' && e.data?.key === key) return e.simYear; return -1; };
+  const starts = BANDS.map(([k]) => at(k));
+  // the split: deep time on the left two thirds, the time since the first fire on the right third, if that is short
+  const fire = starts[4]!, split = fire > 0 && fire < now && now - fire < now * 0.2 ? fire : -1, SPLIT = 66;
+  const pos = (y: number): number => {
+    const v = Math.max(0, Math.min(now, y));
+    if (split < 0) return (v / now) * 100;
+    return v <= split ? (v / split) * SPLIT : SPLIT + ((v - split) / Math.max(1, now - split)) * (100 - SPLIT);
+  };
+  const x = (y: number) => `${pos(y).toFixed(2)}%`;
+  const bands = BANDS.map(([, name, colour], i) => ({ name, colour, from: starts[i]!, to: starts.slice(i + 1).find((v) => v >= 0) ?? now })).filter((b) => b.from >= 0 && b.from <= now);
+  const here = bands[bands.length - 1];
+  // the ruler: round years along each scale
+  const marks: number[] = [];
+  const deepEnd = split < 0 ? now : split, step = niceStep(deepEnd, 6);
+  for (let y = step; y < deepEnd * 0.97; y += step) marks.push(y);
+  if (split >= 0) { const st2 = niceStep(now - split, 3); for (let y = Math.ceil(split / st2) * st2 + st2; y < now - (now - split) * 0.12; y += st2) marks.push(y); }
   const events = s.chronicle.map((id) => s.events[id]!).filter((e) => e && e.importance >= 2);
   // keep the strip readable: at most a hundred ticks, the most important first
   const shown = events.length > 100 ? [...events].sort((a, b) => b.importance - a.importance || b.simYear - a.simYear).slice(0, 100) : events;
-  const x = (year: number) => `${Math.max(0, Math.min(100, (year / now) * 100)).toFixed(2)}%`;
   return (
-    <div class={css.timeline}>
-        {shown.map((e) => (
-          <button key={e.id} title={`${formatYear(e.simYear)}: ${e.title}`} onClick={() => update({ whyEvent: e.id })}
-            style={{ left: x(e.simYear), height: e.importance >= 3 ? '26px' : '13px', background: eventColor(e.type), opacity: e.importance >= 3 ? 1 : 0.7 }} />
+    <div class={css.timeline} aria-label={`Timeline: now ${formatYear(now).toLowerCase()}${here ? `, in the age of ${here.name.toLowerCase()}` : ''}`}>
+      <div class={css.tlBands}>
+        {bands.map((b) => (
+          <div key={b.name} class={`${css.tlBand} ${b === here ? css.tlBandHere : ''}`} style={{ left: x(b.from), width: `${Math.max(0, pos(b.to) - pos(b.from)).toFixed(2)}%`, ['--band' as string]: b.colour }} title={`${b.name}: from ${formatYear(b.from).toLowerCase()}`}>
+            <span>{b.name}</span>
+          </div>
         ))}
-        {s.timeline.map((t) => (
-          <button key={`r${t.index}`} title={`Rewind to ${formatYear(t.simYear).toLowerCase()}: ${t.title}`} onClick={() => { if (confirm(`Rewind to ${formatYear(t.simYear).toLowerCase()} (${t.title})? Everything after it will be lost.`)) actions.rewind(t.index); }}
-            class={css.rewind} style={{ left: x(t.simYear) }} />
-        ))}
-        {s.other && <div title="The timeline forked here" style={{ position: 'absolute', left: x(s.other.forkedAt), top: 0, bottom: 0, width: '1px', background: '#9fd0ff' }} />}
+      </div>
+      {split >= 0 && <div class={css.tlBreak} style={{ left: `${SPLIT}%` }} title={`From here the scale is stretched: the last ${rulerYear(now - split)} years`} />}
+      {marks.map((y) => <span key={y} class={css.tlMark} style={{ left: x(y) }}>{rulerYear(y)}</span>)}
+      {shown.map((e) => (
+        <button key={e.id} class={css.tlEvent} title={`${formatYear(e.simYear)}: ${e.title}`} onClick={() => update({ whyEvent: e.id })}
+          style={{ left: x(e.simYear), height: e.importance >= 3 ? '16px' : '9px', background: eventColor(e.type), opacity: e.importance >= 3 ? 1 : 0.75 }} />
+      ))}
+      {s.timeline.map((t) => (
+        <button key={`r${t.index}`} title={`Rewind to ${formatYear(t.simYear).toLowerCase()}: ${t.title}`} onClick={() => { if (confirm(`Rewind to ${formatYear(t.simYear).toLowerCase()} (${t.title})? Everything after it will be lost.`)) actions.rewind(t.index); }}
+          class={css.rewind} style={{ left: x(t.simYear) }} />
+      ))}
+      {s.other && <div title="The timeline forked here" style={{ position: 'absolute', left: x(s.other.forkedAt), top: '10px', bottom: '10px', width: '1px', background: '#9fd0ff' }} />}
+      <div class={css.tlNow}><b>You are here</b><span>{formatYear(now)}</span></div>
     </div>
   );
 }

@@ -243,3 +243,10 @@ into the interface in place of written instructions.
 - **Sky cards say who made a thing** (the town of its first event) or that nothing made it.
 - **Each step into the far future slows time to history speed** (until the sim spaces them out: HANDOFF item 8).
 - **Heavier type**: body 500, labels 700, brighter soft ink, glossary words bold in strong ink with a solid underline.
+- **Game mode fieldwork** (from KSP's career, Terra Nil's ordered steps and Frostpunk's stakes): three tasks a
+  chapter, each with how, why it matters and Show me; fast time and skipping locked until they are done; a chapter is
+  closed only with its fieldwork, so running time at Epoch no longer wins by itself.
+- **Mass extinction** stops time with a full-screen alert (shake, red edges, the words slammed in, species alive
+  then and now, Earth's record), and goes on with Enter or traces the cause.
+- **Timeline** in stage bands with a "You are here" flag; the age of people gets its own stretched scale.
+- **Title screen** in place of the side-panel welcome.

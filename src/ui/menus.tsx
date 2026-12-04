@@ -21,7 +21,7 @@ function Menu({ label, title, items, icon }: { label: string; title: string; ico
   }, [open]);
   return (
     <div ref={ref} class={css.railItem}>
-      <button class={open || items.some((i) => i.active) ? css.active : ''} onClick={() => setOpen(!open)} title={title} aria-haspopup="menu" aria-expanded={open}><Icon name={icon} />{label}</button>
+      <button data-rail={label.toLowerCase()} class={open || items.some((i) => i.active) ? css.active : ''} onClick={() => setOpen(!open)} title={title} aria-haspopup="menu" aria-expanded={open}><Icon name={icon} />{label}</button>
       {open && (
         <div class={`${css.panel} ${css.menu}`} role="menu">
           {items.map((i) => (

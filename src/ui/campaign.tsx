@@ -2,6 +2,7 @@
 // chapter reached, the crisis cards, the mission failed, the mission report, the mission panel, and Insight earned
 // and spent coming up beside the bar.
 import { CHAPTERS, DISCOVERIES, EARN, clock, todaysSeed, INSTRUMENTS, NUDGE_COST, PAPER_SCORE, PAPER_TITLES, RANKS, REQUESTS, unlockedGroups } from '../game/campaign';
+import { FIELDWORK } from '../game/fieldwork';
 import { toolInfo } from './modes';
 import { useEffect } from 'preact/hooks';
 import { actions, togglePanel, update, useStore } from './store';
@@ -30,12 +31,8 @@ export function CampaignHud() {
       <b>{finished ? 'The mission report' : ch.title}</b>
       <span class={css.goalMeter}><i style={{ width: `${Math.round(c.progress * 100)}%` }} /></span>
       <span class={css.sub}>{finished ? `${c.stars.reduce((a, b) => a + (b ?? 0), 0)} stars of ${CHAPTERS.length * 3}` : c.note || ch.objective}</span>
-      {!finished && (c.requests?.length ?? 0) > 0 && (
-        <ul class={css.campReq} aria-label="Research requests">
-          {c.requests!.map((id) => { const r = REQUESTS.find((x) => x.id === id); return r ? <li key={id} title={r.how}><span>◇ {r.title}</span><em>+{r.reward * (c.instruments?.includes('lab') ? 2 : 1)}</em></li> : null; })}
-        </ul>
-      )}
-      {!finished && !s.stats?.history && (
+      {!finished && <Fieldwork chapter={ch.id} done={c.tasksDone ?? []} objectiveMet={c.progress >= 1} />}
+      {!finished && !s.stats?.history && !c.locked && (
         <button class={css.campSkip} disabled={s.stats?.skipTo != null} onClick={(e) => { e.stopPropagation(); actions.campaignSkip(); }} onKeyDown={(e) => e.stopPropagation()} title="Run time forward until this chapter's objective is met">
           {s.stats?.skipTo != null ? 'skipping ahead…' : 'Skip ahead to the objective'}
         </button>
@@ -47,6 +44,38 @@ export function CampaignHud() {
         return inst || paper ? <span class={css.campShop}>◆ {inst ? `${inst.name} is affordable` : 'Enough to publish a paper'}: open the mission</span> : null;
       })()}
       <div class={css.pops} aria-live="polite">{s.pops.map((p) => <span key={p.key} class={p.text.startsWith('−') ? css.popSpend : ''}>{p.text}</span>)}</div>
+    </div>
+  );
+}
+
+/** The chapter's three field tasks: the one in hand opened (how, why it matters, and Show me), the rest as lines. */
+function Fieldwork({ chapter, done, objectiveMet }: { chapter: string; done: string[]; objectiveMet: boolean }) {
+  const tasks = FIELDWORK[chapter] ?? [];
+  const next = tasks.find((t) => !done.includes(t.id));
+  const stop = (e: Event) => e.stopPropagation();
+  return (
+    <div class={css.field} onClick={stop} onKeyDown={stop}>
+      <div class={css.fieldHead}><span>Fieldwork</span><em>{tasks.length - tasks.filter((t) => !done.includes(t.id)).length}/{tasks.length}</em></div>
+      <ol class={css.fieldList}>
+        {tasks.map((t, i) => {
+          const isDone = done.includes(t.id), isNext = t === next;
+          return (
+            <li key={t.id} class={isDone ? css.fieldDone : isNext ? css.fieldNext : css.fieldLater}>
+              <span class={css.fieldNo}>{isDone ? '✓' : String(i + 1).padStart(2, '0')}</span>
+              <div>
+                <b>{t.title}</b>
+                {isNext && <>
+                  <p class={css.fieldHow}>{t.how}</p>
+                  <p class={css.fieldWhy}><span>Why it matters</span> {t.why}</p>
+                  <button class={css.fieldShow} onClick={() => update({ pointAt: { sel: t.point, say: t.pointSay } })}>Show me</button>
+                </>}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {next ? <p class={css.fieldLock}><svg class={css.lockMark} viewBox="0 0 10 12" width="9" height="11" aria-hidden="true"><path d="M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5M1.5 5h7v6h-7z" fill="none" stroke="currentColor" stroke-width="1.4" /></svg> {objectiveMet ? 'Objective reached. Finish the fieldwork to close the chapter.' : 'Fast time and skipping open when the fieldwork is done.'}</p>
+        : <p class={css.fieldOpen}>Fieldwork done: fast time is open.</p>}
     </div>
   );
 }

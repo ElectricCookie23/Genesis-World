@@ -1,9 +1,11 @@
-import { BEFORE_HISTORY, SPEEDS } from '../shared/protocol';
+import { BEFORE_HISTORY, HISTORY_SPEED, SPEEDS } from '../shared/protocol';
 import { ERAS } from '../sim/history/eras';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { actions, togglePanel, update, useStore, type Panel } from './store';
 import type { ComponentChildren } from 'preact';
 import { FigureCard, type Fig } from './figure';
+import { Catastrophe } from './catastrophe';
+import { Pointer } from './pointer';
 import { Icon, type IconName } from './icons';
 import { worldLook } from '../render/gfx/look';
 import { GoalMarker, Goals } from './goals';
@@ -69,7 +71,7 @@ function Trend({ dir, good = 1 }: { dir: number; good?: number }) {
 function Figure({ k, title, children }: { k: Fig; title: string; children: ComponentChildren }) {
   const open = useStore().figure?.key === k;
   return (
-    <span role="button" tabIndex={0} class={open ? css.figOpen : ''} aria-expanded={open} title={`${title} (click: what it means)`}
+    <span role="button" tabIndex={0} data-fig={k} class={open ? css.figOpen : ''} aria-expanded={open} title={`${title} (click: what it means)`}
       onClick={(e) => update({ figure: open ? null : { key: k, x: (e.currentTarget as HTMLElement).getBoundingClientRect().left } })}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); update({ figure: open ? null : { key: k, x: (e.currentTarget as HTMLElement).getBoundingClientRect().left } }); } }}>
       {children}
@@ -80,7 +82,7 @@ function Figure({ k, title, children }: { k: Fig; title: string; children: Compo
 /** One thing on the rail: its mark over its name, lit while its panel is open. */
 function RailButton({ panel, icon, label, title, badge = 0 }: { panel: Panel; icon: IconName; label: string; title: string; badge?: number }) {
   const on = useStore().panel === panel;
-  return <button class={on ? css.active : ''} aria-pressed={on} onClick={() => togglePanel(panel)} title={title}><Icon name={icon} />{label}{badge > 0 && <i class={css.railBadge} aria-label={`${badge} new`}>{badge}</i>}</button>;
+  return <button data-rail={panel} class={on ? css.active : ''} aria-pressed={on} onClick={() => togglePanel(panel)} title={title}><Icon name={icon} />{label}{badge > 0 && <i class={css.railBadge} aria-label={`${badge} new`}>{badge}</i>}</button>;
 }
 
 /** The last stretch of one figure, as a line under its name: read from the samples kept for the graphs, so it is the
@@ -107,6 +109,7 @@ export function App() {
   const s = useStore();
   const unseen = useUnseenIdeas();
   const st = s.stats;
+  const locked = s.mode === 'play' && !!s.campaign?.locked;
   // the interface size asked for in Settings, as far as the screen has room for it: the layouts are chosen by the
   // screen's own width, and each needs so many pixels across (the bar in one row on a computer needs about 1080)
   const sw = typeof window !== 'undefined' ? window.innerWidth : 1600;
@@ -220,7 +223,8 @@ export function App() {
           <footer class={css.clock}>
             <div class={css.speeds} data-tour="time" role="group" aria-label="Time">
               {SPEEDS.map((sp, i) => (
-                <button key={sp.label} class={i === s.speedIndex ? css.active : ''} onClick={() => actions.setSpeed(i)} title={`${sp.label} (${i === 0 ? 'Space' : i})`} aria-label={i === 0 ? 'Pause' : `Speed: ${sp.label}`} aria-pressed={i === s.speedIndex}>
+                <button key={sp.label} class={`${i === s.speedIndex ? css.active : ''} ${locked && i > HISTORY_SPEED ? css.speedLocked : ''}`} onClick={() => actions.setSpeed(i)} title={locked && i > HISTORY_SPEED ? 'Locked: finish this chapter\'s fieldwork first (mission card, top left)' : `${sp.label} (${i === 0 ? 'Space' : i})`} aria-label={i === 0 ? 'Pause' : `Speed: ${sp.label}`} aria-pressed={i === s.speedIndex}>
+                  {locked && i > HISTORY_SPEED && <svg class={css.lockMark} viewBox="0 0 10 12" width="9" height="11" aria-label="locked"><path d="M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5M1.5 5h7v6h-7z" fill="none" stroke="currentColor" stroke-width="1.4" /></svg>}
                   {i === 0 ? <svg viewBox="0 0 12 12" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z" /></svg> : sp.label.replace(/^(\d+)x$/, '$1×')}
                 </button>
               ))}
@@ -235,7 +239,8 @@ export function App() {
       {s.welcome && !s.opening && !s.film && <ModeChooser />}
       {s.tour >= 0 && !s.welcome && !s.opening && !s.film && <Tour zoom={zoom} />}
       <TermTip />
-      {!s.opening && !s.film && !s.walking && !s.welcome && <><NewIdea /><FigureCard /></>}
+      {!s.opening && !s.film && !s.walking && !s.welcome && <><NewIdea /><FigureCard /><Pointer /></>}
+      <Catastrophe />
       {!s.opening && !s.film && <ToolCursor zoom={zoom} />}
       {!s.opening && !s.film && <CampaignCards />}
       {s.film && <FilmOverlay />}
@@ -244,8 +249,8 @@ export function App() {
       {s.notice && <div class={`${css.panel} ${css.notice}`}>{s.notice}</div>}
       {/* on a phone a panel is a sheet over the lower screen, and on a computer a panel may reach the middle of it: the
           narration is shown only in the room they leave (`narrationPlace`) */}
-      {s.chronicleLine && !s.welcome && s.tour < 0 && !s.milestone && !s.film && !s.walking && !s.skyView && clear && <div class={css.narration} style={placed} key={s.chronicleLine}><Words text={s.chronicleLine} /></div>}
-      {!s.opening && !s.welcome && s.tour < 0 && !s.chronicleLine && !s.milestone && last && !s.feed.some((f) => f.eventId === last.id) && s.panel !== 'chronicle' && clear && !hidden && (st?.simYear ?? 0) - last.simYear < 4e6 && (
+      {s.chronicleLine && !s.catastrophe && !s.welcome && s.tour < 0 && !s.milestone && !s.film && !s.walking && !s.skyView && clear && <div class={css.narration} style={placed} key={s.chronicleLine}><Words text={s.chronicleLine} /></div>}
+      {!s.opening && !s.catastrophe && !s.welcome && s.tour < 0 && !s.chronicleLine && !s.milestone && last && !s.feed.some((f) => f.eventId === last.id) && s.panel !== 'chronicle' && clear && !hidden && (st?.simYear ?? 0) - last.simYear < 4e6 && (
         <div class={css.narration} style={placed} key={last.id}><small>{formatYear(last.simYear)}</small><Words text={last.description} /></div>
       )}
       {/* What is said on the screen, said also to a screen reader: one place that is always there and whose words

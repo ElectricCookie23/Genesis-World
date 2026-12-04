@@ -44,6 +44,25 @@ panel, the landing page, the timeline, the mass-extinction moment and a redesign
    speed they all land within a minute or two of play. Please spread them out, for example 1,000 to 2,000 years
    between far ages and more between the steps inside one. Let each one finish showing (built, then used, then its
    consequences) before the next starts. On my side, time drops to a watchable speed when each far age begins.
+10. **"The moon exploding should also affect everything in space: it should crash, and technology should lessen. Have
+   logic so that when an experiment happens, the world and the things in it change by basic rules."** Concretely:
+   a broken moon fills orbit with fragments, so the debris count rises and satellites are lost (a cascade if it
+   is bad enough), the moon base dies, launches close for a time, the networks that rely on satellites fail, and
+   knowledge or tech falls back a step where the loss is great. More broadly, the owner wants a consequence rule
+   for every experiment: each tool should touch the systems it plausibly would (orbit, climate, seas, food,
+   towns, tech), not only the one it is named for. A table in one place (tool → systems touched → how much)
+   would make it easy to check and to show in the experiment card ("what this changed").
+11. **Game mode now has fieldwork** (`src/game/fieldwork.ts`, new). Each chapter has three ordered tasks that need
+   the player (open a figure card, trace a cause, predict then experiment, follow an animal...). Each task has a
+   "Show me" pointer (`pointAt` in the store, `src/ui/pointer.tsx`). The speeds above History and "Skip ahead" are
+   locked until the three are done (`fastLocked` in main.ts clamps `setSpeed`), and a chapter is not closed until
+   they are, even if the objective is met or banked. If your campaign robot script plays chapters, it now has to do
+   the tasks too: `camp.tasks` holds the done ids.
+12. **Mass extinction stops time** with a full-screen alert (`src/ui/catastrophe.tsx`, `catastrophe` in the store).
+   It is set in main.ts where events arrive; not during a skip, the opening or a film.
+13. **The timeline** has stage bands from the milestones (first-life, first-algae, first-animal, first-fire,
+   space-age), a ruler of round years, a "You are here" flag, and a second scale for the age of people once it is
+   under a fifth of the whole.
 9. **About your rewrite of the copy:** I saw your note after this push. This batch already holds new text in
    `learn.ts` (stage notes for the far ages and the dark age, `earthNow`), `figure.tsx` (new, the figure cards),
    `skycard.tsx` (`maker`), the tool name "Stir the vent chemistry" and the tab "Ecosystems". Rewrite any of it

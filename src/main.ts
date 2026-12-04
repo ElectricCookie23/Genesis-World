@@ -32,6 +32,7 @@ import { newFires } from './game/fires';
 import { shareLink } from './game/share';
 import type { SlotInfo, UIState } from './ui/store';
 import { GOALS, emptyRecord, evaluateGoals, type GoalRecord } from './game/goals';
+import { TASK_REWARD, tasksLeft, type Seen } from './game/fieldwork';
 import { begunAgain, CHAPTERS, DISCOVERIES, EARN, INSTRUMENTS, REQUESTS, STUCK_HELP, chapterProgress, crisisFrom, insightFromEvents, newCampaign, nextQuestion, nudgePrice, paperPrice, rankOf, scoreOf, starsFor, topUpRequests, upgradeCampaign, type CampaignRecord, type Looking } from './game/campaign';
 import { SCIENCE } from './ui/learn';
 import { planFilm, shotAt, type Shot } from './game/film';
@@ -161,8 +162,15 @@ async function boot(): Promise<void> {
   let opening: Opening | null = null;
   let started = false;
 
+  /** In Game mode, the fast speeds wait for the chapter's fieldwork (src/game/fieldwork.ts); set by the campaign below. */
+  let fastLocked = (): boolean => false;
   const setSpeed = (index: number) => {
-    const i = Math.max(0, Math.min(SPEEDS.length - 1, index));
+    let i = Math.max(0, Math.min(SPEEDS.length - 1, index));
+    if (i > HISTORY_SPEED && fastLocked()) {
+      i = HISTORY_SPEED;
+      const text = 'Fast time opens when this chapter\'s fieldwork is done: see the mission card at the top left.';
+      update({ notice: text }); window.setTimeout(() => { if (state.notice === text) update({ notice: '' }); }, 5000);
+    }
     if (i > 0) state.lastSpeedIndex = i;
     update({ speedIndex: i });
     send({ type: 'speed', index: i });
@@ -327,6 +335,8 @@ async function boot(): Promise<void> {
   const hold = () => { if (campHeld < 0 && state.speedIndex > 0) { campHeld = state.speedIndex; setSpeed(0); } };
   const release = () => { if (campHeld > 0 && state.speedIndex === 0) setSpeed(campHeld); campHeld = -1; };
   const goalMap = () => new Map(state.goals.map((g) => [g.goal.id, g.result]));
+  const fieldLeft = () => camp.chapter < CHAPTERS.length ? tasksLeft(CHAPTERS[camp.chapter]!.id, camp.tasks ?? []) : [];
+  fastLocked = () => state.mode === 'play' && !camp.failed && fieldLeft().length > 0;
   const showCamp = (extra: Partial<CampaignView> = {}) => {
     const ch = CHAPTERS[Math.min(camp.chapter, CHAPTERS.length - 1)]!;
     const p = state.stats ? chapterProgress(ch, state.stats, goalMap()) : { progress: 0, done: false, note: '' };
@@ -336,6 +346,7 @@ async function boot(): Promise<void> {
       chapter: camp.chapter, insight: camp.insight, earned: camp.earned, stars: [...camp.stars], progress: camp.chapter >= CHAPTERS.length || banked ? 1 : p.progress, note: banked ? 'already reached: the world got here first' : p.note,
       minHealth: camp.minHealth, studiedHere: camp.studiedHere, failed: camp.failed, briefed: camp.briefed, lastStars: state.campaign?.lastStars ?? 0, lastReward: state.campaign?.lastReward ?? 0,
       lastHealthy: state.campaign?.lastHealthy, lastStudied: state.campaign?.lastStudied, instruments: [...(camp.instruments ?? [])], requests: [...(camp.requests ?? [])], requestsDone: camp.requestsDone?.length ?? 0,
+      tasksDone: [...(camp.tasks ?? [])], locked: fastLocked(),
       right: camp.right ?? 0, asked: camp.asked?.length ?? 0, discount: camp.discount ?? '', score, best: Math.max(camp.best ?? 0, score), rank: rankOf(score), banked: [...(camp.banked ?? [])], papers: [...(camp.papers ?? [])], paperPrice: paperPrice(camp), seedbankUsed: !!camp.seedbankUsed, found: [...(camp.found ?? [])], times: [...(camp.times ?? [])], bestTimes: bestTimes(), lastTime: state.campaign?.lastTime, lastBest: state.campaign?.lastBest, ...extra,
     } });
   };
@@ -368,6 +379,19 @@ async function boot(): Promise<void> {
     for (const id of [...(camp.requests ?? [])]) {
       const r = REQUESTS.find((x) => x.id === id);
       if (r && r.check(looking)) { camp.requestsDone!.push(id); gain(r.reward * (has('lab') ? 2 : 1), `request: ${r.title.toLowerCase()}`); topUpRequests(camp); }
+    }
+    // fieldwork: the chapter's tasks, in order, each ticked when the player is seen doing it
+    const left = fieldLeft();
+    if (left[0]) {
+      const seen: Seen = { panel: state.panel, figure: state.figure?.key ?? '', whyType: why ? why.type : '', tried: state.trials.filter((t) => t.year >= (camp.chapterYear ?? 0)).map((t) => ({ tool: t.tool, predicted: t.predicted !== undefined })), species: state.selectedSpecies >= 0, creature: !!state.creature, sky: state.skyThing, overlay: state.overlay };
+      const t = left[0];
+      if (t.check(seen)) {
+        (camp.tasks ??= []).push(t.id);
+        gain(TASK_REWARD, `fieldwork: ${t.title.toLowerCase()}`);
+        if (state.pointAt) update({ pointAt: null });
+        const text = left.length === 1 ? 'Fieldwork done. Fast time is open: run the world on to this chapter\'s objective.' : `Fieldwork: ${t.title}. Next: ${left[1]!.title}.`;
+        update({ notice: text }); window.setTimeout(() => { if (state.notice === text) update({ notice: '' }); }, 6000);
+      }
     }
     // predictions judged once the experiment has had time to show
     for (const t of state.trials) {
@@ -412,7 +436,7 @@ async function boot(): Promise<void> {
     // the chapter reached
     const ch = CHAPTERS[camp.chapter]!;
     const p = chapterProgress(ch, st, goals);
-    if (p.done || camp.banked!.includes(camp.chapter)) {
+    if ((p.done || camp.banked!.includes(camp.chapter)) && !fieldLeft().length) {
       const stars = starsFor(camp.minHealth, camp.studiedHere);
       const lastHealthy = camp.minHealth >= 0.5, lastStudied = camp.studiedHere >= 2;
       const reward = EARN.chapter + EARN.star * stars;
@@ -424,7 +448,7 @@ async function boot(): Promise<void> {
       if (record) { best[camp.chapter] = took; store.set(bestKey, JSON.stringify(best)); }
       crisisKinds.clear();
       if (st.skipTo === NEXT_CHAPTER) send({ type: 'warp', stop: true });
-      camp.chapter++; camp.minHealth = 1; camp.studiedHere = 0; camp.nudges = 0; camp.discount = undefined;
+      camp.chapter++; camp.chapterYear = st.simYear; camp.minHealth = 1; camp.studiedHere = 0; camp.nudges = 0; camp.discount = undefined;
       bestProg = 0; movedAt = now; stuckAt = -1e9;
       hold(); saveCamp();
       showCamp({ lastStars: stars, lastReward: reward, lastHealthy, lastStudied, lastTime: took, lastBest: record ? -1 : was });
@@ -463,7 +487,7 @@ async function boot(): Promise<void> {
   window.setInterval(campaignTick, 1000);
   actions.campaignBegin = () => { camp.briefed = camp.chapter; lastCrisisAt = performance.now() - 30000; movedAt = performance.now(); if (camp.chapter === 0) lastQuizAt = performance.now(); saveCamp(); update({ campaignCard: '' }); release(); showCamp(); };
   /** Runs time on until the chapter's objective is met (`campaignTick` stops it), or history begins. */
-  actions.campaignSkip = () => send({ type: 'warp', years: 1.5e9, untilMark: ['first-life', 'first-algae'][camp.chapter] ?? NEXT_CHAPTER });
+  actions.campaignSkip = () => fastLocked() ? setSpeed(SPEEDS.length - 1) : send({ type: 'warp', years: 1.5e9, untilMark: ['first-life', 'first-algae'][camp.chapter] ?? NEXT_CHAPTER });
   actions.campaignNext = () => { update({ campaignCard: '' }); if (camp.chapter >= CHAPTERS.length) release(); showCamp(); };
   const tryOut = (tool: string, cell: number) => {
     send({ type: 'tool', tool, cell, power: 0.8 });
@@ -1753,7 +1777,12 @@ async function boot(): Promise<void> {
         const t = state.trials.find((x) => x.eventId < 0 && ev.simYear >= x.year - 1);
         if (t) t.eventId = ev.id;
       }
-      if (ev.importance >= 3) toasts.push(ev);
+      // a mass extinction stops the world and is told full screen (not as a banner); not while skipping to an age
+      if (ev.type === 'mass-extinction' && state.stats?.skipTo == null && !state.opening && !state.film && !state.catastrophe) {
+        update({ catastrophe: { id: ev.id, resume: state.speedIndex, alive: state.stats?.livingSpecies ?? 0 } });
+        setSpeed(0);
+        if (ev.cellId >= 0) actions.flyToCell(ev.cellId, 1.1);
+      } else if (ev.importance >= 3) toasts.push(ev);
       // a notable bad year (a record, a hard one) gets a card too, but at most one every ten seconds: a warm world has many
       else if (ev.type.startsWith('climate-') && ev.importance >= 2 && performance.now() - lastClimateCard > 10_000) {
         lastClimateCard = performance.now();

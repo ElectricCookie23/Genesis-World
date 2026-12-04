@@ -38,6 +38,8 @@ export interface CampaignView {
   chapter: number; insight: number; earned: number; stars: number[]; progress: number; note: string;
   minHealth: number; studiedHere: number; failed: boolean; briefed: number; lastStars: number; lastReward: number; lastHealthy?: boolean; lastStudied?: boolean;
   instruments?: string[]; requests?: string[]; requestsDone?: number; right?: number; asked?: number; discount?: string; score?: number; best?: number; rank?: string; banked?: number[]; papers?: number[]; paperPrice?: number; seedbankUsed?: boolean; found?: string[]; times?: number[]; bestTimes?: number[]; lastTime?: number; lastBest?: number;
+  /** Fieldwork done, and whether fast time waits for the rest. */
+  tasksDone?: string[]; locked?: boolean;
 }
 export interface Trial { key: number; tool: string; name: string; group: string; year: number; eventId: number; before: Reading; samples: Reading[]; predicted?: -1 | 0 | 1 }
 export const readingOf = (st: WorldStats): Reading => ({ year: st.simYear, temp: st.meanTemp, oxygen: st.oxygen, ice: st.iceFraction, species: st.livingSpecies, pop: st.population, towns: st.settlements, land: st.landCover, tide: (st.sky?.tide ?? 1.46) / 1.46, moons: st.moons, extremes: st.woes?.recent ?? 0 });
@@ -105,6 +107,10 @@ export interface UIState {
   nowOpen: boolean;
   /** The figure along the top whose card is open, and where it was clicked. */
   figure: { key: Fig; x: number } | null;
+  /** A mass extinction that has stopped time: its event, and the speed to go on at. */
+  catastrophe: { id: number; resume: number; alive: number } | null;
+  /** "Show me": a place on the screen to point at, and what to say there. */
+  pointAt: { sel: string; say: string } | null;
   mobile: boolean;
   quality: 'low' | 'medium' | 'high' | 'ultra';
   musicVolume: number;
@@ -277,6 +283,8 @@ export const state: UIState = {
   pops: [],
   predict: null,
   figure: null,
+  catastrophe: null,
+  pointAt: null,
   nowOpen: (() => { try { return localStorage.getItem('genesis:now') === '1'; } catch { return true; } })(),
   mobile: false,
   quality: 'high',
