@@ -572,3 +572,9 @@
 .campLocked { font-size: 11px; color: var(--accent); margin-left: auto; }
 .tool:disabled { opacity: 0.4; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .pops span, .campBack, .campCard { animation: none; } }
+.campReq { list-style: none; margin: 6px 0 0; padding: 6px 0 0; border-top: 1px solid var(--line); font-size: 11px; }
+.campReq li { display: flex; justify-content: space-between; gap: 6px; opacity: 0.82; line-height: 1.6; }
+.campReq em { font-style: normal; color: #9fe0ff; font-family: 'JetBrains Mono', monospace; }
+.campScore { display: flex; gap: 14px; align-items: baseline; margin: 0 0 10px; font-size: 12.5px; }
+.quizRight { border-color: var(--good) !important; background: rgba(143, 227, 160, 0.12) !important; opacity: 1 !important; }
+.quizWrong { border-color: var(--bad) !important; background: rgba(255, 143, 122, 0.12) !important; opacity: 1 !important; }

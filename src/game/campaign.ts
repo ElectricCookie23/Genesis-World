@@ -135,10 +135,24 @@ export interface CampaignRecord {
   briefed: number;
   failed: boolean;
   startedAt: number;
+  /** Chapters whose objective the world met before the mission reached them: done the moment they come. */
+  banked?: number[];
+  /** Instruments bought (see INSTRUMENTS). */
+  instruments?: string[];
+  /** Research requests: the ones open now, and how many have been done. */
+  requests?: string[];
+  requestsDone?: string[];
+  /** Field questions already asked. */
+  asked?: string[];
+  right?: number;
+  /** A nudge offered at half price by the field team when a chapter has stalled. */
+  discount?: string;
+  /** The best score reached on this world. */
+  best?: number;
 }
 
 export function newCampaign(seed: string): CampaignRecord {
-  return { v: 1, seed, chapter: 0, insight: EARN.start, earned: EARN.start, spent: 0, stars: [], minHealth: 1, studiedHere: 0, nudges: 0, lastEvent: -1, studied: [], rewarded: [], crisesSeen: [], lifeEver: false, briefed: -1, failed: false, startedAt: Date.now() };
+  return { v: 1, seed, chapter: 0, insight: EARN.start, earned: EARN.start, spent: 0, stars: [], minHealth: 1, studiedHere: 0, nudges: 0, lastEvent: -1, studied: [], rewarded: [], crisesSeen: [], lifeEver: false, briefed: -1, failed: false, startedAt: Date.now(), banked: [], instruments: [], requests: [], requestsDone: [], asked: [], right: 0 };
 }
 
 /** The groups of nudges open in this chapter. */
@@ -165,16 +179,18 @@ export function chapterProgress(ch: Chapter, stats: WorldStats, goals: Map<strin
 
 /** Insight for what has happened since the last look: new kinds, great events, milestones. */
 export function insightFromEvents(events: (SimEvent | undefined)[], from: number): { gain: number; last: number; why: string } {
-  let gain = 0, why = '', last = from;
+  let gain = 0, why = '', last = from, kinds = 0, greats = 0;
   for (let i = Math.max(0, from + 1); i < events.length; i++) {
     const e = events[i];
     last = i;
     if (!e) continue;
     if (e.type === 'milestone') { gain += EARN.milestone; why = e.title; }
-    else if (e.type === 'speciation') { gain += EARN.species; if (!why) why = 'a new species'; }
-    else if (e.importance >= 2) { gain += EARN.great; if (!why) why = e.title; }
+    else if (e.type === 'speciation') { if (kinds++ < 2) gain += EARN.species; if (!why) why = 'a new species'; }
+    else if (e.importance >= 2) { if (greats++ < 2) gain += EARN.great; if (!why) why = e.title; }
   }
-  return { gain: Math.min(gain, 40), last, why };
+  // (at the pace of ages a world makes dozens of species a minute: what it makes by itself is a trickle, so that
+  // Insight is mostly earned by studying it, and is worth spending)
+  return { gain: Math.min(gain, 16), last, why };
 }
 
 /** A crisis to put to the player, from events since `from`, if one is due. */
@@ -186,4 +202,112 @@ export function crisisFrom(events: (SimEvent | undefined)[], from: number, seen:
     if (c) return { key: e.type, eventId: e.id, ...c };
   }
   return null;
+}
+
+/** A campaign read back from storage, with whatever a later version added filled in. */
+export function upgradeCampaign(c: CampaignRecord): CampaignRecord {
+  return { ...newCampaign(c.seed), ...c, banked: c.banked ?? [], instruments: c.instruments ?? [], requests: c.requests ?? [], requestsDone: c.requestsDone ?? [], asked: c.asked ?? [], right: c.right ?? 0 };
+}
+
+// ---------------------------------------------------------------- instruments: what Insight buys for good
+
+export interface Instrument { id: string; name: string; cost: number; what: string; chapter: number }
+export const INSTRUMENTS: Instrument[] = [
+  { id: 'survey', name: 'Orbital survey', cost: 60, chapter: 1, what: 'A satellite that maps the whole world: half as much Insight again from everything the world does by itself.' },
+  { id: 'lab', name: 'Field laboratory', cost: 80, chapter: 2, what: 'Twice the Insight for tracing a cause and for research requests.' },
+  { id: 'kit', name: 'Crisis response kit', cost: 90, chapter: 3, what: 'Nudges made in answer to a crisis cost half.' },
+  { id: 'probes', name: 'Efficient probes', cost: 120, chapter: 4, what: 'Every nudge costs a quarter less.' },
+  { id: 'forecast', name: 'Climate model', cost: 100, chapter: 5, what: 'A watched-through crisis earns twice as much, and its follow-up report pays a larger bonus.' },
+];
+
+/** What a nudge costs now, with the instruments owned and any half-price offer. */
+export function nudgePrice(c: { instruments?: string[]; discount?: string }, tool: string, inCrisis = false): number {
+  let p = NUDGE_COST[tool] ?? 25;
+  if (c.instruments?.includes('probes')) p *= 0.75;
+  if (inCrisis && c.instruments?.includes('kit')) p *= 0.5;
+  if (c.discount === tool) p *= 0.5;
+  return Math.max(1, Math.round(p));
+}
+
+// ---------------------------------------------------------------- research requests: small tasks that show the world's features
+
+/** What the page shows that a request may look at. */
+export interface Looking { panel: string; whyType: string; species: boolean; creature: boolean; predicted: boolean; towns: number; nations: number; overlay: string }
+export interface Request { id: string; title: string; how: string; reward: number; chapter: number; check: (l: Looking) => boolean }
+export const REQUESTS: Request[] = [
+  { id: 'cause', title: 'Trace a cause', how: 'Click "why it happened" on any event card or chronicle line.', reward: 8, chapter: 0, check: (l) => !!l.whyType },
+  { id: 'graphs', title: 'Read the graphs', how: 'Click the figures at the top right, or Graphs in the bar.', reward: 6, chapter: 0, check: (l) => l.panel === 'graphs' },
+  { id: 'chronicle', title: 'Read the chronicle', how: 'Press C, or Chronicle in the bar.', reward: 6, chapter: 0, check: (l) => l.panel === 'chronicle' },
+  { id: 'system', title: 'Survey the star system', how: 'More › Star system, or press S: the star, the planets and the moons.', reward: 8, chapter: 1, check: (l) => l.panel === 'system' },
+  { id: 'microscope', title: 'Look through the microscope', how: 'More › Microscope, or press N: the life too small to see.', reward: 8, chapter: 1, check: (l) => l.panel === 'microscope' },
+  { id: 'predict', title: 'Make a prediction', how: 'In Experiments, choose a nudge and answer "what will happen" before placing it.', reward: 10, chapter: 1, check: (l) => l.predicted },
+  { id: 'section', title: 'Cut the world open', how: 'More › Cross-section, or press X: the rock under the surface.', reward: 8, chapter: 2, check: (l) => l.panel === 'section' },
+  { id: 'map', title: 'Unroll the map', how: 'More › Flat map, or press M.', reward: 6, chapter: 2, check: (l) => l.panel === 'map' },
+  { id: 'tree', title: 'Read the tree of life', how: 'Press T, or Tree in the bar: how every species is related.', reward: 8, chapter: 3, check: (l) => l.panel === 'tree' },
+  { id: 'species', title: 'Study a species', how: 'Click a branch of the tree of life, or an animal on the planet.', reward: 10, chapter: 3, check: (l) => l.species },
+  { id: 'creature', title: 'Follow an animal', how: 'Fly close to the ground and click an animal.', reward: 12, chapter: 4, check: (l) => l.creature },
+  { id: 'extinct', title: 'Investigate an extinction', how: 'Find an extinction in the chronicle and click it to see what killed the species.', reward: 12, chapter: 4, check: (l) => /extinct/.test(l.whyType) },
+  { id: 'ground', title: 'Go down to the ground', how: 'Ground in the bar: walk, or see through an animal\'s eyes.', reward: 10, chapter: 5, check: (l) => l.panel === 'ground' },
+  { id: 'peoples', title: 'Meet the peoples', how: 'Peoples in the bar: every settlement and what it knows.', reward: 10, chapter: 6, check: (l) => l.panel === 'peoples' && l.towns > 0 },
+  { id: 'nations', title: 'Map the countries', how: 'More › Overlays › Nations, or open a country from the Peoples panel.', reward: 10, chapter: 7, check: (l) => l.overlay === 'nations' || l.panel === 'nation' },
+];
+
+/** Keep three requests open, from those this chapter allows and not yet done. */
+export function topUpRequests(c: CampaignRecord): void {
+  const done = new Set(c.requestsDone ?? []);
+  c.requests = (c.requests ?? []).filter((id) => !done.has(id));
+  for (const r of REQUESTS) {
+    if (c.requests.length >= 3) break;
+    if (r.chapter <= c.chapter && !done.has(r.id) && !c.requests.includes(r.id)) c.requests.push(r.id);
+  }
+}
+
+// ---------------------------------------------------------------- field questions
+
+export interface Question { id: string; chapter: number; q: string; options: string[]; answer: number; why: string }
+export const QUESTIONS: Question[] = [
+  { id: 'q-life', chapter: 0, q: 'What does life need, above all, to begin?', options: ['Oxygen in the air', 'Liquid water and a source of energy', 'Land and sunlight'], answer: 1, why: 'Earth\'s first life lived in water, probably at hot vents, long before there was oxygen in the air or anything on land.' },
+  { id: 'q-oxygen', chapter: 1, q: 'Where did the oxygen in Earth\'s air come from?', options: ['Volcanoes', 'Microbes and algae making food from sunlight', 'Comets'], answer: 1, why: 'Photosynthesis splits water and releases oxygen. Cyanobacteria filled the air with it from about 2.4 billion years ago.' },
+  { id: 'q-ozone', chapter: 1, q: 'Why could plants only move onto land after oxygen built up?', options: ['Oxygen made an ozone layer that blocks harmful ultraviolet light', 'Plants breathe oxygen to grow', 'Oxygen made the land warmer'], answer: 0, why: 'Ozone (O₃) forms from oxygen high in the air and absorbs ultraviolet light that would damage cells on open land.' },
+  { id: 'q-ice', chapter: 2, q: 'Why does spreading ice make a world colder still?', options: ['Ice gives off cold', 'White ice reflects sunlight back to space', 'Ice stops volcanoes'], answer: 1, why: 'This is the ice-albedo feedback. Bright ice reflects far more sunlight than dark sea or land, so less heat is absorbed.' },
+  { id: 'q-soil', chapter: 2, q: 'What did the first land plants do to bare rock?', options: ['Broke it down into soil', 'Turned it into sand', 'Nothing'], answer: 0, why: 'Roots and the acids they release break rock into soil, which holds water and nutrients for later plants.' },
+  { id: 'q-ashore', chapter: 3, q: 'What did the first land animals on Earth evolve from?', options: ['Insects', 'Fish with sturdy, bony fins', 'Birds'], answer: 1, why: 'Lobe-finned fish such as Tiktaalik, about 375 million years ago, had fin bones like the bones of a limb.' },
+  { id: 'q-species', chapter: 4, q: 'What most often makes one species split into two?', options: ['Populations cut off from each other', 'A very hot year', 'Animals choosing to change'], answer: 0, why: 'Separated populations adapt and drift apart until they can no longer interbreed: this is allopatric speciation.' },
+  { id: 'q-extinct', chapter: 4, q: 'What usually follows a mass extinction?', options: ['Life never recovers', 'Survivors evolve into many new species', 'Only plants survive'], answer: 1, why: 'Empty niches are filled by survivors: an adaptive radiation. Mammals spread after the dinosaurs died out.' },
+  { id: 'q-brain', chapter: 5, q: 'Why are large brains rare in nature?', options: ['They use a lot of energy', 'They make animals slow', 'They need cold climates'], answer: 0, why: 'The human brain is 2% of body weight but uses about 20% of the body\'s energy. It pays off only for animals that gain from planning and cooperation.' },
+  { id: 'q-farm', chapter: 6, q: 'Why did farming let towns and cities grow?', options: ['It made more food per area than gathering', 'It was easier work', 'It needed no water'], answer: 0, why: 'A food surplus lets some people stop producing food and become builders, traders and record-keepers.' },
+  { id: 'q-trade', chapter: 7, q: 'How do inventions usually spread between countries?', options: ['Along trade routes and contacts', 'Each country invents everything itself', 'They do not spread'], answer: 0, why: 'Ideas travel with traders, travellers and books. Isolated peoples often fall behind connected ones.' },
+  { id: 'q-greenhouse', chapter: 8, q: 'How does carbon dioxide warm a planet?', options: ['It burns', 'It lets sunlight in but holds back the heat the ground gives off', 'It blocks sunlight'], answer: 1, why: 'CO₂ absorbs infrared radiation from the surface: the greenhouse effect. More CO₂, more heat held.' },
+  { id: 'q-orbit', chapter: 8, q: 'About how fast must a rocket go to stay in orbit around Earth?', options: ['About 300 m/s', 'About 7.8 km/s', 'About 300 km/s'], answer: 1, why: 'Low Earth orbit needs about 7.8 km/s sideways; with losses to air and gravity, reaching it takes about 9.4 km/s.' },
+];
+
+/** A question not yet asked, for this chapter or an earlier one. */
+export function nextQuestion(c: CampaignRecord): Question | null {
+  const asked = new Set(c.asked ?? []);
+  const open = QUESTIONS.filter((q) => q.chapter <= c.chapter && !asked.has(q.id));
+  return open.length ? open[open.length - 1]! : null;
+}
+
+// ---------------------------------------------------------------- help when a chapter stalls, and the score
+
+/** The nudge the field team suggests when a chapter has not moved for a while. */
+export const STUCK_HELP: Record<string, { tool: string; says: string }> = {
+  spark: { tool: 'life', says: 'Seed life in the sea, and it will take hold at once.' },
+  breath: { tool: 'life', says: 'Seed life to spread algae across the shallows.' },
+  green: { tool: 'bloom', says: 'Make a dry region bloom: kind rains turn land green, and plants spread from there.' },
+  ashore: { tool: 'drain', says: 'Lower the sea: shallows become shore, and animals at the water\'s edge spend more of their lives on land.' },
+  crowd: { tool: 'mountain', says: 'Raise mountains to split a habitat in two: separated populations become separate species.' },
+  fires: { tool: 'bloom', says: 'Plenty of food helps large, slow-breeding animals: make a region bloom.' },
+  city: { tool: 'bloom', says: 'A good harvest feeds a growing town: make a region with settlements bloom.' },
+};
+
+/** The mission's score: stars, Insight earned, requests done and questions answered right. */
+export function scoreOf(c: CampaignRecord): number {
+  return c.stars.reduce((a, b) => a + (b ?? 0), 0) * 100 + c.earned + (c.requestsDone?.length ?? 0) * 20 + (c.right ?? 0) * 25;
+}
+export const RANKS: [number, string][] = [[0, 'Trainee observer'], [400, 'Field observer'], [900, 'Research scientist'], [1600, 'Senior scientist'], [2500, 'Mission director'], [3600, 'Planetary scientist']];
+export function rankOf(score: number): string {
+  let r = RANKS[0]![1];
+  for (const [at, name] of RANKS) if (score >= at) r = name;
+  return r;
 }

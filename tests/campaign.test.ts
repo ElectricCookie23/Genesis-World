@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHAPTERS, CRISES, NUDGE_COST, chapterProgress, crisisFrom, insightFromEvents, newCampaign, starsFor, unlockedGroups } from '../src/game/campaign';
+import { CHAPTERS, CRISES, INSTRUMENTS, NUDGE_COST, QUESTIONS, REQUESTS, STUCK_HELP, chapterProgress, crisisFrom, insightFromEvents, newCampaign, nextQuestion, nudgePrice, rankOf, scoreOf, starsFor, topUpRequests, unlockedGroups, upgradeCampaign } from '../src/game/campaign';
 import { TOOL_GROUPS } from '../src/ui/panels';
 
 const ev = (id: number, type: string, importance = 1, data?: Record<string, number>) => ({ id, type, importance, simYear: id, cellId: -1, title: type, description: '', causes: [], causeWeights: [], effects: [], data });
@@ -32,5 +32,46 @@ describe('the campaign', () => {
     expect(chapterProgress(CHAPTERS[0]!, { stage: 'microbes', oxygen: 0.01 } as never, new Map()).done).toBe(true);
     expect(chapterProgress(CHAPTERS[1]!, { stage: 'microbes', oxygen: 0.025 } as never, new Map()).progress).toBeCloseTo(0.5);
     expect(chapterProgress(CHAPTERS[2]!, st, new Map([['green', { progress: 1, done: true, note: '' }]])).done).toBe(true);
+  });
+
+  it('keeps the world\'s own Insight a trickle, however fast it makes species', () => {
+    const many = Array.from({ length: 300 }, (_, i) => ev(i, i % 3 ? 'speciation' : 'storm', i % 3 ? 1 : 2));
+    expect(insightFromEvents(many as never, -1).gain).toBeLessThanOrEqual(16);
+  });
+  it('prices nudges with the instruments owned and a half-price offer', () => {
+    const c = newCampaign('x');
+    expect(nudgePrice(c, 'heat')).toBe(NUDGE_COST.heat);
+    c.instruments = ['probes', 'kit']; c.discount = 'heat';
+    expect(nudgePrice(c, 'heat', true)).toBe(Math.round(NUDGE_COST.heat! * 0.75 * 0.5 * 0.5));
+    for (const it of INSTRUMENTS) expect(it.chapter).toBeLessThan(CHAPTERS.length);
+  });
+  it('keeps three requests open from those the chapter allows, and asks each question once', () => {
+    const c = newCampaign('x');
+    topUpRequests(c);
+    expect(c.requests!.length).toBe(3);
+    for (const id of c.requests!) expect(REQUESTS.find((r) => r.id === id)!.chapter).toBe(0);
+    c.requestsDone = [c.requests![0]!]; c.chapter = 4; topUpRequests(c);
+    expect(c.requests!.length).toBe(3); expect(c.requests).not.toContain(c.requestsDone[0]);
+    const q = nextQuestion(c)!; expect(q.chapter).toBeLessThanOrEqual(4);
+    c.asked = QUESTIONS.map((x) => x.id); expect(nextQuestion(c)).toBeNull();
+    for (const x of QUESTIONS) { expect(x.answer).toBeLessThan(x.options.length); expect(x.why.length).toBeGreaterThan(20); }
+  });
+  it('offers a stalled chapter only a nudge that chapter has open', () => {
+    CHAPTERS.forEach((ch, i) => {
+      const h = STUCK_HELP[ch.id];
+      if (!h) return;
+      const group = TOOL_GROUPS.find(([, , tools]) => tools.some(([id]) => id === h.tool))![0];
+      expect(unlockedGroups(i).has(group), `${ch.id}: ${h.tool}`).toBe(true);
+    });
+  });
+  it('scores and ranks a mission, and reads back an older save', () => {
+    const c = newCampaign('x');
+    expect(rankOf(scoreOf(c))).toBe('Trainee observer');
+    c.stars = [3, 3, 3, 3, 3, 3, 3, 3, 3]; c.earned = 1200;
+    expect(rankOf(scoreOf(c))).toBe('Planetary scientist');
+    const old = { ...newCampaign('y') } as Record<string, unknown>;
+    delete old.banked; delete old.requests;
+    const up = upgradeCampaign(old as never);
+    expect(up.banked).toEqual([]); expect(up.requests).toEqual([]);
   });
 });
