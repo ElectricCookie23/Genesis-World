@@ -114,6 +114,9 @@ export const uRainbow = uniform(0);
 export const uShimmer = uniform(0);
 /** The latest mass hatching at sea: xyz = where, w = seconds since (negative = none). */
 export const uHatch = uniform(new Vector4(0, 1, 0, -1));
+/** A drought or a bloom on the land: its middle, and its age in seconds (negative: none). `uMarkBloom` is 1 for a bloom. */
+export const uMark = uniform(new Vector4(0, 1, 0, -1));
+export const uMarkBloom = uniform(0);
 /** A tsunami: where it began, and its age in seconds (negative: none). */
 export const uWave = uniform(new Vector4(0, 1, 0, -1));
 /** 1 while the fungal network view is on; 1 while the fossil view is on. */

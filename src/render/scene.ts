@@ -59,7 +59,7 @@ import { ArmyMarches, TradeRoutes, type Route } from './gfx/routes';
 import type { Nation } from './gfx/nations';
 import { hashSeed as seedHash } from '../sim/rng';
 import type { HerdSnapshot, PlantInfo, SpeciesInfo } from '../shared/protocol';
-import { EXAG, MOON_DISTANCE, uWaterFog, uYouth, uBolts, uFlash, uRing, uSun2, uSun2Dir, uUnderwater, uGradeTint, uHazeAmount, uHazeTint, uMoonDir, uMoonLight, uTideKm, uSeaKm, uSkyAngle, uSunDir, uTime, uOceanFill, uOverlay, uAtmo, uImpact, uWave, uPlumes, uPlumeWind, uFog, uRainbow, uShimmer, uHatch, uFungal, uFossil } from './common';
+import { EXAG, MOON_DISTANCE, uWaterFog, uYouth, uBolts, uFlash, uRing, uSun2, uSun2Dir, uUnderwater, uGradeTint, uHazeAmount, uHazeTint, uMoonDir, uMoonLight, uTideKm, uSeaKm, uSkyAngle, uSunDir, uTime, uOceanFill, uOverlay, uAtmo, uImpact, uMark, uMarkBloom, uWave, uPlumes, uPlumeWind, uFog, uRainbow, uShimmer, uHatch, uFungal, uFossil } from './common';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 
@@ -826,6 +826,20 @@ export class GenesisScene {
     if (shake && this.cam.dist < 0.6 && at.dot(this.cam.focusDir(this.tmpFocus)) > 0.97) this.shake = 2.5;
   }
 
+  /** A drought or a bloom, seen on the ground for two minutes. */
+  markAt(cell: number, bloom: boolean): void {
+    if (!this.grid) return;
+    const g = this.grid.pos;
+    (uMark.value as Vector4).set(g[cell * 3]!, g[cell * 3 + 1]!, g[cell * 3 + 2]!, 0);
+    uMarkBloom.value = bloom ? 1 : 0;
+  }
+
+  sicknessAt(cell: number): void {
+    if (!this.grid) return;
+    const g = this.grid.pos;
+    this.particles?.sickness(new Vector3(g[cell * 3]!, g[cell * 3 + 1]!, g[cell * 3 + 2]!));
+  }
+
   tsunamiAt(cell: number): void {
     if (!this.grid) return;
     const g = this.grid.pos;
@@ -1340,6 +1354,8 @@ export class GenesisScene {
     if (this.boneMesh) this.boneMesh.visible = this.showFossils || this.cam.dist < 0.25;
     const hatch = uHatch.value as Vector4;
     if (hatch.w >= 0) { hatch.w += dt; if (hatch.w > 90) hatch.w = -1; }
+    const mark = uMark.value as Vector4;
+    if (mark.w >= 0) { mark.w += dt; if (mark.w > 120) mark.w = -1; }
     const wave = uWave.value as Vector4;
     if (wave.w >= 0) { wave.w += dt; if (wave.w > 40) wave.w = -1; }
     const imp = uImpact.value as Vector4;

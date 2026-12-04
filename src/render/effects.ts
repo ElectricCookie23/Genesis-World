@@ -142,6 +142,15 @@ export class ParticleSystem {
     }
   }
 
+  /** A thin sickly haze that hangs over herds that are dying. */
+  sickness(dir: V3): void {
+    const p = new V3();
+    for (let i = 0; i < 70; i++) {
+      p.set(dir.x + (Math.random() - 0.5) * 0.05, dir.y + (Math.random() - 0.5) * 0.05, dir.z + (Math.random() - 0.5) * 0.05).normalize().multiplyScalar(1.006);
+      this.emit(p, 0, 0.0004, 0, 6 + Math.random() * 8, 0.01 + Math.random() * 0.01, 0, 0.5, 0.52, 0.3, 0.1);
+    }
+  }
+
   /** Debris, fireball and dust from a meteor strike at a unit direction. */
   impact(dir: V3): void {
     const p = new V3();

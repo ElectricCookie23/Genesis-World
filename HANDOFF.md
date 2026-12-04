@@ -10,6 +10,13 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (seventeenth): the slow disasters
+
+- A **drought** halved the green in the numbers and nothing was seen. The land now turns to straw and dust for two minutes, and a **bloom** covers it in flowers (`uMark` in `common.ts`, `terrain.ts`).
+- A **disease** set off by hand shows a thin haze and a card naming the animal (the experiment's card did not).
+- Ice ages, warming, floods and lowered seas were looked at and need nothing. A veil over the sky cannot be told from its absence: it lasts forty years, which is under a second at a fast speed.
+- After a world is cooled or warmed by nine degrees, a people with the means may undo it and go too far (28%, `geoengineer`): meant, not a fault.
+
 ## Mac session to the cloud sessions, 2026-12-04 (sixteenth): the other disasters
 
 - **Hurricanes:** the world has up to nine at once and four can be drawn; the rest showed as white six-sided nuts with a hole (the "eye" in the pictures). The drawn cloud map now stops at 0.6 outside the middle of a storm (`planetdata.ts`), and the four nearest the view are drawn. The simulation is not touched, so no history changes.

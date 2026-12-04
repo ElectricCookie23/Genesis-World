@@ -1736,6 +1736,9 @@ async function boot(): Promise<void> {
       if (ev.type === 'impact') { scene.flash(0.9); scene.impactAt(ev.cellId); }
       else if (ev.type === 'earthquake' && ev.importance >= 1) scene.quakeAt(ev.cellId, !state.reducedMotion);
       else if (ev.type === 'tsunami') scene.tsunamiAt(ev.cellId);
+      // (the experiment's own card does not say which animal fell ill)
+      else if (ev.type === 'plague' && ev.data?.byHand === 1) { scene.sicknessAt(ev.cellId); feedIn({ key: `p${ev.id}`, kind: 'moment', title: ev.title, text: ev.description, year: ev.simYear, eventId: ev.id }); }
+      else if ((ev.type === 'tool-drought' || ev.type === 'tool-bloom') && ev.cellId >= 0) scene.markAt(ev.cellId, ev.type === 'tool-bloom');
       else if (ev.type === 'super-eruption') scene.flash(0.35);
       // (only the flare made by hand lights the sky: in a fit they come so fast that the screen would flicker)
       else if (ev.type === 'flare') { scene.flareGlow = 40; if (ev.data?.byHand === 1) scene.flash(0.6, 0.2, 1); }
