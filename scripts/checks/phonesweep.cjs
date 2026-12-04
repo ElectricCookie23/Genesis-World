@@ -10,7 +10,7 @@ const { open } = require('./h.cjs');
   const out = process.argv[2], era = Number(process.argv[3] || 4), size = [Number(process.argv[4] || 390), Number(process.argv[5] || 844)];
   const h = await open('webgl', '&noadapt&dsize=128&esize=128&eiter=60', size);
   await h.page.waitForTimeout(9000);
-  await h.page.evaluate((e) => { __genesis.update({ hintStep: 9 }); __genesis.actions.skipTo(e); }, era);
+  await h.page.evaluate((e) => { __genesis.update({ hintStep: 9 }); if (__genesis.state.welcome) __genesis.actions.setMode('experiment'); __genesis.actions.endTour(); __genesis.actions.skipTo(e); }, era);
   const t0 = Date.now();
   for (;;) { await h.page.waitForTimeout(8000); const s = await h.page.evaluate(() => { const s = __genesis.state.stats; return s ? { topEra: s.topEra ?? -1, skipTo: s.skipTo ?? null } : null; }); if (s && s.skipTo === null && s.topEra >= era) break; if (Date.now() - t0 > 20 * 60000) { console.log('gave up waiting for the skip'); break; } }
   await h.page.evaluate(() => __genesis.actions.setSpeed(0));

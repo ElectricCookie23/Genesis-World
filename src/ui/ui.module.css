@@ -376,7 +376,7 @@
 /* ---- the welcome, as the title of a film: the name drawn out letter by letter wide, a gold rule, and the four
    ways to begin, each with its emblem, coming up one after another */
 .welcomeBack { background: radial-gradient(ellipse at 50% 45%, rgba(4, 5, 9, 0.25), rgba(4, 5, 9, 0.7)); }
-.welcome { border-color: rgba(233, 201, 141, 0.18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 30px 80px rgba(0, 0, 0, 0.55); }
+.welcome { background: rgba(10, 12, 18, 0.94); border-color: rgba(233, 201, 141, 0.18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 30px 80px rgba(0, 0, 0, 0.55); }
 .welcomeKicker span { display: inline-block; color: var(--accent); animation: spread 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes spread { from { letter-spacing: 0.1em; opacity: 0; } to { letter-spacing: 0.62em; opacity: 1; } }
 .welcome h1 { animation: riseIn 1.4s 0.4s ease both; color: #fff4e0; }

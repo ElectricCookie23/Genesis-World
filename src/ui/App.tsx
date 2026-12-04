@@ -95,7 +95,7 @@ export function App() {
             <div class={css.topTools}><ModeSwitch /><HelpButton /></div>
           </div>
           {s.mode !== 'watch' && <GoalMarker />}
-          {s.panel === 'none' && !s.mobile && <NowCard />}
+          {s.panel === 'none' && !s.mobile && !s.welcome && <NowCard />}
           {/* the side panels open over this corner: the box steps aside for them */}
           {st && s.panel === 'none' && (
             <div class={`${css.panel} ${css.stats}`} data-tour="stats" role="button" tabIndex={0} title="Open the graphs" onClick={() => togglePanel('graphs')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePanel('graphs'); } }}>
@@ -199,8 +199,8 @@ export function App() {
       {s.notice && <div class={`${css.panel} ${css.notice}`}>{s.notice}</div>}
       {/* on a phone a panel is a sheet over the lower screen, and on a computer a panel may reach the middle of it: the
           narration is shown only in the room they leave (`narrationPlace`) */}
-      {s.chronicleLine && !s.welcome && !s.milestone && !s.film && !s.walking && !s.skyView && clear && <div class={css.narration} style={placed} key={s.chronicleLine}>{s.chronicleLine}</div>}
-      {!s.opening && !s.chronicleLine && !s.milestone && last && s.panel !== 'chronicle' && clear && !hidden && (st?.simYear ?? 0) - last.simYear < 4e6 && (
+      {s.chronicleLine && !s.welcome && s.tour < 0 && !s.milestone && !s.film && !s.walking && !s.skyView && clear && <div class={css.narration} style={placed} key={s.chronicleLine}>{s.chronicleLine}</div>}
+      {!s.opening && !s.welcome && s.tour < 0 && !s.chronicleLine && !s.milestone && last && s.panel !== 'chronicle' && clear && !hidden && (st?.simYear ?? 0) - last.simYear < 4e6 && (
         <div class={css.narration} style={placed} key={last.id}><small>{formatYear(last.simYear).toUpperCase()}</small>{last.description}</div>
       )}
       {/* What is said on the screen, said also to a screen reader: one place that is always there and whose words
