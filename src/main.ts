@@ -61,6 +61,12 @@ const store = {
   set(key: string, value: string): void { try { localStorage.setItem(key, value); } catch { /* storage may be blocked */ } },
 };
 
+/** Experiments whose effect is over within decades, and what to watch for (see the placing of a tool). */
+const BRIEF_TOOLS: Record<string, string> = {
+  veil: 'the veil lasts forty years, so watch the mean temperature fall and come back',
+  comet: 'the comet passes within a year or two, so look for its tail in the sky',
+};
+
 async function boot(): Promise<void> {
   const params = new URLSearchParams(location.search);
   // (an age asked for with no seed is an age of the ready-made world: `&age=sails` alone used to start a new random
@@ -2091,6 +2097,14 @@ async function boot(): Promise<void> {
           const predicted = state.predict && state.predict.tool === state.tool ? state.predict.dir : undefined;
           const trial = { key: performance.now(), tool: state.tool, name: info.name, group: info.group, year: before.year, eventId: -1, before, samples: [], predicted };
           update({ trials: [trial, ...state.trials].slice(0, 4) });
+        }
+        // (an experiment over in a few decades cannot be seen at a fast speed, where forty years pass in a blink:
+        // time is slowed to 10x, a year a second, and the page says so)
+        const brief = BRIEF_TOOLS[state.tool];
+        if (brief && state.speedIndex > 2 && !state.stats?.skipTo) {
+          setSpeed(2);
+          const text = `Time slowed to 10x, a year a second: ${brief}. Speed up again whenever you like.`;
+          update({ notice: text }); window.setTimeout(() => { if (state.notice === text) update({ notice: '' }); }, 9000);
         }
         update({ tool: '', panel: 'none', predict: null });
       }
