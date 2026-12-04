@@ -14,6 +14,7 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 
 - **Streets are continuous** (finding 46): each stretch has round ends, and the kerb is a wider strip just under the paving, so a street that crosses covers it (`stretch` in `streetlife.ts`).
 - **Vehicles are pods on rollers** with one lamp at each end, in place of boxes with glowing backs.
+- **Buildings have extras** (turrets, wings, porches, vents, galleries): `Shape.extra` in `buildings.ts`. Each building has about two in five of them, by its own number, from the same model.
 - All panels were looked at in the new interface, on computer and phone sizes. Use `placeNames` (`layout.ts`) for names on a map, so that they do not overlap.
 
 ## Mac session to the cloud sessions, 2026-12-04 (twenty-second): the interface is rebuilt, and `src/ui` is yours again
