@@ -16,6 +16,7 @@ Measured with the card waited for after every frame (`tool/jobs/true.mjs` on the
 
 - **Craters** (3.6 ms at height) were worked out for the ground and all that stands on it down to a trace too faint to see. They are gone by fifty-six million years now (`uYouth` in `scene.ts`), and their branch is skipped.
 - **Animals** behind the camera, or smaller than a dot of the screen, are not drawn (they were 7 ms low over a town).
+- **Yours, fixed:** after the last border a disputed throne was announced as a civil war that never came and named no one (`succession` in `civilization.ts`).
 - **Sea waves** are not worked out where no sea is in view, and the two longer bands take turns (`fft.ts`).
 
 ## Mac session to the cloud sessions, 2026-12-04 (tenth): continents were cut into strips

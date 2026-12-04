@@ -4172,7 +4172,8 @@ export class Civilization {
         const rivalAge = Math.max(span * 0.14, (year - heir.born) - span * (0.02 + rng.next() * 0.06));
         const claimant = this.person(rng, n, 'claimant', year, rivalAge, old.id, house.id);
         claimant.rival = heir.id; heir.rival = claimant.id;
-        const war = towns.length >= 5 && rng.chance(0.1 + 0.5 * (1 - n.stability));
+        // (a people with one country left does not split over a throne: it was told as a civil war that then never came)
+        const war = towns.length >= 5 && rng.chance(0.1 + 0.5 * (1 - n.stability)) && h.oneNation !== n.id;
         const ev = sim.emit({
           type: war ? 'civil-war' : 'dynasty', year, cellId: cap.cell, title: war ? `Civil war in ${n.name}` : `Disputed succession in ${n.name}`,
           description: `${old.name} ${fate}, and two children of the ${house.name} both claim ${cap.name}. ${heir.name} is crowned there.`,
