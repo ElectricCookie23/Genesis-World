@@ -96,7 +96,9 @@
   animation: slideIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; overflow: hidden;
 }
 .sideLeft { right: auto; left: 16px; animation-name: slideInLeft; }
-.wide { width: min(720px, calc(100vw - 32px)); }
+/* (a wide panel leaves the title box and the mission bar beside it in view when the screen has room: they end about
+   640 px from the left) */
+.wide { width: min(720px, max(calc(100vw - 660px), min(480px, calc(100vw - 32px)))); }
 /* a side panel only as tall as what is in it (the map, the graphs, the microscope), and never so tall that it runs
    down under the time bar: on a low screen it scrolls instead */
 .short { bottom: auto; max-height: calc(100vh - var(--panel-top, 96px) - 92px - var(--bar-lift, 0px)); overflow-y: auto; box-sizing: border-box; }
@@ -576,6 +578,12 @@
 .campReq li { display: flex; justify-content: space-between; gap: 6px; opacity: 0.82; line-height: 1.6; }
 .campReq em { font-style: normal; color: #9fe0ff; font-family: 'JetBrains Mono', monospace; }
 .campShop { display: block; margin-top: 6px; font-size: 11px; color: var(--accent); }
+.campToday { margin: 0 0 12px; font-size: 12px; color: var(--ink-soft); }
+.campToday b { color: var(--accent); font-weight: 600; }
+.campTime { margin: -4px 0 8px; font: 12.5px/1.4 "JetBrains Mono", monospace; color: var(--ink-soft); }
+.campTime b { color: var(--good); font-weight: 500; }
+.campDone { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.campDone em { font: normal 10.5px "JetBrains Mono", monospace; color: var(--ink-soft); }
 .campSkip { display: block; width: 100%; margin-top: 6px; padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(233,201,141,0.4); background: var(--accent-soft); color: var(--accent); font: inherit; font-size: 11.5px; cursor: pointer; text-align: left; }
 .campSkip:disabled { opacity: 0.55; cursor: default; }
 .campScore { display: flex; gap: 14px; align-items: baseline; margin: 0 0 10px; font-size: 12.5px; }

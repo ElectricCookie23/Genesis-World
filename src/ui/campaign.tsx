@@ -1,7 +1,7 @@
 // Game mode's campaign, on screen (src/game/campaign.ts): the mission bar beside the title, the chapter briefing, the
 // chapter reached, the crisis cards, the mission failed, the mission report, the mission panel, and Insight earned
 // and spent coming up beside the bar.
-import { CHAPTERS, DISCOVERIES, EARN, INSTRUMENTS, NUDGE_COST, PAPER_SCORE, PAPER_TITLES, RANKS, REQUESTS, unlockedGroups } from '../game/campaign';
+import { CHAPTERS, DISCOVERIES, EARN, clock, todaysSeed, INSTRUMENTS, NUDGE_COST, PAPER_SCORE, PAPER_TITLES, RANKS, REQUESTS, unlockedGroups } from '../game/campaign';
 import { toolInfo } from './modes';
 import { actions, togglePanel, update, useStore } from './store';
 import css from './ui.module.css';
@@ -133,6 +133,7 @@ export function CampaignCards() {
           <h2 id="camp-t">{prev.title}</h2>
           <div class={css.campBigStars}><Stars n={c.lastStars} /></div>
           <p>{prev.objective.replace(/\.$/, '')}: done. <b class={css.insight}>+{c.lastReward} ◆</b></p>
+          {(c.lastTime ?? 0) > 0 && <p class={css.campTime}>⏱ {clock(c.lastTime!)}{c.lastBest === -1 ? <b> · a new best on this world</b> : c.lastBest != null ? ` · best ${clock(c.lastBest)}` : ''}</p>}
           <ul class={css.campStarList}>
             <li class={css.starOn}>★ Objective reached</li>
             <li class={c.lastHealthy ? css.starOn : ''}>★ The living world kept above half its health</li>
@@ -144,9 +145,10 @@ export function CampaignCards() {
           <div class={css.campKick}>MISSION COMPLETE</div>
           <h2 id="camp-t">They have left for the stars</h2>
           <div class={css.campBigStars}><Stars n={c.stars.reduce((a, b) => a + (b ?? 0), 0)} of={CHAPTERS.length * 3} /></div>
-          <p>From a lifeless sea to a people among the stars. You earned {c.earned} Insight on the way, did {c.requestsDone ?? 0} research requests and answered {c.right ?? 0} field questions right.</p>
+          <p>From a lifeless sea to a people among the stars. {(c.times ?? []).length ? `In ${clock((c.times ?? []).reduce((x, y) => x + (y ?? 0), 0))} of running time. ` : ''}You earned {c.earned} Insight on the way, did {c.requestsDone ?? 0} research requests and answered {c.right ?? 0} field questions right.</p>
           <div class={css.campGoal}><span class={css.campKick}>SCORE</span><b class={css.insight}>{c.score ?? 0}</b> · rank: <b>{c.rank}</b>{(c.best ?? 0) > (c.score ?? 0) ? ` · best on this world ${c.best}` : ''}</div>
           <div class={css.campActions}><button class={css.link} onClick={() => actions.campaignRestart()}>start the mission again</button><button class={css.tourBtn + ' ' + css.tourNext} onClick={() => actions.campaignNext()} autoFocus>Keep watching</button></div>
+          <TodaysWorld seed={s.seed} />
         </>}
         {card === 'fail' && <>
           <div class={css.campKick} style={{ color: 'var(--bad)' }}>MISSION FAILED</div>
@@ -157,6 +159,14 @@ export function CampaignCards() {
       </div>
     </div>
   );
+}
+
+/** Today's world: everyone who plays today gets the same planet. */
+function TodaysWorld({ seed }: { seed: string }) {
+  const today = todaysSeed();
+  return seed === today
+    ? <p class={css.campToday}>☀︎ This is <b>today's world</b>: everyone who plays today has this planet. Compare your score.</p>
+    : <p class={css.campToday}>☀︎ <button class={css.link} onClick={() => actions.newWorld(today)}>Play today's world</button>: one planet for everyone today, to compare scores.</p>;
 }
 
 /** The mission panel: every chapter with its stars, how Insight is earned, and what the nudges cost. */
@@ -172,11 +182,12 @@ export function CampaignPanel() {
         <p class={css.sub} style={{ marginTop: 0 }}>You are a science mission studying this world, from its first spark of life to the day its people leave for the stars. Earn Insight by studying it; spend Insight on nudges.</p>
         <div class={css.campBank}><span class={css.insight}>◆ {c.insight}</span><span class={css.sub}>Insight in hand · {c.earned} earned in all</span></div>
         <div class={css.campScore}><span>Score <b class={css.insight}>{c.score ?? 0}</b></span><span>Rank <b>{c.rank}</b></span>{(c.best ?? 0) > 0 && <span class={css.sub}>best {c.best}</span>}</div>
+        <TodaysWorld seed={s.seed} />
         {CHAPTERS.map((ch, i) => (
           <div key={ch.id} class={`${css.campRow} ${i === c.chapter ? css.campRowNow : ''} ${i > c.chapter ? css.campRowLocked : ''}`}>
             <span class={css.campNum}>{i + 1}</span>
             <span><b>{ch.title}</b><span class={css.sub}>{i > c.chapter ? 'locked' : ch.objective}</span>{i === c.chapter && <span class={css.goalMeter}><i style={{ width: `${Math.round(c.progress * 100)}%` }} /></span>}</span>
-            {i < c.chapter ? <Stars n={c.stars[i] ?? 1} /> : i === c.chapter ? <span class={css.sub}>now</span> : <span class={css.sub}>🔒︎</span>}
+            {i < c.chapter ? <span class={css.campDone}><Stars n={c.stars[i] ?? 1} />{c.times?.[i] ? <em>{clock(c.times[i]!)}{c.bestTimes?.[i] != null && c.bestTimes[i]! < c.times[i]! ? ` · best ${clock(c.bestTimes[i]!)}` : ''}</em> : null}</span> : i === c.chapter ? <span class={css.sub}>now</span> : <span class={css.sub}>🔒︎</span>}
           </div>
         ))}
         <div class={css.toolGroup} style={{ marginTop: '14px' }}><b>Research requests</b><span class={css.sub}>{c.requestsDone ?? 0} done</span></div>

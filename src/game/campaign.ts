@@ -10,6 +10,7 @@
 //   - if every living thing dies the mission has failed.
 // Everything here is judged from what the page already knows, as the goals are: the simulation does not know it is
 // being played.
+import { randomSeedCode } from '../sim/rng';
 import type { WorldStats } from '../shared/protocol';
 import type { SimEvent } from '../sim/events';
 import type { GoalResult } from './goals';
@@ -163,7 +164,21 @@ export interface CampaignRecord {
   seedbankUsed?: boolean;
   /** Bonus discoveries made (see DISCOVERIES). */
   found?: string[];
+  /** Seconds of running time spent in the chapter now under way, and in each chapter finished. */
+  secs?: number;
+  times?: number[];
 }
+
+/** Today's world: one seed for everyone on the same day (by the date in UTC), so that scores can be compared. */
+export function todaysSeed(now = new Date()): string {
+  const day = now.toISOString().slice(0, 10);
+  let h = 2166136261;
+  for (let i = 0; i < day.length; i++) { h ^= day.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return randomSeedCode(h >>> 0);
+}
+
+/** A time as minutes and seconds: 2:05. */
+export const clock = (secs: number): string => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
 
 /** Bonus discoveries: goals that are not chapters, each paying once when the world reaches it. */
 export const DISCOVERIES: { id: string; title: string; reward: number }[] = [

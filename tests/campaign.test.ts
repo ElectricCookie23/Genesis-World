@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { begunAgain, CHAPTERS, CRISES, INSTRUMENTS, NUDGE_COST, QUESTIONS, REQUESTS, STUCK_HELP, chapterProgress, crisisFrom, insightFromEvents, newCampaign, nextQuestion, nudgePrice, rankOf, scoreOf, starsFor, topUpRequests, unlockedGroups, upgradeCampaign } from '../src/game/campaign';
+import { begunAgain, clock, todaysSeed, CHAPTERS, CRISES, INSTRUMENTS, NUDGE_COST, QUESTIONS, REQUESTS, STUCK_HELP, chapterProgress, crisisFrom, insightFromEvents, newCampaign, nextQuestion, nudgePrice, rankOf, scoreOf, starsFor, topUpRequests, unlockedGroups, upgradeCampaign } from '../src/game/campaign';
 import { TOOL_GROUPS } from '../src/ui/panels';
 
 const ev = (id: number, type: string, importance = 1, data?: Record<string, number>) => ({ id, type, importance, simYear: id, cellId: -1, title: type, description: '', causes: [], causeWeights: [], effects: [], data });
@@ -29,6 +29,11 @@ describe('the campaign', () => {
     expect(crisisFrom(events as never, -1, [], new Set(['ice-age']))).toBeNull();
     expect(crisisFrom(events as never, -1, [], new Set(), 3)).toBeNull();
     for (const k of Object.values(CRISES)) expect(k.options.some((o) => !o.tool && o.gain > 0)).toBe(true);
+  });
+  it('gives everyone the same world on the same day, and times in minutes', () => {
+    const a = todaysSeed(new Date('2026-12-04T01:00:00Z')), b = todaysSeed(new Date('2026-12-04T23:00:00Z')), c = todaysSeed(new Date('2026-12-05T01:00:00Z'));
+    expect(a).toBe(b); expect(a).not.toBe(c); expect(a).toMatch(/^[a-z]+-[a-z]+-\d{3}$/);
+    expect(clock(125)).toBe('2:05'); expect(clock(59.6)).toBe('0:59');
   });
   it('starts a mission with every list it keeps', () => {
     const c = newCampaign('x');

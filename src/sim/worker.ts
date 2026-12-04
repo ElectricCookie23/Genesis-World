@@ -70,7 +70,7 @@ let owed = 0;
 // while they looked is what would have happened anyway, near enough to look at; it is simply not kept. A long look
 // (more than two thousand years), an Experiment, or the beginning of history makes the world they watched the real one.
 const EXCURSION_YEARS = 2000;
-let excursion: { save: SaveState; events: number; years: number } | null = null;
+let excursion: { save: SaveState; events: number; years: number; owed: number } | null = null;
 
 /** End a closer look: the world as it was before it, with the years spent looking still to be stepped. */
 function comeBack(): void {
@@ -80,7 +80,7 @@ function comeBack(): void {
   const back = new Simulation(x.save.seed, x.save.gridN);
   loadSimulation(back, x.save);
   sim = back;
-  owed += x.years;
+  owed += x.years + x.owed;
   sim.events.drainFresh();
   sentExtinct.clear();
   plantVersion = -1; lastSpecies = 0; pageHas = true; cellsRequested = true;
@@ -609,7 +609,12 @@ function tick(): void {
       if (s.civ.historyLive) owed = 0;
     } else {
       if (s.civ.historyLive) owed = 0;
-      else if (!excursion) excursion = { save: saveSimulation(s, 'before a closer look'), events: s.events.events.length, years: 0 };
+      else if (!excursion) {
+        excursion = { save: saveSimulation(s, 'before a closer look'), events: s.events.events.length, years: 0, owed };
+        // (the years earned at speed and not yet stepped are stepped now, so that the clock shown does not jump back
+        // by them when the look becomes the real world; going back from the look owes them again: see comeBack)
+        if (owed > 0) { s.step(owed); owed = 0; }
+      }
       s.step(yps / TICK_HZ);
       if (excursion) excursion.years += yps / TICK_HZ;
     }

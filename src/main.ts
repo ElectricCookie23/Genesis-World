@@ -284,6 +284,9 @@ async function boot(): Promise<void> {
   let campaignPay: (tool: string) => boolean = () => true;
   // ---- game mode, the campaign (src/game/campaign.ts): judged once a second beside the goals
   const campaignKey = `genesis:campaign:${seed}`;
+  // (the best time for each chapter on this world: kept through a mission begun again)
+  const bestKey = `genesis:campaign-best:${seed}`;
+  const bestTimes = (): number[] => { try { const b = JSON.parse(store.get(bestKey) ?? '[]'); return Array.isArray(b) ? b : []; } catch { return []; } };
   /** Not a milestone of any world: a skip to it runs until it is stopped. */
   const NEXT_CHAPTER = 'the-next-chapter';
   let camp: CampaignRecord = (() => {
@@ -317,7 +320,7 @@ async function boot(): Promise<void> {
       chapter: camp.chapter, insight: camp.insight, earned: camp.earned, stars: [...camp.stars], progress: camp.chapter >= CHAPTERS.length || banked ? 1 : p.progress, note: banked ? 'already reached: the world got here first' : p.note,
       minHealth: camp.minHealth, studiedHere: camp.studiedHere, failed: camp.failed, briefed: camp.briefed, lastStars: state.campaign?.lastStars ?? 0, lastReward: state.campaign?.lastReward ?? 0,
       lastHealthy: state.campaign?.lastHealthy, lastStudied: state.campaign?.lastStudied, instruments: [...(camp.instruments ?? [])], requests: [...(camp.requests ?? [])], requestsDone: camp.requestsDone?.length ?? 0,
-      right: camp.right ?? 0, asked: camp.asked?.length ?? 0, discount: camp.discount ?? '', score, best: Math.max(camp.best ?? 0, score), rank: rankOf(score), banked: [...(camp.banked ?? [])], papers: [...(camp.papers ?? [])], paperPrice: paperPrice(camp), seedbankUsed: !!camp.seedbankUsed, found: [...(camp.found ?? [])], ...extra,
+      right: camp.right ?? 0, asked: camp.asked?.length ?? 0, discount: camp.discount ?? '', score, best: Math.max(camp.best ?? 0, score), rank: rankOf(score), banked: [...(camp.banked ?? [])], papers: [...(camp.papers ?? [])], paperPrice: paperPrice(camp), seedbankUsed: !!camp.seedbankUsed, found: [...(camp.found ?? [])], times: [...(camp.times ?? [])], bestTimes: bestTimes(), lastTime: state.campaign?.lastTime, lastBest: state.campaign?.lastBest, ...extra,
     } });
   };
   const campaignTick = () => {
@@ -331,6 +334,8 @@ async function boot(): Promise<void> {
     // the briefing of a chapter not yet read comes first, with time held
     if (camp.briefed < camp.chapter) { if (!state.campaignCard) { hold(); update({ campaignCard: 'brief' }); } showCamp(); return; }
     if (state.campaignCard || state.crisis || state.quiz || state.stuck) { showCamp(); return; }
+    // the chapter's clock runs while time does (a pause to read or look is not counted)
+    if (state.speedIndex > 0 || st.skipTo != null) camp.secs = (camp.secs ?? 0) + 1;
     topUpRequests(camp);
     const now = performance.now();
     // what the world has done: new kinds, great events, milestones (half as much again with the orbital survey)
@@ -396,12 +401,17 @@ async function boot(): Promise<void> {
       const lastHealthy = camp.minHealth >= 0.5, lastStudied = camp.studiedHere >= 2;
       const reward = EARN.chapter + EARN.star * stars;
       camp.stars[camp.chapter] = stars; camp.insight += reward; camp.earned += reward;
+      // the time it took, and the best on this world (a chapter the world had already reached sets no record)
+      const took = camp.secs ?? 0, best = bestTimes(), was = best[camp.chapter];
+      (camp.times ??= [])[camp.chapter] = took; camp.secs = 0;
+      const record = !camp.banked!.includes(camp.chapter) && took > 0 && (was == null || took < was);
+      if (record) { best[camp.chapter] = took; store.set(bestKey, JSON.stringify(best)); }
       crisisKinds.clear();
       if (st.skipTo === NEXT_CHAPTER) send({ type: 'warp', stop: true });
       camp.chapter++; camp.minHealth = 1; camp.studiedHere = 0; camp.nudges = 0; camp.discount = undefined;
       bestProg = 0; movedAt = now; stuckAt = -1e9;
       hold(); saveCamp();
-      showCamp({ lastStars: stars, lastReward: reward, lastHealthy, lastStudied });
+      showCamp({ lastStars: stars, lastReward: reward, lastHealthy, lastStudied, lastTime: took, lastBest: record ? -1 : was });
       update({ campaignCard: camp.chapter >= CHAPTERS.length ? 'end' : 'done' });
       return;
     }
