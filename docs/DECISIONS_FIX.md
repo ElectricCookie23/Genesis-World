@@ -207,3 +207,14 @@ floats needs a backing of its own where it can fall on cloud or ice; fewer marks
 - **More to learn:** glossary words are now marked in the chronicle, the graphs and the experiment list.
 - The planet's pulse beside the year says "pulse 51", not a bare number, in the palette's colours; the trend lines on the
   top figures keep their room from the start, so the figures no longer move when the lines appear.
+
+## 2026-12-04: the notebook teaches back (research on how learning sticks)
+
+Read: recalling something fixes it in memory far better than reading it again (retrieval practice), and it works best
+when the learner mostly succeeds; PhET's research on simulations favours "implicit scaffolding", cues and feedback built
+into the interface in place of written instructions.
+- **Test yourself** in the field notebook (from three ideas found): the name of something that happened and three
+  explanations, all drawn from ideas the player has already met, so the questions are answerable; a running score.
+- **A cue when an idea is learnt:** a note comes in under the strip ("New in your notebook: ..."), and the rail button
+  carries a count of ideas not yet read. Opening the notebook clears it.
+- The notebook lists the newest idea first.

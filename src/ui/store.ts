@@ -75,6 +75,8 @@ export interface UIState {
   ready: import('../game/readyworlds').ReadyWorld | null;
   /** The welcome card is showing (first visit, or asked for from Controls). */
   welcome: boolean;
+  /** How many ideas the field notebook held when it was last open (the rest are counted on its rail button). */
+  notebookSeen: number;
   /** How large the interface is drawn, 0.85..1.4 (Settings; kept in this browser). */
   uiScale: number;
   /** The interface's own small sounds (a tick as a panel opens, a chord for a great moment). */
@@ -252,6 +254,7 @@ export const state: UIState = {
   notice: '',
   ready: null,
   welcome: false,
+  notebookSeen: 0,
   showCountries: (() => { try { return localStorage.getItem('genesis:countries') !== '0'; } catch { return true; } })(),
   uiSounds: (() => { try { return localStorage.getItem('genesis:uisounds') !== '0'; } catch { return true; } })(),
   uiScale: (() => { try { const v = Number(localStorage.getItem('genesis:uiscale')); return v >= 0.85 && v <= 1.4 ? v : 1; } catch { return 1; } })(),

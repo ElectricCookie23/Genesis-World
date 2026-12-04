@@ -27,7 +27,7 @@ import { HelpButton, NowCard, Tour } from './tour';
 import { ToolCursor } from './toolcursor';
 import { CampaignCards, CampaignHud, CampaignPanel } from './campaign';
 import { FIGURE_HELP } from './learn';
-import { Notebook } from './notebook';
+import { NewIdea, Notebook, useUnseenIdeas } from './notebook';
 import { TermTip } from './glossary';
 import css from './ui.module.css';
 
@@ -62,9 +62,9 @@ function Trend({ dir, good = 1 }: { dir: number; good?: number }) {
 }
 
 /** One thing on the rail: its mark over its name, lit while its panel is open. */
-function RailButton({ panel, icon, label, title }: { panel: Panel; icon: IconName; label: string; title: string }) {
+function RailButton({ panel, icon, label, title, badge = 0 }: { panel: Panel; icon: IconName; label: string; title: string; badge?: number }) {
   const on = useStore().panel === panel;
-  return <button class={on ? css.active : ''} aria-pressed={on} onClick={() => togglePanel(panel)} title={title}><Icon name={icon} />{label}</button>;
+  return <button class={on ? css.active : ''} aria-pressed={on} onClick={() => togglePanel(panel)} title={title}><Icon name={icon} />{label}{badge > 0 && <i class={css.railBadge} aria-label={`${badge} new`}>{badge}</i>}</button>;
 }
 
 /** The last stretch of one figure, as a line under its name: read from the samples kept for the graphs, so it is the
@@ -83,6 +83,7 @@ function Spark({ of }: { of: 'temp' | 'oxygen' | 'species' | 'pop' }) {
 
 export function App() {
   const s = useStore();
+  const unseen = useUnseenIdeas();
   const st = s.stats;
   // the interface size asked for in Settings, as far as the screen has room for it: the layouts are chosen by the
   // screen's own width, and each needs so many pixels across (the bar in one row on a computer needs about 1080)
@@ -184,7 +185,7 @@ export function App() {
               <RailButton panel="ground" icon="ground" label="Ground" title="On the ground: a citizen, an anchor, a museum, a battle, an animal's senses, walking (B)" />
             </div>
             <div class={css.railGroup} data-tour="read">
-              <RailButton panel="notebook" icon="notebook" label="Notebook" title="Field notebook: every idea of science you have met, with the same on Earth (L)" />
+              <RailButton panel="notebook" icon="notebook" label="Notebook" title="Field notebook: every idea of science you have met, with the same on Earth (L)" badge={unseen} />
               <RailButton panel="chronicle" icon="chronicle" label="Chronicle" title="Everything that has happened, and why (C)" />
               <RailButton panel="graphs" icon="graphs" label="Graphs" title="The world's figures over time" />
               <RailButton panel="tree" icon="tree" label="Tree" title="Tree of life (T)" />
@@ -210,6 +211,7 @@ export function App() {
       {s.welcome && !s.opening && !s.film && <ModeChooser />}
       {s.tour >= 0 && !s.welcome && !s.opening && !s.film && <Tour zoom={zoom} />}
       <TermTip />
+      {!s.opening && !s.film && !s.walking && !s.welcome && <NewIdea />}
       {!s.opening && !s.film && <ToolCursor zoom={zoom} />}
       {!s.opening && !s.film && <CampaignCards />}
       {s.film && <FilmOverlay />}
