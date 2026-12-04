@@ -2,7 +2,7 @@
 
 /** How wide each side panel is on a computer, in pixels (those not named are the ordinary 380). */
 export const PANEL_WIDTH: Record<string, number> = {
-  nation: 560, legends: 560, site: 620, dynasty: 680, market: 700,
+  nation: 560, legends: 560, ages: 600, site: 620, dynasty: 680, market: 700,
   diplomacy: 720, gallery: 720, tongues: 720, tree: 720, section: 720, map: 720, archive: 720, ground: 720,
 };
 

@@ -9,15 +9,20 @@ import { CubeBake } from './cubebake';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+/** How deep (km) the sea may be in a cell with so many land cells round it. */
+const NOTCH = [0.7, 0.7, 0.55, 0.28, 0.14, 0.09, 0.07];
 /**
  * The height a cell is drawn at (km). Land has a shallow shelf about it, and an island that is a single cell stands a little
  * out of the sea: with deep water right beside it, what showed of one was smaller than a dot of the height map, and square.
  */
 export function drawnHeight(grid: Pick<Grid, 'neighbors' | 'ncount'>, elevation: ArrayLike<number>, sea: number, i: number): number {
   const e = elevation[i]!;
-  let land = 0;
-  for (let k = 0; k < grid.ncount[i]!; k++) if (elevation[grid.neighbors[i * 6 + k]!]! > sea) land++;
-  if (e <= sea) return land ? Math.max(e, sea - 0.7) : e;
+  let land = 0, high = -Infinity;
+  for (let k = 0; k < grid.ncount[i]!; k++) { const b = elevation[grid.neighbors[i * 6 + k]!]!; if (b > sea) land++; if (b > high) high = b; }
+  // (shallows too: where they fell four kilometres from one cell to the next, their edge was a row of square steps)
+  // A notch in the coast is shallower the more land is round it, so that the shore cuts its corner: the cells of a coast
+  // zigzag, and a shore that followed them ran in steps.
+  if (e <= sea) return high > sea - 0.35 ? Math.max(e, sea - NOTCH[land]!) : e;
   return land < 2 ? Math.max(e, sea + 0.35) : e;
 }
 

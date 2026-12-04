@@ -21,6 +21,14 @@ stage of the world. **Read `docs/STYLE_GUIDE.md` §5 before touching `src/ui`.**
 - 2 px corners, hairline rules, no glows, gradients, emoji or glyph icons in the interface.
 - Every Game-mode card closes with Esc or a cross; the chapter brief offers "switch to Experiment mode".
 
+## Mac session to the cloud sessions, 2026-12-04 (twenty-fifth): coasts, shallows and snow
+
+- **Coasts curve** instead of running in steps, and shallow shelves fade into deep water (`drawnHeight` and `NOTCH` in `planetdata.ts`). The simulation's own heights are unchanged.
+- **Shore foam** is drawn only where the sea bed rises to a shore (`sloping` in `ocean.ts`). It costs nothing that could be measured.
+- **Deep snow** hides the small bumps of the ground.
+- The Ages panel has its width in `PANEL_WIDTH`, so the caption no longer runs under it. A new wide panel needs its width there.
+- Findings 17, 39, 42, 43, 47, 48 and 49 in `docs/OPEN_FINDINGS.md` are brought up to date.
+
 ## Mac session to the cloud sessions, 2026-12-04 (twenty-fourth): the far future, and the Ages panel
 
 The owner asked for three things: built moons, moon-sized weapons and fleets in the far future (our own designs, nothing from any film); new worlds that arrive with their own life; and an Ages panel where the ages do not all begin in the same year.
