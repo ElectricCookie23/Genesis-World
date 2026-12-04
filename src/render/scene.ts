@@ -196,6 +196,8 @@ export class GenesisScene {
   eraWarmth = 0;
   eraHaze = 0;
   eraHazeTarget = 0;
+  /** Seconds left of a veil of dust in the high air. */
+  veil = 0;
   private lastCell = 0;
   private tmpFocus = new Vector3();
   private lastElevation?: Float32Array;
@@ -1288,7 +1290,8 @@ export class GenesisScene {
       if (this.flashLevel < 0.004) this.flashFade = 2.2;
       uFlash.value = this.flashLevel;
     }
-    this.eraHaze += (this.eraHazeTarget - this.eraHaze) * Math.min(1, dt * 0.5);
+    this.veil = Math.max(0, this.veil - dt);
+    this.eraHaze += (Math.max(this.eraHazeTarget, this.veil > 0 ? 0.4 : 0) - this.eraHaze) * Math.min(1, dt * 0.5);
     this.cam.update(dt);
     if (this.shake > 0) {
       this.shake -= dt;

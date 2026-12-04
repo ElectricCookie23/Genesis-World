@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Simulation } from '../src/sim/simulation';
 import { buildGrid } from '../src/sim/world';
 import { ClimateWoes } from '../src/sim/climatewoes';
+import { updateTemperature } from '../src/sim/climate';
 import type { Settlement } from '../src/sim/civilization';
 
 const N = 15, SEED = 'amber-reef-101';
@@ -50,6 +51,16 @@ describe('extremes of weather', () => {
     b.woes.stall(b, 3000);
     run(b, 5);
     expect(b.climate.stall).toBeGreaterThan(0.9);
+    // the land feels it: cold countries grow colder, and the tropics keep the warmth
+    const felt = (lo: number, hi: number, stall: number): number => {
+      b.climate.stall = stall; updateTemperature(b.world, b.climate, b.simYear, -1);
+      let t = 0, n = 0;
+      for (let i = 0; i < b.grid.count; i++) { const l = Math.abs(b.grid.lat[i]!); if (b.world.elevation[i]! > b.world.seaLevel && l >= lo && l < hi) { t += b.world.temperature[i]!; n++; } }
+      return t / n;
+    };
+    expect(felt(0.9, 1.6, 1)).toBeLessThan(felt(0.9, 1.6, 0) - 1);
+    expect(felt(0, 0.3, 1)).toBeGreaterThan(felt(0, 0.3, 0) + 1);
+    b.climate.stall = 1;
     b.woes.stallUntil = b.simYear - 1;
     run(b, 2);
     expect(b.climate.stall).toBe(0);
