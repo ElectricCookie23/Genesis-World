@@ -482,6 +482,20 @@ async function boot(): Promise<void> {
     update({ quiz: { ...z, picked: i } }); saveCamp(); showCamp();
   };
   actions.campaignDismiss = () => { update({ quiz: null, stuck: null }); release(); showCamp(); };
+  actions.campaignEscape = () => {
+    if (state.quiz || state.stuck) { actions.campaignDismiss(); return; }
+    const k = state.crisis;
+    if (k) {
+      let i = k.options.findIndex((o) => !o.cost && !o.tool && !o.look);
+      if (i < 0) i = k.options.findIndex((o) => !o.cost);
+      if (i >= 0) { actions.campaignChoose(i); return; }
+      update({ crisis: null }); release(); showCamp(); return;
+    }
+    const card = state.campaignCard;
+    if (card === 'brief') actions.campaignBegin();
+    else if (card === 'done' || card === 'end') actions.campaignNext();
+    else if (card === 'fail') { update({ campaignCard: '' }); release(); showCamp(); }
+  };
   actions.campaignHelp = () => {
     const k = state.stuck; if (!k) return;
     update({ stuck: null, panel: 'tools', tool: k.tool }); release(); showCamp();

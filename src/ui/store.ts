@@ -420,6 +420,8 @@ export const actions = {
   campaignRestart: () => {},
   campaignAnswer: (_i: number) => {},
   campaignDismiss: () => {},
+  /** Esc or the cross on any Game-mode card: the way out that changes least (begin, continue, skip, let it recover, close). */
+  campaignEscape: () => {},
   campaignHelp: () => {},
   campaignBuy: (_id: string) => {},
   campaignPublish: () => {},

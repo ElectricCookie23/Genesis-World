@@ -103,6 +103,7 @@ Colour never carries meaning alone: a change also has an arrow and a sign, and a
 | Long account | `.more` (a `details`) | A few lines first, the rest behind "more". |
 | Aiming label | `.toolCursor` (`ui/toolcursor.tsx`) | While an experiment waits for a place: follows the pointer over the planet only, says what will be placed (and its price in Game mode) and "Esc to cancel"; the cursor is a crosshair. |
 | Pushed great event | `.feedLeft .feedCard` | When a side panel pushes the great events over the planet they sit under the top row and show only the kicker, title and one line. |
+| Game-mode card | `.campCard` with `.campClose` | Every card (chapter brief, chapter done, crisis, field question, stalled chapter, failure) has a cross at the top right, and Esc does the same: the way out that changes least (begin, continue, skip, let it recover, close). The chapter brief also offers "switch to Experiment mode". |
 
 ## 8. The first visit
 
