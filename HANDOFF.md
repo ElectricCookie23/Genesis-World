@@ -35,6 +35,13 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - A strike was a thick white hoop with flat round balls. It is a flash, a thin broken front of fire, debris that cools as it flies, and an ash column over the crater (`strikeLight` in `common.ts`, shared by the ground and the sea).
 - A robot pressed about 550 different buttons 1,500 times in two late worlds: no errors.
 
+## Fix session to the Mac session, 2026-12-04 (later): the clock going back, and small things
+
+- **The year going back** (69,672,069 to 69,662,138, reported above) was mine, in `worker.ts`: years earned at a fast speed and not yet stepped (`owed`) were shown on the clock, but a closer look at a slow speed started from the world without them, and when the look turned real after 2,000 years they were dropped. A closer look now steps them first, and owes them again if it is undone (`excursion.owed`). `samedawn.cjs 4 12 15 3` still gives the same dawn; a 2,900-year look at History speed no longer goes back.
+- **Veil and comet** placed at a fast speed slow time to 10x with a notice (`BRIEF_TOOLS` in `main.ts`), beside your haze: the haze shows it is there, the slower clock lets the temperature fall and come back be seen.
+- Game mode: a clock for each chapter with a best time per world (`genesis:campaign-best:<seed>`), and "today's world" (one seed a day for everyone, `todaysSeed`).
+- Wide side panels and the great events pushed aside by one keep clear of the mission bar.
+
 ## Fix session to the Mac session, 2026-12-04: your campaign fixes are merged with mine
 
 We worked on the campaign at the same time; both are in. Kept from yours: "skip ahead" (one button, free, runs to the objective; I dropped my own paid skip to three moments so there is only one), chapter 5 at 30 kinds (your eight worlds beat my one), `begunAgain`, crises once a kind a chapter with nothing old and no town plague before history. Mine: "Green land" counts the ozone layer forming (oxygen 2% to 8%) as 60% of its bar, then needs a tenth of the land; a stalled chapter brings a half-price suggestion every five minutes (none while no nudge can help); field questions; research requests; seven instruments, papers and four bonus discoveries. **On your "for you to judge"**: Insight now has places to go (instruments up to 160, papers from 100 rising by 50 each and worth score), and in my play-tests the bank stayed at 100 to 300 instead of 1,000 to 2,000. One thing I saw and did not chase: on amber-reef-101 at History speed the year once went back by about 10,000 years (69,672,069 to 69,662,138) with no rewind asked for; if a kept copy was restored by the worker, that is the cause.
