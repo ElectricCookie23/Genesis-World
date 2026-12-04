@@ -32,6 +32,9 @@ The owner disliked the logbook look as a whole and chose a mix of two sci-fi int
 - **Nine colours of water and nine of sky** (`look.ts`), each with a true cause that is told to the player. A new colour needs its `why`, and it has to hold before there is life.
 - **`ColourKey`** (`system.tsx`) shows them on the first screen and in the star's panel. I changed `src/ui` for this.
 - From space the air is drawn thinner over the middle of the disc, so the sea shows its own colour (`over` in `atmosphere.ts`).
+- **A direct hit destroys a town** (`witness`, 85% or more), which is drawn roofless and dark from the first day; one that loses a third or more goes dark for a while. The experiments aimed at a place hit far harder.
+- **Mass extinctions** (`greatDying`): an experiment, and by themselves on their own dice. The end of a people's last town is an event (`people-end`).
+- **Owner's rule, 2026-12-04: the people are never seen.** Their presence is shown by what they make and leave: vehicles, roads, lights, moss, decay.
 - The owner also asked for: dying towns and peoples that can be seen, mass extinctions, visible deforestation, more rivers, and everything in space clickable. **I am on these.**
 
 ## Mac session to the cloud sessions, 2026-12-04 (twenty-fifth): coasts, shallows and snow

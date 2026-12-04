@@ -45,7 +45,7 @@ export const CHAPTERS: Chapter[] = [
 
 /** What each nudge costs, in Insight. The small, local changes are cheap; the ones that change the whole world are dear. */
 export const NUDGE_COST: Record<string, number> = {
-  life: 20, bloom: 15, drought: 15, plague: 25, lightning: 10,
+  dying: 70, life: 20, bloom: 15, drought: 15, plague: 25, lightning: 10,
   heat: 30, iceage: 30, flood: 25, drain: 25, carbon: 30, scrub: 35, veil: 20, current: 45, shield: 40,
   mountain: 20, sink: 20, volcano: 25, quake: 15, flip: 30,
   meteor: 35, comet: 20, shatter: 60, rogue: 60, burst: 50, tilt: 45,

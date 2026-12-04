@@ -444,6 +444,7 @@ export const TOOL_GROUPS: [string, string, [string, string, string][]][] = [
     ['shield', 'Sheltered region', 'A control: keep disasters out of one region for three million years.'],
   ]],
   ['Ecological', 'what lives where', [
+    ['dying', 'Mass extinction', 'Lava floods, a sea without oxygen or a sudden ice age, drawn at random. Most kinds die, and many towns are left as ruins.'],
     ['plague', 'Disease outbreak', 'Sickness among the most crowded animals there.'],
     ['life', 'Seed life', 'Start life early on a bare world, or scatter every plant across it.'],
     ['bloom', 'Make it bloom', 'Kind rains on one region: it turns green and food is easy. Who takes the most of it?'],
@@ -456,6 +457,7 @@ const GROUP_TAB: Record<string, [string, string]> = {
   Astronomical: ['Sky', '\u2604\uFE0E'], Cosmic: ['Cosmos', '\u2735'], Geological: ['Rock', '\u25B2'], Environmental: ['Climate', '\u2744\uFE0E'], Ecological: ['Life', '\u273F\uFE0E'],
 };
 export const TOOL_MARK: Record<string, string> = {
+  dying: '\u2021',
   flare: '\u2739', orbit: '\u2B2D', moon: '\u263E\uFE0E', core: '\u29BF', companion: '\u2609\uFE0E', meteor: '\u2604\uFE0E', comet: '\u2726', shatter: '\u25D0', rogue: '\u25CF', burst: '\u2737', tilt: '\u29B5',
   mountain: '\u25B2', flip: '\u21C5', volcano: '\u25B4', quake: '\u2307', sink: '\u25BC', drain: '\u2913', bloom: '\u2766\uFE0E', drought: '\u2600\uFE0E', iceage: '\u2744\uFE0E', heat: '\u2600\uFE0E', flood: '\u2248', lightning: '\u03DF', carbon: '\u2601\uFE0E', scrub: '\u21E9', veil: '\u25CC', current: '\u219D', shield: '\u25C8',
   plague: '\u273A', life: '\u273F\uFE0E',

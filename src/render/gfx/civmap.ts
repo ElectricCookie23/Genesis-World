@@ -42,7 +42,10 @@ export class CivMap {
   }
 
   setSettlements(list: SettlementInfo[], known?: NationInfo[]): void {
+    const before = new Map(this.settlements.map((t) => [t.id, t.scars?.at(-5)]));
     this.settlements = list;
+    // a town that has just lost a third or more of itself goes dark for a while (five numbers a scar: year, kind, share, ...)
+    for (const t of list) if (before.has(t.id) && t.scars && t.scars.at(-3)! >= 0.33 && t.scars.at(-5) !== before.get(t.id)) this.disturb(t.cell, 'plague');
     if (known) this.known = known;
     this.dirty = true;
   }
