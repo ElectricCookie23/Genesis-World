@@ -229,8 +229,10 @@ export class OceanFFT {
 
   constructor(resolution: number, seed: number) {
     // each cascade owns a band of wavelengths so they add up without double counting
+    // (at least five of its longest waves fit across a tile: with one or two they could only run along its edges, and the
+    // sea looked woven)
     const lengths = [1400, 260, 46];
-    const bounds = [0, (2 * Math.PI * 9) / 1400, (2 * Math.PI * 9) / 260, 1e9];
+    const bounds = [0, (2 * Math.PI * 28) / 1400, (2 * Math.PI * 28) / 260, 1e9];
     this.cascades = lengths.map((len, i) => new Cascade(resolution, len, seed + i * 7919, bounds[i]!, bounds[i + 1]!));
     this.setWind(9, 0.6);
   }
