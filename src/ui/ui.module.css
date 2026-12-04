@@ -434,7 +434,8 @@
   display: flex; flex-direction: column; gap: 8px; z-index: 3; pointer-events: none; max-height: calc(100vh - 340px); overflow: hidden;
 }
 /* (with a side panel open on the right and an experiment on the left, the latest event shows at the top in the middle) */
-.feedLeft { right: auto; left: 50%; transform: translateX(-50%); top: calc(max(14px, env(safe-area-inset-top)) + 104px); width: min(420px, calc(100vw - 32px)); }
+/* (pushed left by a side panel, the great events sit under the top row, the title box, the mission bar and the Now card, not over them) */
+.feedLeft { right: auto; left: 50%; transform: translateX(-50%); top: calc(max(max(14px, env(safe-area-inset-top)) + 104px, var(--top-bottom, 0px) + 12px)); width: min(420px, calc(100vw - 32px)); }
 .feedCard { padding: 10px 12px 8px; animation: feedIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; border-left: 2px solid var(--accent); }
 .feedClimate { border-left-color: #ff8f6a; }
 .feedAge { border-left-color: #9fc7ff; }
