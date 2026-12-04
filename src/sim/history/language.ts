@@ -232,13 +232,16 @@ function clip(w: string, n: number): string {
 /** A name made of one or two meanings, in the language's own word order. */
 export function compound(lang: Language, head: string, modifier?: string, year = Infinity): string {
   const h = clip(wordAt(lang, head, year), 2);
-  if (!modifier) return capital(h);
+  if (!modifier) return capital(readable(h, lang));
   const m = clip(wordAt(lang, modifier, year), 2);
   const [a, b] = lang.headFirst ? [h, m] : [m, h];
   // a doubled sound at the join is said once
   const joined = a.endsWith(b[0]!) ? a + b.slice(1) : isVowel(a[a.length - 1]) && isVowel(b[0]) ? a + lang.consonants[0] + b : a + b;
-  return capital(joined);
+  return capital(readable(joined, lang));
 }
+/** A name that is also one of our commonest words cannot be read in a sentence (a town was called The): it is said a little longer. */
+const readable = (name: string, lang: Language): string => (TAKEN.has(name) ? name + lang.consonants[0]! + name[name.length - 1]! : name);
+const TAKEN = new Set(['the', 'a', 'an', 'and', 'of', 'to', 'in', 'on', 'at', 'is', 'it', 'he', 'she', 'we', 'they', 'his', 'her', 'their', 'was', 'are', 'or', 'no', 'not', 'so', 'as', 'by', 'for', 'if', 'this', 'that', 'there', 'then', 'them', 'here', 'who']);
 
 const PLACE_HEADS = ['town', 'ford', 'hill', 'haven', 'field', 'rock', 'well', 'hold', 'bridge', 'grove', 'mouth', 'cross'];
 const PLACE_MODS = ['old', 'new', 'red', 'white', 'black', 'high', 'low', 'great', 'bright', 'cold', 'warm', 'long', 'stone', 'river', 'sea', 'star', 'sun', 'moon', 'wind', 'salt', 'king', 'herd', 'fire', 'green'];

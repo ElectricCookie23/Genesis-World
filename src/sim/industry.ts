@@ -235,7 +235,7 @@ export class Industry {
   /** The richest fields are found and worked; each is recorded with what it was made of and when. */
   private open(sim: Simulation, industry: number): void {
     const reg = sim.regions, pl = sim.plants, year = sim.simYear;
-    const ago = (y: number) => { const a = year - y; return a > 2e6 ? `${(Math.round(a / 1e5) / 10).toLocaleString('en-US')} million years ago` : `${Math.max(1, Math.round(a / 1000)).toLocaleString('en-US')} thousand years ago`; };
+    const ago = (y: number) => { const a = year - y; return a > 2e6 ? `${(Math.round(a / 1e5) / 10).toLocaleString('en-US')} million years ago` : a < 1500 ? 'a thousand years ago' : `${Math.round(a / 1000).toLocaleString('en-US')} thousand years ago`; };
     const pick = (amount: Float32Array, n: number) => Array.from(amount.keys()).filter((r) => amount[r]! > 0.5).sort((a, b) => amount[b]! - amount[a]!).slice(0, n);
     const forest = sim.milestones.get('first-forest') ?? -1;
     for (const r of pick(this.coal, 5)) {
