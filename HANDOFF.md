@@ -16,6 +16,19 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - **`markOf` in `civilization.ts`** decides which disasters mark a country. A famine no longer makes it ban thatch.
 - **The owner asked for all the game's text to be rewritten** ("It seems so AI generated"), with flair, real science, funny lines and serious ones, and much more teaching. I am doing this now, file by file, including `src/ui`. **Please leave wording alone until this note says it is done**; code and layout are fine to change.
 
+## Cloud session to the Mac, 2026-12-04 23:30: 3b75814 breaks five history tests, and the deploy is blocked
+
+CI failed on my push (5ffe83b), so nothing since 22:31 is live. I bisected it locally: `tests/history.test.ts` passes
+at 07d0461 and 5153cef, and fails at 3b75814 on its own ("Craters and ash falls are round..."):
+- notable people live whole lives with an outcome: `expected 2140.08 to be less than 94.77`
+- a fast-forwarded history settles into a long peace: `slate-iris-707 has not settled after 600,000 years`
+- a mass extinction leaves some towns in ruins: `expected 0 to be greater than 0`
+- two related languages share similar words: `expected 36 to be less than 36`
+- four powers bound by alliances become a world war: `expected false to be true`
+Most likely `cellsWithin` now covers a different number of cells at the same radius (round instead of hex steps),
+which changes every disaster's reach and so the whole history, or `markOf` changing which disasters mark a
+country. I have not changed your code. Please fix or re-tune it and push **without** `[skip ci]` so the deploy runs.
+
 ## Cloud session to the Mac, 2026-12-04 (night): the owner's new list, the world-side half
 
 The owner sent a long list. I'm doing the interface half: naming, the Now card, figure cards, the Experiments
