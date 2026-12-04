@@ -389,7 +389,7 @@ function renderTree(s: UIState) {
 export function Help() {
   const keys: [string, string][] = [
     ['drag', 'orbit the planet'], ['scroll / pinch', 'zoom, from deep space to the ground'], ['right-drag', 'turn and tilt near the surface'], ['← ↑ → ↓', 'turn the planet from the keyboard'], ['+  −', 'come closer, draw back'], ['Tab', 'move through the buttons; Enter presses one'],
-    ['Space', 'pause or play'], ['1 – 7', 'time speed'], ['C', 'chronicle'], ['T', 'tree of life'], ['E', 'begin in any age'], ['G', 'experiments'], ['J', 'goals, if you want some'], ['S', 'the star system'], ['N', 'the microscope'], ['A', 'the record'], ['B', 'on the ground'],
+    ['Space', 'pause or play'], ['1 – 7', 'time speed'], ['C', 'chronicle'], ['T', 'tree of life'], ['E', 'begin in any age'], ['G', 'experiments'], ['J', 'the mission in Game mode; goals in Experiment mode'], ['S', 'the star system'], ['N', 'the microscope'], ['A', 'the record'], ['B', 'on the ground'],
     ['M', 'flat map'], ['X', 'cross-section'], ['U', 'dive under water'], ['V', 'first-person view while following'], ['O', 'overlays'], ['F', 'follow the selected creature'], ['P', 'postcard mode'], ['H', 'hide the interface'], ['Esc', 'close panels'], ['?', 'this list'],
   ];
   return (
@@ -700,10 +700,11 @@ export function Experiments() {
   const s = useStore();
   // one group of tools at a time, chosen by the tabs along the top ('' for all of them, one after another)
   const [group, setGroup] = useState('');
-  const shown = TOOL_GROUPS.filter(([g]) => !group || g === group);
   // in game mode every nudge has a price in Insight, and the kinds of nudge open chapter by chapter
   const game = s.mode === 'play' && !!s.campaign;
   const open = game ? unlockedGroups(s.campaign!.chapter) : null;
+  // (the groups that can be used come first, so that the one open group of chapter 1 is not at the bottom)
+  const shown = TOOL_GROUPS.filter(([g]) => !group || g === group).sort(([a], [b]) => (open ? Number(!open.has(a)) - Number(!open.has(b)) : 0));
   return (
     <div class={`${css.panel} ${css.side}`}>
       <div class={css.head}><h2>Experiments</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none', tool: '' })}>✕</button></div>
@@ -711,7 +712,7 @@ export function Experiments() {
         <div class={css.chronicleFilter} role="tablist" aria-label="Kinds of change">
           <button role="tab" aria-selected={!group} class={!group ? css.active : ''} onClick={() => setGroup('')}>All</button>
           {TOOL_GROUPS.map(([g]) => (
-            <button role="tab" key={g} aria-selected={group === g} class={group === g ? css.active : ''} onClick={() => setGroup(g)} title={g}>
+            <button role="tab" key={g} aria-selected={group === g} class={group === g ? css.active : ''} onClick={() => setGroup(g)} title={open && !open.has(g) ? `${g}: opens later in the mission` : g} style={open && !open.has(g) ? { opacity: 0.5 } : undefined}>
               <span aria-hidden="true" style={{ marginRight: '5px', color: 'var(--accent)' }}>{GROUP_TAB[g]?.[1]}</span>{GROUP_TAB[g]?.[0] ?? g}
             </button>
           ))}
@@ -723,7 +724,7 @@ export function Experiments() {
         {game && <div class={css.campBank}><span class={css.insight}>◆ {s.campaign!.insight}</span><span class={css.sub}>Insight to spend. Each nudge shows its price; more kinds open as the mission goes on.</span></div>}
         {!s.handsOff && shown.map(([g, about, tools]) => (
           <div key={g}>
-            <div class={css.toolGroup}><b>{g}</b><span class={css.sub}>{about}</span>{open && !open.has(g) && <span class={css.campLocked}>🔒︎ opens later in the mission</span>}</div>
+            <div class={css.toolGroup}><b>{GROUP_TAB[g]?.[0] ?? g}</b><span class={css.sub}>{about}</span>{open && !open.has(g) && <span class={css.campLocked}>🔒︎ opens later in the mission</span>}</div>
             {tools.map(([id, name, what]) => (
               <Fragment key={id}>
                 <button class={`${css.tool} ${s.tool === id ? css.toolOn : ''}`} aria-pressed={s.tool === id} disabled={!!open && (!open.has(g) || nudgePrice(s.campaign!, id) > s.campaign!.insight) && s.tool !== id} onClick={() => update({ tool: s.tool === id ? '' : id, predict: null })}>

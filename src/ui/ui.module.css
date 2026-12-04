@@ -95,7 +95,8 @@
   position: absolute; top: var(--panel-top, 96px); right: 16px; bottom: calc(94px + var(--bar-lift, 0px)); width: min(380px, calc(100vw - 32px)); display: flex; flex-direction: column;
   animation: slideIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; overflow: hidden;
 }
-.sideLeft { right: auto; left: 16px; animation-name: slideInLeft; }
+/* (a left panel starts under the top row, so that the mission bar beside the title box stays in view) */
+.sideLeft { right: auto; left: 16px; animation-name: slideInLeft; top: max(var(--panel-top, 96px), calc(var(--top-bottom, 0px) + 10px)); }
 /* (a wide panel leaves the title box and the mission bar beside it in view when the screen has room: they end about
    640 px from the left) */
 .wide { width: min(720px, max(calc(100vw - 660px), min(480px, calc(100vw - 32px)))); }
@@ -590,3 +591,9 @@
 .campScore { display: flex; gap: 14px; align-items: baseline; margin: 0 0 10px; font-size: 12.5px; }
 .quizRight { border-color: var(--good) !important; background: rgba(143, 227, 160, 0.12) !important; opacity: 1 !important; }
 .quizWrong { border-color: var(--bad) !important; background: rgba(255, 143, 122, 0.12) !important; opacity: 1 !important; }
+
+/* the label that follows the pointer while an experiment waits for a place (toolcursor.tsx) */
+.toolCursor { position: absolute; z-index: 40; pointer-events: none; padding: 5px 9px; border-radius: 8px; background: rgba(12, 14, 20, 0.88); border: 1px solid rgba(233, 201, 141, 0.45); color: var(--ink); font-size: 12px; white-space: nowrap; }
+.toolCursor b { color: var(--accent); font-weight: 600; }
+.toolCursor span { display: block; font-size: 10.5px; color: var(--ink-soft); }
+:global(body).aiming canvas { cursor: crosshair; }

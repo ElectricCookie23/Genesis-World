@@ -451,7 +451,7 @@ async function boot(): Promise<void> {
     saveCamp(); showCamp();
   };
   window.setInterval(campaignTick, 1000);
-  actions.campaignBegin = () => { camp.briefed = camp.chapter; lastCrisisAt = performance.now() - 30000; movedAt = performance.now(); saveCamp(); update({ campaignCard: '' }); release(); showCamp(); };
+  actions.campaignBegin = () => { camp.briefed = camp.chapter; lastCrisisAt = performance.now() - 30000; movedAt = performance.now(); if (camp.chapter === 0) lastQuizAt = performance.now(); saveCamp(); update({ campaignCard: '' }); release(); showCamp(); };
   /** Runs time on until the chapter's objective is met (`campaignTick` stops it), or history begins. */
   actions.campaignSkip = () => send({ type: 'warp', years: 1.5e9, untilMark: ['first-life', 'first-algae'][camp.chapter] ?? NEXT_CHAPTER });
   actions.campaignNext = () => { update({ campaignCard: '' }); if (camp.chapter >= CHAPTERS.length) release(); showCamp(); };

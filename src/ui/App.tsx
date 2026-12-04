@@ -22,6 +22,7 @@ import { DiplomacyPanel } from './diplomacy';
 import { SitePanel } from './site';
 import { Chronicle, CreatureCard, CrossSection, FlatMap, Experiments, Graphs, Guide, Futures, Help, NationLabels, NationPanel, Num, Peoples, Settings, SpeciesCard, TimelineStrip, Tree, Why } from './panels';
 import { HelpButton, NowCard, Tour } from './tour';
+import { ToolCursor } from './toolcursor';
 import { CampaignCards, CampaignHud, CampaignPanel } from './campaign';
 import { FIGURE_HELP } from './learn';
 import css from './ui.module.css';
@@ -195,6 +196,7 @@ export function App() {
       {!s.opening && !s.film && !s.walking && !s.postcard && <EventFeed />}
       {s.welcome && !s.opening && !s.film && <ModeChooser />}
       {s.tour >= 0 && !s.welcome && !s.opening && !s.film && <Tour zoom={zoom} />}
+      {!s.opening && !s.film && <ToolCursor zoom={zoom} />}
       {!s.opening && !s.film && <CampaignCards />}
       {s.film && <FilmOverlay />}
       {!s.film && !s.opening && <GroundHud />}
