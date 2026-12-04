@@ -1,7 +1,7 @@
 // Game mode's campaign, on screen (src/game/campaign.ts): the mission bar beside the title, the chapter briefing, the
 // chapter reached, the crisis cards, the mission failed, the mission report, the mission panel, and Insight earned
 // and spent coming up beside the bar.
-import { CHAPTERS, EARN, INSTRUMENTS, NUDGE_COST, PAPER_SCORE, PAPER_TITLES, RANKS, REQUESTS, unlockedGroups } from '../game/campaign';
+import { CHAPTERS, DISCOVERIES, EARN, INSTRUMENTS, NUDGE_COST, PAPER_SCORE, PAPER_TITLES, RANKS, REQUESTS, unlockedGroups } from '../game/campaign';
 import { toolInfo } from './modes';
 import { actions, togglePanel, update, useStore } from './store';
 import css from './ui.module.css';
@@ -186,6 +186,11 @@ export function CampaignPanel() {
             </div>
           );
         })}
+        <div class={css.toolGroup} style={{ marginTop: '14px' }}><b>Discoveries</b><span class={css.sub}>{(c.found ?? []).length} of {DISCOVERIES.length} · bonus Insight, once each</span></div>
+        {DISCOVERIES.map((d) => { const got = c.found?.includes(d.id), g = s.goals.find((x) => x.goal.id === d.id); return (
+          <div key={d.id} class={`${css.campRow} ${got ? '' : css.campRowLocked}`} style={{ gridTemplateColumns: '1fr auto' }}>
+            <span><b>{got ? '✓ ' : ''}{d.title}</b><span class={css.sub}>{g ? (got ? g.result.note : g.goal.brief) : ''}</span></span><span class={css.insight}>+{d.reward}</span>
+          </div>); })}
         <div class={css.toolGroup} style={{ marginTop: '14px' }}><b>Papers</b><span class={css.sub}>{(c.papers ?? []).length} published · {PAPER_SCORE} score each</span></div>
         <div class={css.campRow} style={{ gridTemplateColumns: '1fr auto' }}>
           <span><b>{PAPER_TITLES[Math.min(c.chapter, PAPER_TITLES.length - 1)]}</b><span class={css.sub}>Write up what this chapter has shown. Each paper costs more than the last.</span></span>

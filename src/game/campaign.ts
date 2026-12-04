@@ -156,7 +156,17 @@ export interface CampaignRecord {
   papers?: number[];
   /** The seed bank has already brought life back once. */
   seedbankUsed?: boolean;
+  /** Bonus discoveries made (see DISCOVERIES). */
+  found?: string[];
 }
+
+/** Bonus discoveries: goals that are not chapters, each paying once when the world reaches it. */
+export const DISCOVERIES: { id: string; title: string; reward: number }[] = [
+  { id: 'wings', title: 'Take to the air', reward: 30 },
+  { id: 'giant', title: 'Giants', reward: 30 },
+  { id: 'comeback', title: 'Back from the brink', reward: 40 },
+  { id: 'thaw', title: 'Snowball and thaw', reward: 40 },
+];
 
 export function newCampaign(seed: string): CampaignRecord {
   return { v: 1, seed, chapter: 0, insight: EARN.start, earned: EARN.start, spent: 0, stars: [], minHealth: 1, studiedHere: 0, nudges: 0, lastEvent: -1, studied: [], rewarded: [], crisesSeen: [], lifeEver: false, briefed: -1, failed: false, startedAt: Date.now(), banked: [], instruments: [], requests: [], requestsDone: [], asked: [], right: 0 };
@@ -226,7 +236,7 @@ export function crisisFrom(events: (SimEvent | undefined)[], from: number, seen:
 
 /** A campaign read back from storage, with whatever a later version added filled in. */
 export function upgradeCampaign(c: CampaignRecord): CampaignRecord {
-  return { ...newCampaign(c.seed), ...c, banked: c.banked ?? [], instruments: c.instruments ?? [], requests: c.requests ?? [], requestsDone: c.requestsDone ?? [], asked: c.asked ?? [], right: c.right ?? 0, papers: c.papers ?? [] };
+  return { ...newCampaign(c.seed), ...c, banked: c.banked ?? [], instruments: c.instruments ?? [], requests: c.requests ?? [], requestsDone: c.requestsDone ?? [], asked: c.asked ?? [], right: c.right ?? 0, papers: c.papers ?? [], found: c.found ?? [] };
 }
 
 // ---------------------------------------------------------------- instruments: what Insight buys for good
