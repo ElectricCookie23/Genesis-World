@@ -25,7 +25,7 @@ import { believedSpot, describeMap, inventedLands, knownAt } from './sim/history
 import { feastOf, festivalOn } from './sim/history/festival';
 import { GOOD_COLOUR } from './sim/history/trade';
 import { IDEA_COLOUR, IDEA_LABEL, type Idea } from './sim/history/ideology';
-import { ERAS } from './sim/history/eras';
+import { ERAS, FAR_ERA } from './sim/history/eras';
 import { skipStopText } from './sim/skip';
 import { newFires } from './game/fires';
 import { shareLink } from './game/share';
@@ -148,7 +148,7 @@ async function boot(): Promise<void> {
     const saved = params.has('fresh') ? null : slot ? await get(`genesis:slot:${slot}`) : await get(autoKey);
     if (saved && (saved as { seed?: string }).seed === seed) pendingLoad = saved;
     // an age of the ready-made world asked for in the address (`&age=engines`): it is loaded in place of any save
-    const wanted = params.get('age');
+    const wanted = params.get('age')?.replace('camps', 'fields'); // (what the first age was called in older links)
     const made = await readyWorld(READY_SEED);
     update({ ready: made });
     const age = wanted && seed === READY_SEED ? made?.ages.find((a) => a.key === wanted) : undefined;
@@ -199,7 +199,7 @@ async function boot(): Promise<void> {
     if (what === 'space') { const f = scene.cam.focusDir(new Vector3()); scene.cam.flyTo(Math.atan2(f.z, f.x), Math.asin(Math.max(-1, Math.min(1, f.y))), 2.6); return; }
     if (what === 'city') {
       const st = [...state.settlements].filter((t) => t.ruined < 0).sort((a, b) => b.pop - a.pop)[0];
-      if (st) { actions.flyToCell(st.cell, 0.02); update({ notice: `${st.name}, the greatest city on this world.` }); window.setTimeout(() => update({ notice: '' }), 5000); }
+      if (st) { actions.flyToCell(st.cell, st.tech > 1 ? 0.05 : 0.02); update({ notice: `${st.name}, the greatest city on this world.` }); window.setTimeout(() => update({ notice: '' }), 5000); }
       return;
     }
     if (what === 'herd') {
@@ -1443,7 +1443,7 @@ async function boot(): Promise<void> {
   /** Set the walker down in the town the view is over: on the nearest stretch of street, facing along the view. */
   const setDown = (): void => {
     const here = scene.cam.focusDir(walkAt), street = new Vector3();
-    if (scene.towns && scene.towns.streetNear(here, street)) scene.cam.flyTo(Math.atan2(street.z, street.x), Math.asin(Math.max(-1, Math.min(1, street.y))));
+    if (scene.towns && scene.towns.streetNear(here, street, (x, y, z) => scene.isDry(x, y, z))) scene.cam.flyTo(Math.atan2(street.z, street.x), Math.asin(Math.max(-1, Math.min(1, street.y))));
     scene.cam.stand(EYE_HEIGHT);
     scene.setAfoot(EYE_HEIGHT);
   };
@@ -1782,6 +1782,8 @@ async function boot(): Promise<void> {
       else if (ev.type === 'gamma-burst') scene.flash(1, 0.6, 0.8);
       // the dark world is seen to pass; a rock turned aside is seen going by, and the light of what was sent up to meet it
       else if (ev.type === 'rogue-planet') scene.showRogue(70);
+      else if (ev.type === 'star-battle') scene.showFar('battle');
+      else if (ev.type === 'world-broken') scene.showFar('break');
       // a ship from another world stays in sight for a while however fast the years go by
       else if (ev.type === 'visitors' && ev.cellId >= 0) { const kind = String(ev.data?.kind ?? 'watchers') as 'watchers' | 'traders' | 'raiders' | 'settlers'; scene.showVisitors(ev.cellId, kind); askVisit(ev.title, kind, ev.cellId); if (kind === 'raiders') { scene.civUnrest(ev.cellId, 'war'); scene.townFire(ev.cellId); } }
       else if (ev.type === 'meteor-deflected') { if (ev.cellId >= 0) scene.launchAt(ev.cellId); scene.showComet(14, ev.id); }
@@ -1901,7 +1903,7 @@ async function boot(): Promise<void> {
         scene.setMimics(msg.strange.mimics);
         // the sky: the system's other worlds as lights, the collectors round the star, the wreckage of a closed sky
         scene.setMachineCities(msg.future.machineCities);
-        scene.setSkyWorks(msg.cosmos.au, msg.cosmos.bodies, !!msg.link, msg.future.shade, msg.industry.debris, msg.industry.skyClosedUntil > (state.stats?.simYear ?? 0));
+        scene.setSkyWorks(msg.cosmos.au, msg.cosmos.bodies, !!msg.link, msg.future.shade, msg.industry.debris, msg.industry.skyClosedUntil > (state.stats?.simYear ?? 0), msg.future.far);
         update({ cosmos: msg.cosmos, strange: msg.strange, future: msg.future, industry: msg.industry, link: msg.link ?? null, skyMessages: msg.messages, archives: msg.archives, skyMessage: fresh && fresh.until > performance.now() ? fresh : null });
         break;
       }
@@ -2021,7 +2023,8 @@ async function boot(): Promise<void> {
         scene.applyStats(msg.stats);
         update({ stats: msg.stats });
         // arriving in a ready-made age with towns, the view goes to its greatest city as soon as the towns are known
-        if (showCityOnArrival) { showCityOnArrival = false; const tryCity = (n: number) => { if (state.settlements.some((t) => t.ruined < 0)) actions.goTo('city'); else if (n > 0) window.setTimeout(() => tryCity(n - 1), 700); }; window.setTimeout(() => tryCity(12), 900); }
+        // (in the far ages there is most to see in the sky)
+        if (showCityOnArrival) { showCityOnArrival = false; const tryCity = (n: number) => { if (state.settlements.some((t) => t.ruined < 0)) actions.goTo((state.stats?.topEra ?? 0) >= FAR_ERA ? 'space' : 'city'); else if (n > 0) window.setTimeout(() => tryCity(n - 1), 700); }; window.setTimeout(() => tryCity(12), 900); }
         break;
       case 'skipStopped': {
         const to = ERAS[msg.era]?.name ?? 'that age', got = ERAS[msg.reached]?.name ?? 'where they were';

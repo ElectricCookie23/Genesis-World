@@ -21,7 +21,16 @@ export const ERAS: Era[] = [
   { from: 1.0, name: 'Age of Signals', earth: 1960 },
   { from: 1.1, name: 'Age of Orbit', earth: 2030 },
   { from: 1.18, name: 'Age Beyond', earth: 2200 },
+  // The far ages are the whole world's, not a country's: they come of what is built in the sky (`Future.farther`), so
+  // no level of knowledge begins them.
+  { from: Infinity, name: 'Age of Rings', earth: 2800 },
+  { from: Infinity, name: 'Age of Made Moons', earth: 3100 },
+  { from: Infinity, name: 'Age of Fleets', earth: 3400 },
+  { from: Infinity, name: 'Age of War Moons', earth: 3700 },
+  { from: Infinity, name: 'Age of Many Worlds', earth: 4000 },
 ];
+/** The first of the far ages. */
+export const FAR_ERA = 10;
 
 /** The era a level of knowledge falls in. */
 export function eraOf(tech: number): number {

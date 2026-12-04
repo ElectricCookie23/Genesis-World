@@ -13,7 +13,7 @@ import { Ages } from './ages';
 import { GoToMenu, MoreMenu } from './menus';
 import { VisitCard } from './visit';
 import { EventFeed, GAME_NAME, ModeChooser, ModeSwitch, TrialCard } from './modes';
-import { bigNumber, formatYear } from './format';
+import { bigNumber, exactYear, formatYear } from './format';
 import { LEFT_REACH, hueOf, narrationPlace } from './layout';
 import { DynastyPanel } from './dynasty';
 import { LanguagesPanel } from './tongues';
@@ -78,7 +78,7 @@ export function App() {
   // on a phone, where each of those is a sheet across the bottom, it is shown only with none of them open
   const leftReach = s.whyEvent >= 0 ? LEFT_REACH.why : s.selectedSpecies >= 0 || s.creature ? LEFT_REACH.card : s.other && s.panel === 'none' ? LEFT_REACH.futures : 0;
   const place = s.mobile ? null : narrationPlace(s.panel, leftReach, typeof window !== 'undefined' ? window.innerWidth : 1600);
-  const clear = s.mobile ? s.panel === 'none' && leftReach === 0 : !!place;
+  const clear = !s.visit && (s.mobile ? s.panel === 'none' && leftReach === 0 : !!place);
   const placed = place ? { left: `${place.centre.toFixed(0)}px`, width: `${place.width.toFixed(0)}px` } : undefined;
   const hidden = s.uiHidden || s.postcard || !!s.film || s.walking || s.skyView;
   // the interface takes its colour from this world's own sky
@@ -102,7 +102,7 @@ export function App() {
           <header class={css.strip}>
             <div class={css.title}>{GAME_NAME}</div>
             <div class={css.when2} data-tour="top">
-              <div class={css.year}>{st ? formatYear(st.simYear) : ''}<Pulse /></div>
+              <div class={css.year}>{st ? (st.history ? exactYear : formatYear)(st.simYear) : ''}<Pulse /></div>
               <div class={css.sub}>{st ? [st.history && st.settlements > 0 ? ERAS[Math.max(0, Math.min(ERAS.length - 1, st.topEra ?? 0))]!.name : st.settlements > 0 ? 'first fires' : STAGE[st.stage] ?? '', ERA[st.era] ?? ''].filter(Boolean).join(' · ') : ''}</div>
             </div>
             <ModeSwitch /><HelpButton />

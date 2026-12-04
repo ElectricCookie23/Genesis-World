@@ -168,11 +168,11 @@ export function System() {
         </p>
         {c.bodies.map((b) => (
           <div class={css.goal} key={b.name}>
-            <div class={css.goalTitle}><b>{b.name}</b><span class={css.sub}>{KIND[b.kind]}</span></div>
+            <div class={css.goalTitle}><b>{b.name}</b><span class={css.sub}>{b.broken ? 'broken to rubble' : b.guest ? 'came here from elsewhere' : KIND[b.kind]}</span></div>
             <div class={css.sub}>
               {b.au < c.au ? 'closer to the star' : `${(b.au / c.au).toFixed(1)} times as far from the star`}; its year is {b.period < 2 ? `${b.period.toFixed(2)} of ours` : `${b.period.toFixed(0)} of ours`}.
               {b.kind === 'giant' && ` Its slow cycle of ${shortYear(c.giantCycle)} sends the comet inward: ${toComet > 0 ? `next in ${shortYear(toComet)}` : 'it is due'}.`}
-              {b.lifeStage > 0 && ` Alive: ${LIFE_STAGES[b.lifeStage]}, since ${formatYear(b.lifeSince)}. It came from here.`}
+              {b.lifeStage > 0 && ` Alive: ${LIFE_STAGES[b.lifeStage]}, since ${formatYear(b.lifeSince)}. ${b.guest ? 'It came with its own life.' : 'It came from here.'}`}
             </div>
           </div>
         ))}
@@ -245,6 +245,10 @@ export function System() {
             <div class={css.sub} style={{ marginTop: '3px' }}>
               {s.future.ring === 1 && 'A cable hangs from orbit to an anchor on the equator. '}
               {s.future.ring === 2 && 'A ring of stations circles the world above the equator, with a cable down to the ground. '}
+              {s.future.far.moons >= 1 && `${['', 'A moon has', 'Two moons have', 'Three moons have'][Math.floor(s.future.far.moons)]} been built, and people live on ${s.future.far.moons >= 2 ? 'them' : 'it'}. `}
+              {s.future.far.fleets && 'Fleets hang in rows above the world. '}
+              {s.future.far.warMoon && { building: 'Something round is being built that no one will explain. ', armed: 'A war moon is lit. ', fallen: 'What is left of a war moon drifts in slices. ' }[s.future.far.warMoon]}
+              {s.future.far.gate && 'A gate stands open to other stars. '}
               {s.future.arcologies > 0 && `${s.future.arcologies === 1 ? 'One city has' : `${s.future.arcologies} cities have`} been built as a single sealed structure. `}
               {s.future.projects > 0 && `They have tried ${s.future.projects === 1 ? 'once' : `${s.future.projects} times`} to mend the climate by their own hand. `}
               {s.future.machines && 'Minds that were built keep their own records now. '}

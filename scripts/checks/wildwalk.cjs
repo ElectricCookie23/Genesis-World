@@ -8,7 +8,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const p = await b.newPage({ viewport: { width: 720, height: 460 } });
   p.on('pageerror', (e) => console.log('[pageerror]', String(e).slice(0, 300)));
   p.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) console.log('[error]', m.text().slice(0, 240)); });
-  await p.goto(`http://localhost:${process.env.PORT || 5204}/?seed=amber-reef-101&age=camps&skip&webgl&noadapt&dsize=128&esize=128&eiter=40`, { timeout: 120000 });
+  await p.goto(`http://localhost:${process.env.PORT || 5204}/?seed=amber-reef-101&age=fields&skip&webgl&noadapt&dsize=128&esize=128&eiter=40`, { timeout: 120000 });
   await p.waitForFunction(() => window.__genesis && window.__genesis.scene && window.__genesis.scene.planet && window.__genesis.state.stats && window.__genesis.state.stats.simYear > 1e6, null, { timeout: 300000 });
   await new Promise((r) => setTimeout(r, 8000));
   // open land: a green cell, away from towns and from the sea

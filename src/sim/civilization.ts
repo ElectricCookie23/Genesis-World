@@ -517,7 +517,8 @@ export class Civilization {
     const why = this.departed && year - this.departedYear >= STAYED_YEARS ? 'stayed'
       : (h.topSince ?? -1) >= 0 && year - h.topSince! >= SUMMIT_YEARS ? 'summit'
         : year - since >= LONGEST_HISTORY ? 'custom' : '';
-    if (why && living > 0) this.settle(sim, year, why);
+    // (it waits while the far ages are still being built, but not for ever: wreckage or ruin can stop them for good)
+    if (why && living > 0 && !(sim.future.unfolding && year - this.spaceAgeYear < 6000)) this.settle(sim, year, why);
   }
 
   /** One town of a nation, over `y` years. */

@@ -1315,7 +1315,7 @@ export class Towns {
    * no street is drawn. For setting someone down in a town: on a street, not in a house.
    */
   private readonly probe = new Vector3();
-  streetNear(p: Vector3, out: Vector3): boolean {
+  streetNear(p: Vector3, out: Vector3, dry: (x: number, y: number, z: number) => boolean): boolean {
     const s = this.slots.get('road');
     if (!s || s.n === 0) return false;
     // (the pieces' numbers are read through their own accessors: all of a piece's data lies in one shared row)
@@ -1324,7 +1324,7 @@ export class Towns {
     for (let i = 0; i < s.n; i++) {
       const dx = dir.getX(i) - p.x, dy = dir.getY(i) - p.y, dz = dir.getZ(i) - p.z;
       const d = dx * dx + dy * dy + dz * dz;
-      if (d < near && !this.solidAt(this.probe.set(dir.getX(i), dir.getY(i), dir.getZ(i)), EYE_HEIGHT)) { near = d; best = i; }
+      if (d < near && dry(dir.getX(i), dir.getY(i), dir.getZ(i)) && !this.solidAt(this.probe.set(dir.getX(i), dir.getY(i), dir.getZ(i)), EYE_HEIGHT)) { near = d; best = i; }
     }
     if (best < 0) return false;
     out.set(dir.getX(best), dir.getY(best), dir.getZ(best));

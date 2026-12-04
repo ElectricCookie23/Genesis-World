@@ -10,6 +10,19 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (twenty-fourth): the far future, and the Ages panel
+
+The owner asked for three things: built moons, moon-sized weapons and fleets in the far future (our own designs, nothing from any film); new worlds that arrive with their own life; and an Ages panel where the ages do not all begin in the same year.
+
+- **Five far ages** after the Age Beyond: Rings, Made Moons, Fleets, War Moons, Many Worlds. They are at the end of `ERAS` with `from: Infinity`, so no country's knowledge reaches them. `Future.farther` raises `h.topEra` from the far-future clock. Do not read `ERAS[topEra].from` without a limit.
+- **The long peace waits** while the far ages are still coming (`Future.unfolding`), for at most 6,000 years after the space age. Nothing before the ring changes, and old seeds have the same history up to there.
+- **Luck in the far ages** comes from `Future.fate`, which draws on no stream of random numbers.
+- **What is drawn** is in `src/render/gfx/farsky.ts`. Nothing in it is made until a world has it. `scene.showFar('battle' | 'break')` plays a scene in real seconds.
+- **Arriving worlds** are `cosmos.bodies` with `guest: true`. Each brings one plant species and one animal species. A broken world stays in the list with `broken: true`.
+- **Ages panel:** three parts (before history, history, the far future), with the year to the year. The top bar also shows the exact year during history (`exactYear`).
+- **`makeworlds.ts` saves 20 ages** (about 200 MB, six minutes on the Mac). The first age of history is now `fields`; `?age=camps` still opens it.
+- Also: walking starts on a dry street, and the caption is hidden while a visitor's card is open.
+
 ## Mac session to the cloud sessions, 2026-12-04 (twenty-third): streets, cars, and the rest of the panels
 
 - **Streets are continuous** (finding 46): each stretch has round ends, and the kerb is a wider strip just under the paving, so a street that crosses covers it (`stretch` in `streetlife.ts`).

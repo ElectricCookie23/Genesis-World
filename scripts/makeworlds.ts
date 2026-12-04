@@ -44,18 +44,27 @@ const keep = (key: string, name: string): void => {
   console.log(`${name}: year ${(sim.simYear / 1e6).toFixed(3)} My, ${(text.length / 1e6).toFixed(1)} MB as text, ${(gz.length / 1e6).toFixed(2)} MB packed, loads back ${same ? 'the same' : 'DIFFERENT'}; ${Math.round((Date.now() - t0) / 1000)} s`);
 };
 // before history: the first animals, and the eve of history
-let animals = false;
+// (the year of each is told apart only from history on, so before it an age is kept at what first makes it one)
+const before: [key: string, name: string, when: () => boolean][] = [
+  ['life', 'First life', () => sim.stage === 'microbes'],
+  ['seas', 'Green seas', () => sim.stage === 'algae'],
+  ['animals', 'A world of animals', () => sim.stage === 'animals' && sim.creatures.species.filter((s) => s.extinctYear < 0).length >= 12],
+  ['land', 'Green on the land', () => sim.milestones.has('first-land-plant')],
+  ['giants', 'A world of giants', () => sim.milestones.has('first-giant')],
+  ['fires', 'The first fires', () => sim.milestones.has('first-fire')],
+];
 while (sim.simYear < 600e6 && !sim.civ.historyActive) {
   sim.step(15000 - (sim.simYear % 15000) || 15000);
-  if (!animals && sim.stage === 'animals' && sim.creatures.species.filter((s) => s.extinctYear < 0).length >= 12) { animals = true; keep('animals', 'A world of animals'); }
+  for (const b of [...before]) if (!sim.civ.historyActive && b[2]()) { before.splice(before.indexOf(b), 1); keep(b[0], b[1]); }
 }
 if (!sim.civ.historyActive) { console.log('no history in this world'); process.exit(1); }
-keep('camps', ERAS[0]!.name);
 // history: on through the ages, a year or so at a time, as a skip to an age goes
+const slug = (e: number): string => ERAS[e]!.name.toLowerCase().replace(/^age (of )?/, '').replace(/\s+/g, '-');
 let era = sim.civ.h.topEra, years = 0;
-while (era < lastAge && years < 60000 && sim.civ.historyActive) {
+keep(slug(era), ERAS[era]!.name);
+while (era < lastAge && years < 60000 && sim.civ.historyLive) {
   sim.step(25); years += 25;
-  if (sim.civ.h.topEra > era) { era = sim.civ.h.topEra; keep(ERAS[era]!.name.toLowerCase().replace(/^age (of )?/, '').replace(/\s+/g, '-'), ERAS[era]!.name); }
+  if (sim.civ.h.topEra > era) { era = sim.civ.h.topEra; keep(slug(era), ERAS[era]!.name); }
 }
 writeFileSync(`${dir}/index.json`, JSON.stringify({ seed, gridN: sim.grid.n, made: new Date().toISOString().slice(0, 10), ages: index }, null, 1));
 console.log(`reached ${ERAS[era]!.name} after ${years} years of history; total ${(index.reduce((a, x) => a + x.bytes, 0) / 1e6).toFixed(1)} MB in ${index.length} files`);
