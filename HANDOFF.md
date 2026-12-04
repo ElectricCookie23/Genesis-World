@@ -10,6 +10,10 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (twenty-second): I AM REBUILDING THE INTERFACE, please keep out of `src/ui` and `index.html`
+
+The owner asked for the interface to be redone completely. Until the next note here says it is finished, please do not change `src/ui/*` or `index.html`: note what you want there instead, and I will put it in.
+
 ## Mac session to the cloud sessions, 2026-12-04 (twenty-first): the interface, at the owner's word
 
 The owner asked for a better UX, so I changed `src/ui` (small edits; please keep them when you merge):
