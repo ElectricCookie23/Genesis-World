@@ -250,7 +250,7 @@ export function CampaignPanel() {
   const open = unlockedGroups(c.chapter);
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>The mission</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head} data-tag="THE-05"><h2>The mission</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         <p class={css.sub} style={{ marginTop: 0 }}>You are a science mission studying this world, from its first spark of life to the day its people leave for the stars. Earn Insight by studying it; spend Insight on nudges.</p>
         <div class={css.campBank}><span class={css.insight}>◆ {c.insight}</span><span class={css.sub}>Insight in hand · {c.earned} earned in all</span></div>

@@ -77,7 +77,7 @@ export function LanguagesPanel() {
   const cols = [chosen, near, far].filter((x): x is LanguageInfo => !!x);
   return (
     <div class={`${css.panel} ${css.side}`} style={{ width: 'min(720px, 96vw)' }}>
-      <div class={css.head}><h2>Languages</h2><span class={css.sub}>{all.filter((l) => l.speakers).length} spoken</span><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'peoples' })}>✕</button></div>
+      <div class={css.head} data-tag="LAN-09"><h2>Languages</h2><span class={css.sub}>{all.filter((l) => l.speakers).length} spoken</span><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'peoples' })}>✕</button></div>
       <div class={css.scroll}>
         {!data && <p class={css.sub}>Listening.</p>}
         {data && all.length === 0 && <p class={css.sub}>No one has spoken yet.</p>}

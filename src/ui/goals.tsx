@@ -12,7 +12,7 @@ export function Goals() {
   const reachedHere = s.goals.filter((g) => g.here).length;
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Goals</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head} data-tag="GOA-02"><h2>Goals</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         <p class={css.sub} style={{ marginTop: 0 }}>
           Things to aim for, if you want something to aim for. Every tool is free, nothing is locked and nothing can be lost. Ignore all of this and the world carries on.

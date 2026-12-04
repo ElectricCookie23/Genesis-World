@@ -93,7 +93,7 @@ export function Chronicle() {
   let lastChapter = '';
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Chronicle</h2>{s.hiddenIds.length > 0 && <button class={css.link} style={{ marginRight: 0, color: s.truth ? 'var(--secret)' : undefined }} title="Show what was kept secret when it happened: thefts, killings and unread treaties" onClick={() => update({ truth: !s.truth })}>◈ Truth: {s.truth ? 'on' : 'off'}</button>}<button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head} data-tag="CHR-10"><h2>Chronicle</h2>{s.hiddenIds.length > 0 && <button class={css.link} style={{ marginRight: 0, color: s.truth ? 'var(--secret)' : undefined }} title="Show what was kept secret when it happened: thefts, killings and unread treaties" onClick={() => update({ truth: !s.truth })}>◈ Truth: {s.truth ? 'on' : 'off'}</button>}<button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.chronicleFilter} role="group" aria-label="What to list">
         <button class={show === 'all' ? css.active : ''} aria-pressed={show === 'all'} onClick={() => setShow('all')}>Everything</button>
         <button class={show === 'great' ? css.active : ''} aria-pressed={show === 'great'} onClick={() => setShow('great')}>Great events</button>
@@ -396,7 +396,7 @@ export function Help() {
   ];
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Controls</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head} data-tag="CON-11"><h2>Controls</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         <button class={css.tourStart} onClick={() => actions.startTour()}><b>Show me around</b><span class={css.sub}>A short guided tour of the screen: what each part is for, and how to run an experiment.</span></button>
         <div class={css.help}>{keys.map(([k, v]) => <><kbd>{k}</kbd><span>{v}</span></>)}</div>
@@ -475,7 +475,7 @@ export function Designer() {
   const value = (gi: number, def: number) => s.design[gi] ?? def;
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Design a species</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'tools', tool: '' })}>✕</button></div>
+      <div class={css.head} data-tag="DES-12"><h2>Design a species</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'tools', tool: '' })}>✕</button></div>
       <div class={css.scroll}>
         {DESIGN_GENES.map(([gi, label, def]) => (
           <div class={css.row} key={gi} style={{ padding: '3px 0' }}>
@@ -707,7 +707,7 @@ export function Experiments() {
   const picked = (() => { for (const [g, , tools] of TOOL_GROUPS) for (const [id, name, what] of tools) if (id === s.tool) return [g, id, name, what] as const; return null; })();
   return (
     <div class={`${css.panel} ${css.side} ${css.lab}`}>
-      <div class={css.head}><h2>Experiments</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none', tool: '' })}>✕</button></div>
+      <div class={css.head} data-tag="EXP-13"><h2>Experiments</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none', tool: '' })}>✕</button></div>
       {!s.handsOff && (
         <div class={css.chronicleFilter} role="tablist" aria-label="Kinds of change">
           <button role="tab" aria-selected={!group} class={!group ? css.active : ''} onClick={() => setGroup('')}>All</button>
@@ -808,7 +808,7 @@ export function Guide() {
   };
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Field guide</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head} data-tag="FIE-14"><h2>Field guide</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         {living.length === 0 && <p class={css.sub}>No animals yet.</p>}
         {living.map((sp) => (
@@ -1219,7 +1219,7 @@ export function Peoples() {
   const kind = (t: number) => (t >= 0.9 ? 'great city' : t >= 0.6 ? 'city' : t >= 0.3 ? 'village' : 'camp');
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Peoples</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head} data-tag="PEO-15"><h2>Peoples</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         {s.settlements.length === 0 && <p class={css.sub}>No one has lit a fire yet. In some worlds, no one ever does.</p>}
         {(s.stats?.longPeace ?? -1) >= 0 && s.nations.length > 0 && (
@@ -1437,7 +1437,7 @@ export function Graphs() {
   ];
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Graphs</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head} data-tag="GRA-16"><h2>Graphs</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         {/* the climate and orbit trackers in full (the strip along the top has their headlines) */}
         {w && (w.total > 0 || Math.abs(w.warming) > 0.5) && <><div class={css.toolGroup}><b>Climate</b></div><div class={css.kv}>
@@ -1467,7 +1467,7 @@ export function Settings() {
   const qualities: UIState['quality'][] = ['low', 'medium', 'high', 'ultra'];
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>World and settings</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head} data-tag="WOR-17"><h2>World and settings</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         <div class={css.row}><span>Seed code<br /><span class={css.sub}>{s.seed}</span></span><button class={css.btn} onClick={() => actions.copySeedLink()}>copy link</button></div>
         <div class={css.row}><span>Start a new world</span><button class={css.btn} onClick={() => actions.newWorld()}>new seed</button></div>

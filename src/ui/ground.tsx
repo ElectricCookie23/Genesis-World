@@ -358,7 +358,7 @@ export function Ground() {
   const tab = TABS.find((t) => t[0] === s.groundTab) ?? TABS[0]!;
   return (
     <div class={`${css.panel} ${css.side} ${css.wide}`} style={{ width: 'min(560px, calc(100vw - 32px))' }}>
-      <div class={css.head}><h2>On the ground</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head} data-tag="ONT-04"><h2>On the ground</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         <div class={css.tabs}>
           {TABS.map(([id, name]) => <button key={id} class={id === s.groundTab ? css.active : ''} onClick={() => update({ groundTab: id })}>{name}</button>)}

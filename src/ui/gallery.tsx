@@ -15,7 +15,7 @@ export function GalleryPanel() {
   const small = typeof window !== 'undefined' && window.innerWidth < 620;
   return (
     <div class={`${css.panel} ${css.side}`} style={{ width: 'min(720px, 96vw)' }}>
-      <div class={css.head}><h2>Gallery</h2><span class={css.sub}>{all.length} paintings</span><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'peoples' })}>✕</button></div>
+      <div class={css.head} data-tag="GAL-08"><h2>Gallery</h2><span class={css.sub}>{all.length} paintings</span><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'peoples' })}>✕</button></div>
       <div class={css.scroll}>
         {!g && <p class={css.sub}>Fetching the pictures.</p>}
         {g && all.length === 0 && <p class={css.sub}>No one has painted anything yet.</p>}

@@ -179,3 +179,14 @@ every box rounded and shadowed). See the notes of 2026-12-04 in `docs/DECISIONS_
 - Text over the planet always sits on a panel, never on the bare picture.
 - Contrast of body text on panels is at least 4.5 : 1.
 - What appears on screen is also said in the one live region (`.heard`).
+
+### Punch (4 Dec, night)
+The owner asked for "more punchy, a stronger personality". On top of the survey HUD:
+- **Figures are instruments:** the year at 30 px bold, the strip's numbers at 19 px bold with slanted accent rules
+  between them; a crowded strip packs its figures closer instead of dropping one.
+- **What is chosen is a solid block:** the open rail item (with a notch), the running speed and the active tab.
+- **Panels carry a tag** (`data-tag` on `.head`, shown as "EXO // CHR-10") and a 3 px accent edge along the top.
+- **Floating cards** have a 5 px bar and a corner tick, and titles in heavy caps.
+- **Links read as commands:** caps, bold, accent, with a chevron.
+- **Moments:** the title screen, the mass-extinction alert, the "Show me" ring and the timeline flag all use the
+  same parts: chamfered blocks, hazard stripes, solid accent fields with dark text.

@@ -93,7 +93,7 @@ export function Notebook() {
   useEffect(() => { if (s.notebookSeen !== ideas.length) update({ notebookSeen: ideas.length }); }, [ideas.length]);
   return (
     <div class={`${css.panel} ${css.side}`} role="dialog" aria-label="Field notebook">
-      <div class={css.head}><h2>Field notebook</h2><button class={css.close} onClick={() => togglePanel('notebook')} aria-label="Close">✕</button></div>
+      <div class={css.head} data-tag="FIE-07"><h2>Field notebook</h2><button class={css.close} onClick={() => togglePanel('notebook')} aria-label="Close">✕</button></div>
       <div class={css.scroll}>
         <p class={css.sub} style={{ margin: '0 0 10px' }}>Every idea of science this world has shown you, with the same thing on Earth. Watch great events and make experiments to fill it. Point at an underlined word to see what it means.</p>
         <div class={css.noteCount}><b>{ideas.length}</b> of {total} ideas found<span class={css.noteBar}><i style={{ width: `${Math.round((ideas.length / Math.max(1, total)) * 100)}%` }} /></span></div>

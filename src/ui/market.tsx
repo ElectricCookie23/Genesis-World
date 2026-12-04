@@ -20,7 +20,7 @@ export function MarketPanel() {
   const span = m && m.years.length > 1 ? Math.round(m.years[m.years.length - 1]! - m.years[0]!) : 0;
   return (
     <div class={`${css.panel} ${css.side}`} style={{ width: 'min(700px, 96vw)' }}>
-      <div class={css.head}><h2>Markets</h2><span class={css.sub}>{span ? `the last ${years(span)}` : ''}</span><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'peoples' })}>✕</button></div>
+      <div class={css.head} data-tag="MAR-03"><h2>Markets</h2><span class={css.sub}>{span ? `the last ${years(span)}` : ''}</span><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'peoples' })}>✕</button></div>
       <div class={css.scroll}>
         {!m && <p class={css.sub}>Asking the merchants.</p>}
         {m && m.years.length < 2 && <p class={css.sub}>No one has kept prices long enough to draw them.</p>}
