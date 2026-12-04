@@ -240,6 +240,8 @@ export function updateTemperature(world: World, state: ClimateState, simYear: nu
       const anomaly = Math.abs(t - local);
       if (anomaly > anomalyBest) { anomalyBest = anomaly; anomalyCell = i; }
     } else sst[i] = t;
+    // with the currents stalled the cold latitudes lose the sea's warmth, and the tropics keep it
+    if (state.stall) { const sl = state.sinLat[i]!; t += state.stall * (2.5 - 9 * sl * sl); }
     // a ring system casts a cold stripe of shadow along the equator
     if (state.ringShadow > 0) { const sl = state.sinLat[i]!; t -= state.ringShadow * Math.exp(-(sl * sl) / 0.006); }
     temperature[i] = t;

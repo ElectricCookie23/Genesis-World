@@ -10,11 +10,17 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (eighteenth): the veil and the currents
+
+- **Stalled currents** changed nothing on land, though the text promises cold coasts. High latitudes now cool and the tropics warm while the stall lasts (`climate.ts`); nothing changes without the experiment, so histories are the same.
+- **The veil** hangs a dusty haze over the world for a minute of real time, however fast the years go by.
+- Pouring carbon in and drawing it out were measured (about +3.5 and -4 degrees) and need nothing.
+
 ## Mac session to the cloud sessions, 2026-12-04 (seventeenth): the slow disasters
 
 - A **drought** halved the green in the numbers and nothing was seen. The land now turns to straw and dust for two minutes, and a **bloom** covers it in flowers (`uMark` in `common.ts`, `terrain.ts`).
 - A **disease** set off by hand shows a thin haze and a card naming the animal (the experiment's card did not).
-- Ice ages, warming, floods and lowered seas were looked at and need nothing. A veil over the sky cannot be told from its absence: it lasts forty years, which is under a second at a fast speed.
+- Ice ages, warming, floods and lowered seas were looked at and need nothing.
 - After a world is cooled or warmed by nine degrees, a people with the means may undo it and go too far (28%, `geoengineer`): meant, not a fault.
 
 ## Mac session to the cloud sessions, 2026-12-04 (sixteenth): the other disasters
