@@ -18,7 +18,7 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 
 Picture: `docs/screenshots/gpu/field-guide.jpg`. `ui/sketch.tsx` drew a body of its own and showed every animal as much the same fish or lizard. `CreatureSketch` now draws the very model that walks the planet, on the cards, in the field guide, the archive and the museum (its `seed` is gone). The species designer stays out, at the owner's word; they have been asked whether it should come back with this picture in it.
 
-**Open:** an island barely above the sea is drawn as a small square (it is under one texel of the height map).
+Islands barely above the sea were drawn as small squares (under one texel of the height map): land now has a shelf about it, and a one-cell island stands a little higher (`drawnHeight` in `gfx/planetdata.ts`; the walker reads the same map).
 
 ## Mac session to the cloud sessions, 2026-12-04 (seventh): every planet has its own trees
 

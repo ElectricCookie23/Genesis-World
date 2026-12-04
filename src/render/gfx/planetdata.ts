@@ -9,6 +9,18 @@ import { CubeBake } from './cubebake';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+/**
+ * The height a cell is drawn at (km). Land has a shallow shelf about it, and an island that is a single cell stands a little
+ * out of the sea: with deep water right beside it, what showed of one was smaller than a dot of the height map, and square.
+ */
+export function drawnHeight(grid: Pick<Grid, 'neighbors' | 'ncount'>, elevation: ArrayLike<number>, sea: number, i: number): number {
+  const e = elevation[i]!;
+  let land = 0;
+  for (let k = 0; k < grid.ncount[i]!; k++) if (elevation[grid.neighbors[i * 6 + k]!]! > sea) land++;
+  if (e <= sea) return land ? Math.max(e, sea - 0.7) : e;
+  return land < 2 ? Math.max(e, sea + 0.35) : e;
+}
+
 export class PlanetData {
   readonly bake: CubeBake;
   /** float: r = elevation (km), g = temperature (C), b = moisture 0..1, a = snow depth (m) */
@@ -72,7 +84,7 @@ export class PlanetData {
     for (let i = 0; i < n; i++) cloud += cells.cloud[i]!;
     const thicker = Math.max(1, Math.min(3.5, (0.22 * n) / Math.max(1, cloud)));
     // terrain and climate
-    if (land) fill(this.height, 0, cells.elevation);
+    if (land) made(this.height, 0, (i) => drawnHeight(this.grid, cells.elevation, cells.seaLevel, i));
     fill(this.height, 1, cells.temperature); fill(this.height, 2, cells.moisture); fill(this.height, 3, cells.snow); commit(this.height);
     fill(this.cover, 0, cells.vegetation); fill(this.cover, 1, cells.canopy); fill(this.cover, 2, cells.ash); fill(this.cover, 3, cells.lava); commit(this.cover);
     fill(this.life, 0, cells.fields); fill(this.life, 1, cells.reef, 0.5, 0.5); fill(this.life, 2, cells.bloom); fill(this.life, 3, cells.cloud, thicker); commit(this.life);
