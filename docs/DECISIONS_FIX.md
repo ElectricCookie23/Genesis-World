@@ -228,3 +228,18 @@ into the interface in place of written instructions.
 - The last figure of the strip (Animals) fell off the edge once the year grew long; the strip's gaps are a little tighter.
 - The tree of life, empty, is a small card that says what the tree will show (with the glossary's words), not a great
   dark pane over half the planet.
+
+## 2026-12-04 (night): the owner's long list, first half
+- **Now card names follow the age**: the far ages (Rings, Made Moons, Fleets, War Moons, Many Worlds) each have their
+  own name and text; "An industrial world" is only the engine age. A people that lost its engines is "A dark age", and
+  its On Earth line names the Bronze Age collapse and the fall of Rome instead of the Old Stone Age. An X closes the
+  card until the next stage.
+- **Figures explain themselves**: a click on a figure of the strip opens a card (value, recent course, what it means,
+  Earth's figure) with the graphs one link further, instead of opening the graphs panel.
+- **No "Life" tab**: the group is "Ecosystems", and "Seed life" is "Stir the vent chemistry", which is what it stands for.
+- **The tour** shows on the first mode chosen in a visit and is versioned (`genesis:toured` = '2'), because the mode is
+  remembered between visits and so `!was` hid it from anyone who had played before.
+- **Experiments are tiles**, grouped under drawn marks, each with a survey code; the chosen one opens in full above.
+- **Sky cards say who made a thing** (the town of its first event) or that nothing made it.
+- **Each step into the far future slows time to history speed** (until the sim spaces them out: HANDOFF item 8).
+- **Heavier type**: body 500, labels 700, brighter soft ink, glossary words bold in strong ink with a solid underline.

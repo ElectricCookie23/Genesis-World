@@ -8,6 +8,7 @@ import type { CosmosInfo } from '../sim/cosmos';
 import type { Archive, StarMessage } from '../sim/legacy';
 import type { LinkInfo } from '../sim/link';
 import type { StrangeInfo } from '../sim/strange';
+import type { Fig } from './figure';
 import type { FutureInfo } from '../sim/future';
 import type { IndustryInfo } from '../sim/industry';
 import type { Article, Atlas, IndexGroup, Lane, PastPlace, Records, Ref, Step } from '../sim/memory';
@@ -102,6 +103,8 @@ export interface UIState {
   predict: { tool: string; dir: -1 | 0 | 1 } | null;
   /** The "what is happening now" card is unfolded. */
   nowOpen: boolean;
+  /** The figure along the top whose card is open, and where it was clicked. */
+  figure: { key: Fig; x: number } | null;
   mobile: boolean;
   quality: 'low' | 'medium' | 'high' | 'ultra';
   musicVolume: number;
@@ -273,6 +276,7 @@ export const state: UIState = {
   stuck: null,
   pops: [],
   predict: null,
+  figure: null,
   nowOpen: (() => { try { return localStorage.getItem('genesis:now') === '1'; } catch { return true; } })(),
   mobile: false,
   quality: 'high',

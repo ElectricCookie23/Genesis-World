@@ -8,7 +8,7 @@ import { actions, togglePanel, update, useStore } from './store';
 import { Gloss } from './glossary';
 import css from './ui.module.css';
 
-const GROUP_NAME: Record<string, string> = { Ecological: 'Life', Environmental: 'Climate', Geological: 'Rock', Astronomical: 'Sky', Cosmic: 'Cosmos' };
+const GROUP_NAME: Record<string, string> = { Ecological: 'Ecosystems', Environmental: 'Climate', Geological: 'Rock', Astronomical: 'Sky', Cosmic: 'Cosmos' };
 
 function Stars({ n, of = 3 }: { n: number; of?: number }) {
   return <span class={css.stars} aria-label={`${n} of ${of} stars`}>{Array.from({ length: of }, (_, i) => <i key={i} class={i < n ? css.starOn : ''}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.5 5.4 5.9.7-4.4 4 1.2 5.8L10 14.8l-5.2 2.9L6 11.9l-4.4-4 5.9-.7z" fill={i < n ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" /></svg></i>)}</span>;
@@ -268,7 +268,7 @@ export function CampaignPanel() {
           <li><b>+15</b> a field question answered right · research requests as shown</li>
         </ul>
         <div class={css.toolGroup}><b>Nudges open</b><span class={css.sub}>{[...open].map((g) => GROUP_NAME[g] ?? g).join(', ') || 'none yet'}</span></div>
-        <p class={css.sub}>Cheap, local nudges cost 10 to 25 ◆; ones that change the whole world cost up to 60. Seed life costs {NUDGE_COST.life}.</p>
+        <p class={css.sub}>Cheap, local nudges cost 10 to 25 ◆; ones that change the whole world cost up to 60. Stirring the vent chemistry costs {NUDGE_COST.life}.</p>
         <p class={css.sub}>Ranks: {RANKS.map(([at, n]) => `${n} (${at})`).join(' · ')}.</p>
         <div class={css.feedActions} style={{ marginTop: '12px' }}>
           <button class={css.link} onClick={() => { update({ panel: 'tools' }); }}>open the nudges</button>

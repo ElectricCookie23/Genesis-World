@@ -448,7 +448,7 @@ export const TOOL_GROUPS: [string, string, [string, string, string][]][] = [
   ['Ecological', 'what lives where', [
     ['dying', 'Mass extinction', 'Lava floods, a sea without oxygen or a sudden ice age, drawn at random. Most kinds die, and many towns are left as ruins.'],
     ['plague', 'Disease outbreak', 'Sickness among the most crowded animals there.'],
-    ['life', 'Seed life', 'Start life early on a bare world, or scatter every plant across it.'],
+    ['life', 'Stir the vent chemistry', 'Feed the warm vents on the sea floor what the first cells need, so they appear sooner (on Earth, life probably began at such vents). On a world that already has plants, every kind spreads across the land.'],
     ['bloom', 'Make it bloom', 'Kind rains on one region: it turns green and food is easy. Who takes the most of it?'],
     ['drought', 'Drought', 'The rains stop in one region. Plants wither, and what eats them must move or go hungry.'],
   ]],
@@ -456,7 +456,7 @@ export const TOOL_GROUPS: [string, string, [string, string, string][]][] = [
 
 /** A short name for each group of tools (the tabs along the top of the panel). */
 const GROUP_TAB: Record<string, [string, string]> = {
-  Astronomical: ['Sky', ''], Cosmic: ['Cosmos', ''], Geological: ['Rock', ''], Environmental: ['Climate', ''], Ecological: ['Life', ''],
+  Astronomical: ['Sky', ''], Cosmic: ['Cosmos', ''], Geological: ['Rock', ''], Environmental: ['Climate', ''], Ecological: ['Ecosystems', ''],
 };
 
 const DESIGN_GENES: [number, string, number][] = [
@@ -703,8 +703,10 @@ export function Experiments() {
   const open = game ? unlockedGroups(s.campaign!.chapter) : null;
   // (the groups that can be used come first, so that the one open group of chapter 1 is not at the bottom)
   const shown = TOOL_GROUPS.filter(([g]) => !group || g === group).sort(([a], [b]) => (open ? Number(!open.has(a)) - Number(!open.has(b)) : 0));
+  // the chosen change: its group, id, name and what it does
+  const picked = (() => { for (const [g, , tools] of TOOL_GROUPS) for (const [id, name, what] of tools) if (id === s.tool) return [g, id, name, what] as const; return null; })();
   return (
-    <div class={`${css.panel} ${css.side}`}>
+    <div class={`${css.panel} ${css.side} ${css.lab}`}>
       <div class={css.head}><h2>Experiments</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none', tool: '' })}>✕</button></div>
       {!s.handsOff && (
         <div class={css.chronicleFilter} role="tablist" aria-label="Kinds of change">
@@ -717,27 +719,56 @@ export function Experiments() {
         </div>
       )}
       <div class={css.scroll}>
-        <p class={css.sub} style={{ margin: '0 0 6px' }}>Change one thing and watch what follows from it. Choose a change, then click the planet where it should happen. The chronicle records it and traces what it leads to.</p>
         {s.handsOff && <p class={css.sub}>Hands-off mode: the world runs untouched. Choose Experiment mode at the top left to make changes.</p>}
         {game && <div class={css.campBank}><span class={css.insight}>◆ {s.campaign!.insight}</span><span class={css.sub}>Insight to spend. Each nudge shows its price; more kinds open as the mission goes on.</span></div>}
-        {!s.handsOff && shown.map(([g, about, tools]) => (
-          <div key={g}>
-            <div class={css.toolGroup}><b>{GROUP_TAB[g]?.[0] ?? g}</b><span class={css.sub}>{about}</span>{open && !open.has(g) && <span class={css.campLocked}>opens later in the mission</span>}</div>
-            {tools.map(([id, name, what]) => (
-              <Fragment key={id}>
-                <button class={`${css.tool} ${s.tool === id ? css.toolOn : ''}`} aria-pressed={s.tool === id} disabled={!!open && (!open.has(g) || nudgePrice(s.campaign!, id) > s.campaign!.insight) && s.tool !== id} onClick={() => update({ tool: s.tool === id ? '' : id, predict: null })}>
-                  <span><b>{name}</b><span class={css.sub}><Gloss text={what} focus={false} /></span></span>
-                  <em>{s.tool === id ? 'click the planet · cancel' : open ? (open.has(g) ? `${nudgePrice(s.campaign!, id)} ◆${s.campaign!.discount === id ? ' (half price)' : ''}` : 'locked') : 'choose'}</em>
-                </button>
-                {s.tool === id && <Predict tool={id} />}
-              </Fragment>
-            ))}
+        {/* the chosen change, in full, above the tiles: what it does, the question to answer first, and where to put it */}
+        {!s.handsOff && picked && (
+          <div class={css.labPick}>
+            <div class={css.labPickHead}><span class={css.learnKick}>{GROUP_TAB[picked[0]]?.[0] ?? picked[0]} · chosen</span><button class={css.close} onClick={() => update({ tool: '', predict: null })} aria-label="Cancel this change">×</button></div>
+            <b>{picked[2]}</b>
+            <p><Gloss text={picked[3]} /></p>
+            <Predict tool={picked[1]} />
           </div>
+        )}
+        {!s.handsOff && !picked && <p class={css.labLead}>Change one thing and watch what follows. Choose a change, then click the planet where it should happen.</p>}
+        {!s.handsOff && shown.map(([g, about, tools]) => (
+          <section key={g} class={css.labGroup} data-group={g}>
+            <div class={css.labGroupHead}><span class={css.labGlyph} aria-hidden="true">{GROUP_GLYPH[g]}</span><b>{GROUP_TAB[g]?.[0] ?? g}</b><span class={css.sub}>{about}</span>{open && !open.has(g) && <span class={css.campLocked}>opens later in the mission</span>}</div>
+            <div class={css.labGrid}>
+              {tools.map(([id, name, what], i) => {
+                const locked = !!open && !open.has(g), dear = !!open && !locked && nudgePrice(s.campaign!, id) > s.campaign!.insight;
+                return (
+                  <button key={id} class={`${css.labTile} ${s.tool === id ? css.labTileOn : ''}`} aria-pressed={s.tool === id} disabled={(locked || dear) && s.tool !== id} title={what}
+                    onClick={() => update({ tool: s.tool === id ? '' : id, predict: null })}>
+                    <span class={css.labCode}>{(GROUP_TAB[g]?.[0] ?? g).slice(0, 3).toUpperCase()}-{String(i + 1).padStart(2, '0')}</span>
+                    <b>{name}</b>
+                    <span class={css.labShort}>{shortOf(what)}</span>
+                    <em>{s.tool === id ? 'now click the planet' : open ? (locked ? 'locked' : `${nudgePrice(s.campaign!, id)} ◆${s.campaign!.discount === id ? ' · half price' : ''}`) : ''}</em>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
         ))}
       </div>
     </div>
   );
 }
+
+/** A tile's line: the first sentence of what a change does, cut short if it runs on. */
+function shortOf(what: string): string {
+  const first = what.split(/(?<=[.:])\s/)[0]!.replace(/[.:]$/, '');
+  return first.length > 70 ? `${first.slice(0, first.lastIndexOf(' ', 66))}…` : first;
+}
+
+/** A drawn mark for each kind of change, at the head of its tiles. */
+const GROUP_GLYPH: Record<string, preact.JSX.Element> = {
+  Astronomical: <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></svg>,
+  Cosmic: <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="5" /><ellipse cx="12" cy="12" rx="10" ry="3.5" transform="rotate(-20 12 12)" /></svg>,
+  Geological: <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2.5 20l6.5-11 4 6 2.5-3.5L21.5 20z" /><path d="M7.4 11.7l1.6 1.3 1.4-1.6" /></svg>,
+  Environmental: <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z" /><path d="M12 9v7" /></svg>,
+  Ecological: <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-13 14-14 0 9-5 14-14 14z" /><path d="M5 19l8-8" /></svg>,
+};
 
 /** Before an experiment is placed: one question to answer first, and the science to read (docs/STYLE_GUIDE.md §3). */
 function Predict({ tool }: { tool: string }) {

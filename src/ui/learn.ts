@@ -2,6 +2,7 @@
 // from Earth, and the one question to predict before it is made; for each stage of a world what is happening, what
 // to watch for and what to try; and for each figure what it measures and why it matters.
 import type { Reading } from './store';
+import { FAR_ERA } from '../sim/history/eras';
 
 export type FigureKey = keyof Omit<Reading, 'year'>;
 
@@ -66,14 +67,28 @@ export const FIGURE_HELP: Record<FigureKey, string> = {
 /** What the visitor is looking at, by stage: what is happening, what to watch for, and what to try. */
 export interface StageNote { name: string; now: string; watch: string; try: string }
 
-export function stageNote(stage: string, settlements: number, era: number, industry: boolean): StageNote {
+/** The far ages (index from the first of them), each named for what this world's people have built. */
+const FAR_NOTE: StageNote[] = [
+  { name: 'The Age of Rings', now: 'The stations along the equator have been joined into a ring round the world. Ships come and go from it, not from the ground.', watch: 'The ring\'s line of lights at night, and the sky panel: click anything up there to see what it is and who built it.', try: 'Click the ring or a station to read whose it is.' },
+  { name: 'The Age of Made Moons', now: 'Moons are being built, not found: hollow worlds with farms inside, lived on by people who have never stood on the ground below.', watch: 'New moons in the sky, and the tides they raise on the shores.', try: 'Click a made moon to see who built it and when.' },
+  { name: 'The Age of Fleets', now: 'Fleets of ships hang above the world. Countries that once fought over rivers now fight over the space around the planet.', watch: 'Battles above the world in the event feed, and wreckage in orbit.', try: 'Follow a battle in the chronicle (C) back to what started it.' },
+  { name: 'The Age of War Moons', now: 'A weapon the size of a moon is built in orbit. What it can do to a whole world is the question every country now lives with.', watch: 'The worlds of this system in the sky panel: whether all of them are still there.', try: 'Open the chronicle (C) and read why it was built.' },
+  { name: 'The Age of Many Worlds', now: 'A gate has been opened, and worlds from elsewhere arrive in this system bringing their own plants and animals.', watch: 'New worlds in the sky, and strange plants and animals spreading near the gate.', try: 'Click an arriving world to read its name and what lives on it.' },
+];
+
+export function stageNote(stage: string, settlements: number, era: number, industry: boolean, ending = ''): StageNote {
   if (settlements > 0) {
-    if (industry) return { name: 'An industrial world', now: 'The thinking species burns fuel, builds machines and launches them into orbit. Its carbon warms the air.', watch: 'The climate tracker: warming, sea level and bad years. The orbit tracker: machines and crashes.', try: 'Experiments › Climate: pour in carbon or draw it out, and compare the bad years a century.' };
+    if (era >= FAR_ERA) return FAR_NOTE[Math.min(FAR_NOTE.length - 1, era - FAR_ERA)]!;
+    // a people that once had engines and lost them: not an industrial world any more, and not one starting fresh
+    if (ending === 'dark-age' || (industry && era < 6)) return { name: 'A dark age', now: 'The machines and great cities of an earlier time have fallen silent. Survivors farm among the ruins with the tools they can still mend.', watch: 'Ruins on the ground, and whether any country climbs back towards engines and orbit.', try: 'Open the chronicle (C) and trace the fall back to what caused it.' };
+    if (era >= 8) return { name: 'The space age', now: 'The thinking species launches machines into orbit and beyond. Its carbon warms the air while its satellites watch it happen.', watch: 'The climate tracker: warming, sea level and bad years. The sky: satellites, stations and crashes.', try: 'Experiments › Climate: pour in carbon or draw it out, and compare the bad years a century.' };
+    if (industry || era >= 6) return { name: 'An industrial world', now: 'The thinking species burns coal and oil to drive machines. Factories and railways spread, and its carbon begins to warm the air.', watch: 'The climate tracker: warming, sea level and bad years.', try: 'Experiments › Climate: pour in carbon or draw it out, and compare the bad years a century.' };
     if (era >= 4) return { name: 'Nations and trade', now: 'Settlements have grown into countries with borders, trade routes and wars. Ideas and inventions spread along the routes.', watch: 'Country names on the map, the event feed for wars and treaties, and the Peoples panel.', try: 'Open a country from the map to read its story, or press C for the chronicle.' };
+    if (era >= 2) return { name: 'Kilns and walls', now: 'Villages have become towns with kilns, metal tools and walls. Some keep records, and trade begins between them.', watch: 'Towns growing on the map, and the first wars in the event feed.', try: 'Read › Peoples: see each settlement and what it knows.' };
     return { name: 'The first settlements', now: 'A thinking species has learnt to make fire and stay in one place. Its villages grow where food and water are easy.', watch: 'Lights on the night side, and the settlements figure at top right.', try: 'Read › Peoples: see each settlement and what it knows.' };
   }
   switch (stage) {
-    case 'barren': return { name: 'A lifeless world', now: 'Only rock, water and air. Volcanoes, rain and the slow drift of continents shape the surface, and the chemistry of the sea is getting ready.', watch: 'The colour of the sea and the ice at the poles.', try: 'Speed up time, or Experiments › Life: seed life and see where it takes hold.' };
+    case 'barren': return { name: 'A lifeless world', now: 'Only rock, water and air. Volcanoes, rain and the slow drift of continents shape the surface, and the chemistry of the sea is getting ready.', watch: 'The colour of the sea and the ice at the poles.', try: 'Speed up time, or Experiments › Ecosystems: stir the vent chemistry and see where the first cells take hold.' };
     case 'microbes': return { name: 'Microbial life', now: 'Single cells live in the sea. Some have begun to use sunlight to make food, and give off oxygen as waste.', watch: 'The oxygen figure: it climbs very slowly at first, over hundreds of millions of years.', try: 'Speed up time to see when oxygen builds up and the sea changes colour.' };
     case 'algae': return { name: 'Algae seas', now: 'Green algae fill the shallow seas. They are filling the air with oxygen, which will let larger animals breathe.', watch: 'Oxygen rising, and green spreading from the coasts onto the land.', try: 'Experiments › Climate: warm or cool the world and see what happens to the algae.' };
     default: return { name: 'A living world', now: 'Animals have evolved. Each species competes, migrates and adapts. When conditions change, some branch into new species and others die out.', watch: 'The number of species, the tree of life (T), and extinctions in the feed.', try: 'Click an animal to follow it, or Experiments › Sky: send a meteor and watch who survives.' };
@@ -128,8 +143,10 @@ export function eventScience(type: string, key?: string | number): string | unde
 
 /** When the same thing happened on Earth: one line for where this world has got to, so every stage is set beside the
  *  one real history we know. */
-export function earthNow(stage: string, settlements: number, era: number): string {
+export function earthNow(stage: string, settlements: number, era: number, industry = false, ending = ''): string {
   if (settlements > 0) {
+    if (era >= FAR_ERA) return 'nothing yet: no people on Earth has gone this far. This is one possible future, not a forecast.';
+    if (ending === 'dark-age' || (industry && era < 6)) return 'nothing quite like it: Earth has never lost an industrial civilisation. The nearest are the Bronze Age collapse, around 1177 BCE, and the fall of the Western Roman Empire in 476 CE.';
     return [
       'the Old Stone Age: hunters and gatherers, before about 12,000 years ago.',
       'the first farms and villages, about 10,000 years ago.',

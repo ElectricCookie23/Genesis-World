@@ -32,9 +32,9 @@ export interface Chapter {
 const CROWD = 30;
 
 export const CHAPTERS: Chapter[] = [
-  { id: 'spark', title: 'The first spark', brief: 'This world has water, warmth from its star and the chemistry of rock and sea. On Earth, life began within a few hundred million years of the oceans forming, probably at hot vents on the sea floor.', objective: 'Life appears in the sea.', helps: 'Wait and watch, or spend Insight on Seed life (Life tab) to start it at once.', unlocks: ['Ecological'] },
+  { id: 'spark', title: 'The first spark', brief: 'This world has water, warmth from its star and the chemistry of rock and sea. On Earth, life began within a few hundred million years of the oceans forming, probably at hot vents on the sea floor.', objective: 'Life appears in the sea.', helps: 'Wait and watch, or spend Insight on Stir the vent chemistry (Ecosystems tab) to start it at once.', unlocks: ['Ecological'] },
   { id: 'breath', title: 'A breath of oxygen', brief: 'Some microbes learn to make food from sunlight, and give off oxygen as waste. On Earth this filled the air over hundreds of millions of years: the Great Oxidation Event, 2.4 billion years ago.', objective: 'Algae fill the seas, or oxygen reaches 5% of the air.', helps: 'Speed up time. Warmer, wetter worlds grow algae faster.', unlocks: ['Environmental'] },
-  { id: 'green', title: 'Green land', brief: 'With oxygen comes an ozone layer that blocks harsh ultraviolet light, and plants can live on dry land. Their roots break rock into soil.', objective: 'The ozone layer forms, then a tenth of the land is green.', helps: 'Run time fast while the sea\'s algae fill the air with oxygen. Once the ozone layer is up, seed life or make land bloom; avoid freezing the world.', unlocks: ['Geological'] },
+  { id: 'green', title: 'Green land', brief: 'With oxygen comes an ozone layer that blocks harsh ultraviolet light, and plants can live on dry land. Their roots break rock into soil.', objective: 'The ozone layer forms, then a tenth of the land is green.', helps: 'Run time fast while the sea\'s algae fill the air with oxygen. Once the ozone layer is up, spread plants with the vent chemistry, or make land bloom; avoid freezing the world.', unlocks: ['Geological'] },
   { id: 'ashore', title: 'Out of the water', brief: 'Animals follow the plants ashore. On Earth, fish with sturdy fins crawled onto land about 375 million years ago, and every land animal descends from them.', objective: 'An animal spends most of its life on land.', helps: 'Lower the sea to give shallow-water animals more shore; plants on land feed the first land animals.', unlocks: [] },
   { id: 'crowd', title: 'A crowded world', brief: 'Species split when populations are cut off from one another by seas, mountains or climate. Many separate habitats make many species.', objective: `${CROWD} kinds of animal alive at once.`, helps: 'Raise mountains or sink land to split habitats. Disasters set evolution back, but survivors fill the gaps.', unlocks: ['Astronomical'] },
   { id: 'fires', title: 'Minds and fire', brief: 'Large brains cost a lot of energy and pay off for social animals that must remember, plan and cooperate. One such species learns to keep a fire and stay in one place.', objective: 'A thinking species founds its first settlement.', helps: 'Keep the world stable: crises wipe out the large, slow-breeding animals that minds evolve in.', unlocks: [] },
@@ -397,8 +397,8 @@ export function nextQuestion(c: CampaignRecord): Question | null {
 
 /** The nudge the field team suggests when a chapter has not moved for a while. */
 export const STUCK_HELP: Record<string, { tool: string; says: string }> = {
-  spark: { tool: 'life', says: 'Seed life in the sea, and it will take hold at once.' },
-  breath: { tool: 'life', says: 'Seed life to spread algae across the shallows.' },
+  spark: { tool: 'life', says: 'Stir the vent chemistry, and the first cells appear at once.' },
+  breath: { tool: 'life', says: 'Stir the vent chemistry to spread algae across the shallows.' },
   green: { tool: 'life', says: 'Scatter seeds on every shore: land plants start in many places at once instead of creeping from one coast.' },
   ashore: { tool: 'drain', says: 'Lower the sea: shallows become shore, and animals at the water\'s edge spend more of their lives on land.' },
   crowd: { tool: 'mountain', says: 'Raise mountains to split a habitat in two: separated populations become separate species.' },

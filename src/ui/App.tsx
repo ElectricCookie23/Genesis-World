@@ -1,7 +1,9 @@
 import { BEFORE_HISTORY, SPEEDS } from '../shared/protocol';
 import { ERAS } from '../sim/history/eras';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { actions, togglePanel, useStore, type Panel } from './store';
+import { actions, togglePanel, update, useStore, type Panel } from './store';
+import type { ComponentChildren } from 'preact';
+import { FigureCard, type Fig } from './figure';
 import { Icon, type IconName } from './icons';
 import { worldLook } from '../render/gfx/look';
 import { GoalMarker, Goals } from './goals';
@@ -61,6 +63,18 @@ function Trend({ dir, good = 1 }: { dir: number; good?: number }) {
   if (!dir) return <i class={css.trend} aria-hidden="true" />;
   const tone = good === 0 ? '' : dir * good > 0 ? css.trendUp : css.trendDown;
   return <i class={`${css.trend} ${tone}`} aria-hidden="true">{dir > 0 ? '▲' : '▼'}</i>;
+}
+
+/** One figure of the strip: a click opens its card (what it means), a second click closes it. */
+function Figure({ k, title, children }: { k: Fig; title: string; children: ComponentChildren }) {
+  const open = useStore().figure?.key === k;
+  return (
+    <span role="button" tabIndex={0} class={open ? css.figOpen : ''} aria-expanded={open} title={`${title} (click: what it means)`}
+      onClick={(e) => update({ figure: open ? null : { key: k, x: (e.currentTarget as HTMLElement).getBoundingClientRect().left } })}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); update({ figure: open ? null : { key: k, x: (e.currentTarget as HTMLElement).getBoundingClientRect().left } }); } }}>
+      {children}
+    </span>
+  );
 }
 
 /** One thing on the rail: its mark over its name, lit while its panel is open. */
@@ -136,16 +150,16 @@ export function App() {
             </div>
             <ModeSwitch /><HelpButton />
             {st && (
-              <div class={css.stats} data-tour="stats" role="button" tabIndex={0} title="Open the graphs" onClick={() => togglePanel('graphs')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePanel('graphs'); } }}>
-                <span title={FIGURE_HELP.temp}><i class={css.figHead}>Temperature<Spark of="temp" /></i><b><Dial value={st.meanTemp} lo={-30} hi={50} /><Num value={st.meanTemp} format={(n) => `${n.toFixed(1)} °C`} /><Trend dir={tTemp} good={0} /></b></span>
-                <span title={FIGURE_HELP.oxygen}><i class={css.figHead}>Oxygen<Spark of="oxygen" /></i><b><Dial value={st.oxygen * 100} lo={0} hi={35} /><Num value={st.oxygen * 100} format={(n) => `${n.toFixed(1)}%`} /><Trend dir={tOx} good={0} /></b></span>
-                <span title={FIGURE_HELP.ice}>Ice<b><Dial value={st.iceFraction * 100} lo={0} hi={100} /><Num value={st.iceFraction * 100} format={(n) => `${n.toFixed(0)}%`} /><Trend dir={tIce} good={0} /></b></span>
-                <span title={FIGURE_HELP.species}><i class={css.figHead}>Species<Spark of="species" /></i><b><Num value={st.livingSpecies} format={(n) => n.toFixed(0)} /><Trend dir={tSp} /></b></span>
-                <span title={FIGURE_HELP.pop}><i class={css.figHead}>Animals<Spark of="pop" /></i><b><Num value={st.population} format={bigNumber} /><Trend dir={tPop} /></b></span>
-                {st.settlements > 0 && <span title={FIGURE_HELP.towns}>Settlements<b><Num value={st.settlements} format={(n) => n.toFixed(0)} /><Trend dir={tTowns} /></b></span>}
+              <div class={css.stats} data-tour="stats" role="group" aria-label="The world's figures: click one to see what it means">
+                <Figure k="temp" title={FIGURE_HELP.temp}><i class={css.figHead}>Temperature<Spark of="temp" /></i><b><Dial value={st.meanTemp} lo={-30} hi={50} /><Num value={st.meanTemp} format={(n) => `${n.toFixed(1)} °C`} /><Trend dir={tTemp} good={0} /></b></Figure>
+                <Figure k="oxygen" title={FIGURE_HELP.oxygen}><i class={css.figHead}>Oxygen<Spark of="oxygen" /></i><b><Dial value={st.oxygen * 100} lo={0} hi={35} /><Num value={st.oxygen * 100} format={(n) => `${n.toFixed(1)}%`} /><Trend dir={tOx} good={0} /></b></Figure>
+                <Figure k="ice" title={FIGURE_HELP.ice}>Ice<b><Dial value={st.iceFraction * 100} lo={0} hi={100} /><Num value={st.iceFraction * 100} format={(n) => `${n.toFixed(0)}%`} /><Trend dir={tIce} good={0} /></b></Figure>
+                <Figure k="species" title={FIGURE_HELP.species}><i class={css.figHead}>Species<Spark of="species" /></i><b><Num value={st.livingSpecies} format={(n) => n.toFixed(0)} /><Trend dir={tSp} /></b></Figure>
+                <Figure k="pop" title={FIGURE_HELP.pop}><i class={css.figHead}>Animals<Spark of="pop" /></i><b><Num value={st.population} format={bigNumber} /><Trend dir={tPop} /></b></Figure>
+                {st.settlements > 0 && <Figure k="towns" title={FIGURE_HELP.towns}>Settlements<b><Num value={st.settlements} format={(n) => n.toFixed(0)} /><Trend dir={tTowns} /></b></Figure>}
                 {/* the climate and orbit trackers: their headline here, the rest in the graphs */}
-                {st.woes && (st.woes.total > 0 || Math.abs(st.woes.warming) > 0.5) && <span title={FIGURE_HELP.extremes}>Warming<b class={st.woes.warming > 2 ? css.hot : ''}>{st.woes.warming >= 0 ? '+' : '−'}{Math.abs(st.woes.warming).toFixed(1)} °C</b></span>}
-                {s.industry && s.industry.launchedAt >= 0 && <span>In orbit<b>{bigNumber(s.industry.satellites)}</b></span>}
+                {st.woes && (st.woes.total > 0 || Math.abs(st.woes.warming) > 0.5) && <Figure k="warming" title={FIGURE_HELP.extremes}>Warming<b class={st.woes.warming > 2 ? css.hot : ''}>{st.woes.warming >= 0 ? '+' : '−'}{Math.abs(st.woes.warming).toFixed(1)} °C</b></Figure>}
+                {s.industry && s.industry.launchedAt >= 0 && <Figure k="orbit" title="Machines in orbit">In orbit<b>{bigNumber(s.industry.satellites)}</b></Figure>}
               </div>
             )}
           </header>
@@ -221,7 +235,7 @@ export function App() {
       {s.welcome && !s.opening && !s.film && <ModeChooser />}
       {s.tour >= 0 && !s.welcome && !s.opening && !s.film && <Tour zoom={zoom} />}
       <TermTip />
-      {!s.opening && !s.film && !s.walking && !s.welcome && <NewIdea />}
+      {!s.opening && !s.film && !s.walking && !s.welcome && <><NewIdea /><FigureCard /></>}
       {!s.opening && !s.film && <ToolCursor zoom={zoom} />}
       {!s.opening && !s.film && <CampaignCards />}
       {s.film && <FilmOverlay />}

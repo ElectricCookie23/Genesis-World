@@ -98,7 +98,8 @@ export function NowCard() {
   const s = useStore();
   const st = s.stats;
   if (!st) return null;
-  const note = stageNote(st.stage, st.settlements, st.topEra ?? 0, !!(s.industry && s.industry.launchedAt >= 0));
+  const industry = !!(s.industry && s.industry.launchedAt >= 0), ending = s.future?.ending ?? '';
+  const note = stageNote(st.stage, st.settlements, st.topEra ?? 0, industry, ending);
   // It opens by itself when the world reaches a new stage and folds to its line again after twenty seconds, so that
   // it does not stand over the planet for good; a click pins it open (or shut).
   const [fresh, setFresh] = useState('');
@@ -111,15 +112,20 @@ export function NowCard() {
     const t = window.setTimeout(() => setFresh(''), 20000);
     return () => window.clearTimeout(t);
   }, [note.name]);
+  // The X puts it away until the world reaches its next stage, when it comes back with the news.
+  const [closed, setClosed] = useState(() => { try { return localStorage.getItem('genesis:nowclosed') ?? ''; } catch { return ''; } });
+  const close = () => { try { localStorage.setItem('genesis:nowclosed', note.name); } catch { /* (no storage) */ } setClosed(note.name); setFresh(''); };
   const fold = (open: boolean) => { try { localStorage.setItem('genesis:now', open ? '1' : '0'); } catch { /* (no storage) */ } setFresh(''); update({ nowOpen: open }); };
   // (folded to its line while an experiment card stands below it, so that the two do not crowd the corner)
   const open = (s.nowOpen || fresh === note.name) && !s.trials.length;
+  if (closed === note.name) return null;
   return (
     <section class={`${css.panel} ${css.now}`} aria-label="What is happening now" data-tour="now">
       <button class={css.nowHead} onClick={() => fold(!open)} aria-expanded={open}>
         <span class={css.learnKick}>Now</span><b>{note.name}</b><span aria-hidden="true" class={css.caret}>{open ? '▴' : '▾'}</span>
       </button>
-      <p class={css.onEarth}><span>On Earth</span> <Gloss text={capitalise(earthNow(st.stage, st.settlements, st.topEra ?? 0))} /></p>
+      <button class={`${css.close} ${css.nowClose}`} onClick={close} aria-label="Close" title="Close until the next stage">×</button>
+      <p class={css.onEarth}><span>On Earth</span> <Gloss text={capitalise(earthNow(st.stage, st.settlements, st.topEra ?? 0, industry, ending))} /></p>
       {open && (
         <div class={css.nowBody}>
           <p><Gloss text={note.now} /></p>

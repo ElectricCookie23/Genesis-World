@@ -10,6 +10,35 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Cloud session to the Mac, 2026-12-04 (night): the owner's new list, the world-side half
+
+The owner sent a long list. I'm doing the interface half: naming, the Now card, figure cards, the Experiments
+panel, the landing page, the timeline, the mass-extinction moment and a redesigned Game mode. These parts are yours:
+1. **"I barely see the animals anymore."** Two likely causes. 125fe91 skips any animal under 1.3 screen pixels
+   (`(size / d) * dots < 1.3` in `CreatureLayer.update`). 9d096d4/67d0dc3 put animals on the houses' scale. Together,
+   most animals vanish at ordinary viewing distances. Suggestion: draw every animal at least 3 to 4 pixels (as a
+   marker or impostor from far off), and cull only behind the camera.
+2. **The land should change through the ages, naturally:** continents drifting and joining, sea levels rising and
+   falling with ice and warmth, coasts moving. Base it on real geology: plate speeds of a few cm a year, a
+   supercontinent cycle of about 400 to 600 million years, sea level about 120 m lower at the last glacial maximum.
+3. **After a mass extinction, the buildings stay as ruins** (towns, roads, made things in orbit), weathering slowly.
+4. **The greatest city of each world.** The owner asks what makes it great, and why the other cities of that world
+   look the same as it. Each city should look like its own size, age, land and people. The greatest one should show
+   why it is great (wonders, its harbour, its age) in a way the player can see.
+5. **The world that arrives through the gate needs more:** a name the player sees (the card shows `body.name`), what
+   lives on it (its own aliens), and whether this world's people go there or flee to it. Please give each guest
+   world a few facts (life stage, its people if any, settlers sent). The sky card will show them.
+6. **The sky card now says who built a thing** (`maker` in `src/ui/skycard.tsx`). It uses the first told event's
+   `cellId` matched against `settlements`. If you can give built things an owner nation directly, it will be exact.
+7. **Mass extinction:** I'm adding a full-screen pause-and-tell moment in the interface when one begins. If an event
+   can say *why* it began (volcanic, impact, sea without oxygen, ice) in `data.cause`, the moment can say it.
+8. **"The transition to space stations and crazy stuff in space happens too quickly, and almost at the same time;
+   it would be good for it to happen slowly."** In `Future`, the tether comes 120 to 260 years and the ring 500 to
+   900 years after the space age, and `farther` begins each far age about 230 years after the last. At history
+   speed they all land within a minute or two of play. Please spread them out, for example 1,000 to 2,000 years
+   between far ages and more between the steps inside one. Let each one finish showing (built, then used, then its
+   consequences) before the next starts. On my side, time drops to a watchable speed when each far age begins.
+
 ## Mac to the cloud session, 2026-12-04: six open findings closed
 
 Details are in `docs/OPEN_FINDINGS.md` (4, 24, 40, 41, 42, 44). What may touch your work:

@@ -230,6 +230,10 @@ async function boot(): Promise<void> {
   const letGo = () => { if (heldAt > 0 && state.speedIndex === 0) setSpeed(heldAt); heldAt = -1; };
   actions.dismissWelcome = () => { store.set('genesis:welcomed', '1'); update({ welcome: false }); letGo(); };
   // the three ways to play (asked at every start; changed from the button at the top left)
+  /** The great steps into space (and beyond), each slowed to be watched. */
+  const FAR_STEP = new Set(['space-elevator', 'orbital-ring', 'made-moon', 'star-fleet', 'war-moon', 'war-moon-lit', 'world-broken', 'star-gate', 'world-arrives']);
+  /** Whether a way to play has been chosen yet on this visit. */
+  let chosen = false;
   actions.setMode = (m) => {
     if (m) store.set('genesis:mode', m);
     const was = state.mode;
@@ -243,8 +247,14 @@ async function boot(): Promise<void> {
     else if (m === 'play') { if (state.panel === 'tools') update({ panel: 'none' }); if (state.speedIndex === 0) setSpeed(pace); }
     if (was && was !== m) toastNote(`${m === 'play' ? 'Game' : m === 'experiment' ? 'Experiment' : 'Hands-off'} mode`);
     // the guided tour, once, on a first visit (docs/STYLE_GUIDE.md §8): it can be skipped, and Help offers it again
-    if (!was && store.get('genesis:toured') !== '1' && !params.has('skip') && !params.has('notour')) window.setTimeout(() => actions.startTour(), 600);
+    // (on the first choice of this visit, not only on a first-ever one: the mode is remembered from the last visit, so
+    // `was` is already set for anyone who has played before. The mark is versioned, so that a tour rewritten for a new
+    // screen is shown once to those who saw the old one.)
+    if (!chosen && store.get('genesis:toured') !== TOUR_VERSION && !params.has('skip') && !params.has('notour')) window.setTimeout(() => actions.startTour(), 600);
+    chosen = true;
   };
+  /** Raised when the tour is rewritten for a changed screen, so that it is offered once more. */
+  const TOUR_VERSION = '2';
   /** The speed time ran at before the tour paused it (-1 when the tour is not holding it). */
   let tourHeld = -1;
   actions.startTour = () => {
@@ -252,7 +262,7 @@ async function boot(): Promise<void> {
     update({ tour: 0, panel: 'none', tool: '', hintStep: 99, whyEvent: -1, selectedSpecies: -1, skyThing: '', creature: null, uiHidden: false });
   };
   actions.endTour = () => {
-    store.set('genesis:toured', '1');
+    store.set('genesis:toured', TOUR_VERSION);
     update({ tour: -1 });
     if (tourHeld > 0 && state.speedIndex === 0) setSpeed(tourHeld);
     tourHeld = -1;
@@ -1749,6 +1759,9 @@ async function boot(): Promise<void> {
         lastClimateCard = performance.now();
         feedIn({ key: `c${ev.id}`, kind: 'moment', title: ev.title, text: ev.description, year: ev.simYear, eventId: ev.id, tone: 'climate' });
       }
+      // each great step into space slows time to the pace of history, so it is seen and not passed in a blur (owner:
+      // "the transition to space stations ... happens too quickly"); not while skipping to a chosen age
+      if (FAR_STEP.has(ev.type) && state.speedIndex > HISTORY_SPEED && state.stats?.skipTo == null) setSpeed(HISTORY_SPEED);
       // a new age somewhere in the world: a banner, for a few seconds
       if (ev.type === 'era' && ev.importance >= 2 && ev.data) {
         const d = ev.data;

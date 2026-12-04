@@ -64,8 +64,30 @@ export function skyStory(id: string, s: Known): SkyStory {
   return { name: 'It has gone', kind: '', text: 'It is no longer in the sky.', facts: [], events: [] };
 }
 
+/** Things in the sky that this world's people built, and things that formed with no one making them. */
+const BUILT = new Set(['satellites', 'works', 'made', 'war', 'gate', 'fleet']);
+const NATURAL = new Set(['star', 'sun2', 'moon', 'comet', 'rogue', 'ring']);
+
+/** Who made it, and since when: the first event told about it names the town it was built from. */
+function maker(id: string, t: SkyStory, s: UIState): [string, string][] {
+  const what = id.split(':')[0]!;
+  if (what === 'visitors') return [['built by', 'people of another star']];
+  if (what === 'body') {
+    const b = s.cosmos?.bodies[Number(id.split(':')[1])];
+    if (b?.guest) return [['came from', 'another star, brought through the gate']];
+    if (b && !b.broken) return [['made by', 'no one: it formed with the star']];
+  }
+  if (NATURAL.has(what)) return [['made by', 'no one: it formed naturally']];
+  if (!BUILT.has(what)) return [];
+  const first = what === 'satellites'
+    ? s.events.find((e) => e && e.type === 'milestone' && e.data?.key === 'space-age')
+    : s.events.find((e) => e && t.events.includes(e.type));
+  const town = first && s.settlements.find((x) => x.cell === first.cellId);
+  return [['built by', town ? `the people of ${town.name}` : 'this world\'s people'], ...(first ? [['since', formatYear(first.simYear)] as [string, string]] : [])];
+}
+
 export function SkyCard() {
-  const s = useStore(), t = skyStory(s.skyThing, s);
+  const s = useStore(), t = skyStory(s.skyThing, s), who = maker(s.skyThing, t, s);
   // (an event can be a hole in the list: those not told yet)
   const told = s.events.filter((e) => e && t.events.includes(e.type)).slice(-3).reverse();
   return (
@@ -76,7 +98,7 @@ export function SkyCard() {
       </div>
       <div class={css.sub}>{t.kind}</div>
       <div class={css.desc} style={{ marginTop: '8px' }}>{t.text}</div>
-      {t.facts.length > 0 && <div class={css.kv}>{t.facts.map(([k, v]) => <><span>{k}</span><b>{v}</b></>)}</div>}
+      {(who.length > 0 || t.facts.length > 0) && <div class={css.kv}>{[...who, ...t.facts].map(([k, v]) => <><span>{k}</span><b>{v}</b></>)}</div>}
       {told.length > 0 && <div class={css.sub} style={{ margin: '10px 0 2px' }}>What happened</div>}
       {told.map((e) => <div key={e.id}><button class={css.link} onClick={() => update({ whyEvent: e.id })}>{e.title}</button><span class={css.sub}>{formatYear(e.simYear)}</span></div>)}
       <div style={{ marginTop: '12px' }}><button class={css.link} onClick={() => update({ skyThing: '' })}>back to the world</button></div>

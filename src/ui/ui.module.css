@@ -774,3 +774,60 @@
 .stats b { font-size: 17px; }
 .strip { gap: 12px; }
 .title { letter-spacing: 0.16em; }
+
+/* ---- Heavier type throughout (owner, 4 Dec): body text at 500, labels and buttons at 700, soft ink brighter, and the
+   underlined words of the glossary in strong ink and bold, so they stand out from the text round them rather than
+   fading into it. */
+:root { --ink-soft: color-mix(in oklab, var(--e-ink) 80%, var(--e-ground)); }
+body { font-weight: 500; }
+.term { color: var(--ink-strong); font-weight: 700; border-bottom: 2px solid color-mix(in oklab, var(--learn) 85%, transparent); text-decoration: none; }
+.term:hover, .term:focus-visible { color: var(--learn); border-bottom-color: var(--learn); }
+.onEarth { font-size: 13px; color: var(--ink); }
+.rail button, .clock .speeds button, .stats > span, .narration small, .skip, .btn, .tourBtn, .modeButton, .link, .tabs button { font-weight: 700; }
+.stats b, .year { font-weight: 600; }
+.title { font-weight: 600; }
+.entry .what, .article, .step p, .card .desc, .narration p, .narration { font-weight: 500; }
+.head h2 { font-weight: 700; }
+.now { position: relative; }
+.nowHead { padding-right: 40px; }
+.nowClose { position: absolute; top: 3px; right: 4px; opacity: 0.75; font-size: 18px; line-height: 1; padding: 6px 9px; font-weight: 700; }
+.nowClose:hover, .nowClose:focus-visible { opacity: 1; color: var(--accent); }
+
+/* ---- The card a figure opens (in place of the graphs): under the strip, by the figure clicked. */
+.stats > span:hover { color: var(--ink-strong); background: color-mix(in oklab, var(--accent) 8%, transparent); }
+.stats > span:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.stats > span.figOpen { color: var(--ink-strong); box-shadow: inset 0 -3px 0 var(--accent); background: color-mix(in oklab, var(--accent) 10%, transparent); }
+.figCard { position: fixed; top: calc(var(--strip) + 10px); width: 320px; box-sizing: border-box; padding: 10px 14px 12px; z-index: 30; border-radius: 0; clip-path: var(--chamfer); background-color: rgb(6 8 12 / 0.94); box-shadow: inset 3px 0 0 var(--accent); animation: fade 0.25s ease both; }
+.figCard p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.45; }
+.figCard .onEarth { padding: 0; margin-top: 8px; }
+.figCard .link { margin-top: 10px; display: inline-block; color: var(--accent); }
+.figCardHead { display: flex; align-items: center; justify-content: space-between; }
+.figCardHead .learnKick { margin: 0; color: var(--accent); }
+.figCardValue { display: block; margin-top: 2px; font: 600 26px/1.1 var(--display); letter-spacing: 0.03em; color: var(--ink-strong); }
+
+/* ---- Experiments as tiles (owner: no list). A wider panel; each kind of change under its drawn mark; each change a
+   chamfered tile with a survey code, its name in heavy caps and one line; the chosen one opened in full above. */
+.side.lab { width: min(600px, calc(100vw - var(--rail) - 40px)); }
+.labLead { margin: 0 0 10px; font-size: 14px; color: var(--ink); }
+.labGroup { margin: 4px 0 14px; }
+.labGroupHead { display: flex; align-items: center; gap: 9px; margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid color-mix(in oklab, var(--accent) 30%, transparent); }
+.labGroupHead b { font: 700 15px/1 var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-strong); }
+.labGroupHead .sub { flex: 1; }
+.labGlyph { color: var(--accent); display: inline-flex; }
+.labGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.labTile { all: unset; cursor: pointer; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; min-height: 112px; padding: 10px 12px 9px; clip-path: var(--chamfer);
+  background: linear-gradient(160deg, color-mix(in oklab, var(--accent) 9%, rgb(255 255 255 / 0.03)), rgb(255 255 255 / 0.02)); box-shadow: inset 0 2px 0 color-mix(in oklab, var(--accent) 55%, transparent); transition: background 0.15s, transform 0.15s; }
+.labTile:hover:not(:disabled), .labTile:focus-visible { background: color-mix(in oklab, var(--accent) 18%, rgb(255 255 255 / 0.03)); transform: translateY(-1px); outline: none; }
+.labTile:disabled { cursor: not-allowed; opacity: 0.4; }
+.labTile b { font: 700 14px/1.15 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-strong); }
+.labCode { font: 700 10px/1 var(--display); letter-spacing: 0.2em; color: var(--accent); }
+.labShort { font-size: 12.5px; line-height: 1.35; color: var(--ink-soft); flex: 1; }
+.labTile em { font: 700 10.5px/1 var(--display); font-style: normal; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); min-height: 10px; }
+.labTileOn { background: var(--accent) !important; }
+.labTileOn b, .labTileOn .labShort, .labTileOn .labCode, .labTileOn em { color: var(--dark, #06080c); }
+.labPick { position: sticky; top: 0; z-index: 2; margin: 0 0 14px; padding: 10px 14px 12px; clip-path: var(--chamfer); background: rgb(6 8 12 / 0.97); box-shadow: inset 3px 0 0 var(--accent), inset 0 0 0 1px color-mix(in oklab, var(--accent) 35%, transparent); }
+.labPick > b { display: block; font: 700 19px/1.15 var(--display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-strong); margin-top: 2px; }
+.labPick > p { margin: 6px 0 8px; font-size: 13.5px; line-height: 1.45; }
+.labPickHead { display: flex; justify-content: space-between; align-items: center; }
+.labPickHead .learnKick { margin: 0; color: var(--accent); }
+.labPick .predict { margin: 0; border: none; border-radius: 0; }
