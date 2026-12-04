@@ -76,10 +76,10 @@ export function SitePanel() {
               {[...bands].reverse().map((b, i) => {
                 const t = d.towns[b.town]!;
                 return (
-                  <div key={i} class={css.when} style={{ color: '#cfc9bd', margin: '0 0 5px', display: 'flex', gap: '7px' }}>
+                  <div key={i} class={css.when} style={{ color: 'var(--ink-soft)', margin: '0 0 5px', display: 'flex', gap: '7px' }}>
                     <span style={{ flex: 'none', width: '11px', height: '11px', marginTop: '3px', background: b.fill, border: '1px solid #ffffff40', borderRadius: '2px' }} />
                     <span style={{ minWidth: 0 }}>
-                      <span style={{ color: '#f2eee4' }}>{t.name}</span>, {formatYear(b.layer.year).toLowerCase()} ({yearsAgo(Math.max(0, Math.round(year - b.layer.year)))}): {b.words}.
+                      <span style={{ color: 'var(--ink-strong)' }}>{t.name}</span>, {formatYear(b.layer.year).toLowerCase()} ({yearsAgo(Math.max(0, Math.round(year - b.layer.year)))}): {b.words}.
                       {b.layer.eventId >= 0 && <> <button class={css.link} style={{ marginRight: 0 }} onClick={() => update({ whyEvent: b.layer.eventId })}>{b.layer.cause}</button></>}
                     </span>
                   </div>

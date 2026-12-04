@@ -49,74 +49,58 @@ with a date or a place.
 
 ## 5. Design tokens
 
-All tokens are defined once on `.root` in `src/ui/ui.module.css`. Use the variable, not the raw value.
+All tokens are defined once at the top of `src/ui/ui.module.css`. Use the variable, not the raw value.
 
-### Colour
+**The interface takes its colour from the world.** `--hue` is the hue of this world's own sky (`hueOf` in `layout.ts`, set
+by `App`). Every surface, ink and accent is an `oklch()` of that hue at a fixed lightness, so each world looks its own
+and text reads the same on all of them.
 
-| Token | Value | Use |
-|---|---|---|
-| `--ink` | `#ece7db` | Body text |
-| `--ink-strong` | `#fff4e0` | Titles, headlines on cards |
-| `--ink-soft` | `rgba(236,231,219,0.68)` | Secondary text, labels |
-| `--accent` | `#e9c98d` | The one highlight colour: active buttons, links, the tour spotlight |
-| `--accent-soft` | `rgba(233,201,141,0.16)` | Accent backgrounds |
-| `--learn` | `#9fd8c8` | Educational content: the science, Earth examples, the "Now" card |
-| `--learn-soft` | `rgba(159,216,200,0.12)` | Backgrounds of learning blocks |
-| `--good` | `#8fe3a0` | A change that is good for life |
-| `--bad` | `#ff8f7a` | A change that is bad for life, climate warnings |
-| `--glass` | gradient, see `.panel` | Panel background |
-| `--line` | `rgba(255,255,255,0.09)` | Panel borders and rules |
+| Token | Use |
+|---|---|
+| `--surface`, `--raised`, `--line` | Panels and the frame; hovered or chosen things; rules and borders |
+| `--ink-strong`, `--ink`, `--ink-soft` | Titles; text; labels and secondary text |
+| `--accent`, `--accent-soft`, `--on-accent` | The one highlight colour, a wash of it, and text set on it |
+| `--learn`, `--learn-soft` | What is learnt (the science, the "Now" card) and the Insight it earns: the hue across from the sky's |
+| `--good`, `--bad` | Good or bad for life. The same on every world |
 
 Colour never carries meaning alone: a change also has an arrow and a sign, and a warning also has a word.
 
-### Type
+- **Type:** Archivo everywhere (`--face`), 600 for titles, 400 for text, 13.5 px and never under 11. Titles of the game and the
+  year are set a little wide (`font-stretch`). Figures are tabular. Species names are in italics. Sentence case, no spaced capitals.
+- **Shape:** 5 or 6 px corners on what floats, none on what is part of the frame. No blur and no shadows.
+- **Motion:** things enter in a quarter to half a second. Nothing flashes. All of it stops under `prefers-reduced-motion`.
 
-| Role | Font | Size |
-|---|---|---|
-| Display (welcome, tour titles, card headlines) | Cormorant Garamond 500 | 18–40 px |
-| Body | the system sans | 13 px / 1.5 |
-| Small labels and kickers | system sans, uppercase, letter-spaced 0.14–0.2em | 9.5–11 px |
-| Numbers (year, figures, tables) | JetBrains Mono, tabular figures | 12–19 px |
-
-### Space, shape and motion
-
-- Spacing steps: 4, 8, 12, 16, 24 px (`--s1` to `--s5`). Screen gutter 16 px.
-- Corners: 14 px for panels, 8 px for buttons, 999 px for chips.
-- Motion: things enter with a 0.4–0.6 s ease-out rise or fade and leave faster. Nothing flashes. Every animation is
-  turned off under `prefers-reduced-motion`.
-
-## 6. Layout zones
+## 6. Layout: a frame round the picture
 
 ```
-┌──────────────┬────────────────────────────────┬──────────────┐
-│ title, year, │                                │ figures      │
-│ stage, mode  │                                │ (click for   │
-│ NOW card     │          the planet            │  graphs)     │
-│ experiment   │                                │ event feed   │
-│ card         │                                │              │
-├──────────────┴────────────────────────────────┴──────────────┤
-│ TIME (pace)        PLAY (experiments, ages, go to)   READ    │
-└───────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│ name  year, stage   mode  ?                 the world's figures │  .strip
+├─────────────┬──────────────────────────────┬──────────┬──────┤
+│ mission or  │                              │  panel   │ rail │
+│ goal, Now   │          the planet          │  .side   │      │
+│ .leftCol    │                              │          │      │
+├─────────────┴──────────────────────────────┴──────────┤      │
+│ speeds   the whole history as a timeline               │      │  .clock
+└────────────────────────────────────────────────────────┴──────┘
 ```
 
-- Top left: where and when we are, and what is happening now.
-- Top right: the world's figures, then great events as cards below them.
-- Bottom: the three groups of controls. Time on the left, things to do in the middle, things to read on the right.
-- Side panels open from the right edge and push the feed to the left. The centre stays clear for the planet.
+- Everything that opens is on the rail, and opens beside it at the full height of the picture. One panel at a time.
+- Great events come in at the top right, under the strip. Cards about one thing (an animal, a cause) stand on the left.
+- On a phone the rail is two rows of tabs at the bottom, the clock stands on it, and panels are sheets.
+- Keep the middle clear for the planet. A new panel gets a place on the rail or in "More", never a box of its own on the picture.
 
 ## 7. Components
 
 | Component | Class | Rules |
 |---|---|---|
-| Panel | `.panel` | Glass, 14 px corners, a fine light top edge. Always closable with ✕ and Esc. |
-| Side panel | `.side` | Head with an `h2` and ✕, then a scrolling body. One open at a time. |
-| Bar group | `.dock` | A small uppercase label above it. Buttons 38 px high at least. |
-| Feed card | `.feedCard` | Kicker (kind · year), serif headline, up to three lines, then "why it happened" and "go there". |
-| Experiment card | `.trial` | Kicker, name, prediction, table of figures, graph, the science, what followed. |
-| Learning block | `.learn` | `--learn` left rule and a small kicker: THE SCIENCE, ON EARTH, WATCH FOR, TRY. |
-| Now card | `.now` | Under the title box. One line of what is happening, unfolds to "watch for" and "try". |
-| Tour step | `.tourCard` with `.tourRing` | A spotlight ring round one real control, a card beside it with step count, title, two sentences, Back, Next and Skip. |
-| Chip / tab | `.chronicleFilter button` | For choices among a few. |
+| Panel | `.panel`, with `.side` when it opens from the rail | Head with an `h2` and a cross, then a scrolling body. Closes with Esc. |
+| Rail button | `RailButton`, `Icon` | A drawn mark (`icons.tsx`, one line weight) over one word. |
+| Feed card | `.feedCard` | Kind and year, headline, up to three lines, then "why it happened" and "go there". |
+| Experiment card | `.trial` | Name, prediction, table of figures, graph, the science, what followed. |
+| Learning block | `.learn` | A rule in `--learn` and a small heading: The science, On Earth, Watch for, Try. |
+| Tour step | `.tourCard` with `.tourRing` | A ring round one real control, and a card beside it. |
+| Chip or tab | `.chronicleFilter button` | For choices among a few. |
+| Long account | `.more` (a `details`) | A few lines first, the rest behind "more". |
 | Aiming label | `.toolCursor` (`ui/toolcursor.tsx`) | While an experiment waits for a place: follows the pointer over the planet only, says what will be placed (and its price in Game mode) and "Esc to cancel"; the cursor is a crosshair. |
 | Pushed great event | `.feedLeft .feedCard` | When a side panel pushes the great events over the planet they sit under the top row and show only the kicker, title and one line. |
 

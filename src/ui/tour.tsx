@@ -11,7 +11,7 @@ interface Step { target: string; title: string; text: string }
 
 const STEPS: Step[] = [
   { target: '', title: 'This is a whole planet', text: 'Its rock, air, sea and life change by themselves, by the same laws of physics and biology as on Earth. Drag to turn it; scroll or pinch to fly from space down to the ground.' },
-  { target: 'top', title: 'When and what', text: 'The year, and the stage this world has reached. The card beside it says what is happening now, what to look for, and what to try.' },
+  { target: 'top', title: 'When and what', text: 'The year, and the stage this world has reached. The card under it says what is happening now, what to look for, and what to try.' },
   { target: 'mission', title: 'Your mission', text: 'Game mode is a mission in nine chapters, from the first life to a people that leaves for the stars. The bar shows the chapter, its progress and your Insight (◆). Under it, research requests: do them for Insight. Click it for the whole mission.' },
   { target: 'time', title: 'Set the pace', text: 'A planet changes over millions of years. Speed time up to see continents and species change; slow it down to follow one animal or one city. Space pauses.' },
   { target: 'stats', title: 'Read the figures', text: 'Temperature, oxygen, ice, species and more, with arrows for which way each is heading. Click the box for graphs over time.' },
@@ -64,7 +64,10 @@ export function Tour({ zoom = 1 }: { zoom?: number }) {
   const cw = Math.min(340, W - 32);
   // the card beside the ring: under it when the ring is in the upper half, over it when in the lower, in the middle when there is no ring
   let style: Record<string, string>;
-  if (rect) {
+  if (rect && rect.height > 200) {
+    // (beside a tall one: the rail)
+    style = { left: `${Math.max(16, rect.x - cw - 22)}px`, top: `${Math.max(16, Math.min(H - 300, rect.y))}px` };
+  } else if (rect) {
     const left = Math.max(16, Math.min(W - cw - 16, rect.x + rect.width / 2 - cw / 2));
     style = rect.y + rect.height / 2 < H / 2 ? { left: `${left}px`, top: `${rect.bottom + 16}px` } : { left: `${left}px`, bottom: `${H - rect.y + 16}px` };
   } else style = { left: `${(W - cw) / 2}px`, top: `${H * 0.56}px` };
@@ -72,7 +75,7 @@ export function Tour({ zoom = 1 }: { zoom?: number }) {
     <div class={css.tour} role="dialog" aria-modal="false" aria-labelledby="tour-title">
       {rect ? <div class={css.tourRing} style={{ left: `${rect.x - 6}px`, top: `${rect.y - 6}px`, width: `${rect.width + 12}px`, height: `${rect.height + 12}px` }} /> : <div class={css.tourDim} />}
       <div class={`${css.panel} ${css.tourCard}`} style={{ ...style, width: `${cw}px` }} key={i}>
-        <div class={css.tourKick}>GUIDED TOUR · {i + 1} OF {steps.length}</div>
+        <div class={css.tourKick}>Guided tour, {i + 1} of {steps.length}</div>
         <h3 id="tour-title">{step.title}</h3>
         <p>{step.text}</p>
         <div class={css.tourDots} aria-hidden="true">{steps.map((_, k) => <i key={k} class={k === i ? css.tourDotOn : ''} />)}</div>
@@ -112,13 +115,13 @@ export function NowCard() {
   return (
     <section class={`${css.panel} ${css.now}`} aria-label="What is happening now" data-tour="now">
       <button class={css.nowHead} onClick={() => fold(!open)} aria-expanded={open}>
-        <span class={css.learnKick}>NOW</span><b>{note.name}</b><span aria-hidden="true" class={css.caret}>{open ? '▴' : '▾'}</span>
+        <span class={css.learnKick}>Now</span><b>{note.name}</b><span aria-hidden="true" class={css.caret}>{open ? '▴' : '▾'}</span>
       </button>
       {open && (
         <div class={css.nowBody}>
           <p>{note.now}</p>
-          <div class={css.learn}><span class={css.learnKick}>WATCH FOR</span>{note.watch}</div>
-          <div class={css.learn}><span class={css.learnKick}>TRY</span>{note.try}</div>
+          <div class={css.learn}><span class={css.learnKick}>Watch for</span>{note.watch}</div>
+          <div class={css.learn}><span class={css.learnKick}>Try</span>{note.try}</div>
         </div>
       )}
     </section>

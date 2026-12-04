@@ -20,10 +20,10 @@ export function LegendsPanel() {
         {(list ?? []).map((L) => (
           <div key={L.id} class={css.entry} style={{ cursor: 'default', color: L.known ? '#b9d7a8' : '#ffcf8a' }}>
             <i class={css.dot} />
-            <div class={css.what} style={{ color: '#f2eee4' }}>{L.own}, {L.means}</div>
-            <div class={css.when} style={{ color: '#8f887c' }}>{L.nation}, {ago(L.year)}; found at {L.found}.</div>
-            <div class={css.when} style={{ color: '#ece7db', margin: '3px 0' }}>{L.tale}</div>
-            <div class={css.when} style={{ color: '#cfc9bd' }}>
+            <div class={css.what} style={{ color: 'var(--ink-strong)' }}>{L.own}, {L.means}</div>
+            <div class={css.when} style={{ color: 'var(--ink-soft)' }}>{L.nation}, {ago(L.year)}; found at {L.found}.</div>
+            <div class={css.when} style={{ color: 'var(--ink)', margin: '3px 0' }}>{L.tale}</div>
+            <div class={css.when} style={{ color: 'var(--ink-soft)' }}>
               The bones are those of <button class={css.link} style={{ marginRight: 0 }} title="Its place in the tree of life" onClick={() => actions.selectSpecies(L.species)}>{L.speciesName}</button>, which died out {long(year - L.extinctYear)}.
               {' '}{L.known ? `${L.known.nation} worked it out ${ago(L.known.year)}: ${L.known.text.charAt(0).toLowerCase()}${L.known.text.slice(1)}` : 'No one who tells the story knows that yet.'}
             </div>

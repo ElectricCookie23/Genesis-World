@@ -341,19 +341,19 @@ export interface Looking { panel: string; whyType: string; species: boolean; cre
 export interface Request { id: string; title: string; how: string; reward: number; chapter: number; check: (l: Looking) => boolean }
 export const REQUESTS: Request[] = [
   { id: 'cause', title: 'Trace a cause', how: 'Click "why it happened" on any event card or chronicle line.', reward: 8, chapter: 0, check: (l) => !!l.whyType },
-  { id: 'graphs', title: 'Read the graphs', how: 'Click the figures at the top right, or Graphs in the bar.', reward: 6, chapter: 0, check: (l) => l.panel === 'graphs' },
-  { id: 'chronicle', title: 'Read the chronicle', how: 'Press C, or Chronicle in the bar.', reward: 6, chapter: 0, check: (l) => l.panel === 'chronicle' },
+  { id: 'graphs', title: 'Read the graphs', how: 'Click the figures along the top, or Graphs on the right.', reward: 6, chapter: 0, check: (l) => l.panel === 'graphs' },
+  { id: 'chronicle', title: 'Read the chronicle', how: 'Press C, or Chronicle on the right.', reward: 6, chapter: 0, check: (l) => l.panel === 'chronicle' },
   { id: 'system', title: 'Survey the star system', how: 'More › Star system, or press S: the star, the planets and the moons.', reward: 8, chapter: 1, check: (l) => l.panel === 'system' },
   { id: 'microscope', title: 'Look through the microscope', how: 'More › Microscope, or press N: the life too small to see.', reward: 8, chapter: 1, check: (l) => l.panel === 'microscope' },
   { id: 'predict', title: 'Make a prediction', how: 'In Experiments, choose a nudge and answer "what will happen" before placing it.', reward: 10, chapter: 1, check: (l) => l.predicted },
   { id: 'section', title: 'Cut the world open', how: 'More › Cross-section, or press X: the rock under the surface.', reward: 8, chapter: 2, check: (l) => l.panel === 'section' },
   { id: 'map', title: 'Unroll the map', how: 'More › Flat map, or press M.', reward: 6, chapter: 2, check: (l) => l.panel === 'map' },
-  { id: 'tree', title: 'Read the tree of life', how: 'Press T, or Tree in the bar: how every species is related.', reward: 8, chapter: 3, check: (l) => l.panel === 'tree' },
+  { id: 'tree', title: 'Read the tree of life', how: 'Press T, or Tree on the right: how every species is related.', reward: 8, chapter: 3, check: (l) => l.panel === 'tree' },
   { id: 'species', title: 'Study a species', how: 'Click a branch of the tree of life, or an animal on the planet.', reward: 10, chapter: 3, check: (l) => l.species },
   { id: 'creature', title: 'Follow an animal', how: 'Fly close to the ground and click an animal.', reward: 12, chapter: 4, check: (l) => l.creature },
   { id: 'extinct', title: 'Investigate an extinction', how: 'Find an extinction in the chronicle and click it to see what killed the species.', reward: 12, chapter: 4, check: (l) => /extinct/.test(l.whyType) },
-  { id: 'ground', title: 'Go down to the ground', how: 'Ground in the bar: walk, or see through an animal\'s eyes.', reward: 10, chapter: 5, check: (l) => l.panel === 'ground' },
-  { id: 'peoples', title: 'Meet the peoples', how: 'Peoples in the bar: every settlement and what it knows.', reward: 10, chapter: 6, check: (l) => l.panel === 'peoples' && l.towns > 0 },
+  { id: 'ground', title: 'Go down to the ground', how: 'Ground on the right: walk, or see through an animal\'s eyes.', reward: 10, chapter: 5, check: (l) => l.panel === 'ground' },
+  { id: 'peoples', title: 'Meet the peoples', how: 'Peoples on the right: every settlement and what it knows.', reward: 10, chapter: 6, check: (l) => l.panel === 'peoples' && l.towns > 0 },
   { id: 'nations', title: 'Map the countries', how: 'More › Overlays › Nations, or open a country from the Peoples panel.', reward: 10, chapter: 7, check: (l) => l.overlay === 'nations' || l.panel === 'nation' },
 ];
 

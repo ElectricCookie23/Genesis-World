@@ -57,8 +57,8 @@ function Node({ p, genes, year }: { p: Placed; genes: Float32Array | undefined; 
       }}
     >
       {genes && <Portrait genes={genes} era={m.era} role={m.role} seed={m.id} bold={m.bold} cruel={m.cruel} width={48} />}
-      <div style={{ minWidth: 0, font: '400 10.5px/1.3 system-ui, sans-serif', color: '#cfc9bd' }}>
-        <div style={{ font: '600 12.5px/1.15 system-ui, sans-serif', color: '#f2eee4', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.name}</div>
+      <div style={{ minWidth: 0, font: '400 10.5px/1.3 system-ui, sans-serif', color: 'var(--ink-soft)' }}>
+        <div style={{ font: '600 12.5px/1.15 system-ui, sans-serif', color: 'var(--ink-strong)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.name}</div>
         <div style={{ color: '#ffffff8c' }}>{lifeLine(m, year)}</div>
         {m.fate && <div style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{m.fate}</div>}
         {m.spouse && <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>wed {m.spouse}</div>}
@@ -87,7 +87,7 @@ function HouseList({ d, year }: { d: DynastyDetail; year: number }) {
   return (
     <div>
       {[...nodes].sort((a, b) => a.y - b.y || a.x - b.x).map((n) => (
-        <div key={n.m.id} class={css.when} style={{ color: n.m.reignFrom >= 0 ? '#e6e0d2' : '#a9a498', margin: '0 0 4px', paddingLeft: `${Math.min(6, Math.round(n.y / (H + GAP_Y)) % 7) * 6}px` }}>
+        <div key={n.m.id} class={css.when} style={{ color: n.m.reignFrom >= 0 ? '#e6e0d2' : 'var(--ink-soft)', margin: '0 0 4px', paddingLeft: `${Math.min(6, Math.round(n.y / (H + GAP_Y)) % 7) * 6}px` }}>
           {n.m.name}: {lifeLine(n.m, year)}{n.m.fate ? `, ${n.m.fate}` : ''}{n.m.spouse ? `; wed ${n.m.spouse}` : ''}{n.m.wars.length ? `; ${n.m.wars.length} ${n.m.wars.length === 1 ? 'war' : 'wars'}` : ''}
         </div>
       ))}

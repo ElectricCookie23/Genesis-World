@@ -6,6 +6,15 @@ export const PANEL_WIDTH: Record<string, number> = {
   diplomacy: 720, gallery: 720, tongues: 720, tree: 720, section: 720, map: 720, archive: 720, ground: 720,
 };
 
+/** How wide the rail down the right edge is, in pixels (`--rail` in ui.module.css): panels stand against it. */
+export const RAIL = 86;
+
+/** The hue, in degrees of OKLCH, of a colour in linear light: the interface is turned to the colour of a world's sky. */
+export function hueOf([r, g, b]: readonly [number, number, number]): number {
+  const l = Math.cbrt(0.4122 * r + 0.5363 * g + 0.0515 * b), m = Math.cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b), s = Math.cbrt(0.0883 * r + 0.2817 * g + 0.63 * b);
+  return (Math.atan2(0.0259 * l + 0.7828 * m - 0.8087 * s, 1.978 * l - 2.4286 * m + 0.4506 * s) * 180 / Math.PI + 360) % 360;
+}
+
 /** The most the line of narration across the bottom of the screen is wide: 760 pixels, or 88 in a hundred of a narrow screen. */
 export function narrationWidth(screen: number): number {
   return Math.min(760, 0.88 * screen);
@@ -19,8 +28,8 @@ export const NARRATION_LEAST = 420;
 
 /**
  * Where the narration goes on a computer: its middle and its width in pixels, or null when there is no room for it.
- * The narration is a line across the bottom of the screen, centred; a side panel hangs 16 pixels in from the right
- * edge and a card (a kind of animal, one animal, why something happened, the other timeline) from the left, and all
+ * The narration is a line across the bottom of the screen, centred; a side panel stands against the rail on the right
+ * and a card (a kind of animal, one animal, why something happened, the other timeline) from the left, and all
  * of them reach down into the band the narration is written in. It used to be written straight across them (seen at
  * 1280 pixels wide with a country's panel open, and on a low screen with an animal's card open). It is now set in
  * the room that is left between them, twelve pixels clear of each: in the middle of the screen where that fits,
@@ -31,7 +40,7 @@ export function narrationPlace(panel: string, leftReach: number, screen: number)
   const most = narrationWidth(screen);
   if (panel === 'none' && leftReach <= 0) return { centre: screen / 2, width: most };
   const from = leftReach > 0 ? leftReach + 12 : 16;
-  const to = panel === 'none' ? screen - 16 : screen - 16 - Math.min(PANEL_WIDTH[panel] ?? 380, screen - 32) - 12;
+  const to = panel === 'none' ? screen - RAIL - 16 : screen - RAIL - Math.min(PANEL_WIDTH[panel] ?? 380, screen - RAIL) - 12;
   if (to - from < NARRATION_LEAST) return null;
   const width = Math.min(most, to - from);
   return { centre: Math.min(Math.max(screen / 2, from + width / 2), to - width / 2), width };

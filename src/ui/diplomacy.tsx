@@ -54,9 +54,9 @@ export function DiplomacyPanel() {
               {TIE_KINDS.filter((k) => used.has(k)).map((k) => <span key={k}><span style={{ display: 'inline-block', width: '18px', height: '0', borderTop: `2px ${k === 'grudge' ? 'dashed' : 'solid'} ${TIE_COLOUR[k]}`, verticalAlign: 'middle', marginRight: '5px' }} />{WORDS[k]}</span>)}
             </div>
             <p class={css.sub} style={{ margin: '0 0 8px' }}>Each country stands where its capital lies on the map. A line is the strongest thing between two countries. Click a country for its own page.</p>
-            {shown.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px', letterSpacing: '0.08em' }}>HOW THEY STAND</div>}
+            {shown.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px', letterSpacing: '0.08em' }}>How they stand</div>}
             {shown.slice(0, 40).map((t, i) => (
-              <div key={i} class={css.when} style={{ color: '#ece7db', margin: '0 0 3px' }}>
+              <div key={i} class={css.when} style={{ color: 'var(--ink)', margin: '0 0 3px' }}>
                 <span style={{ color: TIE_COLOUR[t.kind] }}>●</span> {t.label} {t.eventId >= 0 && <button class={css.link} style={{ marginRight: 0 }} onClick={() => update({ whyEvent: t.eventId })}>how it came about</button>}
               </div>
             ))}
@@ -66,9 +66,9 @@ export function DiplomacyPanel() {
                 {t.label} {t.eventId >= 0 && <button class={css.link} style={{ marginRight: 0 }} onClick={() => update({ whyEvent: t.eventId })}>how it came about</button>}
               </div>
             ))}
-            {d.betrayals.length > 0 && <div class={css.sub} style={{ margin: '10px 0 4px', letterSpacing: '0.08em' }}>WRONGS REMEMBERED</div>}
+            {d.betrayals.length > 0 && <div class={css.sub} style={{ margin: '10px 0 4px', letterSpacing: '0.08em' }}>Wrongs remembered</div>}
             {d.betrayals.map((b, i) => (
-              <div key={i} class={css.when} style={{ color: '#ece7db', margin: '0 0 3px' }}>
+              <div key={i} class={css.when} style={{ color: 'var(--ink)', margin: '0 0 3px' }}>
                 {b.by} wronged {b.against} {ago(b.year)}. {b.avenged >= 0 ? `${b.against} went to war over it ${ago(b.avenged)}.` : `${b.against} has not forgotten.`}{' '}
                 {b.eventId >= 0 && <button class={css.link} style={{ marginRight: 0 }} onClick={() => update({ whyEvent: b.eventId })}>what was done</button>}
               </div>

@@ -7,7 +7,7 @@ import { rewindPoints } from '../src/game/limits';
 import { FIRE_NEWS_YEARS, newFires } from '../src/game/fires';
 import { years, yearsAgo } from '../src/ui/words';
 import { shareLink } from '../src/game/share';
-import { LEFT_REACH, NARRATION_LEAST, PANEL_WIDTH, narrationPlace, narrationWidth } from '../src/ui/layout';
+import { LEFT_REACH, NARRATION_LEAST, PANEL_WIDTH, RAIL, hueOf, narrationPlace, narrationWidth } from '../src/ui/layout';
 
 describe('meat-eating plants (feature 129)', () => {
   const genes = (over: Partial<Record<number, number>>): Float32Array => { const g = new Float32Array(PLANT_GENES).fill(0.3); for (const [k, v] of Object.entries(over)) g[Number(k)] = v!; return g; };
@@ -68,8 +68,11 @@ describe('points to go back to (feature 86)', () => {
 });
 
 describe('the narration and what else is on the screen', () => {
+  it('the interface takes the hue of the sky', () => {
+    expect(Math.round(hueOf([1, 0, 0]))).toBe(29); expect(Math.round(hueOf([0, 0, 1]))).toBe(264); // (red and blue in OKLCH)
+  });
   const PANELS = ['none', 'peoples', 'nation', 'market', 'map'];
-  const wide = (p: string, w: number) => (p === 'none' ? 0 : Math.min(PANEL_WIDTH[p] ?? 380, w - 32));
+  const wide = (p: string, w: number) => (p === 'none' ? 0 : Math.min(PANEL_WIDTH[p] ?? 380, w - RAIL));
   it('with nothing open it is in the middle at its full width, on any screen', () => {
     for (const w of [390, 844, 1280, 1920, 2560]) expect(narrationPlace('none', 0, w)).toEqual({ centre: w / 2, width: narrationWidth(w) });
   });
@@ -83,18 +86,18 @@ describe('the narration and what else is on the screen', () => {
       expect(at.width, `${p} ${reach} ${w}`).toBeGreaterThanOrEqual(Math.min(NARRATION_LEAST, narrationWidth(w)));
       expect(at.width).toBeLessThanOrEqual(narrationWidth(w));
       expect(at.centre - at.width / 2, `${p} ${reach} ${w} left`).toBeGreaterThanOrEqual(reach > 0 ? reach + 12 : 16 - 1e-9);
-      if (p !== 'none') expect(at.centre + at.width / 2, `${p} ${reach} ${w} right`).toBeLessThanOrEqual(w - 16 - wide(p, w) - 12 + 1e-9);
+      if (p !== 'none') expect(at.centre + at.width / 2, `${p} ${reach} ${w} right`).toBeLessThanOrEqual(w - RAIL - wide(p, w) - 12 + 1e-9);
     }
     // all three happen: left where it is, moved over, and left out
     expect(shown).toBeGreaterThan(0); expect(moved).toBeGreaterThan(0); expect(left).toBeGreaterThan(0);
   });
   it('a small laptop keeps the narration beside an ordinary panel and a country\'s; a wide screen leaves it in the middle', () => {
-    // 1280 wide: beside the 380 panel there are 856 pixels, so it keeps its full width and moves left only as far as it must
-    expect(narrationPlace('peoples', 0, 1280)).toEqual({ centre: 1280 - 16 - 380 - 12 - 760 / 2, width: 760 });
-    // beside a country's 560 there are 676
-    expect(narrationPlace('nation', 0, 1280)).toEqual({ centre: 16 + 676 / 2, width: 676 });
-    // beside the widest panels there are 516, and with an animal's card open as well there is no room
-    expect(narrationPlace('map', 0, 1280)!.width).toBe(516);
+    // 1280 wide: beside the 380 panel there are 786 pixels, so it keeps its full width and moves left only as far as it must
+    expect(narrationPlace('peoples', 0, 1280)).toEqual({ centre: 1280 - RAIL - 380 - 12 - 760 / 2, width: 760 });
+    // beside a country's 560 there are 606
+    expect(narrationPlace('nation', 0, 1280)).toEqual({ centre: 16 + 606 / 2, width: 606 });
+    // beside the widest panels there are 446, and with an animal's card open as well there is no room
+    expect(narrationPlace('map', 0, 1280)!.width).toBe(446);
     expect(narrationPlace('map', LEFT_REACH.card, 1280)).toBeNull();
     // 1920 wide: an ordinary panel does not reach the narration at all
     expect(narrationPlace('peoples', 0, 1920)).toEqual({ centre: 960, width: 760 });

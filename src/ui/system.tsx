@@ -241,7 +241,7 @@ export function System() {
         {s.future && (s.future.ring > 0 || s.future.arcologies > 0 || s.future.machines || s.future.uploaded > 0 || s.future.shade > 0 || s.future.projects > 0 || s.future.ending || Object.keys(s.future.origins).length > 0) && (
           <div class={css.goal}>
             <div class={css.goalTitle}><b>What its people have made of it</b></div>
-            {s.future.ending && <div><b style={{ font: "500 15px 'Cormorant Garamond', serif" }}>{ENDING_TEXT[s.future.ending][0]}.</b> <span class={css.sub}>{ENDING_TEXT[s.future.ending][1]}</span></div>}
+            {s.future.ending && <div><b style={{ font: "600 13.5px var(--face)" }}>{ENDING_TEXT[s.future.ending][0]}.</b> <span class={css.sub}>{ENDING_TEXT[s.future.ending][1]}</span></div>}
             <div class={css.sub} style={{ marginTop: '3px' }}>
               {s.future.ring === 1 && 'A cable hangs from orbit to an anchor on the equator. '}
               {s.future.ring === 2 && 'A ring of stations circles the world above the equator, with a cable down to the ground. '}

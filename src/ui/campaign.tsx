@@ -22,7 +22,7 @@ export function CampaignHud() {
   return (
     <div class={`${css.panel} ${css.campHud}`} role="button" tabIndex={0} data-tour="mission" onClick={() => togglePanel('goals')} onKeyDown={(e) => { if (e.key === 'Enter') togglePanel('goals'); }} title="The mission (J)">
       <div class={css.campTop}>
-        <span class={css.campKick}>{finished ? 'MISSION COMPLETE' : `CHAPTER ${c.chapter + 1} OF ${CHAPTERS.length}`}</span>
+        <span class={css.campKick}>{finished ? 'Mission complete' : `Chapter ${c.chapter + 1} of ${CHAPTERS.length}`}</span>
         <span class={css.insight} title="Insight: earned by studying the world, spent on nudges">◆ {c.insight}</span>
       </div>
       <b>{finished ? 'The mission report' : ch.title}</b>
@@ -59,7 +59,7 @@ export function CampaignCards() {
     return (
       <div class={css.campBack}>
         <div class={`${css.panel} ${css.campCard}`} role="dialog" aria-modal="true" aria-labelledby="quiz-t">
-          <div class={css.campKick} style={{ color: 'var(--learn)' }}>FIELD QUESTION</div>
+          <div class={css.campKick} style={{ color: 'var(--learn)' }}>Field question</div>
           <h2 id="quiz-t" style={{ fontSize: '24px' }}>{z.q.q}</h2>
           <div class={css.crisisChoices}>
             {z.q.options.map((o, i) => (
@@ -79,10 +79,10 @@ export function CampaignCards() {
     return (
       <div class={css.campBack}>
         <div class={`${css.panel} ${css.campCard}`} role="dialog" aria-modal="true" aria-labelledby="stuck-t">
-          <div class={css.campKick} style={{ color: 'var(--learn)' }}>FROM THE FIELD TEAM</div>
+          <div class={css.campKick} style={{ color: 'var(--learn)' }}>From the field team</div>
           <h2 id="stuck-t">This chapter has stalled</h2>
           <p>{k.says}</p>
-          <div class={css.campGoal}><span class={css.campKick}>OFFER</span>{toolInfo(k.tool).name} at half price: <b class={css.insight}>{k.price} ◆</b> (you have {c.insight}).</div>
+          <div class={css.campGoal}><span class={css.campKick}>Offer</span>{toolInfo(k.tool).name} at half price: <b class={css.insight}>{k.price} ◆</b> (you have {c.insight}).</div>
           <div class={css.campActions}><button class={css.link} onClick={() => actions.campaignDismiss()}>no thanks, keep waiting</button><button class={css.tourBtn + ' ' + css.tourNext} disabled={k.price > c.insight} onClick={() => actions.campaignHelp()} autoFocus>Choose where</button></div>
         </div>
       </div>
@@ -93,7 +93,7 @@ export function CampaignCards() {
     return (
       <div class={css.campBack}>
         <div class={`${css.panel} ${css.campCard} ${css.crisis}`} role="dialog" aria-modal="true" aria-labelledby="crisis-t">
-          <div class={css.campKick} style={{ color: 'var(--bad)' }}>CRISIS</div>
+          <div class={css.campKick} style={{ color: 'var(--bad)' }}>Crisis</div>
           <h2 id="crisis-t">{k.title}</h2>
           <p>{k.text}</p>
           <div class={css.crisisChoices}>
@@ -119,17 +119,17 @@ export function CampaignCards() {
     <div class={css.campBack}>
       <div class={`${css.panel} ${css.campCard}`} role="dialog" aria-modal="true" aria-labelledby="camp-t">
         {card === 'brief' && <>
-          <div class={css.campKick}>CHAPTER {c.chapter + 1} OF {CHAPTERS.length}</div>
+          <div class={css.campKick}>Chapter {c.chapter + 1} of {CHAPTERS.length}</div>
           <h2 id="camp-t">{ch.title}</h2>
           <p>{ch.brief}</p>
-          <div class={css.campGoal}><span class={css.campKick}>OBJECTIVE</span>{ch.objective}</div>
-          <div class={css.learn}><span class={css.learnKick}>WHAT HELPS</span>{ch.helps}</div>
+          <div class={css.campGoal}><span class={css.campKick}>Objective</span>{ch.objective}</div>
+          <div class={css.learn}><span class={css.learnKick}>What helps</span>{ch.helps}</div>
           {fresh.length > 0 && <div class={css.campUnlock}>New nudges unlocked: <b>{fresh.join(', ')}</b>. Open Experiments to spend Insight on them.</div>}
           <div class={css.campStarsHow}><Stars n={3} /> reach the objective · keep the living world above half its health · study why two things happened (click "why it happened")</div>
           <div class={css.campActions}><span class={css.insight}>◆ {c.insight} Insight</span><button class={css.tourBtn + ' ' + css.tourNext} onClick={() => actions.campaignBegin()} autoFocus>{c.chapter === 0 ? 'Begin the mission' : 'Begin the chapter'}</button></div>
         </>}
         {card === 'done' && prev && <>
-          <div class={css.campKick}>CHAPTER {c.chapter} COMPLETE</div>
+          <div class={css.campKick}>Chapter {c.chapter} complete</div>
           <h2 id="camp-t">{prev.title}</h2>
           <div class={css.campBigStars}><Stars n={c.lastStars} /></div>
           <p>{prev.objective.replace(/\.$/, '')}: done. <b class={css.insight}>+{c.lastReward} ◆</b></p>
@@ -142,16 +142,16 @@ export function CampaignCards() {
           <div class={css.campActions}><span class={css.sub}>Next: {ch.title}</span><button class={css.tourBtn + ' ' + css.tourNext} onClick={() => actions.campaignNext()} autoFocus>Continue</button></div>
         </>}
         {card === 'end' && <>
-          <div class={css.campKick}>MISSION COMPLETE</div>
+          <div class={css.campKick}>Mission complete</div>
           <h2 id="camp-t">They have left for the stars</h2>
           <div class={css.campBigStars}><Stars n={c.stars.reduce((a, b) => a + (b ?? 0), 0)} of={CHAPTERS.length * 3} /></div>
           <p>From a lifeless sea to a people among the stars. {(c.times ?? []).length ? `In ${clock((c.times ?? []).reduce((x, y) => x + (y ?? 0), 0))} of running time. ` : ''}You earned {c.earned} Insight on the way, did {c.requestsDone ?? 0} research requests and answered {c.right ?? 0} field questions right.</p>
-          <div class={css.campGoal}><span class={css.campKick}>SCORE</span><b class={css.insight}>{c.score ?? 0}</b> · rank: <b>{c.rank}</b>{(c.best ?? 0) > (c.score ?? 0) ? ` · best on this world ${c.best}` : ''}</div>
+          <div class={css.campGoal}><span class={css.campKick}>Score</span><b class={css.insight}>{c.score ?? 0}</b> · rank: <b>{c.rank}</b>{(c.best ?? 0) > (c.score ?? 0) ? ` · best on this world ${c.best}` : ''}</div>
           <div class={css.campActions}><button class={css.link} onClick={() => actions.campaignRestart()}>start the mission again</button><button class={css.tourBtn + ' ' + css.tourNext} onClick={() => actions.campaignNext()} autoFocus>Keep watching</button></div>
           <TodaysWorld seed={s.seed} /><CopyResult seed={s.seed} />
         </>}
         {card === 'fail' && <>
-          <div class={css.campKick} style={{ color: 'var(--bad)' }}>MISSION FAILED</div>
+          <div class={css.campKick} style={{ color: 'var(--bad)' }}>Mission failed</div>
           <h2 id="camp-t">Every living thing is gone</h2>
           <p>Life on this world has died out, in chapter {c.chapter + 1}. Open the chronicle and trace what killed it: on Earth, every mass extinction had causes that can be read in the rock.</p>
           <div class={css.campActions}><button class={css.link} onClick={() => { update({ campaignCard: '' }); togglePanel('chronicle'); }}>read the chronicle</button><button class={css.tourBtn + ' ' + css.tourNext} onClick={() => actions.campaignRestart()} autoFocus>Start the mission again</button></div>

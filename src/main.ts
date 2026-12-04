@@ -1,6 +1,5 @@
-import '@fontsource/cormorant-garamond/500.css';
-import '@fontsource/cormorant-garamond/500-italic.css';
-import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource-variable/archivo/standard.css';
+import '@fontsource-variable/archivo/standard-italic.css';
 import { h, render } from 'preact';
 import { GenesisScene, PRESETS, type Preset } from './render/scene';
 import { encodeGif } from './util/gif';
@@ -836,7 +835,7 @@ async function boot(): Promise<void> {
         if (k.snow > 1) { ctx.fillStyle = '#eef4fb'; ctx.fillRect(x, top - Math.min(14, k.snow * 0.5), 2, Math.min(14, k.snow * 0.5)); }
       }
     });
-    ctx.fillStyle = '#ece7dbaa'; ctx.font = '11px JetBrains Mono, monospace';
+    ctx.fillStyle = '#ece7dbaa'; ctx.font = "11px 'Archivo Variable', sans-serif";
     ctx.fillText('west', 8, 16); ctx.fillText('east', W - 38, 16); ctx.fillText('sea level', 8, yOf(cells.seaLevel) - 4);
   };
   actions.rewind = (index) => send({ type: 'rewind', index });
@@ -1389,9 +1388,9 @@ async function boot(): Promise<void> {
     ctx.textAlign = 'center'; ctx.fillStyle = '#fff6dc';
     ctx.font = "500 15px ui-monospace, monospace";
     ctx.fillText(formatYear(shot.year).toUpperCase().split('').join('\u200a'), W / 2, H - 196);
-    ctx.font = "500 40px 'Cormorant Garamond', serif";
+    ctx.font = "600 34px 'Archivo Variable', sans-serif";
     ctx.fillText(shot.title, W / 2, H - 150);
-    ctx.font = "italic 500 23px 'Cormorant Garamond', serif"; ctx.fillStyle = '#ece7db';
+    ctx.font = "500 19px 'Archivo Variable', sans-serif"; ctx.fillStyle = '#ece7db';
     wrap(ctx, shot.text, W * 0.78).slice(0, 4).forEach((line, n) => ctx.fillText(line, W / 2, H - 110 + n * 29));
     ctx.globalAlpha = 1; ctx.shadowBlur = 0;
   };
