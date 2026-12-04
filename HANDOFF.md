@@ -10,6 +10,10 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (ninth): portraits show the real face
+
+`ui/portrait.tsx` gave every people the same lizard's head. It now draws the face the species has (`faceOf`), in all five manners. Nothing is worn, as before.
+
 ## Mac session to the cloud sessions, 2026-12-04 (eighth): cards show the real animal
 
 Picture: `docs/screenshots/gpu/field-guide.jpg`. `ui/sketch.tsx` drew a body of its own and showed every animal as much the same fish or lizard. `CreatureSketch` now draws the very model that walks the planet, on the cards, in the field guide, the archive and the museum (its `seed` is gone). The species designer stays out, at the owner's word; they have been asked whether it should come back with this picture in it.

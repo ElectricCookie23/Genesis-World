@@ -2,6 +2,7 @@
 // species, so every people looks like itself, and in the manner of the age the person lived in:
 // ochre on rock, a painted clay roundel, a woodcut, a studio photograph, a picture on a screen.
 import { G } from '../sim/genetics';
+import { faceOf } from '../render/gfx/creaturemesh';
 
 interface P { x: number; y: number; }
 
@@ -68,10 +69,13 @@ export function Portrait({ genes: g, era, role, seed, bold = 0.5, cruel = 0.5, w
   const head = g[G.Head]!, diet = g[G.Diet]!, neck = g[G.Neck]!, size = g[G.Size]!;
   // (one animal of a kind is not the next: each has its own size of head and length of muzzle, within the kind's range)
   const hr = 13 + 8 * head + j(1, 2);
-  const sl = hr * (0.45 + 0.9 * diet) * (1 + j(2, 0.2));
+  // the face its kind really has (as on the living animal: see `faceOf`)
+  const kind = head < 0.34 ? 'maw' : g[G.EyeCount]! < 0.17 ? 'petals' : faceOf(g);
+  const jawless = kind === 'maw' || kind === 'petals' || kind === 'mandibles' || kind === 'split' || kind === 'trumpet' || kind === 'drill';
+  const sl = hr * (jawless ? 0.12 : (0.45 + 0.9 * diet) * (1 + j(2, 0.2)));
   const neckLen = 10 + 24 * neck;
   const neckW = 9 + 7 * size + 3 * (1 - neck);
-  const cx = Math.min(46 + neckLen * 0.25, 90 - hr - sl);
+  const cx = Math.min(46 + neckLen * 0.25, 90 - hr - sl - (jawless ? hr * 0.95 : 0));
   const cy = 52 + j(3, 1.5);
   const baseY = cy + hr * 0.7 + neckLen;       // where the neck meets the shoulders
   const at = (x: number, y: number): P => ({ x: cx + x, y: cy + y });
@@ -120,6 +124,22 @@ export function Portrait({ genes: g, era, role, seed, bold = 0.5, cruel = 0.5, w
     const tip = at(hr * 0.1 - hl * 0.45, -hr * 0.9 - hl * 0.75), mid = at(hr * 0.45, -hr * 0.95 - hl * 0.55), w = Math.max(1.6, hr * 0.16);
     on.push(<path key="horn" d={`M ${f(cx + hr * 0.2 - w)} ${f(cy - hr * 0.9)} Q ${f(mid.x - w)} ${f(mid.y)} ${f(tip.x)} ${f(tip.y)} Q ${f(mid.x + w)} ${f(mid.y + w)} ${f(cx + hr * 0.2 + w)} ${f(cy - hr * 0.86)} Z`} fill={style === 2 ? look.fill : look.line} stroke={look.line} stroke-width={look.lw} stroke-linejoin="round" />);
   }
+  // ---- and the face itself, in the same fill and line as the rest
+  {
+    const mx = hr * 0.92 + sl, my = hr * 0.08, ink = { fill: look.fill, stroke: look.line, 'stroke-width': look.lw, 'stroke-linejoin': 'round' as const, 'stroke-linecap': 'round' as const };
+    const q = (x: number, y: number): string => { const p = at(x, y); return `${f(p.x)} ${f(p.y)}`; };
+    if (kind === 'mandibles') for (const s of [-1, 1]) on.push(<path key={`mn${s}`} d={`M ${q(mx - hr * 0.2, my + s * hr * 0.12)} Q ${q(mx + hr * 0.6, my + s * hr * 0.75)} ${q(mx + hr * 0.95, my + s * hr * 0.06)} Q ${q(mx + hr * 0.5, my + s * hr * 0.42)} ${q(mx - hr * 0.2, my + s * hr * 0.4)} Z`} {...ink} />);
+    else if (kind === 'split') for (const [k, s] of [-0.75, 0.05, 0.8].entries()) { on.push(<path key={`sp${k}`} d={`M ${q(mx - hr * 0.25, my + s * hr * 0.3)} Q ${q(mx + hr * 0.4, my + s * hr * 1.1)} ${q(mx + hr * 0.95, my + s * hr * 0.5)} Q ${q(mx + hr * 0.4, my + s * hr * 0.6)} ${q(mx - hr * 0.25, my + s * hr * 0.3 + hr * 0.22)} Z`} {...ink} />); for (let t = 0; t < 3; t++) on.push(<path key={`th${k}${t}`} d={`M ${q(mx + hr * (0.2 + t * 0.22), my + s * hr * 0.68)} l 1.2 ${f(s > 0.3 ? -3 : 3)}`} stroke={look.cut} stroke-width={1} />); }
+    else if (kind === 'trumpet') on.push(<path key="tr" d={`M ${q(mx - hr * 0.3, my - hr * 0.2)} Q ${q(mx + hr * 0.4, my - hr * 0.2)} ${q(mx + hr * 0.85, my - hr * 0.72)} L ${q(mx + hr * 0.95, my + hr * 0.62)} Q ${q(mx + hr * 0.4, my + hr * 0.2)} ${q(mx - hr * 0.3, my + hr * 0.24)} Z`} {...ink} />, <ellipse key="tb" cx={f(cx + mx + hr * 0.9)} cy={f(cy + my - hr * 0.05)} rx={f(hr * 0.13)} ry={f(hr * 0.66)} fill={look.cut} />);
+    else if (kind === 'drill') { on.push(<path key="dr" d={`M ${q(mx - hr * 0.3, my - hr * 0.5)} L ${q(mx + hr * 0.98, my)} L ${q(mx - hr * 0.3, my + hr * 0.5)} Z`} {...ink} />); for (let t = 0; t < 4; t++) { const x = mx - hr * 0.15 + t * hr * 0.25, h = hr * (0.42 - t * 0.095); on.push(<path key={`dl${t}`} d={`M ${q(x, my - h)} L ${q(x + hr * 0.12, my + h)}`} stroke={look.cut} stroke-width={1.3} />); } }
+    else if (kind === 'maw') for (let k = 0; k < 6; k++) { const s = (k - 2.5) / 2.5; on.push(<path key={`ar${k}`} d={`M ${q(mx - hr * 0.25, my + s * hr * 0.5)} Q ${q(mx + hr * 0.45, my + s * hr * 0.75)} ${q(mx + hr * (0.85 - 0.2 * Math.abs(s)), my + s * hr * 1.1 + hr * 0.25)}`} fill="none" stroke={look.line} stroke-width={f(hr * 0.15)} stroke-linecap="round" />); }
+    else if (kind === 'petals') { for (let k = 0; k < 7; k++) { const a = -2 + k * 0.67; on.push(<ellipse key={`pt${k}`} cx={f(cx + mx + Math.cos(a) * hr * 0.42)} cy={f(cy + my + Math.sin(a) * hr * 0.62)} rx={f(hr * 0.4)} ry={f(hr * 0.17)} transform={`rotate(${f((a * 180) / Math.PI)} ${f(cx + mx + Math.cos(a) * hr * 0.42)} ${f(cy + my + Math.sin(a) * hr * 0.62)})`} {...ink} />); } on.push(<circle key="pm" cx={f(cx + mx)} cy={f(cy + my)} r={f(hr * 0.24)} fill={look.cut} />); }
+    // (rounded, and marked with eyes: with points along its edge it was a crown, and nothing here is worn)
+    else if (kind === 'mask') behind.push(<path key="mk" d={`M ${q(hr * 0.8, -hr * 0.5)} Q ${q(hr * 0.85, -hr * 1.75)} ${q(-hr * 0.15, -hr * 1.95)} Q ${q(-hr * 1.35, -hr * 1.8)} ${q(-hr * 1.2, -hr * 0.1)} Z`} {...ink} />, <ellipse key="mo" cx={f(cx - hr * 0.15)} cy={f(cy - hr * 1.4)} rx={f(hr * 0.2)} ry={f(hr * 0.3)} fill={look.cut} />);
+    else if (kind === 'comb') for (let k = 0; k < 8; k++) { const x = hr * 0.5 + (k / 7) * (hr * 0.4 + sl * 0.85); on.push(<path key={`cb${k}`} d={`M ${q(x, hr * 0.5)} l ${f(-1 + k * 0.3)} ${f(hr * (0.7 + 0.3 * (k % 2)))}`} stroke={look.line} stroke-width={1.2} stroke-linecap="round" />); }
+    else if (kind === 'bar') on.push(<path key="br" d={`M ${q(hr * 0.2, -hr * 0.3)} Q ${q(hr * 0.9, -hr * 0.9)} ${q(hr * 1.35, -hr * 0.75)}`} fill="none" stroke={look.line} stroke-width={f(hr * 0.28)} stroke-linecap="round" />, <circle key="be" cx={f(cx + hr * 1.4)} cy={f(cy - hr * 0.75)} r={f(hr * 0.26)} fill={look.cut} />);
+    else if (kind === 'visor') on.push(<path key="vs" d={`M ${q(hr * 0.25, -hr * 0.95)} Q ${q(hr * 0.75, -hr * 0.4)} ${q(hr * 0.45, hr * 0.2)}`} fill="none" stroke={look.cut} stroke-width={f(hr * 0.28)} stroke-linecap="round" />);
+  }
   if (g[G.Insulation]! > 0.55) for (let i = 0; i < 11; i++) {
     const u = i / 10, a = -Math.PI * 0.62 - u * Math.PI * 0.75, len = 2.5 + 4 * g[G.Insulation]! * (0.6 + 0.4 * rnd(seed, 20 + i));
     const p = at(Math.cos(a) * hr * 0.98, Math.sin(a) * hr * 0.98), q = at(Math.cos(a - 0.25) * (hr + len), Math.sin(a - 0.25) * (hr + len));
@@ -139,13 +159,13 @@ export function Portrait({ genes: g, era, role, seed, bold = 0.5, cruel = 0.5, w
   const eyes = Math.min(3, Math.max(1, Math.round(g[G.EyeCount]! * 3)));
   const er = Math.max(1.3, hr * (0.1 + 0.13 * g[G.EyeSize]!) * (1 + j(8, 0.18)));
   const face: preact.JSX.Element[] = [];
-  for (let e = 0; e < eyes; e++) {
+  for (let e = 0; e < (kind === 'visor' || kind === 'bar' || kind === 'petals' ? 0 : eyes); e++) {
     const ex = cx + hr * (0.38 - e * 0.42), ey = cy - hr * (0.26 - e * 0.07), r = er * (1 - e * 0.18);
     face.push(<circle key={`e${e}`} cx={f(ex)} cy={f(ey)} r={f(r)} fill={style === 3 ? '#efe2c9' : style === 4 ? '#eafcff' : look.cut} stroke={style >= 2 ? look.line : 'none'} stroke-width={look.lw * 0.7} />);
     if (style >= 2) face.push(<circle key={`p${e}`} cx={f(ex + r * 0.25)} cy={f(ey)} r={f(r * 0.5)} fill={style === 4 ? '#06131f' : look.line} />);
   }
   if (bold > 0.6 && style >= 1) face.push(<path key="brow" d={`M ${f(cx + hr * 0.1)} ${f(cy - hr * 0.5)} L ${f(cx + hr * 0.75)} ${f(cy - hr * 0.36)}`} stroke={look.cut} stroke-width={look.lw * 1.6} stroke-linecap="round" />);
-  if (style >= 1) {
+  if (style >= 1 && !jawless) {
     face.push(<path key="mouth" d={`M ${f(cx + hr + sl * 0.93)} ${f(cy + hr * 0.24)} Q ${f(cx + hr * 0.9)} ${f(cy + hr * (cruel > 0.6 ? 0.2 : 0.46))} ${f(cx + hr * 0.45)} ${f(cy + hr * 0.4)}`} stroke={look.cut} stroke-width={look.lw * 0.9} fill="none" stroke-linecap="round" />);
     face.push(<circle key="nose" cx={f(cx + hr + sl * 0.8)} cy={f(cy - hr * 0.01)} r={0.9} fill={look.cut} />);
   }
