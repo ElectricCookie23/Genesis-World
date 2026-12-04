@@ -287,8 +287,10 @@ export class OceanSurface {
   /** Advance the waves and choose the patches to draw. */
   update(renderer: WebGPURenderer, camera: PerspectiveCamera, time: number, keep?: (face: number, x0: number, y0: number, size: number) => boolean): void {
     // (from high up the waves are too small to be seen moving: they cost four milliseconds a frame there)
-    if (this.frame++ % (camera.position.length() > 1.2 ? this.fftEvery * 4 : this.fftEvery) === 0) {
-      const outs = this.fft.update(renderer, time * 0.75, 1.15);
+    // (and where no sea is in view there are none to work out)
+    const every = camera.position.length() > 1.2 ? this.fftEvery * 4 : this.fftEvery, first = this.frame === 0;
+    if (this.frame++ % every === 0 && (first || this.sphere.patchCount > 0)) {
+      const outs = this.fft.update(renderer, time * 0.75, 1.15, first ? -1 : Math.floor(this.frame / every));
       for (let c = 0; c < outs.length; c++) {
         this.dispNodes[c].value = outs[c]!.displacement;
         this.detailNodes[c].value = outs[c]!.detail;

@@ -367,6 +367,8 @@ export class Civilization {
     // who belongs to whom
     const members = new Map<number, Settlement[]>();
     for (const st of this.settlements) {
+      // (a camp outside history whose last people have gone is a ruin now, not whenever the ages next turn)
+      if (st.ruined < 0 && st.nation < 0 && st.pop < 0.05) this.abandon(sim, st, year);
       if (st.ruined >= 0 || st.nation < 0) continue;
       let list = members.get(st.nation);
       if (!list) members.set(st.nation, (list = []));
@@ -636,6 +638,8 @@ export class Civilization {
     // sickness travels the roads between crowded towns
     if (st.tech > 0.5 && st.pop > 20 && rng.chance(Math.min(0.5, 0.0001 * y))) {
       st.pop *= 0.5;
+      // (the strain is on record before the sickness it causes: a plague pointed to a cause that came after it)
+      if (this.fine) sim.strange.strainFor(sim, st.region);
       const plagueAt = sim.events.events.length;
       sim.civEvent('city-plague', st.species, st.cell, st.id);
       if (sim.events.events.length > plagueAt) this.credit(sim, rng, n, plagueAt, '{name}, a healer, stayed to tend the sick when others fled.', 'scholar', year);
@@ -4172,7 +4176,8 @@ export class Civilization {
         const rivalAge = Math.max(span * 0.14, (year - heir.born) - span * (0.02 + rng.next() * 0.06));
         const claimant = this.person(rng, n, 'claimant', year, rivalAge, old.id, house.id);
         claimant.rival = heir.id; heir.rival = claimant.id;
-        const war = towns.length >= 5 && rng.chance(0.1 + 0.5 * (1 - n.stability));
+        // (a people with one country left does not split over a throne: it was told as a civil war that then never came)
+        const war = towns.length >= 5 && rng.chance(0.1 + 0.5 * (1 - n.stability)) && h.oneNation !== n.id;
         const ev = sim.emit({
           type: war ? 'civil-war' : 'dynasty', year, cellId: cap.cell, title: war ? `Civil war in ${n.name}` : `Disputed succession in ${n.name}`,
           description: `${old.name} ${fate}, and two children of the ${house.name} both claim ${cap.name}. ${heir.name} is crowned there.`,

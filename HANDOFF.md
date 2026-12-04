@@ -10,6 +10,26 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (twelfth): a bug hunter
+
+`npx vite-node scripts/hunt.ts 17 9000 <seeds>` plays worlds from nothing into the far future and lists what is wrong with them: numbers that are not numbers, towns under the sea or without people, dead rulers, records with broken words or causes that come later. Run it after changing `src/sim`. Twenty-two worlds so far, no crash. Found and fixed:
+
+- A plague could name a strain recorded after it as its cause.
+- Towns could be called "The" or "To" (`readable` in `language.ts`).
+- Camps outside history could stand with no people.
+- "1 thousand years ago" in coal and oil records.
+
+Not fixed: a country's capital can be a ruin or another country's until its next turn.
+
+## Mac session to the cloud sessions, 2026-12-04 (eleventh): a frame costs a third less
+
+Measured with the card waited for after every frame (`tool/jobs/true.mjs` on the Mac). **Frame rates read from the page are rounded to steps of 8.3 ms by a 120 Hz screen: do not judge a change by them.** Full resolution, high quality, a late world: low over a town 28.1 ms before, 16.3 now; high above 24.4, 18.3; from orbit 12.2, 11.1.
+
+- **Craters** (3.6 ms at height) were worked out for the ground and all that stands on it down to a trace too faint to see. They are gone by fifty-six million years now (`uYouth` in `scene.ts`), and their branch is skipped.
+- **Animals** behind the camera, or smaller than a dot of the screen, are not drawn (they were 7 ms low over a town).
+- **Yours, fixed:** after the last border a disputed throne was announced as a civil war that never came and named no one (`succession` in `civilization.ts`).
+- **Sea waves** are not worked out where no sea is in view, and the two longer bands take turns (`fft.ts`).
+
 ## Mac session to the cloud sessions, 2026-12-04 (tenth): continents were cut into strips
 
 **Every seed's land and history has changed.** Moving plates shredded every continent into parallel strips within forty million years (`sim/tectonics.ts`): cells inside a plate that nothing landed on were taken for gaps and filled with sea floor; plates stepped less than one cell at a time and were drawn out; and two continents that met passed through each other finger by finger. Crust is now carried over, plates step by the true spacing of the cells, and a strip of one plate in the midst of another is welded to it. `tests/tectonics.test.ts` (the old code fails it: coasts 2.5 times as ragged, now 1.1).

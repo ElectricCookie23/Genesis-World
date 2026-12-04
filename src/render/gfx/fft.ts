@@ -246,8 +246,9 @@ export class OceanFFT {
     this.rmsHeight = rms;
   }
 
-  update(renderer: WebGPURenderer, time: number, choppiness = 1.15): CascadeOutput[] {
-    return this.cascades.map((c) => c.update(renderer, time, choppiness));
+  /** With a `turn` (a count of frames), the two longer bands, which change slowly, take turns: each is worked out every other time. */
+  update(renderer: WebGPURenderer, time: number, choppiness = 1.15, turn = -1): CascadeOutput[] {
+    return this.cascades.map((c, i) => (turn >= 0 && i < 2 && turn % 2 !== i ? c.outputs : c.update(renderer, time, choppiness)));
   }
 
   get outputs(): CascadeOutput[] {

@@ -119,6 +119,8 @@ export class CreatureLayer {
   /** -1..1 season signal for migration (0 at high time speeds). */
   season = 0;
   private chase = 0;
+  private readonly look = new Vector3();
+  private readonly toEye = new Vector3();
   mounds?: InstancedMesh;
   private moundData: { ind: Individual; size: number; hive: boolean; tower: boolean }[] = [];
   /** Species that build their nests as narrow towers, in imitation of ruins. */
@@ -405,7 +407,10 @@ export class CreatureLayer {
   /** The camera is under the sea: swimmers are placed through the whole depth of the water. */
   underwater = false;
   /** Move everyone and fill the instance buffers. */
-  update(time: number, dist: number, sunDir: Vector3, focus?: Vector3, camera?: Vector3): void {
+  update(time: number, dist: number, sunDir: Vector3, focus?: Vector3, eye?: PerspectiveCamera): void {
+    const camera = eye?.position, look = eye?.getWorldDirection(this.look);
+    // how wide the view is from its middle to its corner, and how many dots of the screen a thing its own length away fills
+    const half = eye ? Math.tan((eye.fov * Math.PI) / 360) : 1, corner = Math.cos(Math.atan(half * Math.hypot(1, eye?.aspect ?? 1))), dots = window.innerHeight / (2 * half);
     if (!this.cells) return;
     for (const s of this.slots.values()) s.used = 0;
     if (dist > 0.16 || !this.individuals.length) {
@@ -477,6 +482,11 @@ export class CreatureLayer {
         if (d < off) ind.pos.sub(camera).multiplyScalar(off / Math.max(1e-7, d)).add(camera);
       }
       ind.moving = asleep && ind.medium !== 0 ? 0 : Math.min(1, speed / (ind.medium === 2 ? 0.0009 : 0.00035));
+      // those behind the camera, or too far off to be as large as a dot of the screen, are not drawn (they were a quarter of the frame)
+      if (camera && look) {
+        const off = this.toEye.copy(ind.pos).sub(camera), d = off.length();
+        if ((size / d) * dots < 1.3 || off.dot(look) < d * corner - size * 4) continue;
+      }
       m.makeBasis(fwd, up, right);
       q.setFromRotationMatrix(m);
       const i = slot.used++;

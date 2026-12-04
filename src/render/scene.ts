@@ -1238,7 +1238,7 @@ export class GenesisScene {
     this.cam.update(dt);
     if (this.creatures) {
       this.creatures.season = this.tilt > 0 ? this.declination / this.tilt : 0;
-      this.creatures.update(this.time, this.cam.dist, uSunDir.value as Vector3, this.cam.focusDir(this.tmpFocus), this.cam.camera.position);
+      this.creatures.update(this.time, this.cam.dist, uSunDir.value as Vector3, this.cam.focusDir(this.tmpFocus), this.cam.camera);
       // echolocation shown as ripples of sound
       // (only from close by: from further off these were big bright hoops hanging in the sky)
       if (this.particles && this.cam.dist < 0.03 && Math.random() < dt * 1.5) for (const e of this.creatures.echoers(1)) this.particles.ripple(e.pos, e.size * 3 * wildScale(this.cam.dist));
@@ -1314,7 +1314,8 @@ export class GenesisScene {
       this.aurora.mesh.visible = uAurora.value > 0.001 && !(overDay > 0.5 && this.cam.dist > 0.5);
     }
     this.data?.work();
-    uYouth.value = Math.exp(-this.simYearShown / 20e6);
+    // (gone altogether by fifty-six million years: a trace of them too faint to see went on costing a sixth of the frame)
+    uYouth.value = Math.max(0, Math.exp(-this.simYearShown / 20e6) - 0.06) / 0.94;
     if (this.ground) this.ground.youth = uYouth.value;
     if (this.towns && this.vegetation) { const a = this.vegetation.pigmentA, b = this.vegetation.pigmentB; (this.towns.uLeaf.value as Vector3).set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); }
     this.traffic?.update(this.cam.focusDir(this.tmpFocus), this.cam.dist);
