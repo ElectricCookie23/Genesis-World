@@ -161,12 +161,11 @@ export class VolumetricClouds {
       return vec4(amount, storm, c, 0);
     });
 
-    /** Density 0..~1.6 at a point in the layer. fine = also carve the edges with the finest noise. */
-    const densityAt = (p: N, fine: boolean): N => {
+    /** Density 0..~1.6 at a point in the layer, under the weather `wx`. fine = also carve the edges with the finest noise. */
+    const densityAt = (p: N, wx: N, fine: boolean): N => {
       const r = length(p);
       const dir = p.div(r);
       const hN = r.sub(CLOUD_BASE).div(THICK);
-      const wx: N = weather(dir);
       const amount: N = wx.x, storm: N = wx.y;
       const out = float(0).toVar();
       If(amount.greaterThan(0.03), () => {
@@ -182,27 +181,29 @@ export class VolumetricClouds {
       const upper = float(1).sub(smoothstep(lowTop.mul(0.5), lowTop, hN));
       const anvil = storm.mul(smoothstep(0.68, 0.84, hN)).mul(float(1).sub(smoothstep(0.92, 1.0, hN))).mul(0.45);
       const covP = amount.mul(1.08).clamp(0, 1).mul(bottom.mul(upper)).add(anvil.mul(amount)).clamp(0, 1);
-      let d: N = base.sub(float(1).sub(covP)).div(max(covP, 0.001)).clamp(0, 1);
+      const d: N = base.sub(float(1).sub(covP)).div(max(covP, 0.001)).clamp(0, 1).toVar();
       // thin, high streaks of ice cloud
       const streak = smoothstep(0.52, 0.78, n2.a.mul(0.55).add(n1.a.mul(0.45)));
       const cirrus = streak.mul(smoothstep(0.78, 0.84, hN)).mul(float(1).sub(smoothstep(0.88, 0.94, hN))).mul(smoothstep(0.12, 0.45, amount)).mul(0.07);
-      if (fine) {
+      // (where there is no cloud there is no edge to carve)
+      if (fine) If(d.greaterThan(0), () => {
         const n3: N = noiseAt(q.mul(57).add(vec3(0, uTime.mul(0.004), 0)));
         const erode = n3.g.mul(0.6).add(n3.b.mul(0.4)).mul(0.42).mul(this.detail);
-        d = d.sub(erode.mul(float(1).sub(d))).div(float(1).sub(erode.mul(float(1).sub(d))).max(0.001)).clamp(0, 1);
-      }
+        d.assign(d.sub(erode.mul(float(1).sub(d))).div(float(1).sub(erode.mul(float(1).sub(d))).max(0.001)).clamp(0, 1));
+      });
       out.assign(d.mul(mix(float(1), float(1.6), storm)).add(cirrus));
       });
       return out;
     };
-    const densityFine = Fn(([p]: [N]) => densityAt(p, true));
-    const densityCoarse = Fn(([p]: [N]) => densityAt(p, false));
+    const densityFine = Fn(([p, wx]: [N, N]) => densityAt(p, wx, true));
+    const densityCoarse = Fn(([p, wx]: [N, N]) => densityAt(p, wx, false));
 
     this.shadow = Fn(([p]: [N]) => {
       const dir = normalize(p);
       const cosz = max(dot(dir, L), 0.14);
       const q = p.add(L.mul(float(CLOUD_BASE + THICK * 0.22).sub(length(p)).div(cosz)));
-      const d = densityCoarse(q.mul(float(CLOUD_BASE + THICK * 0.22).div(length(q))));
+      const at = q.mul(float(CLOUD_BASE + THICK * 0.22).div(length(q)));
+      const d: N = (densityCoarse as N)(at, (weather as N)(normalize(at)));
       return mix(float(1), exp(d.mul(-5)), 0.86);
     }) as unknown as (p: N) => N;
 
@@ -250,7 +251,9 @@ export class VolumetricClouds {
       const { start, endRaw, valid, above } = layerSpan(ro, rd);
       const end = min(endRaw, start.add(0.7));
       const span = max(end.sub(start), 0).mul(valid);
-      const ds = span.div(float(this.steps));
+      // (a ray straight down crosses the layer in a third of the steps that one along the horizon needs)
+      const steps: N = (min as N)(int((span as N).div(THICK).mul(5).add(7)), this.steps).toVar();
+      const ds = span.div(float(steps));
       // a per-pixel offset hides the banding of the steps
       const sc: N = screenCoordinate;
       const jitter = sc.x.add(uDitherFrame).mul(0.06711056).add(sc.y.add(uDitherFrame).mul(0.00583715)).fract().mul(52.9829189).fract().sub(0.5).mul(this.jitter).add(0.5);
@@ -260,10 +263,11 @@ export class VolumetricClouds {
       const hg = (g: number): N => float((1 - g * g) / (4 * Math.PI)).div(pow(float(1 + g * g).sub(mu.mul(2 * g)), 1.5));
       const phase = mix(float(1), hg(0.8).mul(0.65).add(hg(-0.25).mul(0.35)).mul(4 * Math.PI), 0.5).min(3.5);
       If(span.greaterThan(1e-5), () => {
-        (Loop as any)({ start: int(0), end: this.steps, type: 'int', condition: '<' }, ({ i }: { i: N }) => {
+        (Loop as any)({ start: int(0), end: steps, type: 'int', condition: '<' }, ({ i }: { i: N }) => {
           const t = start.add(ds.mul(float(i).add(jitter)));
           const p: N = ro.add(rd.mul(t));
-          const dCloud: N = densityFine(p);
+          const wx: N = (weather as N)(normalize(p)).toVar();
+          const dCloud: N = (densityFine as N)(p, wx);
           // columns of volcanic ash and wood smoke: x = density, y = how much of it is dark ash, z = glow from the fire below
           const pl: N = plumeAt(p);
           const d: N = dCloud.add(pl.x);
@@ -271,11 +275,11 @@ export class VolumetricClouds {
             const r = length(p);
             const dir = p.div(r);
             const hN = r.sub(CLOUD_BASE).div(THICK).clamp(0, 1);
-            // how much cloud lies between here and the star
+            // how much cloud lies between here and the star (under the same weather: looked up again for each, it was half the cost of a cloud)
             const tau = float(0).toVar();
             for (let k = 0; k < lightSteps; k++) {
               const sl = THICK * 0.07 * Math.pow(2.1, k);
-              tau.addAssign(densityCoarse(p.add(L.mul(sl))).mul(sl * (k === 0 ? 1.5 : 1.1) * SIGMA));
+              tau.addAssign((densityCoarse as N)(p.add(L.mul(sl)), wx).mul(sl * (k === 0 ? 1.5 : 1.1) * SIGMA));
             }
             const tl = max(exp(tau.negate()), exp(tau.mul(-0.22)).mul(0.62));
             const sunH = dot(dir, L).add(hN.mul(0.05));

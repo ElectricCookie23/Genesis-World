@@ -33,6 +33,8 @@ The owner disliked the logbook look as a whole and chose a mix of two sci-fi int
 - **Shore foam** is drawn only where the sea bed rises to a shore (`sloping` in `ocean.ts`). It costs nothing that could be measured.
 - **Deep snow** hides the small bumps of the ground.
 - The Ages panel has its width in `PANEL_WIDTH`, so the caption no longer runs under it. A new wide panel needs its width there.
+- **Clouds cost a quarter of what they did** and look the same (`volclouds.ts`: one weather lookup a step, fewer steps for short rays). Ultra draws at a pixel ratio of 1.5.
+- **The camera no longer looks into hills from underneath** (`near` and `clear` in `camera.ts`).
 - **Chases meet:** hunters and prey are timed by the region they share (`place` in `creatures.ts`).
 - Land on the night side is a little brighter from orbit.
 - Findings 17, 33, 38, 39, 42, 43, 45, 47, 48 and 49 in `docs/OPEN_FINDINGS.md` are brought up to date.
