@@ -318,7 +318,9 @@ async function boot(): Promise<void> {
     } });
   };
   const campaignTick = () => {
-    if (state.mode !== 'play' || !state.stats || state.opening || state.welcome || state.tour >= 0) return;
+    if (state.mode !== 'play' || !state.stats || state.opening) return;
+    // (shown during the tour too, which points at it)
+    if (state.welcome || state.tour >= 0) { showCamp(); return; }
     const st = state.stats;
     if (camp.failed || camp.chapter >= CHAPTERS.length) { showCamp(); return; }
     // the briefing of a chapter not yet read comes first, with time held

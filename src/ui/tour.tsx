@@ -12,6 +12,7 @@ interface Step { target: string; title: string; text: string }
 const STEPS: Step[] = [
   { target: '', title: 'This is a whole planet', text: 'Its rock, air, sea and life change by themselves, by the same laws of physics and biology as on Earth. Drag to turn it; scroll or pinch to fly from space down to the ground.' },
   { target: 'top', title: 'When and what', text: 'The year, and the stage this world has reached. The card beside it says what is happening now, what to look for, and what to try.' },
+  { target: 'mission', title: 'Your mission', text: 'Game mode is a mission in nine chapters, from the first life to a people that leaves for the stars. The bar shows the chapter, its progress and your Insight (◆). Under it, research requests: do them for Insight. Click it for the whole mission.' },
   { target: 'time', title: 'Set the pace', text: 'A planet changes over millions of years. Speed time up to see continents and species change; slow it down to follow one animal or one city. Space pauses.' },
   { target: 'stats', title: 'Read the figures', text: 'Temperature, oxygen, ice, species and more, with arrows for which way each is heading. Click the box for graphs over time.' },
   { target: 'play', title: 'Change something', text: 'Experiments: make the star flare, pour carbon into the air, break the moon. Predict what will happen first, then a card shows what changed and the science behind it.' },
@@ -44,7 +45,9 @@ function useRect(target: string, zoom: number): DOMRect | null {
 export function Tour({ zoom = 1 }: { zoom?: number }) {
   const s = useStore();
   const i = s.tour;
-  const step = STEPS[Math.max(0, Math.min(STEPS.length - 1, i))]!;
+  // (the mission bar is shown only in Game mode, and its step with it)
+  const steps = STEPS.filter((x) => x.target !== 'mission' || s.mode === 'play');
+  const step = steps[Math.max(0, Math.min(steps.length - 1, i))]!;
   const rect = useRect(step.target, zoom);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -56,7 +59,7 @@ export function Tour({ zoom = 1 }: { zoom?: number }) {
     return () => window.removeEventListener('keydown', key, true);
   }, [i]);
   if (i < 0) return null;
-  const go = (d: number) => { const n = i + d; if (n >= STEPS.length) actions.endTour(); else if (n >= 0) update({ tour: n }); };
+  const go = (d: number) => { const n = i + d; if (n >= steps.length) actions.endTour(); else if (n >= 0) update({ tour: n }); };
   const W = typeof window !== 'undefined' ? window.innerWidth / zoom : 1600, H = typeof window !== 'undefined' ? window.innerHeight / zoom : 900;
   const cw = Math.min(340, W - 32);
   // the card beside the ring: under it when the ring is in the upper half, over it when in the lower, in the middle when there is no ring
@@ -69,15 +72,15 @@ export function Tour({ zoom = 1 }: { zoom?: number }) {
     <div class={css.tour} role="dialog" aria-modal="false" aria-labelledby="tour-title">
       {rect ? <div class={css.tourRing} style={{ left: `${rect.x - 6}px`, top: `${rect.y - 6}px`, width: `${rect.width + 12}px`, height: `${rect.height + 12}px` }} /> : <div class={css.tourDim} />}
       <div class={`${css.panel} ${css.tourCard}`} style={{ ...style, width: `${cw}px` }} key={i}>
-        <div class={css.tourKick}>GUIDED TOUR · {i + 1} OF {STEPS.length}</div>
+        <div class={css.tourKick}>GUIDED TOUR · {i + 1} OF {steps.length}</div>
         <h3 id="tour-title">{step.title}</h3>
         <p>{step.text}</p>
-        <div class={css.tourDots} aria-hidden="true">{STEPS.map((_, k) => <i key={k} class={k === i ? css.tourDotOn : ''} />)}</div>
+        <div class={css.tourDots} aria-hidden="true">{steps.map((_, k) => <i key={k} class={k === i ? css.tourDotOn : ''} />)}</div>
         <div class={css.tourActions}>
           <button class={css.link} onClick={() => actions.endTour()}>skip the tour</button>
           <span>
             {i > 0 && <button class={css.tourBtn} onClick={() => go(-1)}>Back</button>}
-            <button class={`${css.tourBtn} ${css.tourNext}`} onClick={() => go(1)} autoFocus>{i === STEPS.length - 1 ? 'Start exploring' : 'Next'}</button>
+            <button class={`${css.tourBtn} ${css.tourNext}`} onClick={() => go(1)} autoFocus>{i === steps.length - 1 ? 'Start exploring' : 'Next'}</button>
           </span>
         </div>
       </div>
