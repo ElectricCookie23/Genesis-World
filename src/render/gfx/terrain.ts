@@ -3,7 +3,7 @@ import { CRATERS, SHAPE_LEVEL } from './ground';
 // GPU-eroded detail, shaded per pixel with materials blended from slope, height, moisture and temperature.
 import { MeshBasicNodeMaterial, type Texture, type PerspectiveCamera } from 'three/webgpu';
 import { abs, atan, cameraPosition, cross, dot, exp, float, floor, Fn, fract, If, max, min, mix, normalize, positionWorld, pow, reflect, select, sin, smoothstep, sqrt, step, texture, varying, vec2, vec3, vec4 } from 'three/tsl';
-import { EXAG, strikeLight, uExposure, uUnderwater, uFossil, uFungal, uImpact, uOverlay, uHazeAmount, uHazeTint, uMolten, uMoonDir, uMoonLight, uRing, uSeaKm, uSun2, uSun2Dir, uSunDir, uTime, uYouth } from '../common';
+import { EXAG, strikeLight, uExposure, uUnderwater, uFossil, uFungal, uImpact, uMark, uMarkBloom, uOverlay, uHazeAmount, uHazeTint, uMolten, uMoonDir, uMoonLight, uRing, uSeaKm, uSun2, uSun2Dir, uSunDir, uTime, uYouth } from '../common';
 import { cloudShadowAt } from '../clouds';
 import type { ErosionBake } from './erosion';
 import { uLook } from './look';
@@ -246,6 +246,11 @@ export class TerrainSurface {
     const terraces = fract(springField.mul(18)).mul(0.5).add(0.6);
     albedo = mix(albedo, mix(vec3(0.85, 0.5, 0.2), vec3(0.93, 0.9, 0.82), smoothstep(0.5, 0.6, springField)).mul(terraces), rimBand.mul(0.85));
     albedo = mix(albedo, mix(vec3(0.1, 0.75, 0.8), vec3(0.04, 0.3, 0.6), smoothstep(0.7, 0.95, springField)), pool);
+    // a drought turns the land to straw and bare dust, a bloom covers it in drifts of flowers: both spread from the middle
+    const markAng = sqrt(max(float(2).sub(dot(dir, uMark.xyz).mul(2)), 0)).add(e1.r.sub(0.5).mul(0.05));
+    const marked = float(1).sub(smoothstep(0.06, 0.1, markAng.div(smoothstep(0, 5, uMark.w).add(0.01)))).mul(float(1).sub(smoothstep(80, 120, uMark.w))).mul(step(0, uMark.w));
+    const flowers = mix(vec3(1, 0.78, 0.22), vec3(0.78, 0.6, 1), smoothstep(0.45, 0.6, e1.g));
+    albedo = mix(albedo, mix(mix(vec3(0.42, 0.31, 0.17), vec3(0.66, 0.54, 0.35), e2.r), flowers, uMarkBloom), marked.mul(mix(float(0.8), smoothstep(0.35, 0.6, e2.r).mul(0.75), uMarkBloom)));
     albedo = mix(albedo, vec3(0.045, 0.04, 0.045), ash.mul(0.9));
     albedo = albedo.mul(float(1).sub(bank.mul(0.22)));
     // river water: the colour of this world's shallows, rippling downstream
