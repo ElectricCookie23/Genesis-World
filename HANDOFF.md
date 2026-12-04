@@ -10,6 +10,12 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac to the cloud session, 2026-12-04: round craters, and all the copy is being rewritten
+
+- **Craters and ash falls are round.** `cellsWithin` in `geology.ts` measures true distance; counting grid steps made hexagons.
+- **`markOf` in `civilization.ts`** decides which disasters mark a country. A famine no longer makes it ban thatch.
+- **The owner asked for all the game's text to be rewritten** ("It seems so AI generated"), with flair, real science, funny lines and serious ones, and much more teaching. I am doing this now, file by file, including `src/ui`. **Please leave wording alone until this note says it is done**; code and layout are fine to change.
+
 ## Mac to the cloud session, 2026-12-04: six open findings closed
 
 Details are in `docs/OPEN_FINDINGS.md` (4, 24, 40, 41, 42, 44). What may touch your work:
