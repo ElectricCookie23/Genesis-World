@@ -21,15 +21,12 @@ import { MarketPanel } from './market';
 import { DiplomacyPanel } from './diplomacy';
 import { SitePanel } from './site';
 import { Chronicle, CreatureCard, CrossSection, FlatMap, Experiments, Graphs, Guide, Futures, Help, NationLabels, NationPanel, Num, Peoples, Settings, SpeciesCard, TimelineStrip, Tree, Why } from './panels';
+import { HelpButton, NowCard, Tour } from './tour';
+import { FIGURE_HELP } from './learn';
 import css from './ui.module.css';
 
 const STAGE: Record<string, string> = { barren: 'lifeless', microbes: 'microbes', algae: 'algae seas', animals: 'living world' };
 const ERA: Record<string, string> = { none: '', ice: 'ice age', warm: 'warm era', winter: 'long winter' };
-const HINTS = [
-  ['Look around', 'Drag to orbit. Scroll or pinch to fly from space down to the ground.'],
-  ['Follow the story', 'Open the chronicle and click any line to see what caused it.'],
-  ['Change the pace', 'Keys 1 to 7 set the speed. Epoch runs a whole history in half an hour.'],
-];
 
 /** Which way a figure is heading: its value now against its value some ten seconds ago (1 up, -1 down, 0 steady). */
 function useTrend(value: number | undefined, steady = 0.004): number {
@@ -74,6 +71,14 @@ export function App() {
   const clear = s.mobile ? s.panel === 'none' && leftReach === 0 : !!place;
   const placed = place ? { left: `${place.centre.toFixed(0)}px`, width: `${place.width.toFixed(0)}px` } : undefined;
   const hidden = s.uiHidden || s.postcard || !!s.film || s.walking || s.skyView;
+  const topRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = topRow.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => { const r = el.getBoundingClientRect(); document.documentElement.style.setProperty('--top-bottom', `${Math.round(r.bottom / (zoom || 1))}px`); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [topRow.current, zoom]);
   const last = s.chronicle.length ? s.events[s.chronicle[s.chronicle.length - 1]!] : undefined;
   return (
     <div class={css.root} style={zoom !== 1 ? { zoom, width: `${100 / zoom}vw`, height: `${100 / zoom}vh`, right: 'auto', bottom: 'auto' } : undefined}>
@@ -82,30 +87,31 @@ export function App() {
       {!s.opening && s.skyMessage && !hidden && <SkyMessage />}
       {!s.opening && (
         <div class={`${css.fade} ${hidden ? css.hidden : ''}`}>
-          <div class={css.topRow}>
-          <div class={`${css.panel} ${css.top}`}>
+          <div class={css.topRow} ref={topRow}>
+          <div class={`${css.panel} ${css.top}`} data-tour="top">
             <div class={css.title}>{GAME_NAME.toUpperCase()} <Pulse /></div>
             <div class={css.year}>{st ? formatYear(st.simYear) : ''}</div>
             <div class={css.sub}>{st ? [st.history && st.settlements > 0 ? ERAS[Math.max(0, Math.min(ERAS.length - 1, st.topEra ?? 0))]!.name : st.settlements > 0 ? 'first fires' : STAGE[st.stage] ?? '', ERA[st.era] ?? ''].filter(Boolean).join(' · ') : ''}</div>
-            <ModeSwitch />
+            <div class={css.topTools}><ModeSwitch /><HelpButton /></div>
           </div>
           {s.mode !== 'watch' && <GoalMarker />}
+          {s.panel === 'none' && !s.mobile && <NowCard />}
           {/* the side panels open over this corner: the box steps aside for them */}
           {st && s.panel === 'none' && (
-            <div class={`${css.panel} ${css.stats}`} role="button" tabIndex={0} title="Open the graphs" onClick={() => togglePanel('graphs')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePanel('graphs'); } }}>
-              <span>mean temp</span><b><Num value={st.meanTemp} format={(n) => `${n.toFixed(1)} °C`} /><Trend dir={tTemp} good={0} /></b>
-              <span>oxygen</span><b><Num value={st.oxygen * 100} format={(n) => `${n.toFixed(1)}%`} /><Trend dir={tOx} good={0} /></b>
-              <span>ice</span><b><Num value={st.iceFraction * 100} format={(n) => `${n.toFixed(0)}%`} /><Trend dir={tIce} good={0} /></b>
-              <span>species</span><b><Num value={st.livingSpecies} format={(n) => n.toFixed(0)} /><Trend dir={tSp} /></b>
-              <span>animals</span><b><Num value={st.population} format={bigNumber} /><Trend dir={tPop} /></b>
-              {st.settlements > 0 && <><span>settlements</span><b><Num value={st.settlements} format={(n) => n.toFixed(0)} /><Trend dir={tTowns} /></b></>}
+            <div class={`${css.panel} ${css.stats}`} data-tour="stats" role="button" tabIndex={0} title="Open the graphs" onClick={() => togglePanel('graphs')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePanel('graphs'); } }}>
+              <span title={FIGURE_HELP.temp}>mean temp</span><b><Num value={st.meanTemp} format={(n) => `${n.toFixed(1)} °C`} /><Trend dir={tTemp} good={0} /></b>
+              <span title={FIGURE_HELP.oxygen}>oxygen</span><b><Num value={st.oxygen * 100} format={(n) => `${n.toFixed(1)}%`} /><Trend dir={tOx} good={0} /></b>
+              <span title={FIGURE_HELP.ice}>ice</span><b><Num value={st.iceFraction * 100} format={(n) => `${n.toFixed(0)}%`} /><Trend dir={tIce} good={0} /></b>
+              <span title={FIGURE_HELP.species}>species</span><b><Num value={st.livingSpecies} format={(n) => n.toFixed(0)} /><Trend dir={tSp} /></b>
+              <span title={FIGURE_HELP.pop}>animals</span><b><Num value={st.population} format={bigNumber} /><Trend dir={tPop} /></b>
+              {st.settlements > 0 && <><span title={FIGURE_HELP.towns}>settlements</span><b><Num value={st.settlements} format={(n) => n.toFixed(0)} /><Trend dir={tTowns} /></b></>}
               {(() => { document.documentElement.style.setProperty('--feed-drop', `${196 + (s.industry && s.industry.launchedAt >= 0 ? 104 : 0) + (st.woes && (st.woes.total > 0 || Math.abs(st.woes.warming) > 0.5) ? (st.woes.worst ? 104 : 86) : 0)}px`); return null; })()}
               {/* the climate tracker: how far the air has warmed from what this world is used to, and the bad years it brings */}
               {st.woes && (st.woes.total > 0 || Math.abs(st.woes.warming) > 0.5) && <>
                 <span class={css.climateHead}>climate</span>
                 <span>warming</span><b class={st.woes.warming > 2 ? css.hot : ''}>{st.woes.warming >= 0 ? '+' : '−'}{Math.abs(st.woes.warming).toFixed(1)} °C</b>
                 <span>sea level</span><b>{st.woes.seaRise >= 0 ? '+' : '−'}{Math.abs(st.woes.seaRise).toFixed(0)} m</b>
-                <span>bad years</span><b class={st.woes.recent >= 10 ? css.hot : ''}>{st.woes.recent} a century{st.woes.odds > 1.5 ? ` · ×${st.woes.odds.toFixed(0)}` : ''}</b>
+                <span title={FIGURE_HELP.extremes}>bad years</span><b class={st.woes.recent >= 10 ? css.hot : ''}>{st.woes.recent} a century{st.woes.odds > 1.5 ? ` · ×${st.woes.odds.toFixed(0)}` : ''}</b>
                 {st.woes.worst && <><span>worst</span><b class={css.worstWoe} title={st.woes.worst.title}>{st.woes.worst.title}</b></>}
               </>}
               {/* the orbit tracker, once this world has launched anything: crashes up there are counted here, not announced */}
@@ -151,14 +157,11 @@ export function App() {
           {s.other && s.panel === 'none' && <Futures />}
           {s.panel === 'none' && !s.mobile && <TimelineStrip />}
           {s.selectedSpecies < 0 && !s.creature && s.whyEvent < 0 && <TrialCard />}
-          {s.hintStep < HINTS.length && !s.welcome && s.panel === 'none' && !s.milestone && !s.eraBanner && (
-            <div class={`${css.panel} ${css.hint}`} key={s.hintStep}><b>{HINTS[s.hintStep]![0]}</b>{HINTS[s.hintStep]![1]}</div>
-          )}
           {/* The bar, in three groups spread across the bottom (owner, 2026-12-03: "spread apart so it's more obvious
               and easier to use"), as simulators tend to: the clock on the left, the things to do large in the middle,
               the things to read on the right. */}
           <div class={css.bar}>
-            <div class={`${css.panel} ${css.dock} ${css.dockTime}`} role="group" aria-label="Time">
+            <div class={`${css.panel} ${css.dock} ${css.dockTime}`} data-tour="time" role="group" aria-label="Time">
               <span class={css.dockLabel}>time</span>
               {SPEEDS.map((sp, i) => (
                 <button class={i === s.speedIndex ? css.active : ''} onClick={() => actions.setSpeed(i)} title={`${sp.label} (${i === 0 ? 'Space' : i})`} aria-label={i === 0 ? 'Pause' : `Speed: ${sp.label}`} aria-pressed={i === s.speedIndex}>
@@ -167,7 +170,7 @@ export function App() {
               ))}
               {st?.skipTo != null && <button class={css.active} onClick={() => actions.skipTo(-1)} title="Stop skipping ahead">stop skip</button>}
             </div>
-            <div class={`${css.panel} ${css.dock} ${css.dockPlay}`} role="group" aria-label="Play">
+            <div class={`${css.panel} ${css.dock} ${css.dockPlay}`} data-tour="play" role="group" aria-label="Play">
               {s.mode === 'experiment' && <button class={s.panel === 'tools' ? css.active : ''} onClick={() => togglePanel('tools')} title="Change something and see what follows (G)"><i aria-hidden="true">{"\u2697\uFE0E"}</i>Experiments</button>}
               {s.mode === 'play' && <button class={s.panel === 'goals' ? css.active : ''} onClick={() => togglePanel('goals')} title="The goals of this game"><i aria-hidden="true">{"\u2691"}</i>Goals</button>}
               <button class={s.panel === 'ages' ? css.active : ''} onClick={() => togglePanel('ages')} title="Begin in any age, at once (E)"><i aria-hidden="true">{"\u231B\uFE0E"}</i>Ages</button>
@@ -175,7 +178,7 @@ export function App() {
               {s.mode === 'play' && <button class={s.panel === 'tools' ? css.active : ''} onClick={() => togglePanel('tools')} title="Change something and see what follows (G)"><i aria-hidden="true">{"\u2697\uFE0E"}</i>Experiments</button>}
               <button class={s.panel === 'ground' ? css.active : ''} onClick={() => togglePanel('ground')} title="On the ground: a citizen, an anchor, a museum, a battle, an animal's senses, walking (B)"><i aria-hidden="true">⛰</i>Ground</button>
             </div>
-            <div class={`${css.panel} ${css.dock} ${css.dockRead}`} role="group" aria-label="Read">
+            <div class={`${css.panel} ${css.dock} ${css.dockRead}`} data-tour="read" role="group" aria-label="Read">
               <span class={css.dockLabel}>read</span>
               <button class={s.panel === 'chronicle' ? css.active : ''} onClick={() => togglePanel('chronicle')} title="Chronicle (C)">Chronicle</button>
               <button class={s.panel === 'graphs' ? css.active : ''} onClick={() => togglePanel('graphs')} title="Graphs of the world's figures">Graphs</button>
@@ -189,6 +192,7 @@ export function App() {
       {/* (outside the part that fades, so that great events still come in while the controls are put away) */}
       {!s.opening && !s.film && !s.walking && !s.postcard && <EventFeed />}
       {s.welcome && !s.opening && !s.film && <ModeChooser />}
+      {s.tour >= 0 && !s.welcome && !s.opening && !s.film && <Tour zoom={zoom} />}
       {s.film && <FilmOverlay />}
       {!s.film && !s.opening && <GroundHud />}
       {!s.film && !s.opening && <VisitCard />}

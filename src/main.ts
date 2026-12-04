@@ -232,6 +232,21 @@ async function boot(): Promise<void> {
     else if (m === 'experiment') { update({ panel: 'tools' }); if (state.speedIndex === 0) setSpeed(3); }
     else if (m === 'play') { if (state.panel === 'tools') update({ panel: 'none' }); if (state.speedIndex === 0) setSpeed(3); }
     if (was && was !== m) toastNote(`${m === 'play' ? 'Game' : m === 'experiment' ? 'Experiment' : 'Hands-off'} mode`);
+    // the guided tour, once, on a first visit (docs/STYLE_GUIDE.md §8): it can be skipped, and Help offers it again
+    if (!was && store.get('genesis:toured') !== '1' && !params.has('skip') && !params.has('notour')) window.setTimeout(() => actions.startTour(), 600);
+  };
+  /** The speed time ran at before the tour paused it (-1 when the tour is not holding it). */
+  let tourHeld = -1;
+  actions.startTour = () => {
+    if (state.tour < 0 && state.speedIndex > 0) { tourHeld = state.speedIndex; setSpeed(0); }
+    update({ tour: 0, panel: 'none', tool: '', hintStep: 99, whyEvent: -1, selectedSpecies: -1, creature: null, uiHidden: false });
+  };
+  actions.endTour = () => {
+    store.set('genesis:toured', '1');
+    update({ tour: -1, nowOpen: true });
+    if (tourHeld > 0 && state.speedIndex === 0) setSpeed(tourHeld);
+    tourHeld = -1;
+    if (state.mode === 'experiment') update({ panel: 'tools' });
   };
   actions.selectSpecies = (id) => {
     const sp = state.species.get(id);
@@ -1436,8 +1451,8 @@ async function boot(): Promise<void> {
     // time waits for the choice of how to play: the first life on the planet came and went behind the card that asks
     if (state.welcome && arrivedAt < 0 && !params.has('skip')) { heldAt = state.speedIndex; setSpeed(0); }
     window.setTimeout(() => update({ chronicleLine: '' }), 7000);
-    // three short hints on a first visit
-    if (state.hintStep < 3) {
+    // (the three short hints of old are replaced by the guided tour)
+    if (false as boolean) {
       const next = () => {
         if (state.welcome) { window.setTimeout(next, 6500); return; }
         update({ hintStep: state.hintStep + 1 });
@@ -1846,10 +1861,11 @@ async function boot(): Promise<void> {
         send({ type: 'tool', tool: state.tool, cell: scene.cellAt(hit.x, hit.y, hit.z), power: 0.8, genes });
         if (state.stats) {
           const before = readingOf(state.stats), info = toolInfo(state.tool);
-          const trial = { key: performance.now(), tool: state.tool, name: info.name, group: info.group, year: before.year, eventId: -1, before, samples: [] };
+          const predicted = state.predict && state.predict.tool === state.tool ? state.predict.dir : undefined;
+          const trial = { key: performance.now(), tool: state.tool, name: info.name, group: info.group, year: before.year, eventId: -1, before, samples: [], predicted };
           update({ trials: [trial, ...state.trials].slice(0, 4) });
         }
-        update({ tool: '', panel: 'none' });
+        update({ tool: '', panel: 'none', predict: null });
       }
     }
   };

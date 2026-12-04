@@ -34,7 +34,15 @@
     radial-gradient(ellipse 120% 95% at 50% 48%, transparent 58%, rgba(0, 0, 0, 0.42) 100%),
     linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0, transparent 120px, transparent calc(100% - 170px), rgba(0, 0, 0, 0.38) 100%);
 }
-.root { --accent: #e9c98d; --accent-soft: rgba(233, 201, 141, 0.16); }
+.root {
+  /* the design tokens (docs/STYLE_GUIDE.md §5): use these, not raw values */
+  --ink: #ece7db; --ink-strong: #fff4e0; --ink-soft: rgba(236, 231, 219, 0.68);
+  --accent: #e9c98d; --accent-soft: rgba(233, 201, 141, 0.16);
+  --learn: #9fd8c8; --learn-soft: rgba(159, 216, 200, 0.1);
+  --good: #8fe3a0; --bad: #ff8f7a; --line: rgba(255, 255, 255, 0.09);
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
+  --r-panel: 14px; --r-button: 8px; --r-chip: 999px;
+}
 .serif { font-family: 'Cormorant Garamond', 'Times New Roman', serif; }
 .top { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 16px; padding: 10px 16px 11px; min-width: 190px; }
 .title { font: 500 15px 'Cormorant Garamond', serif; letter-spacing: 0.34em; opacity: 0.95; color: var(--accent); }
@@ -441,7 +449,7 @@
 @media (max-width: 720px) { .feed, .feedLeft { left: 12px; right: 12px; width: auto; transform: none; top: calc(max(14px, env(safe-area-inset-top)) + 136px); bottom: auto; } .feedCard p { -webkit-line-clamp: 2; } }
 
 /* ---- after an experiment: what was done, what to expect, and how the world is answering */
-.trial { position: absolute; left: 16px; top: calc(max(14px, env(safe-area-inset-top)) + 150px); width: min(340px, calc(100vw - 32px)); max-height: calc(100vh - 300px - var(--bar-lift, 0px)); display: flex; flex-direction: column; z-index: 3; animation: feedInLeft 0.5s ease both; }
+.trial { position: absolute; left: 16px; top: calc(var(--top-bottom, 164px) + 10px); width: min(340px, calc(100vw - 32px)); max-height: calc(100vh - 300px - var(--bar-lift, 0px)); display: flex; flex-direction: column; z-index: 3; animation: feedInLeft 0.5s ease both; }
 .trialHead { display: flex; align-items: center; gap: 10px; padding: 10px 10px 6px 12px; }
 .trialHead > i { font-style: normal; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); flex: none; }
 .trialHead > div { flex: 1; min-width: 0; }
@@ -464,3 +472,53 @@
 .chartMark { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
 .chartEmpty { font-size: 11px; opacity: 0.5; padding: 8px 0; }
 @media (max-width: 720px) { .trial { left: 12px; right: 12px; width: auto; top: auto; bottom: calc(212px + env(safe-area-inset-bottom)); max-height: 46vh; z-index: 5; } }
+
+/* ---- the learning layer and the guided tour (docs/STYLE_GUIDE.md §3, §7, §8) ---- */
+.topTools { display: flex; align-items: center; gap: var(--s2); margin-top: var(--s2); }
+.topTools .modeSwitch { margin-top: 0; }
+.helpRow { display: inline-flex; align-items: center; gap: 6px; }
+.helpBtn {
+  all: unset; cursor: pointer; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  font: 600 13px/1 system-ui, sans-serif; color: var(--learn); background: var(--learn-soft); border: 1px solid rgba(159, 216, 200, 0.35);
+}
+.helpBtn:hover { background: rgba(159, 216, 200, 0.24); }
+.learnKick { display: block; font-size: 9.5px; letter-spacing: 0.18em; color: var(--learn); opacity: 0.95; margin-bottom: 2px; }
+.learn { border-left: 2px solid var(--learn); background: var(--learn-soft); padding: 6px 10px 7px; margin: 8px 0 0; border-radius: 0 6px 6px 0; font-size: 12px; line-height: 1.5; }
+.now { width: 300px; padding: 0; box-sizing: border-box; overflow: hidden; border-color: rgba(159, 216, 200, 0.22); animation: fade 0.6s ease both; }
+.nowHead { all: unset; cursor: pointer; display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 9px 12px 8px; box-sizing: border-box; }
+.nowHead .learnKick { display: inline; margin: 0; }
+.nowHead b { font: 500 17px/1.15 'Cormorant Garamond', serif; color: var(--ink-strong); flex: 1; }
+.nowHead .caret { opacity: 0.6; }
+.nowBody { padding: 0 12px 11px; font-size: 12px; line-height: 1.5; }
+.nowBody p { margin: 0; opacity: 0.88; }
+.predict { margin: -2px 0 10px 0; padding: 9px 12px 10px; border-radius: 0 0 10px 10px; background: var(--learn-soft); border: 1px solid rgba(159, 216, 200, 0.22); border-top: none; }
+.predict p { margin: 2px 0 6px; font-size: 12.5px; }
+.predictChoices { display: flex; flex-wrap: wrap; gap: 6px; }
+.predictChoices button { all: unset; cursor: pointer; padding: 5px 10px; border-radius: var(--r-chip); border: 1px solid rgba(255, 255, 255, 0.16); font-size: 12px; }
+.predictChoices button:hover { border-color: var(--learn); }
+.predictChoices button.active { background: var(--learn); color: #0e1a17; border-color: var(--learn); }
+.verdict { margin: 8px 0 4px; padding: 7px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); font-size: 12px; line-height: 1.5; }
+.tourStart { all: unset; cursor: pointer; display: block; box-sizing: border-box; width: 100%; padding: 10px 12px; margin: 0 0 14px; border-radius: 10px; background: var(--learn-soft); border: 1px solid rgba(159, 216, 200, 0.3); }
+.tourStart b { display: block; font: 500 18px 'Cormorant Garamond', serif; color: var(--learn); }
+.tourStart:hover { background: rgba(159, 216, 200, 0.18); }
+.tour { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+.tourDim { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 42%, transparent 22%, rgba(3, 4, 8, 0.6) 70%); animation: fade 0.5s ease both; }
+.tourRing {
+  position: absolute; border-radius: 16px; border: 2px solid var(--accent);
+  box-shadow: 0 0 0 9999px rgba(3, 4, 8, 0.55), 0 0 24px rgba(233, 201, 141, 0.55);
+  transition: left 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), top 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tourCard { position: absolute; padding: 14px 16px 12px; box-sizing: border-box; background: rgba(12, 14, 20, 0.9); border-color: rgba(233, 201, 141, 0.3); animation: riseIn 0.45s ease both; pointer-events: auto; }
+.tourCard h3 { margin: 2px 0 6px; font: 500 23px/1.15 'Cormorant Garamond', serif; color: var(--ink-strong); }
+.tourCard p { margin: 0 0 10px; font-size: 12.5px; line-height: 1.55; opacity: 0.9; }
+.tourKick { font-size: 9.5px; letter-spacing: 0.2em; color: var(--accent); }
+.tourDots { display: flex; gap: 5px; margin-bottom: 10px; }
+.tourDots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); }
+.tourDots i.tourDotOn { background: var(--accent); }
+.tourActions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tourActions > span { display: flex; gap: 6px; }
+.tourBtn { all: unset; cursor: pointer; padding: 6px 14px; border-radius: var(--r-button); border: 1px solid rgba(255, 255, 255, 0.18); font-size: 12.5px; }
+.tourBtn:hover { border-color: var(--accent); }
+.tourNext { background: var(--accent); color: #1a1408; border-color: var(--accent); font-weight: 600; }
+.tourNext:hover { background: #f3d8a6; }
+@media (prefers-reduced-motion: reduce) { .tourRing, .tourCard, .tourDim, .now { transition: none; animation: none; } }

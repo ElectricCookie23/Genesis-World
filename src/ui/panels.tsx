@@ -18,6 +18,7 @@ import { ERAS } from '../sim/history/eras';
 import { bigNumber, eventColor, eventGlyph, formatYear, hsl, metres, shortYear } from './format';
 import { Strata } from './strange';
 import { canUndo } from './memory';
+import { SCIENCE } from './learn';
 import css from './ui.module.css';
 import { Chart } from './modes';
 import { years, yearsAgo } from './words';
@@ -394,6 +395,7 @@ export function Help() {
     <div class={`${css.panel} ${css.side}`}>
       <div class={css.head}><h2>Controls</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
+        <button class={css.tourStart} onClick={() => actions.startTour()}><b>Show me around</b><span class={css.sub}>A short guided tour of the screen: what each part is for, and how to run an experiment.</span></button>
         <div class={css.help}>{keys.map(([k, v]) => <><kbd>{k}</kbd><span>{v}</span></>)}</div>
         <p class={css.sub} style={{ marginTop: '14px' }}>Click any line in the chronicle to trace what caused it. Click a branch of the tree to meet that species.</p>
       </div>
@@ -718,11 +720,14 @@ export function Experiments() {
           <div key={g}>
             <div class={css.toolGroup}><b>{g}</b><span class={css.sub}>{about}</span></div>
             {tools.map(([id, name, what]) => (
-              <button class={`${css.tool} ${s.tool === id ? css.toolOn : ''}`} key={id} aria-pressed={s.tool === id} onClick={() => update({ tool: s.tool === id ? '' : id })}>
-                <i aria-hidden="true">{TOOL_MARK[id] ?? '\u2022'}</i>
-                <span><b>{name}</b><span class={css.sub}>{what}</span></span>
-                <em>{s.tool === id ? 'click the planet · cancel' : 'choose'}</em>
-              </button>
+              <Fragment key={id}>
+                <button class={`${css.tool} ${s.tool === id ? css.toolOn : ''}`} aria-pressed={s.tool === id} onClick={() => update({ tool: s.tool === id ? '' : id, predict: null })}>
+                  <i aria-hidden="true">{TOOL_MARK[id] ?? '\u2022'}</i>
+                  <span><b>{name}</b><span class={css.sub}>{what}</span></span>
+                  <em>{s.tool === id ? 'click the planet · cancel' : 'choose'}</em>
+                </button>
+                {s.tool === id && <Predict tool={id} />}
+              </Fragment>
             ))}
           </div>
         ))}
@@ -730,6 +735,29 @@ export function Experiments() {
     </div>
   );
 }
+
+/** Before an experiment is placed: one question to answer first, and the science to read (docs/STYLE_GUIDE.md §3). */
+function Predict({ tool }: { tool: string }) {
+  const s = useStore();
+  const sc = SCIENCE[tool];
+  if (!sc) return null;
+  const said = s.predict && s.predict.tool === tool ? s.predict.dir : null;
+  const label = FIGURE_LABEL[sc.predict] ?? sc.predict;
+  return (
+    <div class={css.predict}>
+      <div class={css.learnKick}>1 · PREDICT</div>
+      <p>What will happen to <b>{label}</b>?</p>
+      <div class={css.predictChoices} role="radiogroup" aria-label={`Your prediction for ${label}`}>
+        {([[1, '▲ rises'], [0, '– stays about the same'], [-1, '▼ falls']] as const).map(([d, t]) => (
+          <button key={d} role="radio" aria-checked={said === d} class={said === d ? css.active : ''} onClick={() => update({ predict: { tool, dir: d } })}>{t}</button>
+        ))}
+      </div>
+      <div class={css.learnKick} style={{ marginTop: '8px' }}>2 · PLACE IT</div>
+      <p class={css.sub}>{said === null ? 'Choose an answer, or skip it,' : 'Noted.'} then click the planet where the change should happen. The card that follows shows what changed, and the science behind it.</p>
+    </div>
+  );
+}
+const FIGURE_LABEL: Record<string, string> = { temp: 'the mean temperature', ice: 'the ice cover', oxygen: 'the oxygen in the air', land: 'the plants on land', species: 'the number of animal species', pop: 'the number of animals alive', tide: 'the tides', extremes: 'the bad years a century', moons: 'the moons', towns: 'the settlements' };
 
 /** Field guide: a card for every living species, and a memorial for those that are gone. */
 export function Guide() {

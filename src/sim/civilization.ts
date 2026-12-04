@@ -4447,7 +4447,7 @@ export class Civilization {
       if (year - this.spaceAgeYear >= ONE_WORLD_AFTER && (h.unions ?? 0) >= 3 && this.maxTech >= 1.15 && h.oneWorld === undefined && mine.every((n) => !fighting.has(n.id))) {
         const culture = h.cultures[big.culture];
         const was = mine.map((n) => n.name);
-        big.name = `the ${culture ? culture.name : 'United'} Commonwealth`;
+        big.name = `${culture ? culture.name : 'United'} Commonwealth`;
         const cap = this.settlements[big.capital];
         const ev = sim.emit({
           type: 'last-border', year, cellId: cap?.cell ?? -1, title: 'The last border',

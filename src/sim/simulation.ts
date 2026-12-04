@@ -31,6 +31,13 @@ export const ECO_YEARS = 15000;
 
 type EraKind = 'none' | 'ice' | 'warm' | 'winter';
 
+/**
+ * Events that a record keeps the number of (a country's founding, a school of painters, a story told about old bones,
+ * a revolution's new flag, a treaty and the trade it follows): in a crowded world these are kept, at importance 0,
+ * where a lesser country's other ordinary events are not, so that no record points at an event that was never written.
+ */
+const KEPT_WHEN_CROWDED = new Set(['nation', 'war', 'revolution', 'ideology', 'treaty', 'secret-treaty', 'trade-route', 'art-movement', 'legend', 'bones-named', 'union', 'union-of-countries', 'era']);
+
 export class Simulation {
   readonly seed: string;
   readonly grid: Grid;
@@ -277,7 +284,7 @@ export class Simulation {
     if ((e.importance ?? 1) < 2 && !quiet && this.civ && this.civ.historyActive) {
       const who = typeof e.data?.nation === 'number' ? e.data.nation : this.civ.nationAt(this, e.cellId ?? -1);
       if (who >= 0 && !this.civ.isNotable(who)) {
-        if (this.civ.crowded) quiet = true;
+        if (this.civ.crowded && !KEPT_WHEN_CROWDED.has(e.type)) quiet = true;
         else if ((e.importance ?? 1) === 1) e = { ...e, importance: 0 };
       }
     }

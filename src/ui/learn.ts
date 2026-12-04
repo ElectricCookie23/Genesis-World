@@ -1,0 +1,80 @@
+// What the game teaches, in one place (docs/STYLE_GUIDE.md §3–4): for each experiment the science behind it, a case
+// from Earth, and the one question to predict before it is made; for each stage of a world what is happening, what
+// to watch for and what to try; and for each figure what it measures and why it matters.
+import type { Reading } from './store';
+
+export type FigureKey = keyof Omit<Reading, 'year'>;
+
+export interface Science {
+  /** Why it happens: cause, mechanism, result, in two or three plain sentences. */
+  why: string;
+  /** A real case from Earth (or the solar system). */
+  earth: string;
+  /** The figure to predict, and which way it truly goes at first (1 rises, -1 falls, 0 stays about the same). */
+  predict: FigureKey;
+  answer: 1 | -1 | 0;
+}
+
+export const SCIENCE: Record<string, Science> = {
+  meteor: { why: 'The impact throws dust and soot high into the air. It blocks sunlight for years, so plants starve and the cold spreads up the food chain. Small, warm-blooded animals that can shelter tend to come through best.', earth: 'About 66 million years ago a rock some 10 km across struck what is now Chicxulub, Mexico. About three quarters of all species died out, the large dinosaurs among them.', predict: 'species', answer: -1 },
+  comet: { why: 'A comet is ice and dust. Passing close, it can shed water and carbon compounds; seen from the ground it is a sign that peoples remember and record.', earth: 'Halley\'s comet returns every 75 to 76 years, and records of it go back over two thousand years. Comets may have brought some of Earth\'s early water.', predict: 'species', answer: 0 },
+  shatter: { why: 'A moon\'s gravity raises the tides and steadies the tilt of the axis. Broken up, its pieces may form a ring or fall as meteors, the tides weaken, and over long times the seasons can grow less steady.', earth: 'Earth\'s Moon itself probably formed from debris after a Mars-sized body struck the young Earth. Saturn\'s rings may be the remains of a moon torn apart.', predict: 'tide', answer: -1 },
+  rogue: { why: 'A passing planet\'s gravity tugs on the orbit and the axis. A more oval orbit means seasons of distance as well as of tilt, and loosened comets can fall inward.', earth: 'Free-floating "rogue" planets have been found by microlensing surveys. A close stellar pass may have shaped the outer solar system.', predict: 'temp', answer: 0 },
+  burst: { why: 'A gamma-ray burst strips the ozone layer on the side facing it. Ultraviolet light then reaches the ground and the shallow sea, harming plankton and land life.', earth: 'One hypothesis links the Late Ordovician mass extinction, about 445 million years ago, to a nearby gamma-ray burst.', predict: 'species', answer: -1 },
+  tilt: { why: 'The tilt of the axis makes the seasons. More tilt means hotter summers and colder winters; less tilt means mild seasons, and ice can build up at the poles.', earth: 'Earth\'s tilt swings between about 22.1° and 24.5° every 41,000 years, one of the Milankovitch cycles that pace the ice ages.', predict: 'ice', answer: 0 },
+  flare: { why: 'Flares and storms from the star bombard the surface with charged particles and hard light. Open land is scorched and mutation rates rise; water and burrows shield what lives in them.', earth: 'The Carrington Event of 1859 set telegraph lines sparking. Planets around red dwarf stars, which flare often, face this all the time.', predict: 'species', answer: -1 },
+  orbit: { why: 'On an oval orbit the world is nearer its star at one end and farther at the other. The amount of sunlight swings, and climates swing with it over the long cycle.', earth: 'Earth\'s orbit varies from nearly round to slightly oval every 100,000 years or so, another of the Milankovitch cycles.', predict: 'temp', answer: 0 },
+  moon: { why: 'A large moon raises tides and steadies the axis, so the seasons stay regular for millions of years. Tidal shores are rich places for life.', earth: 'Without the Moon, Earth\'s tilt could wander chaotically, as Mars\'s tilt has.', predict: 'tide', answer: 1 },
+  core: { why: 'A molten, turning core makes a magnetic field, which deflects the star\'s wind. Without it the wind strips the upper air away over millions of years.', earth: 'Mars lost its magnetic field about four billion years ago and with it most of its air and water.', predict: 'oxygen', answer: -1 },
+  companion: { why: 'A second star adds its light and warmth, and a second shadow. More energy at the surface warms the climate and melts ice.', earth: 'Many stars are in pairs. Kepler-16b orbits two stars at once.', predict: 'temp', answer: 1 },
+  mountain: { why: 'Mountains push winds upward, where they cool and drop their rain. The windward side grows wet and green; the far side lies in a rain shadow.', earth: 'The Himalayas rose as India pushed into Asia. They feed the monsoon on one side and leave the Tibetan Plateau dry on the other.', predict: 'land', answer: 0 },
+  flip: { why: 'The magnetic field weakens while it reverses. More charged particles reach the air for a while, auroras appear far from the poles, and animals that steer by the field lose their bearings.', earth: 'Earth\'s field has reversed hundreds of times. The last full reversal, the Brunhes–Matuyama, was about 780,000 years ago.', predict: 'species', answer: 0 },
+  volcano: { why: 'An eruption throws sulphur gas high into the air, where it forms droplets that reflect sunlight. The world cools for a year or two. Lava meeting the sea makes new land.', earth: 'Mount Tambora erupted in 1815. The next year was the "Year Without a Summer" in Europe and North America.', predict: 'temp', answer: -1 },
+  quake: { why: 'Rock under strain along a fault slips all at once. Under the sea the sudden lift of the floor pushes up the water above into a tsunami.', earth: 'The 2004 Indian Ocean earthquake raised a tsunami that crossed the whole ocean.', predict: 'pop', answer: -1 },
+  sink: { why: 'Lowering the ground below sea level lets the sea flood in. Land plants and land animals lose their home; shallow-sea life gains one.', earth: 'Doggerland, between Britain and Europe, was dry land until rising seas drowned it about 8,000 years ago.', predict: 'land', answer: -1 },
+  iceage: { why: 'Colder air lets snow last through summer. White ice reflects sunlight, which cools the world further: a feedback. Water locked in ice lowers the sea.', earth: 'At the peak of the last ice age, 20,000 years ago, ice sheets covered much of North America and Europe and the sea was about 120 m lower.', predict: 'ice', answer: 1 },
+  heat: { why: 'Warmer air melts ice; darker land and sea underneath absorb more sunlight, which warms the world further. Meltwater and warmer, expanding water raise the sea.', earth: 'About 56 million years ago, in the Palaeocene–Eocene Thermal Maximum, Earth warmed by 5–8 °C and the poles were free of ice.', predict: 'ice', answer: -1 },
+  flood: { why: 'A higher sea drowns lowland coasts. Life there must move inland or perish; new shallow seas open for marine life.', earth: 'Sea level has risen about 20 cm since 1900, and is now rising faster, about 4 mm a year.', predict: 'land', answer: -1 },
+  drain: { why: 'A lower sea exposes the shallow shelves as land. Islands join to mainlands, and land animals can walk across where they once swam.', earth: 'During ice ages, the Bering land bridge joined Asia and North America, and animals crossed it both ways.', predict: 'land', answer: 1 },
+  carbon: { why: 'Carbon dioxide lets sunlight in but holds back the heat the ground sends out: the greenhouse effect. More carbon means a warmer world, and a warmer world brings more heatwaves, droughts and floods.', earth: 'Burning coal, oil and gas has raised CO₂ from about 280 to over 420 parts per million since 1750. Earth has warmed about 1.2 °C, and extremes are already more frequent (IPCC, 2021).', predict: 'temp', answer: 1 },
+  scrub: { why: 'Less carbon in the air means less of the ground\'s heat is held back. The world cools slowly, ice spreads, and the sea falls.', earth: 'Over millions of years rock weathering draws CO₂ out of the air. Today\'s carbon capture tries to do the same in decades.', predict: 'temp', answer: -1 },
+  veil: { why: 'Fine particles high in the air reflect some sunlight back to space. The world cools while they last, but they fall out within years and the warmth returns, because the carbon is still there.', earth: 'After Mount Pinatubo erupted in 1991, global temperature fell about 0.5 °C for two years. Some propose doing this on purpose ("solar geoengineering").', predict: 'temp', answer: -1 },
+  current: { why: 'Ocean currents carry warm water toward the poles. If they stall, places warmed by the sea grow much colder, even while the world as a whole changes little.', earth: 'The Atlantic overturning circulation keeps north-west Europe mild. It weakened sharply during the Younger Dryas, 12,900 years ago, and the North Atlantic cooled quickly.', predict: 'temp', answer: -1 },
+  lightning: { why: 'Fire clears old growth and returns nutrients to the soil. Grasses and fast-growing plants come back first; forests take longer.', earth: 'Some pines, like the lodgepole, need fire to open their cones. Yellowstone regrew after the great fires of 1988.', predict: 'land', answer: -1 },
+  shield: { why: 'A control region is kept free of disasters. Comparing it with the rest of the world shows which changes come from disasters and which would happen anyway.', earth: 'Scientists compare treated and untreated plots in field experiments, such as the Rothamsted experiments running since 1843.', predict: 'species', answer: 0 },
+  plague: { why: 'Disease spreads fastest where animals are crowded. It thins the commonest species most, which can give rarer ones room to grow.', earth: 'Chytrid fungus has driven hundreds of frog species to decline or extinction since the 1970s.', predict: 'pop', answer: -1 },
+  life: { why: 'Life needs liquid water, energy and the right chemistry. Seeded onto a world where conditions allow it, it spreads and begins to change the air itself.', earth: 'Life on Earth appeared at least 3.5 billion years ago, soon after the oceans formed.', predict: 'species', answer: 1 },
+  bloom: { why: 'More rain means more plants, and more plants mean more food. The plant-eaters multiply first, then those that eat them.', earth: 'After good rains, the Australian outback blooms and bird and insect numbers can grow many times over in a season.', predict: 'pop', answer: 1 },
+  drought: { why: 'Without rain plants wither. Animals that eat them must move or starve, and those that eat animals follow.', earth: 'The Dust Bowl of the 1930s turned the American Great Plains to dust, and thousands of farms were abandoned.', predict: 'land', answer: -1 },
+};
+
+/** For each figure: what it measures, and why it matters. */
+export const FIGURE_HELP: Record<FigureKey, string> = {
+  temp: 'The average air temperature over the whole surface. Earth\'s is about 15 °C. A few degrees either way decides where ice, forest and desert are.',
+  ice: 'How much of the surface is under ice. Ice reflects sunlight, so more ice cools the world further.',
+  oxygen: 'The share of oxygen in the air, made by plants and algae. Large, active animals need plenty of it; Earth\'s air is 21%.',
+  land: 'How much of the land is green. Plants are the base of every food chain on land.',
+  species: 'How many kinds of animal are alive. More kinds means a richer, more resilient living world.',
+  pop: 'How many animals are alive, of all kinds together.',
+  tide: 'How strongly the moons raise tides, where Earth\'s tides are 1. Tidal shores are rich places for life.',
+  extremes: 'Heatwaves, droughts, floods, storm surges, fires and famines in the last hundred years. They grow more frequent as the world warms.',
+  moons: 'How many moons the world has.',
+  towns: 'How many settlements the thinking species has built.',
+};
+
+/** What the visitor is looking at, by stage: what is happening, what to watch for, and what to try. */
+export interface StageNote { name: string; now: string; watch: string; try: string }
+
+export function stageNote(stage: string, settlements: number, era: number, industry: boolean): StageNote {
+  if (settlements > 0) {
+    if (industry) return { name: 'An industrial world', now: 'The thinking species burns fuel, builds machines and launches them into orbit. Its carbon warms the air.', watch: 'The climate tracker: warming, sea level and bad years. The orbit tracker: machines and crashes.', try: 'Experiments › Climate: pour in carbon or draw it out, and compare the bad years a century.' };
+    if (era >= 4) return { name: 'Nations and trade', now: 'Settlements have grown into countries with borders, trade routes and wars. Ideas and inventions spread along the routes.', watch: 'Country names on the map, the event feed for wars and treaties, and the Peoples panel.', try: 'Open a country from the map to read its story, or press C for the chronicle.' };
+    return { name: 'The first settlements', now: 'A thinking species has learnt to make fire and stay in one place. Its villages grow where food and water are easy.', watch: 'Lights on the night side, and the settlements figure at top right.', try: 'Read › Peoples: see each settlement and what it knows.' };
+  }
+  switch (stage) {
+    case 'barren': return { name: 'A lifeless world', now: 'Only rock, water and air. Volcanoes, rain and the slow drift of continents shape the surface, and the chemistry of the sea is getting ready.', watch: 'The colour of the sea and the ice at the poles.', try: 'Speed up time, or Experiments › Life: seed life and see where it takes hold.' };
+    case 'microbes': return { name: 'Microbial life', now: 'Single cells live in the sea. Some have begun to use sunlight to make food, and give off oxygen as waste.', watch: 'The oxygen figure: it climbs very slowly at first, over hundreds of millions of years.', try: 'Speed up time to see when oxygen builds up and the sea changes colour.' };
+    case 'algae': return { name: 'Algae seas', now: 'Green algae fill the shallow seas. They are filling the air with oxygen, which will let larger animals breathe.', watch: 'Oxygen rising, and green spreading from the coasts onto the land.', try: 'Experiments › Climate: warm or cool the world and see what happens to the algae.' };
+    default: return { name: 'A living world', now: 'Animals have evolved. Each species competes, migrates and adapts. When conditions change, some branch into new species and others die out.', watch: 'The number of species, the tree of life (T), and extinctions in the feed.', try: 'Click an animal to follow it, or Experiments › Sky: send a meteor and watch who survives.' };
+  }
+}

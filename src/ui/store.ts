@@ -33,7 +33,7 @@ export type Mode = '' | 'play' | 'experiment' | 'watch';
 /** The figures an experiment is judged by. */
 export interface Reading { year: number; temp: number; oxygen: number; ice: number; species: number; pop: number; towns: number; land: number; tide: number; moons: number; extremes: number }
 export interface FeedItem { key: string; kind: 'moment' | 'age' | 'trial'; title: string; text: string; year: number; eventId: number; until: number; tone?: string }
-export interface Trial { key: number; tool: string; name: string; group: string; year: number; eventId: number; before: Reading; samples: Reading[] }
+export interface Trial { key: number; tool: string; name: string; group: string; year: number; eventId: number; before: Reading; samples: Reading[]; predicted?: -1 | 0 | 1 }
 export const readingOf = (st: WorldStats): Reading => ({ year: st.simYear, temp: st.meanTemp, oxygen: st.oxygen, ice: st.iceFraction, species: st.livingSpecies, pop: st.population, towns: st.settlements, land: st.landCover, tide: (st.sky?.tide ?? 1.46) / 1.46, moons: st.moons, extremes: st.woes?.recent ?? 0 });
 
 export interface UIState {
@@ -80,6 +80,12 @@ export interface UIState {
   tool: string;
   slowOnEvents: boolean;
   hintStep: number;
+  /** The guided tour: the step showing, or -1 when it is not. */
+  tour: number;
+  /** The prediction made for the chosen experiment before it is placed (docs/STYLE_GUIDE.md §3). */
+  predict: { tool: string; dir: -1 | 0 | 1 } | null;
+  /** The "what is happening now" card is unfolded. */
+  nowOpen: boolean;
   mobile: boolean;
   quality: 'low' | 'medium' | 'high' | 'ultra';
   musicVolume: number;
@@ -242,6 +248,9 @@ export const state: UIState = {
   tool: '',
   slowOnEvents: true,
   hintStep: 0,
+  tour: -1,
+  predict: null,
+  nowOpen: (() => { try { return localStorage.getItem('genesis:now') !== '0'; } catch { return true; } })(),
   mobile: false,
   quality: 'high',
   musicVolume: 0.6,
@@ -383,6 +392,9 @@ export const actions = {
   goTo: (_what: 'city' | 'herd' | 'event' | 'wild' | 'space') => {},
   /** Close the welcome card for good (it does not come back on this browser unless asked for). */
   dismissWelcome: () => {},
+  /** Start the guided tour from its first step, or end it (and remember that it has been seen). */
+  startTour: () => {},
+  endTour: () => {},
   /** Play in a mode: 'play' (goals), 'experiment' (the tools and what they do) or 'watch' (hands off). */
   setMode: (_m: Mode) => {},
   drawMap: (_canvas: HTMLCanvasElement) => {},

@@ -8,6 +8,7 @@ import { actions, togglePanel, update, useStore, type Mode, type Reading, type T
 import { TOOL_GROUPS, TOOL_MARK } from './panels';
 import { bigNumber, formatYear } from './format';
 import { years } from './words';
+import { FIGURE_HELP, SCIENCE } from './learn';
 import css from './ui.module.css';
 
 export const GAME_NAME = 'Exo Planet Simulator';
@@ -163,6 +164,29 @@ export function Chart({ values, years: ys, colour, fmt, mark, label, height = 70
   );
 }
 
+/** Predict, observe, explain: the prediction made before the change set beside what the figure has done since. */
+function Verdict({ t }: { t: Trial }) {
+  const sc = SCIENCE[t.tool]!;
+  const f = FIGURES.find((x) => x.key === sc.predict);
+  if (!f) return null;
+  const now = t.samples[t.samples.length - 1] ?? t.before;
+  const d = now[f.key] - t.before[f.key];
+  const rel = Math.abs(d) / Math.max(Math.abs(t.before[f.key]), 1e-6);
+  const seen: -1 | 0 | 1 = rel < 0.01 ? 0 : d > 0 ? 1 : -1;
+  const word = (x: number) => (x > 0 ? 'rise' : x < 0 ? 'fall' : 'stay about the same');
+  const early = t.samples.length < 3;
+  const said = t.predicted;
+  return (
+    <div class={css.verdict}>
+      <span class={css.learnKick}>PREDICT · OBSERVE</span>
+      {said !== undefined ? <>You predicted {f.label.toLowerCase()} would <b>{word(said)}</b>. </> : <>No prediction made. </>}
+      So far it has {seen === 0 ? <b>stayed about the same</b> : <b>{seen > 0 ? 'risen' : 'fallen'} ({f.diff(d)})</b>}.
+      {said !== undefined && !early && <> {said === seen ? <b class={css.toneUp}> Your prediction holds so far.</b> : <b class={css.toneDown}> Not what you predicted: read the science below.</b>}</>}
+      {early && <span class={css.sub}> Give it time: effects can take thousands of years.</span>}
+    </div>
+  );
+}
+
 /** After an experiment: what was done, what to expect, how the world has answered, and what has followed from it. */
 export function TrialCard() {
   const s = useStore();
@@ -173,6 +197,7 @@ export function TrialCard() {
   if (!trials.length || s.panel === 'tools' && s.mobile) return null;
   const t: Trial = trials[Math.min(pick, trials.length - 1)]!;
   const info = toolInfo(t.tool);
+  const sc = SCIENCE[t.tool];
   const now = t.samples[t.samples.length - 1] ?? t.before;
   const since = Math.max(0, now.year - t.year);
   const watch = new Set([...(WATCH[t.tool] ?? WATCH[t.group] ?? ['temp', 'species']), ...(t.before.towns > 0 ? ['towns'] : [])]);
@@ -202,7 +227,9 @@ export function TrialCard() {
               {trials.map((x, i) => <button role="tab" key={x.key} aria-selected={i === pick} class={i === pick ? css.active : ''} onClick={() => setPick(i)}>{toolInfo(x.tool).name}</button>)}
             </div>
           )}
-          {info.what && <p class={css.trialExpect}><b>What to expect.</b> {info.what}</p>}
+          {info.what && <p class={css.trialExpect}><b>What you did.</b> {info.what}</p>}
+          {sc && <Verdict t={t} key={t.key} />}
+          {sc && <div class={css.learn}><span class={css.learnKick}>THE SCIENCE</span>{sc.why}</div>}
           <table class={css.trialTable}>
             <thead><tr><th scope="col">figure</th><th scope="col">before</th><th scope="col">now</th><th scope="col">change</th></tr></thead>
             <tbody>
@@ -212,7 +239,7 @@ export function TrialCard() {
                 const tone = rel < 0.005 ? '' : f.good === 0 ? css.toneFlat : d * f.good > 0 ? css.toneUp : css.toneDown;
                 return (
                   <tr key={f.key}>
-                    <th scope="row"><i style={{ background: f.colour }} aria-hidden="true" />{f.label}</th>
+                    <th scope="row" title={FIGURE_HELP[f.key]}><i style={{ background: f.colour }} aria-hidden="true" />{f.label}</th>
                     <td>{f.fmt(t.before[f.key])}</td>
                     <td>{f.fmt(now[f.key])}</td>
                     <td class={tone}>{rel < 0.005 ? 'steady' : `${d > 0 ? '▲' : '▼'} ${f.diff(d)}`}</td>
@@ -227,6 +254,7 @@ export function TrialCard() {
               <Chart label={f.label} values={[t.before[f.key], ...t.samples.map((x) => x[f.key])]} years={[t.before.year, ...t.samples.map((x) => x.year)]} colour={f.colour} fmt={f.fmt} mark={[t.year]} height={56} />
             </div>
           ))}
+          {sc && <div class={css.learn}><span class={css.learnKick}>ON EARTH</span>{sc.earth}</div>}
           <div class={css.sub} style={{ margin: '8px 0 2px' }}>WHAT HAS FOLLOWED FROM IT</div>
           {followed.length === 0 && <p class={css.sub}>Nothing on record yet. Effects can take thousands of years: let time run.</p>}
           {followed.map((i) => (
