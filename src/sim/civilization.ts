@@ -208,6 +208,15 @@ export function sizeClass(tech: number): number {
   return tech >= 0.9 ? 4 : tech >= 0.6 ? 3 : tech >= 0.45 ? 2 : tech >= 0.3 ? 1 : 0;
 }
 
+/**
+ * What a disaster does to the buildings of a town, or null for one that kills without touching a wall. (Whatever was not
+ * known here was a fire: after a famine, a drought or a dying sea, countries forbade thatch.)
+ */
+export function markOf(type: string): CalamityKind | null {
+  return /erupt|impact|winter|volcan/.test(type) ? 'ash' : /tsunami|flood|surge|storm|hurricane/.test(type) ? 'flood'
+    : /quake|mountain|sink/.test(type) ? 'quake' : /fire|lightning|gamma/.test(type) ? 'fire' : null;
+}
+
 export class Civilization {
   settlements: Settlement[] = [];
   /** Species that have crossed the threshold. */
@@ -4861,6 +4870,7 @@ export class Civilization {
 
   /** A disaster near settlements: people die, and in young towns it becomes the story they tell of themselves. */
   witness(sim: Simulation, eventId: number, regions: number[], kill: number[]): void {
+    const what = sim.events.events[eventId], mark = markOf(what?.type ?? '');
     for (let k = 0; k < regions.length; k++) {
       const id = this.occupied.get(regions[k]!);
       if (id === undefined) continue;
@@ -4869,16 +4879,11 @@ export class Civilization {
       const razed = kill[k]! >= 0.85;
       st.pop *= razed ? 0 : 1 - kill[k]!;
       // what struck it lies in its ground afterwards (system E17): ash, silt, or the rubble of fallen walls
-      if (kill[k]! >= 0.2) {
-        const what = sim.events.events[eventId]?.type ?? '';
-        this.layer(st, sim.simYear, /erupt|impact|winter|volcan/.test(what) ? 'ash' : /tsunami|flood|sea|wave|storm/.test(what) ? 'flood' : /quake|mountain/.test(what) ? 'shaken' : 'burnt', eventId, 60);
-      }
+      if (kill[k]! >= 0.2 && mark) this.layer(st, sim.simYear, mark === 'quake' ? 'shaken' : mark === 'fire' ? 'burnt' : mark, eventId, 60);
       const nation = st.nation >= 0 ? this.h.nations[st.nation] : undefined;
       // and it shows in the town afterwards (system E20): what the planet does to a town is answered like any other calamity
-      if (kill[k]! >= 0.12 && this.historyActive) {
-        const what = sim.events.events[eventId], type = what?.type ?? '';
-        const kind: CalamityKind = /erupt|impact|winter|volcan/.test(type) ? 'ash' : /tsunami|flood|sea|wave|storm|hurricane/.test(type) ? 'flood' : /quake|mountain/.test(type) ? 'quake' : 'fire';
-        this.scar(sim, null, nation && nation.ended < 0 ? nation : undefined, st, kind, Math.min(0.9, kill[k]!), eventId, sim.simYear, kind === 'ash' && what && what.cellId >= 0 && what.cellId !== st.cell ? what.cellId : undefined);
+      if (kill[k]! >= 0.12 && this.historyActive && mark) {
+        this.scar(sim, null, nation && nation.ended < 0 ? nation : undefined, st, mark, Math.min(0.9, kill[k]!), eventId, sim.simYear, mark === 'ash' && what && what.cellId >= 0 && what.cellId !== st.cell ? what.cellId : undefined);
       }
       if (nation && nation.ended < 0) this.woe(nation, 'disaster', eventId, sim.simYear, 0.06 + 0.2 * Math.min(0.9, kill[k]!) / Math.max(1, nation.towns));
       if (razed) { if (st.ruined < 0) this.abandon(sim, st, sim.simYear); continue; }

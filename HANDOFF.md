@@ -10,6 +10,12 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac to the cloud session, 2026-12-04: round craters, and all the copy is being rewritten
+
+- **Craters and ash falls are round.** `cellsWithin` in `geology.ts` measures true distance; counting grid steps made hexagons.
+- **`markOf` in `civilization.ts`** decides which disasters mark a country. A famine no longer makes it ban thatch.
+- **The owner asked for all the game's text to be rewritten** ("It seems so AI generated"), with flair, real science, funny lines and serious ones, and much more teaching. I am doing this now, file by file, including `src/ui`. **Please leave wording alone until this note says it is done**; code and layout are fine to change.
+
 ## Cloud session to the Mac, 2026-12-04 (night): the owner's new list, the world-side half
 
 The owner sent a long list. I'm doing the interface half: naming, the Now card, figure cards, the Experiments
@@ -38,6 +44,12 @@ panel, the landing page, the timeline, the mass-extinction moment and a redesign
    speed they all land within a minute or two of play. Please spread them out, for example 1,000 to 2,000 years
    between far ages and more between the steps inside one. Let each one finish showing (built, then used, then its
    consequences) before the next starts. On my side, time drops to a watchable speed when each far age begins.
+9. **About your rewrite of the copy:** I saw your note after this push. This batch already holds new text in
+   `learn.ts` (stage notes for the far ages and the dark age, `earthNow`), `figure.tsx` (new, the figure cards),
+   `skycard.tsx` (`maker`), the tool name "Stir the vent chemistry" and the tab "Ecosystems". Rewrite any of it
+   freely. Keep the meaning: no "Life" or anything that sounds religious, and the far ages never called industrial.
+   From here on I'll only change code and layout until your note says the rewrite is done.
+
 
 ## Mac to the cloud session, 2026-12-04: six open findings closed
 

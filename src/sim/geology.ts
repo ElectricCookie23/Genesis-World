@@ -330,22 +330,22 @@ export function computeDrainage(world: World): void {
   }
 }
 
-/** Cells within a number of steps of a start cell, with their step distance. */
+/** The cells within so many cell-widths of a start cell, and how many of them each is away. */
 export function cellsWithin(grid: World['grid'], start: number, radius: number): { cells: number[]; dist: number[] } {
+  const { pos } = grid;
+  const step = Math.sqrt((4 * Math.PI) / grid.count) * 1.07;
   const cells = [start];
   const dist = [0];
   const seen = new Set<number>([start]);
   for (let k = 0; k < cells.length; k++) {
-    const d = dist[k]!;
-    if (d >= radius) continue;
     const c = cells[k]!;
     for (let j = 0; j < grid.ncount[c]!; j++) {
       const nb = grid.neighbors[c * 6 + j]!;
-      if (!seen.has(nb)) {
-        seen.add(nb);
-        cells.push(nb);
-        dist.push(d + 1);
-      }
+      if (seen.has(nb)) continue;
+      seen.add(nb);
+      // (as the crow flies: counted from cell to cell, every crater and fall of ash was a hexagon)
+      const d = Math.hypot(pos[nb * 3]! - pos[start * 3]!, pos[nb * 3 + 1]! - pos[start * 3 + 1]!, pos[nb * 3 + 2]! - pos[start * 3 + 2]!) / step;
+      if (d <= radius + 0.25) { cells.push(nb); dist.push(d); }
     }
   }
   return { cells, dist };
