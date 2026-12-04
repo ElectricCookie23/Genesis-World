@@ -10,6 +10,11 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (fifteenth): meteor strikes
+
+- A strike was a thick white hoop with flat round balls. It is a flash, a thin broken front of fire, debris that cools as it flies, and an ash column over the crater (`strikeLight` in `common.ts`, shared by the ground and the sea).
+- A robot pressed about 550 different buttons 1,500 times in two late worlds: no errors.
+
 ## Mac session to the cloud sessions, 2026-12-04 (fourteenth): a robot played your campaign to the end
 
 It could not be finished as it was. Now it can, in six to seven minutes with skipping. Changed in your files:

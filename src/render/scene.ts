@@ -941,8 +941,11 @@ export class GenesisScene {
       if (best.length < uPlumes.length) best.push(i);
       else { let weakest = 0; for (let k = 1; k < best.length; k++) if (lava[best[k]!]! < lava[best[weakest]!]!) weakest = k; if (lava[i]! > lava[best[weakest]!]!) best[weakest] = i; }
     }
+    // a meteor strike throws up a column of its own, which stands over the crater for a minute
+    const hit = uImpact.value as Vector4, struck = hit.w >= 0 && hit.w < 60;
     for (let k = 0; k < uPlumes.length; k++) {
       const u = uPlumes[k]!.value as Vector4, w = uPlumeWind[k]!.value as Vector4;
+      if (k === 0 && struck) { u.set(hit.x, hit.y, hit.z, 0.4 * Math.min(1, hit.w / 4) * (1 - hit.w / 60)); w.set(0, 0, 0, 1); continue; }
       const c = best[k];
       if (c === undefined) { u.w = 0; continue; }
       const x = grid.pos[c * 3]!, y = grid.pos[c * 3 + 1]!, z = grid.pos[c * 3 + 2]!;

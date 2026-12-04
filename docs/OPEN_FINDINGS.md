@@ -25,7 +25,7 @@ Date: 2026-11-21, written by the Mac session at the owner's request. Either sess
 
 ## 3. Performance
 
-18. At High with step-downs off, every view below orbit in a late world is under the target of 50: 38 to 47 frames a second, and running time costs another 3 to 7. The normal page hides this by lowering quality. [GPU_REVIEW.md note 7]
+18. At High with step-downs off, every view below orbit in a late world is under the target of 50: 38 to 47 frames a second, and running time costs another 3 to 7. The normal page hides this by lowering quality. [GPU_REVIEW.md note 7] **Measured again (Mac, 2026-12-04): 17 ms a frame or less from every height in a late world at High, full resolution (about 60 a second).**
 19. The frame cost is mostly per pixel (clouds, air, ambient shading), not models. Of the savings suggested, only two are reported done (no multisampling fallback, no aurora by day); rendering fewer pixels and cheaper clouds are still to do. [PERFORMANCE.md "Summary" and "Suggestions" section A; HANDOFF.md "Check of f958025 on the GPU"]
 20. Ultra runs at 17 to 20 frames a second with step-downs off, and with them on it ends up at High's settings or lower. [PERFORMANCE.md "Presets on WebGPU with step-downs off"; GPU_REVIEW.md "Re-test of commit 29ea8ad" frame rate; HANDOFF.md "Still open, for whoever gets to it"]
 21. About 5 MB of data is sent to the graphics card every frame in about 220 writes, even when nothing has changed. Removing it does not raise the frame rate on this Mac, but it wastes work and battery and will matter on slower machines. [PERFORMANCE.md "Answer to the script-time question" and "Measured: dropping the uploads"] **Fixed (Mac, 2026-12-04): nothing is sent again unless it changed.**
@@ -45,8 +45,8 @@ Date: 2026-11-21, written by the Mac session at the owner's request. Either sess
 
 ## 6. Smaller things
 
-30. The console shows "Max polyphony exceeded. Note dropped." from the music (6 to 42 times a run) and one or two 404 errors on most loads. [GPU_REVIEW.md "First GPU look at Sections 5 and 6" item 7; HANDOFF.md "From the GPU check of 6dddd2d"]
-31. On the night side from orbit a white dot with a dark centre sits on the cloud belt. [GPU_REVIEW.md "Check of commit 841782b" item 1, `retest10-webgpu-orbit-night.jpg`]
+30. The console shows "Max polyphony exceeded. Note dropped." from the music (6 to 42 times a run) and one or two 404 errors on most loads. [GPU_REVIEW.md "First GPU look at Sections 5 and 6" item 7; HANDOFF.md "From the GPU check of 6dddd2d"] **Measured again (Mac, 2026-12-04): no 404 errors in 1,500 random presses; the music warning came three times in eight minutes.**
+31. On the night side from orbit a white dot with a dark centre sits on the cloud belt. [GPU_REVIEW.md "Check of commit 841782b" item 1, `retest10-webgpu-orbit-night.jpg`] **Probably the eye of a storm or the ring of a strike: both are drawn anew (Mac, 2026-12-04). Not seen again.**
 33. Small picture faults never followed up: a white fog smudge over tree lines (not reproduced by the fix session) and a crater wall lit evenly with no shading at 5 km. After a preset change the picture is dim with a dark vignette for a second or two. [GPU_REVIEW.md "Check of commit 6766d4a" items 4 and 5 and "Re-test of commit 5bbe93a" new problem 12; HANDOFF.md "Still open"]
 34. One test, `generated languages (E21) > two related languages share visibly similar words`, fails on the Mac and passes in CI. [GPU_REVIEW.md, "Changes made by the Mac session" at the top]
 

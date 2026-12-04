@@ -1,6 +1,6 @@
 // Shared uniforms and constants for every render module.
 import { Vector3, Vector4 } from 'three/webgpu';
-import { uniform } from 'three/tsl';
+import { dot, exp, float, max, mix, select, smoothstep, sqrt, step, uniform, vec3 } from 'three/tsl';
 
 /** Scene units per km of elevation. Planet radius is 1. */
 export const EXAG = 0.0056;
@@ -82,6 +82,20 @@ export const uWaterFog = uniform(new Vector4(0.02, 0.18, 0.22, 180));
 export const uOverlay = uniform(0);
 /** The latest meteor strike: xyz = where, w = seconds since (negative = none). */
 export const uImpact = uniform(new Vector4(0, 1, 0, -1));
+/**
+ * The light of a meteor strike on the ground or the sea at `dir`: a flash, then a thin broken front of fire that races
+ * outward with a fading glow behind it. `grain` (0..1) is what breaks it up.
+ */
+/* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+export function strikeLight(dir: any, grain: any): any {
+  // (clamped before the root: the root of a negative number turned the whole surface black when no strike was under way)
+  const age = max(uImpact.w, 0), ang = sqrt(max(float(2).sub(dot(dir, uImpact.xyz).mul(2)), 0));
+  const ahead = ang.sub(age.mul(0.085)), wide = sqrt(age).mul(0.0025).add(0.004);
+  const front = select(ahead.greaterThan(0), exp(ahead.div(wide).mul(ahead.div(wide)).negate()), exp(ahead.div(wide.mul(2.2)))).mul(smoothstep(0.2, 0.7, grain).mul(0.85).add(0.15)).mul(exp(age.mul(-0.32)));
+  const ball = ang.div(age.mul(0.03).add(0.022));
+  const flash = exp(ball.mul(ball).negate()).mul(exp(age.mul(-0.9)));
+  return mix(vec3(3.6, 1.1, 0.2), vec3(6, 4, 2.1), front.mul(front)).mul(front).add(vec3(9, 6.5, 4).mul(flash)).mul(step(0, uImpact.w)).div(max(uExposure, 1));
+}
 /** Ash and smoke columns: xyz = source direction, w = strength (0 = none). */
 export const uPlumes = [0, 1, 2, 3].map(() => uniform(new Vector4(0, 1, 0, 0)));
 /** Per plume: xyz = which way the wind carries it (a tangent, in radians of lean), w = 1 for volcanic ash, 0 for wood smoke. */

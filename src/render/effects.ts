@@ -79,10 +79,13 @@ export class ParticleSystem {
     // smoke, steam and dust are only seen by the light that falls on them; fire and embers shine by themselves
     const dayLit = smoothstep(-0.12, 0.22, (normalize(s) as any).dot(uSunDir)).mul(0.93).add(0.05);
     const selfLit = smoothstep(1.1, 1.4, c.x.max(c.y).max(c.z));
-    material.colorNode = vec3(c.x, c.y, c.z).mul(mix(dayLit, float(1), selfLit));
+    // (what shines cools from white to a dull red as it flies)
+    const cooled = (vec3 as any)(1, k.oneMinus().pow(1.2), k.oneMinus().pow(2)).mul(k.mul(-0.7).add(1));
+    material.colorNode = vec3(c.x, c.y, c.z).mul(mix(vec3(dayLit, dayLit, dayLit), cooled, selfLit));
     // soft round puffs rather than squares
     const rd = length(uv().sub(0.5));
-    const round = mix(smoothstep(0.5, 0.15, rd), smoothstep(0.42, 0.46, rd).mul(smoothstep(0.5, 0.47, rd)), ripple);
+    const soft = smoothstep(0.5, 0.15, rd);
+    const round = mix(mix(soft, smoothstep(0.5, 0, rd).pow(3), selfLit), smoothstep(0.42, 0.46, rd).mul(smoothstep(0.5, 0.47, rd)), ripple);
     // (and in the dark they are all but gone: dust over the night sea was seen from orbit as rows of brown discs)
     material.opacityNode = c.w.mul(alive).mul(round).mul(mix(smoothstep(0.05, 0.5, dayLit).mul(0.85).add(0.15), float(1), selfLit));
     this.sprite = new Sprite(material);
@@ -137,12 +140,12 @@ export class ParticleSystem {
       const sp = 0.02 + Math.random() * 0.06;
       const vx = (Math.random() - 0.5) * sp + dir.x * sp * 0.6, vy = (Math.random() - 0.5) * sp + dir.y * sp * 0.6, vz = (Math.random() - 0.5) * sp + dir.z * sp * 0.6;
       const hot = Math.random() < 0.4;
-      this.emit(p, vx, vy, vz, 2.5 + Math.random() * 5, 0.008 + Math.random() * 0.018, -0.004, hot ? 3.2 : 0.25, hot ? 1.3 : 0.22, hot ? 0.3 : 0.2, hot ? 0.9 : 0.7);
+      this.emit(p, vx, vy, vz, 2.5 + Math.random() * 5, hot ? 0.004 + Math.random() * 0.007 : 0.008 + Math.random() * 0.018, -0.004, hot ? 3.2 : 0.25, hot ? 1.3 : 0.22, hot ? 0.3 : 0.2, hot ? 0.9 : 0.7);
     }
     // the entry streak, coming down from space
     for (let i = 0; i < 60; i++) {
       p.copy(dir).multiplyScalar(1.006 + i * 0.006).add(new V3(0.04, 0.02, 0.03).multiplyScalar(i * 0.12));
-      this.emit(p, 0, 0, 0, 0.5 + i * 0.01, 0.0045 - i * 0.00004, 0, 4, 2.6, 1.2, 0.9);
+      this.emit(p, 0, 0, 0, 0.5 + i * 0.01, 0.014 - i * 0.00015, 0, 4, 2.6, 1.2, 0.9);
     }
   }
 
