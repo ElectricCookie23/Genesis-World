@@ -22,6 +22,7 @@ import { DiplomacyPanel } from './diplomacy';
 import { SitePanel } from './site';
 import { Chronicle, CreatureCard, CrossSection, FlatMap, Experiments, Graphs, Guide, Futures, Help, NationLabels, NationPanel, Num, Peoples, Settings, SpeciesCard, TimelineStrip, Tree, Why } from './panels';
 import { HelpButton, NowCard, Tour } from './tour';
+import { CampaignCards, CampaignHud, CampaignPanel } from './campaign';
 import { FIGURE_HELP } from './learn';
 import css from './ui.module.css';
 
@@ -94,7 +95,8 @@ export function App() {
             <div class={css.sub}>{st ? [st.history && st.settlements > 0 ? ERAS[Math.max(0, Math.min(ERAS.length - 1, st.topEra ?? 0))]!.name : st.settlements > 0 ? 'first fires' : STAGE[st.stage] ?? '', ERA[st.era] ?? ''].filter(Boolean).join(' · ') : ''}</div>
             <div class={css.topTools}><ModeSwitch /><HelpButton /></div>
           </div>
-          {s.mode !== 'watch' && <GoalMarker />}
+          {s.mode === 'experiment' && <GoalMarker />}
+          {s.mode === 'play' && <CampaignHud />}
           {s.panel === 'none' && !s.mobile && !s.welcome && <NowCard />}
           {/* the side panels open over this corner: the box steps aside for them */}
           {st && s.panel === 'none' && (
@@ -145,7 +147,7 @@ export function App() {
           {s.panel === 'diplomacy' && <DiplomacyPanel />}
           {s.panel === 'site' && <SitePanel />}
           {s.panel === 'graphs' && <Graphs />}
-          {s.panel === 'goals' && <Goals />}
+          {s.panel === 'goals' && (s.mode === 'play' ? <CampaignPanel /> : <Goals />)}
           {s.panel === 'system' && <System />}
           {s.panel === 'microscope' && <Microscope />}
           {s.panel === 'archive' && <Memory />}
@@ -172,7 +174,7 @@ export function App() {
             </div>
             <div class={`${css.panel} ${css.dock} ${css.dockPlay}`} data-tour="play" role="group" aria-label="Play">
               {s.mode === 'experiment' && <button class={s.panel === 'tools' ? css.active : ''} onClick={() => togglePanel('tools')} title="Change something and see what follows (G)"><i aria-hidden="true">{"\u2697\uFE0E"}</i>Experiments</button>}
-              {s.mode === 'play' && <button class={s.panel === 'goals' ? css.active : ''} onClick={() => togglePanel('goals')} title="The goals of this game"><i aria-hidden="true">{"\u2691"}</i>Goals</button>}
+              {s.mode === 'play' && <button class={s.panel === 'goals' ? css.active : ''} onClick={() => togglePanel('goals')} title="The mission: chapters, stars and Insight (J)"><i aria-hidden="true">{"\u2691"}</i>Mission</button>}
               <button class={s.panel === 'ages' ? css.active : ''} onClick={() => togglePanel('ages')} title="Begin in any age, at once (E)"><i aria-hidden="true">{"\u231B\uFE0E"}</i>Ages</button>
               <GoToMenu />
               {s.mode === 'play' && <button class={s.panel === 'tools' ? css.active : ''} onClick={() => togglePanel('tools')} title="Change something and see what follows (G)"><i aria-hidden="true">{"\u2697\uFE0E"}</i>Experiments</button>}
@@ -193,6 +195,7 @@ export function App() {
       {!s.opening && !s.film && !s.walking && !s.postcard && <EventFeed />}
       {s.welcome && !s.opening && !s.film && <ModeChooser />}
       {s.tour >= 0 && !s.welcome && !s.opening && !s.film && <Tour zoom={zoom} />}
+      {!s.opening && !s.film && <CampaignCards />}
       {s.film && <FilmOverlay />}
       {!s.film && !s.opening && <GroundHud />}
       {!s.film && !s.opening && <VisitCard />}

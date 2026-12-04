@@ -33,6 +33,10 @@ export type Mode = '' | 'play' | 'experiment' | 'watch';
 /** The figures an experiment is judged by. */
 export interface Reading { year: number; temp: number; oxygen: number; ice: number; species: number; pop: number; towns: number; land: number; tide: number; moons: number; extremes: number }
 export interface FeedItem { key: string; kind: 'moment' | 'age' | 'trial'; title: string; text: string; year: number; eventId: number; until: number; tone?: string }
+export interface CampaignView {
+  chapter: number; insight: number; earned: number; stars: number[]; progress: number; note: string;
+  minHealth: number; studiedHere: number; failed: boolean; briefed: number; lastStars: number; lastReward: number; lastHealthy?: boolean; lastStudied?: boolean;
+}
 export interface Trial { key: number; tool: string; name: string; group: string; year: number; eventId: number; before: Reading; samples: Reading[]; predicted?: -1 | 0 | 1 }
 export const readingOf = (st: WorldStats): Reading => ({ year: st.simYear, temp: st.meanTemp, oxygen: st.oxygen, ice: st.iceFraction, species: st.livingSpecies, pop: st.population, towns: st.settlements, land: st.landCover, tide: (st.sky?.tide ?? 1.46) / 1.46, moons: st.moons, extremes: st.woes?.recent ?? 0 });
 
@@ -82,6 +86,11 @@ export interface UIState {
   hintStep: number;
   /** The guided tour: the step showing, or -1 when it is not. */
   tour: number;
+  /** Game mode's campaign (src/game/campaign.ts), the crisis put to the player, the card showing, and Insight just earned. */
+  campaign: CampaignView | null;
+  crisis: import('../game/campaign').Crisis | null;
+  campaignCard: '' | 'brief' | 'done' | 'fail' | 'end';
+  pops: { key: number; text: string }[];
   /** The prediction made for the chosen experiment before it is placed (docs/STYLE_GUIDE.md §3). */
   predict: { tool: string; dir: -1 | 0 | 1 } | null;
   /** The "what is happening now" card is unfolded. */
@@ -249,6 +258,10 @@ export const state: UIState = {
   slowOnEvents: true,
   hintStep: 0,
   tour: -1,
+  campaign: null,
+  crisis: null,
+  campaignCard: '',
+  pops: [],
   predict: null,
   nowOpen: (() => { try { return localStorage.getItem('genesis:now') === '1'; } catch { return true; } })(),
   mobile: false,
@@ -394,6 +407,11 @@ export const actions = {
   dismissWelcome: () => {},
   /** Start the guided tour from its first step, or end it (and remember that it has been seen). */
   startTour: () => {},
+  /** The campaign: begin the chapter just briefed, go on after one is done, answer a crisis, start again. */
+  campaignBegin: () => {},
+  campaignNext: () => {},
+  campaignChoose: (_i: number) => {},
+  campaignRestart: () => {},
   endTour: () => {},
   /** Play in a mode: 'play' (goals), 'experiment' (the tools and what they do) or 'watch' (hands off). */
   setMode: (_m: Mode) => {},

@@ -523,3 +523,52 @@
 .tourNext:hover { background: #f3d8a6; }
 @media (prefers-reduced-motion: reduce) { .tourRing, .tourCard, .tourDim, .now { transition: none; animation: none; } }
 .feedLearn { font-size: 11.5px; margin: 6px 0 2px; padding: 5px 8px 6px; }
+
+/* ---- game mode: the campaign (src/ui/campaign.tsx) ---- */
+.stars { display: inline-flex; gap: 2px; letter-spacing: 0; }
+.stars i { font-style: normal; color: rgba(255, 255, 255, 0.18); }
+.stars i.starOn { color: var(--accent); text-shadow: 0 0 10px rgba(233, 201, 141, 0.6); }
+.insight { font-family: 'JetBrains Mono', ui-monospace, monospace; color: #9fe0ff; font-weight: 600; white-space: nowrap; }
+.campHud { position: relative; cursor: pointer; display: block; padding: 8px 12px 8px; width: 250px; box-sizing: border-box; border-color: rgba(159, 224, 255, 0.25); }
+.campHud:hover { border-color: rgba(159, 224, 255, 0.5); }
+.campHud > b { display: block; font: 500 17px/1.2 'Cormorant Garamond', serif; color: var(--ink-strong); margin: 1px 0 4px; }
+.campHud > .sub { display: block; }
+.campTop { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.campKick { display: block; font-size: 9.5px; letter-spacing: 0.18em; color: var(--accent); }
+.pops { position: absolute; left: 0; right: 0; top: calc(100% + 6px); display: flex; flex-direction: column; gap: 4px; pointer-events: none; }
+.pops span { align-self: flex-start; padding: 3px 9px; border-radius: 999px; background: rgba(12, 30, 40, 0.88); border: 1px solid rgba(159, 224, 255, 0.35); color: #bfeaff; font: 600 11.5px 'JetBrains Mono', ui-monospace, monospace; animation: popUp 3.2s ease both; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.pops span.popSpend { background: rgba(40, 24, 14, 0.88); border-color: rgba(233, 201, 141, 0.4); color: var(--accent); }
+@keyframes popUp { 0% { opacity: 0; transform: translateY(-6px) scale(0.9); } 10% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(4px); } }
+.campBack { position: fixed; inset: 0; z-index: 25; display: grid; place-items: center; padding: 16px; box-sizing: border-box; pointer-events: auto; background: radial-gradient(ellipse at 50% 45%, rgba(4, 5, 9, 0.3), rgba(4, 5, 9, 0.72)); animation: fade 0.4s ease both; }
+.campCard { width: min(520px, 100%); padding: 22px 24px 18px; box-sizing: border-box; background: rgba(10, 12, 18, 0.95); border-color: rgba(233, 201, 141, 0.28); animation: riseIn 0.45s ease both; max-height: 100%; overflow-y: auto; }
+.campCard h2 { margin: 4px 0 8px; font: 500 30px/1.1 'Cormorant Garamond', serif; color: var(--ink-strong); }
+.campCard > p { margin: 0 0 10px; font-size: 13px; line-height: 1.55; opacity: 0.9; }
+.campGoal { margin: 10px 0 0; padding: 9px 12px; border-radius: 10px; background: var(--accent-soft); border: 1px solid rgba(233, 201, 141, 0.3); font-size: 13.5px; }
+.campUnlock { margin: 10px 0 0; font-size: 12.5px; color: #bfeaff; }
+.campStarsHow { margin: 12px 0 0; font-size: 11.5px; opacity: 0.7; line-height: 1.5; }
+.campActions { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 16px; }
+.campBigStars { font-size: 34px; margin: 4px 0 8px; }
+.campStarList { list-style: none; padding: 0; margin: 4px 0 0; font-size: 12.5px; line-height: 1.8; opacity: 0.55; }
+.campStarList li.starOn { opacity: 1; color: var(--accent); }
+.campStarList li { opacity: 0.55; }
+.crisis { border-color: rgba(255, 143, 122, 0.4); }
+.crisisChoices { display: grid; gap: 8px; margin: 12px 0 10px; }
+.crisisChoice { all: unset; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); }
+.crisisChoice:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+.crisisChoice:disabled { opacity: 0.4; cursor: default; }
+.crisisChoice b { font-size: 14px; font-weight: 600; }
+.crisisChoice em { font-style: normal; font-family: 'JetBrains Mono', ui-monospace, monospace; color: #9fe0ff; font-weight: 600; }
+.crisisChoice span { grid-column: 1 / -1; font-size: 11.5px; opacity: 0.65; }
+.campBank { display: flex; align-items: baseline; gap: 10px; padding: 10px 12px; margin: 8px 0 12px; border-radius: 10px; background: rgba(159, 224, 255, 0.07); border: 1px solid rgba(159, 224, 255, 0.22); }
+.campBank .insight { font-size: 20px; }
+.campRow { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+.campRow > span:nth-child(2) { display: flex; flex-direction: column; gap: 2px; }
+.campRowNow { background: var(--accent-soft); border-radius: 8px; border-bottom-color: transparent; padding: 8px; }
+.campRowLocked { opacity: 0.45; }
+.campNum { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 600 11px 'JetBrains Mono', monospace; background: rgba(255, 255, 255, 0.07); }
+.campRowNow .campNum { background: var(--accent); color: #1a1408; }
+.campEarn { margin: 4px 0 10px; padding-left: 16px; font-size: 12px; line-height: 1.7; }
+.campEarn b { color: #9fe0ff; font-family: 'JetBrains Mono', monospace; }
+.campLocked { font-size: 11px; color: var(--accent); margin-left: auto; }
+.tool:disabled { opacity: 0.4; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .pops span, .campBack, .campCard { animation: none; } }

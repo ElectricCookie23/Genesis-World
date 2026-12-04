@@ -1,0 +1,146 @@
+// Game mode's campaign, on screen (src/game/campaign.ts): the mission bar beside the title, the chapter briefing, the
+// chapter reached, the crisis cards, the mission failed, the mission report, the mission panel, and Insight earned
+// and spent coming up beside the bar.
+import { CHAPTERS, EARN, NUDGE_COST, unlockedGroups } from '../game/campaign';
+import { actions, togglePanel, update, useStore } from './store';
+import css from './ui.module.css';
+
+const GROUP_NAME: Record<string, string> = { Ecological: 'Life', Environmental: 'Climate', Geological: 'Rock', Astronomical: 'Sky', Cosmic: 'Cosmos' };
+
+function Stars({ n, of = 3 }: { n: number; of?: number }) {
+  return <span class={css.stars} aria-label={`${n} of ${of} stars`}>{Array.from({ length: of }, (_, i) => <i key={i} class={i < n ? css.starOn : ''}>★</i>)}</span>;
+}
+
+/** Beside the title: the chapter, its progress, and the Insight in hand. */
+export function CampaignHud() {
+  const s = useStore();
+  const c = s.campaign;
+  if (!c || s.welcome) return null;
+  const ch = CHAPTERS[Math.min(c.chapter, CHAPTERS.length - 1)]!;
+  const finished = c.chapter >= CHAPTERS.length;
+  return (
+    <div class={`${css.panel} ${css.campHud}`} role="button" tabIndex={0} data-tour="mission" onClick={() => togglePanel('goals')} onKeyDown={(e) => { if (e.key === 'Enter') togglePanel('goals'); }} title="The mission (J)">
+      <div class={css.campTop}>
+        <span class={css.campKick}>{finished ? 'MISSION COMPLETE' : `CHAPTER ${c.chapter + 1} OF ${CHAPTERS.length}`}</span>
+        <span class={css.insight} title="Insight: earned by studying the world, spent on nudges">◆ {c.insight}</span>
+      </div>
+      <b>{finished ? 'The mission report' : ch.title}</b>
+      <span class={css.goalMeter}><i style={{ width: `${Math.round(c.progress * 100)}%` }} /></span>
+      <span class={css.sub}>{finished ? `${c.stars.reduce((a, b) => a + (b ?? 0), 0)} stars of ${CHAPTERS.length * 3}` : c.note || ch.objective}</span>
+      <div class={css.pops} aria-live="polite">{s.pops.map((p) => <span key={p.key} class={p.text.startsWith('−') ? css.popSpend : ''}>{p.text}</span>)}</div>
+    </div>
+  );
+}
+
+/** The cards that hold time: a chapter's briefing, a chapter reached, the mission failed, the mission complete, and a crisis. */
+export function CampaignCards() {
+  const s = useStore();
+  const c = s.campaign;
+  if (!c || s.mode !== 'play' || s.welcome || s.tour >= 0) return null;
+  if (s.crisis) {
+    const k = s.crisis;
+    return (
+      <div class={css.campBack}>
+        <div class={`${css.panel} ${css.campCard} ${css.crisis}`} role="dialog" aria-modal="true" aria-labelledby="crisis-t">
+          <div class={css.campKick} style={{ color: 'var(--bad)' }}>CRISIS</div>
+          <h2 id="crisis-t">{k.title}</h2>
+          <p>{k.text}</p>
+          <div class={css.crisisChoices}>
+            {k.options.map((o, i) => (
+              <button key={i} class={css.crisisChoice} disabled={o.cost > c.insight} onClick={() => actions.campaignChoose(i)}>
+                <b>{o.label}</b>
+                <em>{o.cost ? `${o.cost} ◆` : `+${o.gain} ◆`}</em>
+                <span>{o.cost > c.insight ? `Needs ${o.cost} ◆; you have ${c.insight}.` : o.tool ? 'A nudge: you will see what it does on the experiment card.' : 'Let the world recover by itself, and see how it does.'}</span>
+              </button>
+            ))}
+          </div>
+          <button class={css.link} onClick={() => update({ whyEvent: k.eventId })}>why is this happening?</button>
+        </div>
+      </div>
+    );
+  }
+  const card = s.campaignCard;
+  if (!card) return null;
+  const ch = CHAPTERS[Math.min(c.chapter, CHAPTERS.length - 1)]!;
+  const prev = CHAPTERS[c.chapter - 1];
+  const fresh = ch.unlocks.map((g) => GROUP_NAME[g] ?? g);
+  return (
+    <div class={css.campBack}>
+      <div class={`${css.panel} ${css.campCard}`} role="dialog" aria-modal="true" aria-labelledby="camp-t">
+        {card === 'brief' && <>
+          <div class={css.campKick}>CHAPTER {c.chapter + 1} OF {CHAPTERS.length}</div>
+          <h2 id="camp-t">{ch.title}</h2>
+          <p>{ch.brief}</p>
+          <div class={css.campGoal}><span class={css.campKick}>OBJECTIVE</span>{ch.objective}</div>
+          <div class={css.learn}><span class={css.learnKick}>WHAT HELPS</span>{ch.helps}</div>
+          {fresh.length > 0 && <div class={css.campUnlock}>New nudges unlocked: <b>{fresh.join(', ')}</b>. Open Experiments to spend Insight on them.</div>}
+          <div class={css.campStarsHow}><Stars n={3} /> reach the objective · keep the living world above half its health · study why two things happened (click "why it happened")</div>
+          <div class={css.campActions}><span class={css.insight}>◆ {c.insight} Insight</span><button class={css.tourBtn + ' ' + css.tourNext} onClick={() => actions.campaignBegin()} autoFocus>{c.chapter === 0 ? 'Begin the mission' : 'Begin the chapter'}</button></div>
+        </>}
+        {card === 'done' && prev && <>
+          <div class={css.campKick}>CHAPTER {c.chapter} COMPLETE</div>
+          <h2 id="camp-t">{prev.title}</h2>
+          <div class={css.campBigStars}><Stars n={c.lastStars} /></div>
+          <p>{prev.objective.replace(/\.$/, '')}: done. <b class={css.insight}>+{c.lastReward} ◆</b></p>
+          <ul class={css.campStarList}>
+            <li class={css.starOn}>★ Objective reached</li>
+            <li class={c.lastHealthy ? css.starOn : ''}>★ The living world kept above half its health</li>
+            <li class={c.lastStudied ? css.starOn : ''}>★ Two causes studied</li>
+          </ul>
+          <div class={css.campActions}><span class={css.sub}>Next: {ch.title}</span><button class={css.tourBtn + ' ' + css.tourNext} onClick={() => actions.campaignNext()} autoFocus>Continue</button></div>
+        </>}
+        {card === 'end' && <>
+          <div class={css.campKick}>MISSION COMPLETE</div>
+          <h2 id="camp-t">They have left for the stars</h2>
+          <div class={css.campBigStars}><Stars n={c.stars.reduce((a, b) => a + (b ?? 0), 0)} of={CHAPTERS.length * 3} /></div>
+          <p>From a lifeless sea to a people among the stars. You earned {c.earned} Insight on the way.</p>
+          <div class={css.campActions}><button class={css.link} onClick={() => actions.campaignRestart()}>start the mission again</button><button class={css.tourBtn + ' ' + css.tourNext} onClick={() => actions.campaignNext()} autoFocus>Keep watching</button></div>
+        </>}
+        {card === 'fail' && <>
+          <div class={css.campKick} style={{ color: 'var(--bad)' }}>MISSION FAILED</div>
+          <h2 id="camp-t">Every living thing is gone</h2>
+          <p>Life on this world has died out, in chapter {c.chapter + 1}. Open the chronicle and trace what killed it: on Earth, every mass extinction had causes that can be read in the rock.</p>
+          <div class={css.campActions}><button class={css.link} onClick={() => { update({ campaignCard: '' }); togglePanel('chronicle'); }}>read the chronicle</button><button class={css.tourBtn + ' ' + css.tourNext} onClick={() => actions.campaignRestart()} autoFocus>Start the mission again</button></div>
+        </>}
+      </div>
+    </div>
+  );
+}
+
+/** The mission panel: every chapter with its stars, how Insight is earned, and what the nudges cost. */
+export function CampaignPanel() {
+  const s = useStore();
+  const c = s.campaign;
+  if (!c) return null;
+  const open = unlockedGroups(c.chapter);
+  return (
+    <div class={`${css.panel} ${css.side}`}>
+      <div class={css.head}><h2>The mission</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.scroll}>
+        <p class={css.sub} style={{ marginTop: 0 }}>You are a science mission studying this world, from its first spark of life to the day its people leave for the stars. Earn Insight by studying it; spend Insight on nudges.</p>
+        <div class={css.campBank}><span class={css.insight}>◆ {c.insight}</span><span class={css.sub}>Insight in hand · {c.earned} earned in all</span></div>
+        {CHAPTERS.map((ch, i) => (
+          <div key={ch.id} class={`${css.campRow} ${i === c.chapter ? css.campRowNow : ''} ${i > c.chapter ? css.campRowLocked : ''}`}>
+            <span class={css.campNum}>{i + 1}</span>
+            <span><b>{ch.title}</b><span class={css.sub}>{i > c.chapter ? 'locked' : ch.objective}</span>{i === c.chapter && <span class={css.goalMeter}><i style={{ width: `${Math.round(c.progress * 100)}%` }} /></span>}</span>
+            {i < c.chapter ? <Stars n={c.stars[i] ?? 1} /> : i === c.chapter ? <span class={css.sub}>now</span> : <span class={css.sub}>🔒︎</span>}
+          </div>
+        ))}
+        <div class={css.toolGroup} style={{ marginTop: '14px' }}><b>Earning Insight</b></div>
+        <ul class={css.campEarn}>
+          <li><b>+{EARN.study}</b> trace why something happened ("why it happened" on any event)</li>
+          <li><b>+{EARN.right}</b> predict an experiment's result correctly (+{EARN.wrong} for testing a wrong one)</li>
+          <li><b>+{EARN.observe}</b> watch a crisis through and learn how worlds recover</li>
+          <li><b>+{EARN.milestone}</b> a milestone · <b>+{EARN.great}</b> a great event · <b>+{EARN.species}</b> a new species</li>
+          <li><b>+{EARN.chapter}</b> a chapter, and <b>+{EARN.star}</b> for each star</li>
+        </ul>
+        <div class={css.toolGroup}><b>Nudges open</b><span class={css.sub}>{[...open].map((g) => GROUP_NAME[g] ?? g).join(', ') || 'none yet'}</span></div>
+        <p class={css.sub}>Cheap, local nudges cost 10 to 25 ◆; ones that change the whole world cost up to 60. Seed life costs {NUDGE_COST.life}.</p>
+        <div class={css.feedActions} style={{ marginTop: '12px' }}>
+          <button class={css.link} onClick={() => { update({ panel: 'tools' }); }}>open the nudges</button>
+          <button class={css.link} onClick={() => { if (window.confirm('Start the mission again from chapter 1? Stars and Insight on this world are cleared.')) actions.campaignRestart(); }}>start the mission again</button>
+        </div>
+      </div>
+    </div>
+  );
+}

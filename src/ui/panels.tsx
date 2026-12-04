@@ -19,6 +19,7 @@ import { bigNumber, eventColor, eventGlyph, formatYear, hsl, metres, shortYear }
 import { Strata } from './strange';
 import { canUndo } from './memory';
 import { SCIENCE } from './learn';
+import { NUDGE_COST, unlockedGroups } from '../game/campaign';
 import css from './ui.module.css';
 import { Chart } from './modes';
 import { years, yearsAgo } from './words';
@@ -700,6 +701,9 @@ export function Experiments() {
   // one group of tools at a time, chosen by the tabs along the top ('' for all of them, one after another)
   const [group, setGroup] = useState('');
   const shown = TOOL_GROUPS.filter(([g]) => !group || g === group);
+  // in game mode every nudge has a price in Insight, and the kinds of nudge open chapter by chapter
+  const game = s.mode === 'play' && !!s.campaign;
+  const open = game ? unlockedGroups(s.campaign!.chapter) : null;
   return (
     <div class={`${css.panel} ${css.side}`}>
       <div class={css.head}><h2>Experiments</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none', tool: '' })}>✕</button></div>
@@ -716,15 +720,16 @@ export function Experiments() {
       <div class={css.scroll}>
         <p class={css.sub} style={{ margin: '0 0 6px' }}>Change one thing and watch what follows from it. Choose a change, then click the planet where it should happen. The chronicle records it and traces what it leads to.</p>
         {s.handsOff && <p class={css.sub}>Hands-off mode: the world runs untouched. Choose Experiment mode at the top left to make changes.</p>}
+        {game && <div class={css.campBank}><span class={css.insight}>◆ {s.campaign!.insight}</span><span class={css.sub}>Insight to spend. Each nudge shows its price; more kinds open as the mission goes on.</span></div>}
         {!s.handsOff && shown.map(([g, about, tools]) => (
           <div key={g}>
-            <div class={css.toolGroup}><b>{g}</b><span class={css.sub}>{about}</span></div>
+            <div class={css.toolGroup}><b>{g}</b><span class={css.sub}>{about}</span>{open && !open.has(g) && <span class={css.campLocked}>🔒︎ opens later in the mission</span>}</div>
             {tools.map(([id, name, what]) => (
               <Fragment key={id}>
-                <button class={`${css.tool} ${s.tool === id ? css.toolOn : ''}`} aria-pressed={s.tool === id} onClick={() => update({ tool: s.tool === id ? '' : id, predict: null })}>
+                <button class={`${css.tool} ${s.tool === id ? css.toolOn : ''}`} aria-pressed={s.tool === id} disabled={!!open && (!open.has(g) || (NUDGE_COST[id] ?? 25) > s.campaign!.insight) && s.tool !== id} onClick={() => update({ tool: s.tool === id ? '' : id, predict: null })}>
                   <i aria-hidden="true">{TOOL_MARK[id] ?? '\u2022'}</i>
                   <span><b>{name}</b><span class={css.sub}>{what}</span></span>
-                  <em>{s.tool === id ? 'click the planet · cancel' : 'choose'}</em>
+                  <em>{s.tool === id ? 'click the planet · cancel' : open ? (open.has(g) ? `${NUDGE_COST[id] ?? 25} ◆` : '🔒︎') : 'choose'}</em>
                 </button>
                 {s.tool === id && <Predict tool={id} />}
               </Fragment>

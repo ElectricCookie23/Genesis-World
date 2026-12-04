@@ -14,7 +14,7 @@ import css from './ui.module.css';
 export const GAME_NAME = 'Exo Planet Simulator';
 
 export const MODES: { id: Exclude<Mode, ''>; name: string; mark: string; short: string; long: string }[] = [
-  { id: 'play', name: 'Game', mark: '⚑', short: 'goals to reach', long: 'Guide a world toward goals: the first life, the first land animals, a thinking species, a people that reaches the stars. The next goal is always shown, with what it needs.' },
+  { id: 'play', name: 'Game', mark: '⚑', short: 'a mission in nine chapters', long: 'Lead a science mission from the first spark of life to a people that leaves for the stars. Earn Insight by studying the world, spend it on nudges, face crises, and win up to three stars a chapter.' },
   { id: 'experiment', name: 'Experiment', mark: '⚗︎', short: 'change it, see what follows', long: 'Make the star flare, warm the air, wake a volcano or break the moon. After each change a card shows what to expect and how the world is answering, in figures and graphs.' },
   { id: 'watch', name: 'Hands-off', mark: '◎', short: 'watch it unfold', long: 'Nothing is touched. Time runs fast, the camera goes to whatever happens, and great events come in down the side.' },
 ];

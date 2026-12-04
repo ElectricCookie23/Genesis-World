@@ -32,13 +32,15 @@ import { newFires } from './game/fires';
 import { shareLink } from './game/share';
 import type { SlotInfo, UIState } from './ui/store';
 import { GOALS, emptyRecord, evaluateGoals, type GoalRecord } from './game/goals';
+import { CHAPTERS, EARN, NUDGE_COST, chapterProgress, crisisFrom, insightFromEvents, newCampaign, starsFor, type CampaignRecord } from './game/campaign';
+import { SCIENCE } from './ui/learn';
 import { planFilm, shotAt, type Shot } from './game/film';
 import { vision } from './sim/senses';
 import { READY_SEED, loadReadyAge, readyWorld } from './game/readyworlds';
 import { loadModel } from './render/gfx/models';
 import { plantFromModel, type Form } from './render/gfx/plantmesh';
 import { rewindPoints } from './game/limits';
-import { actions, readingOf, state, togglePanel, uiHooks, update, type FeedItem, type Mode } from './ui/store';
+import { actions, readingOf, state, togglePanel, uiHooks, update, type CampaignView, type FeedItem, type Mode } from './ui/store';
 import { toolInfo } from './ui/modes';
 import { signPath, wearAt } from './ui/glyphs';
 
@@ -277,6 +279,107 @@ async function boot(): Promise<void> {
     }
   };
   window.setInterval(judgeGoals, 1000);
+  let campaignPay: (tool: string) => boolean = () => true;
+  // ---- game mode, the campaign (src/game/campaign.ts): judged once a second beside the goals
+  const campaignKey = `genesis:campaign:${seed}`;
+  let camp: CampaignRecord = (() => {
+    try { const c = JSON.parse(store.get(campaignKey) ?? 'null') as CampaignRecord | null; if (c && c.v === 1 && c.seed === seed) return c; } catch { /* (a new one) */ }
+    return newCampaign(seed);
+  })();
+  const saveCamp = () => store.set(campaignKey, JSON.stringify(camp));
+  let popKey = 0, lastTick = performance.now(), lastCrisisAt = -1e9, crisisFrom0 = -1, campHeld = -1;
+  const pop = (n: number, why: string) => {
+    if (n === 0) return;
+    const key = ++popKey;
+    update({ pops: [...state.pops.slice(-2), { key, text: `${n > 0 ? '+' : '−'}${Math.abs(n)} ◆ ${why}` }] });
+    window.setTimeout(() => update({ pops: state.pops.filter((p) => p.key !== key) }), 3200);
+  };
+  const gain = (n: number, why: string) => { if (n <= 0) return; camp.insight += n; camp.earned += n; pop(n, why); };
+  const hold = () => { if (campHeld < 0 && state.speedIndex > 0) { campHeld = state.speedIndex; setSpeed(0); } };
+  const release = () => { if (campHeld > 0 && state.speedIndex === 0) setSpeed(campHeld); campHeld = -1; };
+  const showCamp = (extra: Partial<CampaignView> = {}) => {
+    const ch = CHAPTERS[Math.min(camp.chapter, CHAPTERS.length - 1)]!;
+    const goalMap = new Map(state.goals.map((g) => [g.goal.id, g.result]));
+    const p = state.stats ? chapterProgress(ch, state.stats, goalMap) : { progress: 0, done: false, note: '' };
+    update({ campaign: { chapter: camp.chapter, insight: camp.insight, earned: camp.earned, stars: [...camp.stars], progress: camp.chapter >= CHAPTERS.length ? 1 : p.progress, note: p.note, minHealth: camp.minHealth, studiedHere: camp.studiedHere, failed: camp.failed, briefed: camp.briefed, lastStars: state.campaign?.lastStars ?? 0, lastReward: state.campaign?.lastReward ?? 0, lastHealthy: state.campaign?.lastHealthy, lastStudied: state.campaign?.lastStudied, ...extra } });
+  };
+  const campaignTick = () => {
+    if (state.mode !== 'play' || !state.stats || state.opening || state.welcome || state.tour >= 0) return;
+    const st = state.stats;
+    if (camp.failed || camp.chapter >= CHAPTERS.length) { showCamp(); return; }
+    // the briefing of a chapter not yet read comes first, with time held
+    if (camp.briefed < camp.chapter) { if (!state.campaignCard) { hold(); update({ campaignCard: 'brief' }); } showCamp(); return; }
+    if (state.campaignCard || state.crisis) { showCamp(); return; }
+    // what the world has done: new kinds, great events, milestones
+    const ev = insightFromEvents(state.events, camp.lastEvent);
+    if (crisisFrom0 < 0) crisisFrom0 = ev.last;
+    camp.lastEvent = ev.last;
+    gain(ev.gain, ev.why.length > 40 ? ev.why.slice(0, 38) + '…' : ev.why);
+    // a little for every fifteen seconds the world is watched running
+    const now = performance.now();
+    if (now - lastTick > 15000) { lastTick = now; if (state.speedIndex > 0) { camp.insight += EARN.tick; camp.earned += EARN.tick; } }
+    // studying: tracing why something happened, once for each event
+    if (state.whyEvent >= 0 && !camp.studied.includes(state.whyEvent)) { camp.studied.push(state.whyEvent); if (camp.studied.length > 400) camp.studied.shift(); camp.studiedHere++; gain(EARN.study, 'studied a cause'); }
+    // predictions judged once the experiment has had time to show
+    for (const t of state.trials) {
+      if (t.predicted === undefined || t.samples.length < 3 || camp.rewarded.includes(t.key)) continue;
+      const sc = SCIENCE[t.tool]; if (!sc) continue;
+      const a = t.before[sc.predict], b = t.samples[t.samples.length - 1]![sc.predict];
+      const seen = Math.abs(b - a) / Math.max(Math.abs(a), 1e-6) < 0.01 ? 0 : b > a ? 1 : -1;
+      camp.rewarded.push(t.key);
+      gain(seen === t.predicted ? EARN.right : EARN.wrong, seen === t.predicted ? 'prediction right' : 'prediction tested');
+    }
+    // life, kept and lost
+    if (st.stage !== 'barren') camp.lifeEver = true;
+    camp.minHealth = Math.min(camp.minHealth, st.health ?? 1);
+    if (camp.lifeEver && st.stage === 'barren') { camp.failed = true; hold(); update({ campaignCard: 'fail' }); saveCamp(); showCamp(); return; }
+    // the chapter reached
+    const ch = CHAPTERS[camp.chapter]!;
+    const p = chapterProgress(ch, st, new Map(state.goals.map((g) => [g.goal.id, g.result])));
+    if (p.done) {
+      const stars = starsFor(camp.minHealth, camp.studiedHere);
+      const lastHealthy = camp.minHealth >= 0.5, lastStudied = camp.studiedHere >= 2;
+      const reward = EARN.chapter + EARN.star * stars;
+      camp.stars[camp.chapter] = stars; camp.insight += reward; camp.earned += reward;
+      camp.chapter++; camp.minHealth = 1; camp.studiedHere = 0; camp.nudges = 0;
+      hold(); saveCamp();
+      showCamp({ lastStars: stars, lastReward: reward, lastHealthy, lastStudied });
+      update({ campaignCard: camp.chapter >= CHAPTERS.length ? 'end' : 'done' });
+      return;
+    }
+    // a crisis, at most one a minute and a quarter, never during a skip
+    if (now - lastCrisisAt > 75000 && st.skipTo == null) {
+      const c = crisisFrom(state.events, crisisFrom0, camp.crisesSeen);
+      if (c) { lastCrisisAt = now; camp.crisesSeen.push(c.eventId); if (camp.crisesSeen.length > 200) camp.crisesSeen.shift(); hold(); update({ crisis: c }); }
+    }
+    saveCamp(); showCamp();
+  };
+  window.setInterval(campaignTick, 1000);
+  actions.campaignBegin = () => { camp.briefed = camp.chapter; lastCrisisAt = performance.now() - 30000; saveCamp(); update({ campaignCard: '' }); release(); showCamp(); };
+  actions.campaignNext = () => { update({ campaignCard: '' }); if (camp.chapter >= CHAPTERS.length) release(); showCamp(); };
+  actions.campaignChoose = (i) => {
+    const c = state.crisis; if (!c) return;
+    const o = c.options[i]; if (!o) return;
+    if (o.cost > camp.insight) return;
+    if (o.tool) {
+      const e = state.events[c.eventId];
+      send({ type: 'tool', tool: o.tool, cell: e && e.cellId >= 0 ? e.cellId : 0, power: 0.8 });
+      camp.insight -= o.cost; camp.spent += o.cost; camp.nudges++; pop(-o.cost, toolInfo(o.tool).name);
+      if (state.stats) { const before = readingOf(state.stats), info = toolInfo(o.tool); update({ trials: [{ key: performance.now(), tool: o.tool, name: info.name, group: info.group, year: before.year, eventId: -1, before, samples: [] }, ...state.trials].slice(0, 4) }); }
+    }
+    gain(o.gain, 'watched and learned');
+    saveCamp(); update({ crisis: null, notice: o.says }); window.setTimeout(() => { if (state.notice === o.says) update({ notice: '' }); }, 9000); release(); showCamp();
+  };
+  actions.campaignRestart = () => { camp = newCampaign(seed); saveCamp(); crisisFrom0 = -1; update({ campaignCard: '', crisis: null }); release(); showCamp(); };
+  /** Spend Insight on a nudge placed by hand in game mode (false when it cannot be paid for). */
+  const payNudge = (tool: string): boolean => {
+    if (state.mode !== 'play') return true;
+    const cost = NUDGE_COST[tool] ?? 25;
+    if (cost > camp.insight) { toastNote(`Not enough Insight: ${toolInfo(tool).name} costs ${cost} ◆`); return false; }
+    camp.insight -= cost; camp.spent += cost; camp.nudges++; saveCamp(); pop(-cost, toolInfo(tool).name); showCamp();
+    return true;
+  };
+  campaignPay = payNudge;
   // the planet's pulse, heard: two soft thuds a beat, louder the worse things are, silent when all is well
   update({ pulseSound: store.get('genesis:pulse') !== '0' });
   actions.setPulseSound = (on) => { update({ pulseSound: on }); store.set('genesis:pulse', on ? '1' : '0'); };
@@ -1856,7 +1959,7 @@ async function boot(): Promise<void> {
     }
     if (state.tool && !state.handsOff) {
       const hit = scene.pick(x, y);
-      if (hit) {
+      if (hit && campaignPay(state.tool)) {
         const genes = state.tool === 'species' ? Array.from({ length: GENE_COUNT }, (_, i) => state.design[i] ?? 0.3) : undefined;
         send({ type: 'tool', tool: state.tool, cell: scene.cellAt(hit.x, hit.y, hit.z), power: 0.8, genes });
         if (state.stats) {
