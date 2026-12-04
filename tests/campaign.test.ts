@@ -26,6 +26,10 @@ describe('the campaign', () => {
     expect(crisisFrom(events as never, -1, [2])).toBeNull();
     for (const k of Object.values(CRISES)) expect(k.options.some((o) => !o.tool && o.gain > 0)).toBe(true);
   });
+  it('starts a mission with every list it keeps', () => {
+    const c = newCampaign('x');
+    for (const k of ['banked', 'instruments', 'requests', 'requestsDone', 'asked', 'papers', 'found'] as const) expect(Array.isArray(c[k])).toBe(true);
+  });
   it('judges the first chapters from the world\'s figures', () => {
     const st = { stage: 'barren', oxygen: 0 } as never;
     expect(chapterProgress(CHAPTERS[0]!, st, new Map()).done).toBe(false);

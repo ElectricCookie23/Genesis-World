@@ -377,6 +377,7 @@ async function boot(): Promise<void> {
     // objectives the world meets ahead of the mission are kept for when the mission gets there
     const goals = goalMap();
     // bonus discoveries, once each
+    camp.found ??= [];
     for (const d of DISCOVERIES) {
       if (camp.found!.includes(d.id) || !goals.get(d.id)?.done) continue;
       camp.found!.push(d.id); gain(d.reward, `discovery: ${d.title.toLowerCase()}`);
