@@ -24,7 +24,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       info.quiz = s.quiz ? s.quiz.q.id : ''; info.stuck = s.stuck ? s.stuck.tool : ''; info.req = c ? (c.requests || []).join(',') : ''; info.inst = c ? (c.instruments || []).join(',') : ''; info.score = c ? c.score : 0; info.banked = c ? (c.banked || []).join(',') : ''; info.papers = c ? (c.papers || []).length : 0; info.ox = st ? +(st.oxygen * 100).toFixed(1) : 0;
       if (s.quiz) { if (s.quiz.picked < 0) g.actions.campaignAnswer(Math.floor(Math.random() * s.quiz.q.options.length)); else g.actions.campaignDismiss(); }
       else if (s.stuck) { info.helped = s.stuck.tool; g.actions.campaignHelp(); window.__placeNudge = true; }
-      else if (s.crisis) { const k = s.crisis.options.length - 1; info.answered = s.crisis.options[k].label; g.actions.campaignChoose(k); }
+      else if (s.crisis) { const ok = s.crisis.options.map((o, i) => (o.cost <= c.insight ? i : -1)).filter((i) => i >= 0); const k = ok[Math.floor(Math.random() * ok.length)] ?? s.crisis.options.length - 1; info.answered = s.crisis.options[k].label; g.actions.campaignChoose(k); }
       else if (s.campaignCard === 'brief') g.actions.campaignBegin();
       else if (s.campaignCard === 'done') g.actions.campaignNext();
       // a player buys what they can afford, and now and then opens a panel a request asks for
