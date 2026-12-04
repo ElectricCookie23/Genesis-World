@@ -192,3 +192,18 @@ restrained and luxurious), chose a mix with the cinematic idea, "as long as it's
 - **The citizen tab of "On the ground" is removed.** It followed one person through a day on a little plan of home,
   market and school. The owner found it redundant, and it went against the rule of no people shown in the game. The
   simulation side (`citizenLife` in `sim/ground.ts`) is untouched; only the interface no longer asks for it.
+
+## 2026-12-04: second pass on the new look
+
+Read up on interfaces laid over a 3D scene: a see-through overlay loses its contrast over a bright picture, so what
+floats needs a backing of its own where it can fall on cloud or ice; fewer marks, more sober type.
+- **The caption of an event** now stands on a soft dark pool, and its year is a small accent kicker; over the ice caps it
+  could not be read before.
+- **Figures:** Atkinson's only zero is slashed and read as a Ø in every year and percentage, so the ten digits are taken
+  from Jost (a `Figures` face with a digits-only unicode-range, first in `--face`).
+- **Years and counts** lose a trailing ".0" (Year 450 thousand, not Year 450.0 thousand).
+- **No glyph marks left in the main panels:** the modes use drawn icons (an eye for Hands-off), the menu caret is drawn,
+  the experiment tabs and rows are words only, and the experiment card uses the drawn flask.
+- **More to learn:** glossary words are now marked in the chronicle, the graphs and the experiment list.
+- The planet's pulse beside the year says "pulse 51", not a bare number, in the palette's colours; the trend lines on the
+  top figures keep their room from the start, so the figures no longer move when the lines appear.

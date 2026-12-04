@@ -1,9 +1,12 @@
+/** A fixed number of places, less any zeros at the end (450 thousand, not 450.0 thousand). */
+const trim = (n: number, places: number): string => n.toFixed(places).replace(/\.?0+$/, '');
+
 export function formatYear(y: number): string {
-  if (y < 10) return `Year ${y.toFixed(2)}`;
+  if (y < 10) return `Year ${trim(y, 2)}`;
   if (y < 10_000) return `Year ${Math.floor(y).toLocaleString('en-US')}`;
-  if (y < 1e6) return `Year ${(y / 1000).toFixed(1)} thousand`;
-  if (y < 1e9) return `Year ${(y / 1e6).toFixed(2)} million`;
-  return `Year ${(y / 1e9).toFixed(3)} billion`;
+  if (y < 1e6) return `Year ${trim(y / 1000, 1)} thousand`;
+  if (y < 1e9) return `Year ${trim(y / 1e6, 2)} million`;
+  return `Year ${trim(y / 1e9, 3)} billion`;
 }
 
 /** To the year: what a history is counted in, where `formatYear` would say the same thing for ten thousand years. */
@@ -17,10 +20,10 @@ export function shortYear(y: number): string {
 
 export function bigNumber(n: number): string {
   if (n < 1000) return n.toFixed(0);
-  if (n < 1e6) return `${(n / 1e3).toFixed(1)} thousand`;
-  if (n < 1e9) return `${(n / 1e6).toFixed(1)} million`;
-  if (n < 1e12) return `${(n / 1e9).toFixed(1)} billion`;
-  return `${(n / 1e12).toFixed(1)} trillion`;
+  if (n < 1e6) return `${trim(n / 1e3, 1)} thousand`;
+  if (n < 1e9) return `${trim(n / 1e6, 1)} million`;
+  if (n < 1e12) return `${trim(n / 1e9, 1)} billion`;
+  return `${trim(n / 1e12, 1)} trillion`;
 }
 
 export function metres(m: number): string {

@@ -50,7 +50,7 @@ const TERMS = Object.keys(GLOSSARY).sort((a, b) => b.length - a.length);
 const FIND = new RegExp(`\\b(${TERMS.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(s|es)?\\b`, 'gi');
 
 /** A piece of text with its key words underlined and explained on pointing (each word once). */
-export function Gloss({ text }: { text: string }) {
+export function Gloss({ text, focus = true }: { text: string; focus?: boolean }) {
   const seen = new Set<string>();
   const out: ComponentChildren[] = [];
   let last = 0;
@@ -59,7 +59,7 @@ export function Gloss({ text }: { text: string }) {
     if (seen.has(key) || !GLOSSARY[key]) continue;
     seen.add(key);
     if (m.index! > last) out.push(text.slice(last, m.index));
-    out.push(<span key={m.index} class={css.term} data-term={key} tabIndex={0}>{m[0]}</span>);
+    out.push(<span key={m.index} class={css.term} data-term={key} tabIndex={focus ? 0 : undefined}>{m[0]}</span>);
     last = m.index! + m[0].length;
   }
   if (!out.length) return <>{text}</>;

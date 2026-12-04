@@ -86,11 +86,11 @@ export function Pulse() {
   const s = useStore();
   const rate = s.stats?.pulseRate, health = s.stats?.health;
   if (!rate || health === undefined) return null;
-  const colour = health > 0.75 ? '#9fdc8a' : health > 0.5 ? '#e9d27a' : '#e0765f';
+  const colour = health > 0.75 ? 'var(--good)' : health > 0.5 ? 'var(--gold)' : 'var(--bad)';
   return (
     <span class={css.pulse} title={`The planet's pulse: ${rate} beats a minute. ${health > 0.75 ? 'The world is well.' : health > 0.5 ? 'The world is troubled.' : 'The world is in crisis.'}`}>
-      <i style={{ background: colour, boxShadow: `0 0 6px ${colour}`, animationDuration: `${(60 / rate).toFixed(2)}s` }} />
-      <span class={css.sub}>{rate}</span>
+      <i style={{ background: colour, animationDuration: `${(60 / rate).toFixed(2)}s` }} />
+      <span class={css.sub}>pulse {rate}</span>
     </span>
   );
 }

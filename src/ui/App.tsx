@@ -72,10 +72,11 @@ function RailButton({ panel, icon, label, title }: { panel: Panel; icon: IconNam
 function Spark({ of }: { of: 'temp' | 'oxygen' | 'species' | 'pop' }) {
   const h = useStore().history;
   const pts = h.slice(-48).map((x) => x[of]);
-  if (pts.length < 6) return null;
+  const W = 38, H = 9;
+  // the room is kept from the start, so that the figures do not move along when the lines first appear
+  if (pts.length < 6) return <svg class={css.spark} viewBox={`0 -1 ${W} ${H + 2}`} aria-hidden="true" />;
   let lo = Math.min(...pts), hi = Math.max(...pts);
   if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
-  const W = 38, H = 9;
   const d = pts.map((v, i) => `${i ? 'L' : 'M'}${((i / (pts.length - 1)) * W).toFixed(1)} ${(H - ((v - lo) / (hi - lo)) * H).toFixed(1)}`).join('');
   return <svg class={css.spark} viewBox={`0 -1 ${W} ${H + 2}`} aria-hidden="true"><path d={d} /></svg>;
 }
@@ -195,7 +196,7 @@ export function App() {
             <div class={css.speeds} data-tour="time" role="group" aria-label="Time">
               {SPEEDS.map((sp, i) => (
                 <button key={sp.label} class={i === s.speedIndex ? css.active : ''} onClick={() => actions.setSpeed(i)} title={`${sp.label} (${i === 0 ? 'Space' : i})`} aria-label={i === 0 ? 'Pause' : `Speed: ${sp.label}`} aria-pressed={i === s.speedIndex}>
-                  {i === 0 ? <svg viewBox="0 0 12 12" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z" /></svg> : sp.label}
+                  {i === 0 ? <svg viewBox="0 0 12 12" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z" /></svg> : sp.label.replace(/^(\d+)x$/, '$1×')}
                 </button>
               ))}
               {st?.skipTo != null && <button class={css.active} onClick={() => actions.skipTo(-1)} title="Stop skipping ahead">stop skip</button>}

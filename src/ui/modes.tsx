@@ -5,19 +5,20 @@
 // experiment, a card that says what was done, what to expect, and what has changed since, in figures and in graphs.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { actions, togglePanel, update, useStore, type Mode, type Reading, type Trial } from './store';
-import { TOOL_GROUPS, TOOL_MARK } from './panels';
+import { TOOL_GROUPS } from './panels';
 import { bigNumber, formatYear } from './format';
 import { years } from './words';
 import { FIGURE_HELP, SCIENCE, eventScience } from './learn';
 import { Gloss } from './glossary';
+import { Icon, type IconName } from './icons';
 import css from './ui.module.css';
 
 export const GAME_NAME = 'Exo Planet Simulator';
 
-export const MODES: { id: Exclude<Mode, ''>; name: string; mark: string; short: string; long: string }[] = [
-  { id: 'play', name: 'Game', mark: '⚑', short: 'a mission in nine chapters', long: 'Lead a science mission from the first spark of life to a people that leaves for the stars. Earn Insight by studying the world, spend it on nudges, face crises, and win up to three stars a chapter.' },
-  { id: 'experiment', name: 'Experiment', mark: '⚗︎', short: 'change it, see what follows', long: 'Make the star flare, warm the air, wake a volcano or break the moon. After each change a card shows what to expect and how the world is answering, in figures and graphs.' },
-  { id: 'watch', name: 'Hands-off', mark: '◎', short: 'watch it unfold', long: 'Nothing is touched. Time runs fast, the camera goes to whatever happens, and great events come in down the side.' },
+export const MODES: { id: Exclude<Mode, ''>; name: string; mark: IconName; short: string; long: string }[] = [
+  { id: 'play', name: 'Game', mark: 'mission', short: 'a mission in nine chapters', long: 'Lead a science mission from the first spark of life to a people that leaves for the stars. Earn Insight by studying the world, spend it on nudges, face crises, and win up to three stars a chapter.' },
+  { id: 'experiment', name: 'Experiment', mark: 'experiments', short: 'change it, see what follows', long: 'Make the star flare, warm the air, wake a volcano or break the moon. After each change a card shows what to expect and how the world is answering, in figures and graphs.' },
+  { id: 'watch', name: 'Hands-off', mark: 'watch', short: 'watch it unfold', long: 'Nothing is touched. Time runs fast, the camera goes to whatever happens, and great events come in down the side.' },
 ];
 
 /** Asked at every start: which way to play. */
@@ -33,7 +34,7 @@ export function ModeChooser() {
         <div class={css.modeGrid}>
           {MODES.map((m) => (
             <button key={m.id} class={`${css.welcomeChoice} ${css.modeChoice}`} onClick={() => actions.setMode(m.id)} autoFocus={m.id === last}>
-              <i aria-hidden="true">{m.mark}</i>
+              <i aria-hidden="true"><Icon name={m.mark} /></i>
               <b>{m.name} mode</b>
               <em>{m.short}</em>
               <span>{m.long}</span>
@@ -65,13 +66,13 @@ export function ModeSwitch() {
   return (
     <div class={css.modeSwitch} ref={box}>
       <button class={css.modeButton} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} title="Change how you play">
-        <i aria-hidden="true">{now?.mark ?? '⚑'}</i>{now ? `${now.name} mode` : 'Choose a mode'}<span aria-hidden="true" class={css.caret}>▾</span>
+        <i aria-hidden="true"><Icon name={now?.mark ?? 'mission'} /></i>{now ? `${now.name} mode` : 'Choose a mode'}<svg class={css.caret} viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" /></svg>
       </button>
       {open && (
         <div class={`${css.panel} ${css.modeMenu}`} role="menu">
           {MODES.map((m) => (
             <button key={m.id} role="menuitemradio" aria-checked={m.id === s.mode} class={m.id === s.mode ? css.active : ''} onClick={() => { setOpen(false); actions.setMode(m.id); }}>
-              <i aria-hidden="true">{m.mark}</i><b>{m.name}</b><span class={css.sub}>{m.short}</span>
+              <i aria-hidden="true"><Icon name={m.mark} /></i><b>{m.name}</b><span class={css.sub}>{m.short}</span>
             </button>
           ))}
         </div>
@@ -216,7 +217,7 @@ export function TrialCard() {
   return (
     <section class={`${css.panel} ${css.trial}`} aria-label="Your experiment">
       <div class={css.trialHead}>
-        <i aria-hidden="true">{TOOL_MARK[t.tool] ?? '•'}</i>
+        <i aria-hidden="true"><Icon name="experiments" /></i>
         <div><div class={css.feedKick}>Your experiment · {since < 1 ? 'JUST NOW' : `${years(since).toUpperCase()} AGO`}</div><b>{info.name}</b></div>
         <button class={css.close} aria-label={open ? 'Fold' : 'Unfold'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '–' : '+'}</button>
         <button class={css.close} aria-label="Close" onClick={() => update({ trials: [] })}>✕</button>

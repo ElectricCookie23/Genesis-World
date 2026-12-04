@@ -20,6 +20,7 @@ import { Strata } from './strange';
 import { canUndo } from './memory';
 import { SCIENCE } from './learn';
 import { nudgePrice, unlockedGroups } from '../game/campaign';
+import { Gloss } from './glossary';
 import css from './ui.module.css';
 import { Chart } from './modes';
 import { years, yearsAgo } from './words';
@@ -122,7 +123,7 @@ export function Chronicle() {
               <button class={`${css.entry} ${css.logRow}`} onClick={() => update({ whyEvent: id })} style={{ color: eventColor(e.type) }}>
                 <i class={css.dot} />
                 <div class={css.when} style={{ color: 'var(--ink)' }}>{formatYear(e.simYear)}{(() => { const own = localDate(s.realms, e); return own ? ` · ${own}` : ''; })()}</div>
-                <div class={`${css.what} ${e.importance >= 3 ? css.big : ''}`} style={{ color: e.hidden ? 'var(--secret)' : 'var(--ink)' }}>{e.hidden && <span style={{ color: 'var(--secret)' }}>{out.has(e.id) ? 'kept secret, and since come out: ' : 'kept secret: '}</span>}{e.importance >= 3 ? e.title : e.description}</div>
+                <div class={`${css.what} ${e.importance >= 3 ? css.big : ''}`} style={{ color: e.hidden ? 'var(--secret)' : 'var(--ink)' }}>{e.hidden && <span style={{ color: 'var(--secret)' }}>{out.has(e.id) ? 'kept secret, and since come out: ' : 'kept secret: '}</span>}{e.importance >= 3 ? e.title : <Gloss text={e.description} focus={false} />}</div>
               </button>
             </Fragment>
           );
@@ -451,14 +452,9 @@ export const TOOL_GROUPS: [string, string, [string, string, string][]][] = [
   ]],
 ];
 
-/** A short name and an emblem for each group of tools (the tabs along the top of the panel), and an emblem for each tool. */
+/** A short name for each group of tools (the tabs along the top of the panel). */
 const GROUP_TAB: Record<string, [string, string]> = {
-  Astronomical: ['Sky', '\u2604\uFE0E'], Cosmic: ['Cosmos', '\u2735'], Geological: ['Rock', '\u25B2'], Environmental: ['Climate', '\u2744\uFE0E'], Ecological: ['Life', '\u273F\uFE0E'],
-};
-export const TOOL_MARK: Record<string, string> = {
-  flare: '\u2739', orbit: '\u2B2D', moon: '\u263E\uFE0E', core: '\u29BF', companion: '\u2609\uFE0E', meteor: '\u2604\uFE0E', comet: '\u2726', shatter: '\u25D0', rogue: '\u25CF', burst: '\u2737', tilt: '\u29B5',
-  mountain: '\u25B2', flip: '\u21C5', volcano: '\u25B4', quake: '\u2307', sink: '\u25BC', drain: '\u2913', bloom: '\u2766\uFE0E', drought: '\u2600\uFE0E', iceage: '\u2744\uFE0E', heat: '\u2600\uFE0E', flood: '\u2248', lightning: '\u03DF', carbon: '\u2601\uFE0E', scrub: '\u21E9', veil: '\u25CC', current: '\u219D', shield: '\u25C8',
-  plague: '\u273A', life: '\u273F\uFE0E',
+  Astronomical: ['Sky', ''], Cosmic: ['Cosmos', ''], Geological: ['Rock', ''], Environmental: ['Climate', ''], Ecological: ['Life', ''],
 };
 
 const DESIGN_GENES: [number, string, number][] = [
@@ -713,7 +709,7 @@ export function Experiments() {
           <button role="tab" aria-selected={!group} class={!group ? css.active : ''} onClick={() => setGroup('')}>All</button>
           {TOOL_GROUPS.map(([g]) => (
             <button role="tab" key={g} aria-selected={group === g} class={group === g ? css.active : ''} onClick={() => setGroup(g)} title={open && !open.has(g) ? `${g}: opens later in the mission` : g} style={open && !open.has(g) ? { opacity: 0.5 } : undefined}>
-              <span aria-hidden="true" style={{ marginRight: '5px', color: 'var(--accent)' }}>{GROUP_TAB[g]?.[1]}</span>{GROUP_TAB[g]?.[0] ?? g}
+              {GROUP_TAB[g]?.[0] ?? g}
             </button>
           ))}
         </div>
@@ -728,8 +724,7 @@ export function Experiments() {
             {tools.map(([id, name, what]) => (
               <Fragment key={id}>
                 <button class={`${css.tool} ${s.tool === id ? css.toolOn : ''}`} aria-pressed={s.tool === id} disabled={!!open && (!open.has(g) || nudgePrice(s.campaign!, id) > s.campaign!.insight) && s.tool !== id} onClick={() => update({ tool: s.tool === id ? '' : id, predict: null })}>
-                  <i aria-hidden="true">{(TOOL_MARK[id] ?? '\u2022') + '\uFE0E'}</i>
-                  <span><b>{name}</b><span class={css.sub}>{what}</span></span>
+                  <span><b>{name}</b><span class={css.sub}><Gloss text={what} focus={false} /></span></span>
                   <em>{s.tool === id ? 'click the planet · cancel' : open ? (open.has(g) ? `${nudgePrice(s.campaign!, id)} ◆${s.campaign!.discount === id ? ' (half price)' : ''}` : 'locked') : 'choose'}</em>
                 </button>
                 {s.tool === id && <Predict tool={id} />}
@@ -1381,7 +1376,7 @@ export function Graphs() {
         {h.length >= 2 && rows.map(([label, values, colour, fmt, about]) => (
           <div key={label} style={{ marginBottom: '14px' }}>
             <div class={css.row} style={{ padding: 0 }}><b style={{ fontWeight: 500 }}>{label}</b><span class={css.mono}>{fmt(values[values.length - 1]!)}</span></div>
-            <div class={css.sub} style={{ marginBottom: '2px' }}>{about}</div>
+            <div class={css.sub} style={{ marginBottom: '2px' }}><Gloss text={about} /></div>
             <Chart label={label} values={values} years={ys} colour={colour} fmt={fmt} mark={marks} />
           </div>
         ))}

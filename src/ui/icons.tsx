@@ -10,6 +10,7 @@ const PATHS = {
   graphs: 'M4 4v16h16M7.5 15.5l4-5 3 3 5-7',
   tree: 'M12 21V4M12 15c0-5-6-4-6-10M12 12c0-4 6-3 6-8',
   peoples: 'M3 20v-8l4.5-4 4.5 4v8M12 20V8l4.5-4L21 8v12M2 20h20',
+  watch: 'M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12zM12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
 };
 export type IconName = keyof typeof PATHS;
