@@ -642,6 +642,7 @@ export class GenesisScene {
     this.vegetation?.setTowns(list);
     this.props?.setTowns(list);
     this.traffic?.setTowns(list);
+    if (this.creatures) this.creatures.peoples = new Set(list.map((t) => t.species));
     this.levelGround(list);
   }
   private levelled = '';

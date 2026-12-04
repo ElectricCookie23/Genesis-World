@@ -176,6 +176,9 @@ export class CreatureLayer {
     return s;
   }
 
+  /** Kinds that live (or lived) in towns. They are never drawn: they are known by what they make and leave (the owner's rule). */
+  peoples = new Set<number>();
+
   /** Rebuild the list of individuals from the populations around the camera. */
   setHerds(h: HerdSnapshot): void {
     const cells = this.cells;
@@ -186,7 +189,7 @@ export class CreatureLayer {
     let total = 0;
     for (let i = 0; i < n; i++) {
       const info = this.species.get(h.species[i]!);
-      if (!info) continue;
+      if (!info || this.peoples.has(h.species[i]!)) continue;
       // small animals come in bigger groups
       const w = Math.max(1, Math.min(14, (1 + Math.log10(h.count[i]! + 1) * 1.1) * (1.4 - info.genes[G.Size]!)));
       want[i] = w;
