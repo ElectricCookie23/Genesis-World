@@ -96,6 +96,10 @@ export class ClimateWoes {
     const x = Math.max(0, this.warming);
     // how hard it hits: a steady climate's bad year, and on top of it what the warming adds
     const sev = Math.min(1, 0.25 + r.next() * 0.3 + x * 0.12);
+    // What a bad year does to wild plants and animals is what the warming adds to it: a steady climate's droughts and
+    // fires are already part of the climate the land lives with (and the world's own fires and droughts are made
+    // elsewhere). Towns feel every bad year; the wild feels the excess, in full from 1.5 degrees of warming.
+    const wild = Math.min(1, x / 1.5);
     const hood = [region];
     for (let j = 0; j < reg.grid.ncount[region]! && hood.length < 1 + Math.round(sev * 5); j++) hood.push(reg.grid.neighbors[region * 6 + j]!);
     const place = towns.find((st) => st.region === region);
@@ -144,12 +148,14 @@ export class ClimateWoes {
     });
     // what it does: the plants thin, animals die, and the towns in its path lose people
     for (const g of hood) {
-      for (let q = reg.cellStart[g]!; q < reg.cellStart[g + 1]!; q++) { const i = reg.cellList[q]!; if (w.elevation[i]! > w.seaLevel) w.vegetation[i] = w.vegetation[i]! * green; }
+      for (let q = reg.cellStart[g]!; q < reg.cellStart[g + 1]!; q++) { const i = reg.cellList[q]!; if (w.elevation[i]! > w.seaLevel) w.vegetation[i] = w.vegetation[i]! * (1 - (1 - green) * wild); }
     }
     // (and the food it grows: a drought, a fire season or a long heat cuts what the land can feed, which is what sends
     // people on the road when it lasts: the migrations of system E9 take over from there)
-    if (kind === 'drought' || kind === 'fire' || kind === 'heat') for (const g of hood) sim.plants.burn(g, (kind === 'heat' ? 0.15 : 0.35) * sev);
-    sim.creatures.disaster({ regions: hood, kill: hood.map((_, i) => life * (i === 0 ? 1 : 0.6)), eventId: ev.id });
+    if (wild > 0.01) {
+      if (kind === 'drought' || kind === 'fire' || kind === 'heat') for (const g of hood) sim.plants.burn(g, (kind === 'heat' ? 0.15 : 0.35) * sev * wild);
+      sim.creatures.disaster({ regions: hood, kill: hood.map((_, i) => life * wild * (i === 0 ? 1 : 0.6)), eventId: ev.id });
+    }
     civ.witness(sim, ev.id, hood, hood.map((_, i) => kill * (i === 0 ? 1 : 0.5)));
     this.count(kind, year, ev.id, title, sev);
     // ---- past about three degrees a bad year can fail the harvests of a whole country at once
