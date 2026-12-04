@@ -83,7 +83,8 @@ export class ParticleSystem {
     // soft round puffs rather than squares
     const rd = length(uv().sub(0.5));
     const round = mix(smoothstep(0.5, 0.15, rd), smoothstep(0.42, 0.46, rd).mul(smoothstep(0.5, 0.47, rd)), ripple);
-    material.opacityNode = c.w.mul(alive).mul(round);
+    // (and in the dark they are all but gone: dust over the night sea was seen from orbit as rows of brown discs)
+    material.opacityNode = c.w.mul(alive).mul(round).mul(mix(smoothstep(0.05, 0.5, dayLit).mul(0.85).add(0.15), float(1), selfLit));
     this.sprite = new Sprite(material);
     (this.sprite as any).count = MAX_PARTICLES;
     this.sprite.frustumCulled = false;
@@ -175,7 +176,7 @@ export class ParticleSystem {
           if (Math.sin(time * 0.7 + c) > 0.2) this.emit(p, wx, 0, wz, 2.5 + Math.random() * 2, 0.0028 * scale, 0.0016, 0.95, 0.97, 1.0, 0.5);
         } else if (land && (cells.biome[c] === Biome.Desert || cells.biome[c] === Biome.SaltFlat) && Math.abs(cells.windE[c]!) > 0.75 && Math.random() < 0.25) {
           // dust lifted from dry ground by strong wind
-          this.emit(p, wx * 6, 0, wz * 6, 4 + Math.random() * 4, 0.006 * scale, 0.0001, 0.78, 0.62, 0.42, 0.28);
+          this.emit(p, wx * 1.5, 0, wz * 1.5, 4 + Math.random() * 4, 0.006 * scale, 0.0001, 0.78, 0.62, 0.42, 0.28);
         }
       }
       // weather at the camera: rain or snow under heavy cloud, a funnel under storm cells over land

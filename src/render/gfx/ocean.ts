@@ -114,7 +114,7 @@ export class OceanSurface {
       // A wave pattern repeats every tile. Seen from far enough that a tile is a few dozen pixels, the repeats line up
       // into a fine diamond grid over the whole sea (seen on a real GPU from mid height). Each set of waves is faded
       // out before its tile gets that small; the wide glitter further on stands for waves too small to see.
-      const seen = float(1).sub(smoothstep(T * 22, T * 60, camDist));
+      const seen = float(1).sub(smoothstep(T * (c === 2 ? 22 : 7), T * (c === 2 ? 60 : 24), camDist));
       grad = grad.add(vec3(0, ex.g, ex.r).mul(w.x).add(vec3(ey.r, 0, ey.g).mul(w.y)).add(vec3(ez.r, ez.g, 0).mul(w.z)).mul(seen));
       const f = ex.b.mul(w.x).add(ey.b.mul(w.y)).add(ez.b.mul(w.z));
       const j = ex.a.mul(w.x).add(ey.a.mul(w.y)).add(ez.a.mul(w.z));
@@ -191,7 +191,7 @@ export class OceanSurface {
     // planet wide on a real display, so it is held back and capped with distance.
     const glint = pow(nh, power).mul(power.add(8)).mul(0.0398).mul(sunVis).mul(smoothstep(0.0, 0.06, dot(Nrm, L))).mul(mix(float(1), float(0.4), far)).min(mix(float(60), float(1.6), far));
     const Hm: N = normalize(V.add(M));
-    const moonGlint = pow(max(dot(Nrm, Hm), 0), power).mul(power.add(8)).mul(0.0398).mul(moonUp).mul(night).mul(0.045).min(3);
+    const moonGlint = pow(max(dot(Nrm, Hm), 0), power).mul(power.add(8)).mul(0.0398).mul(moonUp).mul(night).mul(0.045).mul(mix(float(1), float(0.04), far)).min(3); // (from orbit it was a soft brown disc on the night side)
     let color: N = mix(water, sky, fresnel).add(sunColor.mul(glint).mul(fresnel.mul(4).add(0.25).min(1))).add(vec3(uLook.moon).mul(moonGlint).mul(uMoonLight));
 
     // ---- foam: where waves fold over, in storms, and along the shore

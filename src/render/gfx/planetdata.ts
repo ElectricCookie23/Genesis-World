@@ -91,7 +91,8 @@ export class PlanetData {
     fill(this.extra, 0, cells.trail ?? cells.lights);
     made(this.extra, 1, (i) => { const p = plants.get(cells.flora[i]!); return p ? p.genes[PG.LeafHue]! : 0.5; });
     made(this.extra, 2, (i) => Math.min(1, Math.hypot(cells.windE[i]!, cells.windN[i]!) * 0.7));
-    made(this.extra, 3, (i) => (cells.elevation[i]! <= cells.seaLevel && cells.temperature[i]! < -3 ? 1 : 0));
+    // (a share that follows the cold, not yes or no for a whole cell: the edge of the polar ice went in six-sided steps)
+    made(this.extra, 3, (i) => Math.max(0, Math.min(1, 0.475 - (cells.temperature[i]! + 3) / 9)));
     commit(this.extra);
     // hot springs: the same scattered land cells that puff steam
     if (land) { made(this.overlay, 3, (i) => (cells.elevation[i]! > cells.seaLevel && ((i * 2654435761) >>> 0) % 2600 === 0 ? 1 : 0)); commit(this.overlay); }

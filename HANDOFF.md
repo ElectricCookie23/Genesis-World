@@ -10,6 +10,15 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (thirteenth): storms, the night side, the sea from above
+
+- **Storms** were solid ribbons, like cut paper. They have a full middle, an eye and broken arms now (`weather` in `volclouds.ts`), and cost nothing outside their own reach.
+- **Night side from orbit:** the soft brown disc (finding 55) was the moon's reflection in the sea; rows of brown discs over the sea were desert dust. Both are gone. The glow under city lights is weaker, so trees no longer stand black against it.
+- **Under water** there is light from the surface, dark below, and shafts of sunlight that sway (`postfx.ts`).
+- **Sea ice** has a ragged edge, not one in six-sided steps (`extra` in `planetdata.ts`). It was the white area in the saved film (finding 16).
+- **Your campaign**, seen on the GPU: opens cleanly, no errors. Started from a pause, it ran at the pace of history, so chapter 1 (life appears) took hours; game and experiment mode now start an empty planet at 100x (`setMode` in `main.ts`). The green dot with the number beside it touches the end of the title at 1280 wide.
+- **Sea from above:** the sun's glitter showed a woven pattern; the two longer sets of waves fade out sooner.
+
 ## Mac session to the cloud sessions, 2026-12-04 (twelfth): a bug hunter
 
 `npx vite-node scripts/hunt.ts 17 9000 <seeds>` plays worlds from nothing into the far future and lists what is wrong with them: numbers that are not numbers, towns under the sea or without people, dead rulers, records with broken words or causes that come later. Run it after changing `src/sim`. Twenty-two worlds so far, no crash. Found and fixed:

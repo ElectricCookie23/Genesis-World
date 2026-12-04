@@ -5,7 +5,7 @@ import {
   AgXToneMapping, Matrix4, RenderPipeline, type PerspectiveCamera, type Scene, type Texture, type WebGPURenderer,
 } from 'three/webgpu';
 import {
-  convertToTexture, dot, exp, float, fract, getViewPosition, length, log, max, mix, pass, renderOutput, screenUV, sin, smoothstep, texture, uniform, uv, vec2,
+  atan, convertToTexture, cross, dot, exp, float, fract, getViewPosition, length, log, max, mix, normalize, pass, renderOutput, screenUV, sin, smoothstep, texture, uniform, uv, vec2,
   vec3, vec4,
 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
@@ -14,7 +14,7 @@ import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import GTAONode from 'three/addons/tsl/display/GTAONode.js';
 import { sharpen } from 'three/addons/tsl/display/SharpenNode.js';
-import { uDitherFrame, uExposure, uFlash, uGradeTint, uSenseMark, uShimmer, uTime, uUnderwater, uWaterFog } from './common';
+import { uDitherFrame, uExposure, uFlash, uGradeTint, uSenseMark, uShimmer, uSunDir, uTime, uUnderwater, uWaterFog } from './common';
 export { uExposure };
 import { Pass, makeTarget } from './gfx/gpu';
 
@@ -151,7 +151,15 @@ export class PostFX {
     {
       const away: N = this.scenePass.getViewZNode().negate().max(0);
       const lost = float(1).sub(exp(away.mul(uWaterFog.w).negate())).mul(uUnderwater);
-      color = vec4(mix(color.rgb, uWaterFog.rgb, lost), color.a);
+      // the light comes from the surface: pale above, dark below, with shafts of sunlight that sway with the waves
+      const ray: N = normalize(this.uCamWorld.mul(vec4(getViewPosition(screenUV, float(0.5), this.uInvProj), 0)).xyz);
+      const up: N = normalize(this.uCamWorld.mul(vec4(0, 0, 0, 1)).xyz), rise: N = dot(ray, up);
+      const side: N = normalize(cross(uSunDir, vec3(0.31, 0.83, 0.47))), other: N = cross(uSunDir, side);
+      const turn: N = atan(dot(ray, other), dot(ray, side));
+      const shafts: N = sin(turn.mul(13).add(uTime.mul(0.21))).mul(sin(turn.mul(29).sub(uTime.mul(0.33)))).mul(0.5).add(0.5).pow(3)
+        .mul(smoothstep(-0.35, 0.7, rise)).mul(smoothstep(0.03, 0.35, length(ray.sub(uSunDir.mul(dot(ray, uSunDir)))))).mul(smoothstep(0, 0.3, dot(up, uSunDir)));
+      const deep: N = uWaterFog.rgb.mul(mix(float(0.3), float(1.35), smoothstep(-0.85, 0.75, rise)).add(shafts.mul(0.55)));
+      color = vec4(mix(color.rgb, deep, lost), color.a);
     }
     // ---- temporal anti-aliasing: reproject last frame's result using the depth buffer and the previous camera
     if (o.taa) {

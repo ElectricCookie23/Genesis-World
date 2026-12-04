@@ -137,19 +137,23 @@ export class VolumetricClouds {
       const storm = smoothstep(0.62, 0.9, c).toVar();
       for (const cy of uCyclones) {
         const u: N = cy;
-        If(u.w.greaterThan(0.001), () => {
         const centre: N = u.xyz;
         const rho = sqrt(max(float(2).sub(dot(dir, centre).mul(2)), 1e-8));
+        If(u.w.greaterThan(0.001).and(rho.lessThan(0.26)), () => {
         // a frame around the centre to measure the angle of the spiral arms
         const east = normalize(vec3(centre.z, 0, centre.x.negate()).add(vec3(1e-4, 0, 0)));
         const north = centre.cross(east);
         const theta = atan(dot(dir, north), dot(dir, east));
         const reach = float(0.26);
-        const arms = smoothstep(0.25, 0.75, sin(theta.mul(2).add(log(rho.add(0.004)).mul(5.5)).add(uTime.mul(0.05))).mul(0.5).add(0.5));
+        // (arms that wander, with thinner bands across them, and never so full that the clouds' own shape is lost: they were solid ribbons, like cut paper)
+        const wander = sin(dir.x.mul(41).add(dir.z.mul(29))).add(sin(dir.y.mul(67).sub(dir.x.mul(53)))).mul(0.45);
+        const turn = log(rho.add(0.004)).mul(5.5).add(uTime.mul(0.05)).add(wander);
+        const bands = sin(theta.mul(5).add(turn.mul(2.3))).mul(0.5).add(0.5);
+        const arms = smoothstep(0.1, 0.95, sin(theta.mul(2).add(turn)).mul(0.5).add(0.5)).mul(bands.mul(0.35).add(0.65));
         const body = float(1).sub(smoothstep(0.09, reach, rho));
-        const eye = smoothstep(0.007, 0.016, rho);
-        const wall = float(1).sub(smoothstep(0.016, 0.05, rho));
-        const add = max(body.mul(arms.mul(0.85).add(0.15)), wall).mul(eye).mul(u.w);
+        const eye = smoothstep(0.004, 0.011, rho);
+        const wall = float(1).sub(smoothstep(0.012, 0.095, rho.add(wander.mul(0.012)).sub(arms.mul(0.03))));
+        const add = max(body.mul(arms.mul(0.42).add(0.34)), wall.mul(0.86)).mul(eye).mul(u.w);
         amount.assign(mix(amount, max(amount, add.mul(1.05)), u.w.mul(float(1).sub(smoothstep(reach.mul(0.8), reach, rho)))).mul(mix(float(1), eye, u.w)));
         storm.assign(max(storm, wall.mul(eye).mul(u.w)));
         });

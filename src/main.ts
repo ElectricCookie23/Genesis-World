@@ -230,9 +230,11 @@ async function boot(): Promise<void> {
     store.set('genesis:welcomed', '1');
     update({ mode: m, welcome: false, handsOff: m === 'watch', tool: '', director: m === 'watch' });
     letGo();
+    // (at the pace of history an empty planet waits hours for its first life)
+    const pace = state.stats?.history ? HISTORY_SPEED : HISTORY_SPEED + 1;
     if (m === 'watch') { update({ hintStep: 99, panel: state.panel === 'tools' ? 'none' : state.panel }); if (state.speedIndex < 4) setSpeed(5); }
-    else if (m === 'experiment') { update({ panel: 'tools' }); if (state.speedIndex === 0) setSpeed(3); }
-    else if (m === 'play') { if (state.panel === 'tools') update({ panel: 'none' }); if (state.speedIndex === 0) setSpeed(3); }
+    else if (m === 'experiment') { update({ panel: 'tools' }); if (state.speedIndex === 0) setSpeed(pace); }
+    else if (m === 'play') { if (state.panel === 'tools') update({ panel: 'none' }); if (state.speedIndex === 0) setSpeed(pace); }
     if (was && was !== m) toastNote(`${m === 'play' ? 'Game' : m === 'experiment' ? 'Experiment' : 'Hands-off'} mode`);
     // the guided tour, once, on a first visit (docs/STYLE_GUIDE.md §8): it can be skipped, and Help offers it again
     if (!was && store.get('genesis:toured') !== '1' && !params.has('skip') && !params.has('notour')) window.setTimeout(() => actions.startTour(), 600);
