@@ -1,7 +1,7 @@
 // Game mode's campaign, on screen (src/game/campaign.ts): the mission bar beside the title, the chapter briefing, the
 // chapter reached, the crisis cards, the mission failed, the mission report, the mission panel, and Insight earned
 // and spent coming up beside the bar.
-import { CHAPTERS, EARN, INSTRUMENTS, NUDGE_COST, RANKS, REQUESTS, unlockedGroups } from '../game/campaign';
+import { CHAPTERS, EARN, INSTRUMENTS, NUDGE_COST, PAPER_SCORE, PAPER_TITLES, RANKS, REQUESTS, unlockedGroups } from '../game/campaign';
 import { toolInfo } from './modes';
 import { actions, togglePanel, update, useStore } from './store';
 import css from './ui.module.css';
@@ -33,6 +33,12 @@ export function CampaignHud() {
           {c.requests!.map((id) => { const r = REQUESTS.find((x) => x.id === id); return r ? <li key={id} title={r.how}><span>◇ {r.title}</span><em>+{r.reward * (c.instruments?.includes('lab') ? 2 : 1)}</em></li> : null; })}
         </ul>
       )}
+      {!finished && (() => {
+        // what the Insight in hand can buy now, so that it is spent rather than hoarded
+        const inst = INSTRUMENTS.find((it) => it.chapter <= c.chapter && !c.instruments?.includes(it.id) && it.cost <= c.insight);
+        const paper = (c.paperPrice ?? 100) <= c.insight;
+        return inst || paper ? <span class={css.campShop}>◆ {inst ? `${inst.name} is affordable` : 'Enough to publish a paper'}: open the mission</span> : null;
+      })()}
       <div class={css.pops} aria-live="polite">{s.pops.map((p) => <span key={p.key} class={p.text.startsWith('−') ? css.popSpend : ''}>{p.text}</span>)}</div>
     </div>
   );
@@ -176,10 +182,16 @@ export function CampaignPanel() {
           return (
             <div key={it.id} class={`${css.campRow} ${locked ? css.campRowLocked : ''}`} style={{ gridTemplateColumns: '1fr auto' }}>
               <span><b>{it.name}</b><span class={css.sub}>{locked ? `opens in chapter ${it.chapter + 1}` : it.what}</span></span>
-              {own ? <span class={css.sub}>✓ owned</span> : <button class={css.btn} disabled={locked || it.cost > c.insight} onClick={() => actions.campaignBuy(it.id)}>{it.cost} ◆</button>}
+              {own ? <span class={css.sub}>{it.id === 'seedbank' && c.seedbankUsed ? '✓ used' : '✓ owned'}</span> : <button class={css.btn} disabled={locked || it.cost > c.insight} onClick={() => actions.campaignBuy(it.id)}>{it.cost} ◆</button>}
             </div>
           );
         })}
+        <div class={css.toolGroup} style={{ marginTop: '14px' }}><b>Papers</b><span class={css.sub}>{(c.papers ?? []).length} published · {PAPER_SCORE} score each</span></div>
+        <div class={css.campRow} style={{ gridTemplateColumns: '1fr auto' }}>
+          <span><b>{PAPER_TITLES[Math.min(c.chapter, PAPER_TITLES.length - 1)]}</b><span class={css.sub}>Write up what this chapter has shown. Each paper costs more than the last.</span></span>
+          <button class={css.btn} disabled={(c.paperPrice ?? 100) > c.insight} onClick={() => actions.campaignPublish()}>{c.paperPrice ?? 100} ◆</button>
+        </div>
+        {(c.papers ?? []).length > 0 && <ul class={css.campEarn}>{(c.papers ?? []).map((ch, i) => <li key={i}>📄︎ <i>{PAPER_TITLES[ch]}</i>{(c.papers ?? []).slice(0, i).includes(ch) ? ' (a second study)' : ''}</li>)}</ul>}
         <div class={css.toolGroup} style={{ marginTop: '14px' }}><b>Earning Insight</b></div>
         <ul class={css.campEarn}>
           <li><b>+{EARN.study}</b> trace why something happened ("why it happened" on any event)</li>

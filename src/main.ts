@@ -32,7 +32,7 @@ import { newFires } from './game/fires';
 import { shareLink } from './game/share';
 import type { SlotInfo, UIState } from './ui/store';
 import { GOALS, emptyRecord, evaluateGoals, type GoalRecord } from './game/goals';
-import { CHAPTERS, EARN, INSTRUMENTS, REQUESTS, STUCK_HELP, chapterProgress, crisisFrom, insightFromEvents, newCampaign, nextQuestion, nudgePrice, rankOf, scoreOf, starsFor, topUpRequests, upgradeCampaign, type CampaignRecord, type Looking } from './game/campaign';
+import { CHAPTERS, EARN, INSTRUMENTS, REQUESTS, STUCK_HELP, chapterProgress, crisisFrom, insightFromEvents, newCampaign, nextQuestion, nudgePrice, paperPrice, rankOf, scoreOf, starsFor, topUpRequests, upgradeCampaign, type CampaignRecord, type Looking } from './game/campaign';
 import { SCIENCE } from './ui/learn';
 import { planFilm, shotAt, type Shot } from './game/film';
 import { vision } from './sim/senses';
@@ -314,7 +314,7 @@ async function boot(): Promise<void> {
       chapter: camp.chapter, insight: camp.insight, earned: camp.earned, stars: [...camp.stars], progress: camp.chapter >= CHAPTERS.length || banked ? 1 : p.progress, note: banked ? 'already reached: the world got here first' : p.note,
       minHealth: camp.minHealth, studiedHere: camp.studiedHere, failed: camp.failed, briefed: camp.briefed, lastStars: state.campaign?.lastStars ?? 0, lastReward: state.campaign?.lastReward ?? 0,
       lastHealthy: state.campaign?.lastHealthy, lastStudied: state.campaign?.lastStudied, instruments: [...(camp.instruments ?? [])], requests: [...(camp.requests ?? [])], requestsDone: camp.requestsDone?.length ?? 0,
-      right: camp.right ?? 0, asked: camp.asked?.length ?? 0, discount: camp.discount ?? '', score, best: Math.max(camp.best ?? 0, score), rank: rankOf(score), banked: [...(camp.banked ?? [])], ...extra,
+      right: camp.right ?? 0, asked: camp.asked?.length ?? 0, discount: camp.discount ?? '', score, best: Math.max(camp.best ?? 0, score), rank: rankOf(score), banked: [...(camp.banked ?? [])], papers: [...(camp.papers ?? [])], paperPrice: paperPrice(camp), seedbankUsed: !!camp.seedbankUsed, ...extra,
     } });
   };
   const campaignTick = () => {
@@ -325,7 +325,7 @@ async function boot(): Promise<void> {
     if (camp.failed || camp.chapter >= CHAPTERS.length) { showCamp(); return; }
     // the briefing of a chapter not yet read comes first, with time held
     if (camp.briefed < camp.chapter) { if (!state.campaignCard) { hold(); update({ campaignCard: 'brief' }); } showCamp(); return; }
-    if (state.campaignCard || state.crisis) { showCamp(); return; }
+    if (state.campaignCard || state.crisis || state.quiz || state.stuck) { showCamp(); return; }
     topUpRequests(camp);
     const now = performance.now();
     // what the world has done: new kinds, great events, milestones (half as much again with the orbital survey)
@@ -364,6 +364,13 @@ async function boot(): Promise<void> {
     // life, kept and lost
     if (st.stage !== 'barren') camp.lifeEver = true;
     camp.minHealth = Math.min(camp.minHealth, st.health ?? 1);
+    if (camp.lifeEver && st.stage === 'barren' && has('seedbank') && !camp.seedbankUsed) {
+      // the seed bank brings life back once
+      camp.seedbankUsed = true; send({ type: 'tool', tool: 'life', cell: 0, power: 0.8 });
+      const text = 'Every living thing died, and the seed bank was opened: life is seeded again. The mission goes on.';
+      update({ notice: text }); window.setTimeout(() => { if (state.notice === text) update({ notice: '' }); }, 9000);
+      saveCamp(); showCamp(); return;
+    }
     if (camp.lifeEver && st.stage === 'barren') { camp.failed = true; hold(); update({ campaignCard: 'fail' }); saveCamp(); showCamp(); return; }
     // objectives the world meets ahead of the mission are kept for when the mission gets there
     const goals = goalMap();
@@ -386,7 +393,9 @@ async function boot(): Promise<void> {
     // a chapter that has stalled: the field team suggests a nudge, at half price
     if (p.progress > bestProg + 0.02) { bestProg = p.progress; movedAt = now; }
     const help = STUCK_HELP[ch.id];
-    if (help && stuckOffered !== camp.chapter && now - movedAt > 180000 && state.speedIndex > 0) {
+    // (not while the air is still too thin for an ozone layer: no nudge makes land plants grow before it forms)
+    const useless = ch.id === 'green' && (st.oxygen ?? 0) < 0.07;
+    if (help && !useless && stuckOffered !== camp.chapter && now - movedAt > 180000 && state.speedIndex > 0) {
       stuckOffered = camp.chapter; camp.discount = help.tool; hold();
       update({ stuck: { tool: help.tool, says: help.says, price: nudgePrice(camp, help.tool) } });
       saveCamp(); showCamp(); return;
@@ -401,6 +410,7 @@ async function boot(): Promise<void> {
     if (now - lastCrisisAt > 75000 && st.skipTo == null) {
       const c = crisisFrom(state.events, crisisFrom0, camp.crisesSeen);
       if (c) {
+        if (has('beacon')) gain(5, 'early warning');
         lastCrisisAt = now; camp.crisesSeen.push(c.eventId); if (camp.crisesSeen.length > 200) camp.crisesSeen.shift(); hold();
         update({ crisis: { ...c, options: c.options.map((o) => (o.tool ? { ...o, cost: nudgePrice(camp, o.tool, true) } : { ...o, gain: o.gain * (has('forecast') ? 2 : 1) })) } });
       }
@@ -440,6 +450,11 @@ async function boot(): Promise<void> {
     const it = INSTRUMENTS.find((x) => x.id === id);
     if (!it || has(id) || it.cost > camp.insight || it.chapter > camp.chapter) return;
     spend(it.cost, it.name); camp.instruments!.push(id); saveCamp(); showCamp();
+  };
+  actions.campaignPublish = () => {
+    const price = paperPrice(camp);
+    if (camp.insight < price) return;
+    spend(price, 'paper published'); camp.papers = [...(camp.papers ?? []), Math.min(camp.chapter, CHAPTERS.length - 1)]; saveCamp(); showCamp();
   };
   actions.campaignRestart = () => { camp = newCampaign(seed); saveCamp(); crisisFrom0 = -1; outcome = null; update({ campaignCard: '', crisis: null, quiz: null, stuck: null }); release(); showCamp(); };
   /** Spend Insight on a nudge placed by hand in game mode (false when it cannot be paid for). */

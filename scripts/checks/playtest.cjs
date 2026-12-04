@@ -21,7 +21,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const r = await p.evaluate(() => {
       const g = window.__genesis, s = g.state, c = s.campaign, st = s.stats;
       const info = { t: 0, card: s.campaignCard, crisis: s.crisis ? s.crisis.title : '', ch: c ? c.chapter : -1, ins: c ? c.insight : 0, earned: c ? c.earned : 0, prog: c ? +c.progress.toFixed(2) : 0, note: c ? c.note : '', year: st ? Math.round(st.simYear) : 0, stage: st ? st.stage : '', species: st ? st.livingSpecies : 0, towns: st ? st.settlements : 0, health: st && st.health != null ? +st.health.toFixed(2) : null, speed: s.speedIndex, stars: c ? c.stars : [] };
-      info.quiz = s.quiz ? s.quiz.q.id : ''; info.stuck = s.stuck ? s.stuck.tool : ''; info.req = c ? (c.requests || []).join(',') : ''; info.inst = c ? (c.instruments || []).join(',') : ''; info.score = c ? c.score : 0; info.banked = c ? (c.banked || []).join(',') : '';
+      info.quiz = s.quiz ? s.quiz.q.id : ''; info.stuck = s.stuck ? s.stuck.tool : ''; info.req = c ? (c.requests || []).join(',') : ''; info.inst = c ? (c.instruments || []).join(',') : ''; info.score = c ? c.score : 0; info.banked = c ? (c.banked || []).join(',') : ''; info.papers = c ? (c.papers || []).length : 0; info.ox = st ? +(st.oxygen * 100).toFixed(1) : 0;
       if (s.quiz) { if (s.quiz.picked < 0) g.actions.campaignAnswer(Math.floor(Math.random() * s.quiz.q.options.length)); else g.actions.campaignDismiss(); }
       else if (s.stuck) { info.helped = s.stuck.tool; g.actions.campaignHelp(); window.__placeNudge = true; }
       else if (s.crisis) { const k = s.crisis.options.length - 1; info.answered = s.crisis.options[k].label; g.actions.campaignChoose(k); }
@@ -29,7 +29,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       else if (s.campaignCard === 'done') g.actions.campaignNext();
       // a player buys what they can afford, and now and then opens a panel a request asks for
       if (c && !s.crisis && !s.campaignCard && !s.quiz) {
-        for (const id of ['survey', 'lab', 'kit', 'probes', 'forecast']) if (!(c.instruments || []).includes(id)) { g.actions.campaignBuy(id); }
+        for (const id of ['survey', 'lab', 'kit', 'probes', 'forecast', 'seedbank', 'beacon']) if (!(c.instruments || []).includes(id)) { g.actions.campaignBuy(id); }
+        if (c.paperPrice && c.insight >= c.paperPrice + 60) g.actions.campaignPublish();
         const want = { graphs: 'graphs', chronicle: 'chronicle', system: 'system', microscope: 'microscope', section: 'section', map: 'map', tree: 'tree', ground: 'ground', peoples: 'peoples' };
         const r = (c.requests || []).find((id) => want[id]);
         if (r && Math.random() < 0.3 && !window.__placeNudge) g.update({ panel: want[r] });

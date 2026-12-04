@@ -30,7 +30,7 @@ export interface Chapter {
 export const CHAPTERS: Chapter[] = [
   { id: 'spark', title: 'The first spark', brief: 'This world has water, warmth from its star and the chemistry of rock and sea. On Earth, life began within a few hundred million years of the oceans forming, probably at hot vents on the sea floor.', objective: 'Life appears in the sea.', helps: 'Wait and watch, or spend Insight on Seed life (Life tab) to start it at once.', unlocks: ['Ecological'] },
   { id: 'breath', title: 'A breath of oxygen', brief: 'Some microbes learn to make food from sunlight, and give off oxygen as waste. On Earth this filled the air over hundreds of millions of years: the Great Oxidation Event, 2.4 billion years ago.', objective: 'Algae fill the seas, or oxygen reaches 5% of the air.', helps: 'Speed up time. Warmer, wetter worlds grow algae faster.', unlocks: ['Environmental'] },
-  { id: 'green', title: 'Green land', brief: 'With oxygen comes an ozone layer that blocks harsh ultraviolet light, and plants can live on dry land. Their roots break rock into soil.', objective: 'An eighth of the land is green.', helps: 'Make it bloom where land is dry; avoid freezing the world.', unlocks: ['Geological'] },
+  { id: 'green', title: 'Green land', brief: 'With oxygen comes an ozone layer that blocks harsh ultraviolet light, and plants can live on dry land. Their roots break rock into soil.', objective: 'The ozone layer forms, then a tenth of the land is green.', helps: 'Run time fast while the sea\'s algae fill the air with oxygen. Once the ozone layer is up, seed life or make land bloom; avoid freezing the world.', unlocks: ['Geological'] },
   { id: 'ashore', title: 'Out of the water', brief: 'Animals follow the plants ashore. On Earth, fish with sturdy fins crawled onto land about 375 million years ago, and every land animal descends from them.', objective: 'An animal spends most of its life on land.', helps: 'Lower the sea to give shallow-water animals more shore; plants on land feed the first land animals.', unlocks: [] },
   { id: 'crowd', title: 'A crowded world', brief: 'Species split when populations are cut off from one another by seas, mountains or climate. Many separate habitats make many species.', objective: '40 kinds of animal alive at once.', helps: 'Raise mountains or sink land to split habitats. Disasters set evolution back, but survivors fill the gaps.', unlocks: ['Astronomical'] },
   { id: 'fires', title: 'Minds and fire', brief: 'Large brains cost a lot of energy and pay off for social animals that must remember, plan and cooperate. One such species learns to keep a fire and stay in one place.', objective: 'A thinking species founds its first settlement.', helps: 'Keep the world stable: crises wipe out the large, slow-breeding animals that minds evolve in.', unlocks: [] },
@@ -49,6 +49,9 @@ export const NUDGE_COST: Record<string, number> = {
 };
 
 /** Ways Insight is earned (shown in the panel, so a player knows what is worth doing). */
+/** Oxygen at which the ozone layer shields the land in full (src/sim/plants.ts), and the share of land that must be green. */
+const OZONE = 0.11, GREEN_LAND = 0.1;
+
 export const EARN = {
   start: 40,
   species: 1,
@@ -149,6 +152,10 @@ export interface CampaignRecord {
   discount?: string;
   /** The best score reached on this world. */
   best?: number;
+  /** Papers published: the chapter each was written in. */
+  papers?: number[];
+  /** The seed bank has already brought life back once. */
+  seedbankUsed?: boolean;
 }
 
 export function newCampaign(seed: string): CampaignRecord {
@@ -172,6 +179,19 @@ export function chapterProgress(ch: Chapter, stats: WorldStats, goals: Map<strin
     const ox = stats.oxygen ?? 0;
     const done = stats.stage === 'algae' || stats.stage === 'animals' || ox >= 0.05;
     return { progress: done ? 1 : Math.min(0.99, ox / 0.05), done, note: `oxygen ${(ox * 100).toFixed(1)}% of the air` };
+  }
+  if (ch.id === 'green') {
+    // Land plants cannot live until the air holds enough oxygen for an ozone layer (src/sim/plants.ts, capacity):
+    // that wait is most of the chapter, so it is counted as the first part of the bar instead of a bar stuck at 0.
+    const ox = stats.oxygen ?? 0;
+    const ozone = Math.max(0, Math.min(1, (ox - 0.05) / (OZONE - 0.05)));
+    const c = Math.max(0, Math.min(1, stats.landCover / Math.max(0.05, 1 - stats.oceanFraction)));
+    const done = c >= GREEN_LAND;
+    const progress = done ? 1 : Math.min(0.99, 0.6 * ozone + 0.4 * Math.min(1, c / GREEN_LAND));
+    const note = ozone < 1 && c < 0.01
+      ? `ozone layer ${Math.round(ozone * 100)}% formed: the land is still burned by ultraviolet light`
+      : `${Math.round(c * 100)}% of the land is green`;
+    return { progress, done, note };
   }
   const g = goals.get(ch.id);
   return g ?? { progress: 0, done: false, note: '' };
@@ -206,7 +226,7 @@ export function crisisFrom(events: (SimEvent | undefined)[], from: number, seen:
 
 /** A campaign read back from storage, with whatever a later version added filled in. */
 export function upgradeCampaign(c: CampaignRecord): CampaignRecord {
-  return { ...newCampaign(c.seed), ...c, banked: c.banked ?? [], instruments: c.instruments ?? [], requests: c.requests ?? [], requestsDone: c.requestsDone ?? [], asked: c.asked ?? [], right: c.right ?? 0 };
+  return { ...newCampaign(c.seed), ...c, banked: c.banked ?? [], instruments: c.instruments ?? [], requests: c.requests ?? [], requestsDone: c.requestsDone ?? [], asked: c.asked ?? [], right: c.right ?? 0, papers: c.papers ?? [] };
 }
 
 // ---------------------------------------------------------------- instruments: what Insight buys for good
@@ -218,13 +238,28 @@ export const INSTRUMENTS: Instrument[] = [
   { id: 'kit', name: 'Crisis response kit', cost: 90, chapter: 3, what: 'Nudges made in answer to a crisis cost half.' },
   { id: 'probes', name: 'Efficient probes', cost: 120, chapter: 4, what: 'Every nudge costs a quarter less.' },
   { id: 'forecast', name: 'Climate model', cost: 100, chapter: 5, what: 'A watched-through crisis earns twice as much, and its follow-up report pays a larger bonus.' },
+  { id: 'seedbank', name: 'Seed bank', cost: 160, chapter: 4, what: 'Spores and seeds kept in orbit. If every living thing dies, the world is seeded again once and the mission goes on.' },
+  { id: 'beacon', name: 'Early-warning network', cost: 140, chapter: 6, what: 'Crises are seen coming: each one pays 5 ◆ for the warning, and its nudges cost a fifth less.' },
 ];
+
+// ---------------------------------------------------------------- papers: Insight written up for the score
+
+/** The title of the paper written in each chapter: what the mission was learning then. */
+export const PAPER_TITLES = [
+  'On the first life in a young sea', 'How algae changed the air', 'Ozone, ultraviolet light and the greening of the land',
+  'From fins to feet: the move onto land', 'Islands, mountains and the making of species', 'The first settlements',
+  'The growth of a city', 'How nations form and fall', 'A people leaves its world',
+];
+/** A paper costs more each time; it is worth 60 points of score. */
+export const paperPrice = (c: { papers?: number[] }): number => 100 + 50 * (c.papers?.length ?? 0);
+export const PAPER_SCORE = 60;
 
 /** What a nudge costs now, with the instruments owned and any half-price offer. */
 export function nudgePrice(c: { instruments?: string[]; discount?: string }, tool: string, inCrisis = false): number {
   let p = NUDGE_COST[tool] ?? 25;
   if (c.instruments?.includes('probes')) p *= 0.75;
   if (inCrisis && c.instruments?.includes('kit')) p *= 0.5;
+  if (inCrisis && c.instruments?.includes('beacon')) p *= 0.8;
   if (c.discount === tool) p *= 0.5;
   return Math.max(1, Math.round(p));
 }
@@ -294,7 +329,7 @@ export function nextQuestion(c: CampaignRecord): Question | null {
 export const STUCK_HELP: Record<string, { tool: string; says: string }> = {
   spark: { tool: 'life', says: 'Seed life in the sea, and it will take hold at once.' },
   breath: { tool: 'life', says: 'Seed life to spread algae across the shallows.' },
-  green: { tool: 'bloom', says: 'Make a dry region bloom: kind rains turn land green, and plants spread from there.' },
+  green: { tool: 'life', says: 'Scatter seeds on every shore: land plants start in many places at once instead of creeping from one coast.' },
   ashore: { tool: 'drain', says: 'Lower the sea: shallows become shore, and animals at the water\'s edge spend more of their lives on land.' },
   crowd: { tool: 'mountain', says: 'Raise mountains to split a habitat in two: separated populations become separate species.' },
   fires: { tool: 'bloom', says: 'Plenty of food helps large, slow-breeding animals: make a region bloom.' },
@@ -303,7 +338,7 @@ export const STUCK_HELP: Record<string, { tool: string; says: string }> = {
 
 /** The mission's score: stars, Insight earned, requests done and questions answered right. */
 export function scoreOf(c: CampaignRecord): number {
-  return c.stars.reduce((a, b) => a + (b ?? 0), 0) * 100 + c.earned + (c.requestsDone?.length ?? 0) * 20 + (c.right ?? 0) * 25;
+  return c.stars.reduce((a, b) => a + (b ?? 0), 0) * 100 + c.earned + (c.requestsDone?.length ?? 0) * 20 + (c.right ?? 0) * 25 + (c.papers?.length ?? 0) * PAPER_SCORE;
 }
 export const RANKS: [number, string][] = [[0, 'Trainee observer'], [400, 'Field observer'], [900, 'Research scientist'], [1600, 'Senior scientist'], [2500, 'Mission director'], [3600, 'Planetary scientist']];
 export function rankOf(score: number): string {
