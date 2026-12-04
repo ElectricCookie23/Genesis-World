@@ -72,7 +72,7 @@ function CitizenView() {
             </div>
           )}
           <div class={css.goalTitle} style={{ marginTop: '10px' }}><b>Their day</b><span class={css.sub}>{String(stop.hour).padStart(2, '0')}:00</span></div>
-          <svg viewBox="0 0 300 150" style={{ width: '100%', background: '#0c0e14', borderRadius: '8px', display: 'block' }} role="img" aria-label="A plan of the day">
+          <svg viewBox="0 0 300 150" style={{ width: '100%', background: 'var(--well)', borderRadius: 'var(--r-button)', display: 'block' }} role="img" aria-label="A plan of the day">
             {c.day.slice(1).map((d, i) => { const a = SPOT[c.day[i]!.place], b = SPOT[d.place]; return <line key={i} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#ffffff22" stroke-dasharray="3 4" />; })}
             {(Object.keys(SPOT) as Place[]).filter((p) => c.day.some((d) => d.place === p)).map((p) => (
               <g key={p}><circle cx={SPOT[p][0]} cy={SPOT[p][1]} r="13" fill={p === stop.place ? '#f0c27a33' : '#ffffff0d'} stroke={p === stop.place ? '#f0c27a' : '#ffffff33'} /><text x={SPOT[p][0]} y={SPOT[p][1] + 26} fill="#ffffff99" font-size="9" text-anchor="middle">{SPOT[p][2]}</text></g>
@@ -118,7 +118,7 @@ export function AnchorPicture({ st }: { st: AnchorState }) {
   const tall = built < 0 ? 0 : [7, 10, 15, 26, 46][built]!;
   const wet = ground === 'sea' || ground === 'shallows';
   return (
-    <svg viewBox="0 0 300 130" style={{ width: '100%', borderRadius: '8px', display: 'block' }} role="img" aria-label={st.label}>
+    <svg viewBox="0 0 300 130" style={{ width: '100%', borderRadius: 'var(--r-button)', display: 'block' }} role="img" aria-label={st.label}>
       <rect width="300" height="130" fill={wet ? '#9cc4e4' : ground === 'ice' ? '#cfdde8' : '#a9c8e6'} />
       <rect y="78" width="300" height="52" fill={g} />
       {wet && [0, 1, 2, 3].map((k) => <path key={k} d={`M 0 ${88 + k * 10} q 15 -5 30 0 t 30 0 t 30 0 t 30 0 t 30 0 t 30 0 t 30 0 t 30 0 t 30 0 t 30 0`} fill="none" stroke="#ffffff40" />)}
@@ -247,7 +247,7 @@ function MuseumView() {
                   {x.painting && <div style={{ flex: 'none' }}><Picture p={x.painting} width={150} /></div>}
                   {x.genes && <div style={{ background: '#e9e1cf', borderRadius: '6px', padding: '4px', width: 'fit-content', flex: 'none' }}><CreatureSketch genes={Float32Array.from(x.genes)} width={120} /></div>}
                   <div>
-                    <div class={css.sub} style={{ letterSpacing: '0.06em' }}>{english ? x.gloss : x.own}</div>
+                    <div class={css.sub} style={{  }}>{english ? x.gloss : x.own}</div>
                     <b>{x.title}</b>
                     <div class={css.article} style={{ margin: '2px 0 4px' }}>{x.label}</div>
                     {x.ref && <button class={css.link} onClick={() => actions.openArticle(x.ref!)}>its article</button>}
@@ -307,7 +307,7 @@ function BattleView() {
       {b && (
         <div class={css.goal}>
           <div class={css.goalTitle}><b>{b.title}</b><span class={css.sub}><Ago year={b.year} /></span></div>
-          <svg viewBox="0 0 300 130" style={{ width: '100%', background: '#3b4a2c', borderRadius: '8px', display: 'block', margin: '6px 0' }} role="img" aria-label="The field">
+          <svg viewBox="0 0 300 130" style={{ width: '100%', background: '#3b4a2c', borderRadius: 'var(--r-button)', display: 'block', margin: '6px 0' }} role="img" aria-label="The field">
             <rect x="282" y="34" width="14" height="62" fill="#8d8474" stroke="#00000055" />
             <text x="289" y="28" fill="#ffffffaa" font-size="8" text-anchor="middle">{b.defender.town}</text>
             {battleDots(b, t).map((d, i) => <circle key={i} cx={Math.max(3, Math.min(297, d.x))} cy={Math.max(4, Math.min(126, d.y))} r="2.1" fill={hsl(d.side === 0 ? b.attacker.hue : b.defender.hue, 80, d.side === 0 ? 70 : 55)} stroke="#00000066" stroke-width="0.4" />)}
@@ -363,7 +363,7 @@ function SensesView() {
       {!living.length && <p class={css.sub}>No animals yet.</p>}
       {v && sp && (
         <>
-          <div style={{ background: '#e9e1cf', borderRadius: '8px', padding: '6px', width: 'fit-content', margin: '4px 0 8px' }}><CreatureSketch genes={sp.genes} width={200} /></div>
+          <div style={{ background: '#e9e1cf', borderRadius: 'var(--r-button)', padding: '6px', width: 'fit-content', margin: '4px 0 8px' }}><CreatureSketch genes={sp.genes} width={200} /></div>
           <div class={css.article}>{v.text}</div>
           <div class={css.kv}>
             <span>finds its way by</span><b style={{ fontWeight: 400 }}>{v.mode === 'sight' ? 'sight' : v.mode === 'echo' ? 'echoes' : v.mode === 'heat' ? 'warmth' : 'the electric sense'}</b>

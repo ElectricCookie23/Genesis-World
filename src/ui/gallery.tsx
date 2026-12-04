@@ -34,7 +34,7 @@ export function GalleryPanel() {
             </div>
           </div>
         )}
-        {all.length > 0 && <div class={css.sub} style={{ margin: '0 0 6px', letterSpacing: '0.08em' }}>On the walls</div>}
+        {all.length > 0 && <div class={css.sub} style={{ margin: '0 0 6px',  }}>On the walls</div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(132px, 1fr))', gap: '12px 10px' }}>
           {all.map((p) => (
             <button key={p.id} onClick={() => update({ painting: p.id })} title={`${p.title} (${p.styleName})`} style={{ border: 'none', background: p.id === chosen?.id ? '#ffffff14' : 'transparent', borderRadius: '5px', padding: '6px 5px', cursor: 'pointer', textAlign: 'left' }}>
@@ -44,7 +44,7 @@ export function GalleryPanel() {
             </button>
           ))}
         </div>
-        {g && g.movements.length > 0 && <div class={css.sub} style={{ margin: '16px 0 6px', letterSpacing: '0.08em' }}>Schools of painters</div>}
+        {g && g.movements.length > 0 && <div class={css.sub} style={{ margin: '16px 0 6px',  }}>Schools of painters</div>}
         {g && g.movements.slice().sort((a, b) => b.born - a.born).map((m) => (
           <div key={m.id} class={css.when} style={{ color: m.followers.length ? 'var(--ink)' : 'var(--ink-soft)', margin: '0 0 5px' }}>
             <b style={{ fontWeight: 600 }}>{m.name.charAt(0).toUpperCase() + m.name.slice(1)}</b> ({m.own}), {m.styleName}, {m.loud > 0.5 ? 'in strong colour' : 'in quiet colour'}. Begun in {m.nation} {ago(m.born)}{m.againstName ? `, against ${m.againstName}` : ''}.

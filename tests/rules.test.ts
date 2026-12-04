@@ -7,7 +7,7 @@ import { rewindPoints } from '../src/game/limits';
 import { FIRE_NEWS_YEARS, newFires } from '../src/game/fires';
 import { years, yearsAgo } from '../src/ui/words';
 import { shareLink } from '../src/game/share';
-import { LEFT_REACH, NARRATION_LEAST, PANEL_WIDTH, RAIL, hueOf, narrationPlace, narrationWidth } from '../src/ui/layout';
+import { LEFT_REACH, NARRATION_LEAST, PANEL_WIDTH, RAIL, hueOf, placeNames, narrationPlace, narrationWidth } from '../src/ui/layout';
 
 describe('meat-eating plants (feature 129)', () => {
   const genes = (over: Partial<Record<number, number>>): Float32Array => { const g = new Float32Array(PLANT_GENES).fill(0.3); for (const [k, v] of Object.entries(over)) g[Number(k)] = v!; return g; };
@@ -73,6 +73,11 @@ describe('the narration and what else is on the screen', () => {
   });
   const PANELS = ['none', 'peoples', 'nation', 'market', 'map'];
   const wide = (p: string, w: number) => (p === 'none' ? 0 : Math.min(PANEL_WIDTH[p] ?? 380, w - RAIL));
+  it('names on a map never lie on each other or run off its sides, and the first asked for wins', () => {
+    const a = { x: 50, y: 50, name: 'aaaaaaaaaa' }, b = { x: 60, y: 52, name: 'bbbb' }, c = { x: 195, y: 90, name: 'cccccccccc' }, d = { x: 55, y: 51, name: 'dddddddddd' };
+    const at = placeNames([a, b, c, d], 200, 6, 11);
+    expect([at.get(a), at.get(b), at.get(c), at.get(d)]).toEqual(['start', 'end', 'end', undefined]);
+  });
   it('with nothing open it is in the middle at its full width, on any screen', () => {
     for (const w of [390, 844, 1280, 1920, 2560]) expect(narrationPlace('none', 0, w)).toEqual({ centre: w / 2, width: narrationWidth(w) });
   });

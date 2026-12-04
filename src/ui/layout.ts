@@ -45,3 +45,21 @@ export function narrationPlace(panel: string, leftReach: number, screen: number)
   const width = Math.min(most, to - from);
   return { centre: Math.min(Math.max(screen / 2, from + width / 2), to - width / 2), width };
 }
+
+/**
+ * Which points on a map can carry their name without names lying on each other or running off the sides: the points
+ * are taken in the order given (the most important first), and each is named on its right, else on its left, else not.
+ * `letter` is the width of a letter and `line` the height of a line, in the map's units.
+ */
+export function placeNames<T extends { x: number; y: number; name: string }>(points: T[], width: number, letter: number, line: number): Map<T, 'start' | 'end'> {
+  const taken: [number, number, number][] = [], out = new Map<T, 'start' | 'end'>();
+  for (const p of points) {
+    const w = p.name.length * letter;
+    for (const side of ['start', 'end'] as const) {
+      const from = side === 'start' ? p.x + 8 : p.x - 8 - w;
+      if (from < 0 || from + w > width || taken.some(([a, b, y]) => from < b && from + w > a && Math.abs(p.y - y) < line)) continue;
+      taken.push([from, from + w, p.y]); out.set(p, side); break;
+    }
+  }
+  return out;
+}

@@ -52,7 +52,7 @@ export function SitePanel() {
         {d && <p class={css.sub} style={{ margin: '0 0 8px' }}>{d.layers} {d.layers === 1 ? 'layer' : 'layers'} in the ground here{d.towns.length > 1 ? `, from ${d.towns.length} towns built one on top of another` : ''}. The oldest is at the bottom.</p>}
         {d && (
           <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
-            <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ flex: 'none', maxWidth: '100%', borderRadius: '8px', background: '#191512' }} role="img" aria-label="A slice through the mound">
+            <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ flex: 'none', maxWidth: '100%', borderRadius: 'var(--r-button)', background: '#191512' }} role="img" aria-label="A slice through the mound">
               {/* bedrock and the old ground surface */}
               <rect x="0" y={H - pad} width={W} height={pad} fill="#2b2622" />
               {bands.map((b, i) => {

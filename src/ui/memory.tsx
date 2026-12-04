@@ -67,7 +67,7 @@ function ArchiveView() {
           <div>
             <div class={css.goalTitle}><b style={{ fontSize: '22px' }}>{a.title}</b><span class={css.sub}>{a.label}</span></div>
             {a.hue !== undefined && <div style={{ height: '3px', background: hsl(a.hue), borderRadius: '2px', margin: '4px 0 8px' }} />}
-            {a.genes && <div style={{ background: '#e9e1cf', borderRadius: '8px', padding: '6px', margin: '6px 0', width: 'fit-content' }}><CreatureSketch genes={Float32Array.from(a.genes)} width={220} /></div>}
+            {a.genes && <div style={{ background: '#e9e1cf', borderRadius: 'var(--r-button)', padding: '6px', margin: '6px 0', width: 'fit-content' }}><CreatureSketch genes={Float32Array.from(a.genes)} width={220} /></div>}
             <div class={css.kv} style={{ margin: '8px 0 10px' }}>
               {a.box.map((row) => <><span>{row.key}</span><b style={{ fontWeight: 400 }}><Pieces of={row.value} /></b></>)}
             </div>
@@ -177,7 +177,7 @@ function AtlasView() {
   const languages = new Set(a.nations.filter((n) => owners.has(n.id)).map((n) => n.language));
   return (
     <div>
-      <canvas ref={ref} width={720} height={360} style={{ width: '100%', borderRadius: '8px', display: 'block' }} />
+      <canvas ref={ref} width={720} height={360} style={{ width: '100%', borderRadius: 'var(--r-button)', display: 'block' }} />
       <div class={css.row}>
         <button class={css.btn} onClick={() => { if (frame >= a.frames.length - 1) setFrame(0); setPlaying(!playing); }}>{playing ? 'pause' : 'play'}</button>
         <input type="range" min="0" max={a.frames.length - 1} step="1" value={frame} style={{ flex: 1 }} onInput={(e) => { setPlaying(false); setFrame(Number((e.target as HTMLInputElement).value)); }} />
@@ -234,7 +234,7 @@ function BraidView() {
           <button class={css.btn} disabled={zoom >= 8} style={{ opacity: zoom >= 8 ? 0.4 : 1 }} onClick={() => setZoom(Math.min(8, zoom * 2))}>closer</button>
         </span>
       </div>
-      <div ref={box} style={{ overflowX: 'auto', background: '#0c0e14', borderRadius: '8px' }}>
+      <div ref={box} style={{ overflowX: 'auto', background: 'var(--well)', borderRadius: 'var(--r-button)' }}>
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ display: 'block', maxWidth: zoom === 1 ? '100%' : undefined, height: zoom === 1 ? 'auto' : undefined }}>
           {Array.from({ length: ticks + 1 }, (_, i) => {
             const year = b.from + (span * i) / ticks;
@@ -474,7 +474,7 @@ function WhatIfView() {
           <div class={css.goalTitle}><b>What is different</b></div>
           {w.differences.map((d, i) => <div key={i} class={css.article} style={{ margin: '0 0 3px' }}>{d}</div>)}
           <div class={css.goalTitle} style={{ marginTop: '12px' }}><b>How the difference spread</b><span class={css.sub}>{maps?.heat[at] ? `${Math.round((w.spread[at]?.share ?? 0) * 100)}% of the planet differs` : ''}</span></div>
-          <canvas ref={heat} width={680} height={340} style={{ width: '100%', borderRadius: '8px', display: 'block' }} />
+          <canvas ref={heat} width={680} height={340} style={{ width: '100%', borderRadius: 'var(--r-button)', display: 'block' }} />
           <input type="range" min="0" max={Math.max(0, (maps?.heat.length ?? 1) - 1)} step="1" value={at} style={{ width: '100%' }} onInput={(e) => setAt(Number((e.target as HTMLInputElement).value))} />
           <div class={css.sub}>{w.spread[at] ? <>{years(Math.round(w.spread[at]!.year - Math.max(w.from, w.change.year)))} after the change. Bright is where the two copies differ: in what grows there, in how many animals live there, in who holds it. The checkpoints crowd toward the start, where the spreading happens.</> : ''}</div>
           <svg viewBox="0 0 680 60" style={{ width: '100%', display: 'block', marginTop: '4px' }}>
@@ -540,7 +540,7 @@ export function FilmOverlay() {
       </div>
       {shot && (
         <div key={shot.eventId} class={css.filmWords} style={{ animationDuration: `${shot.seconds}s` }}>
-          <div class={css.sub} style={{ letterSpacing: '0.3em' }}>{formatYear(shot.year).toUpperCase()}</div>
+          <div class={css.sub} style={{  }}>{formatYear(shot.year).toUpperCase()}</div>
           <h1>{shot.title}</h1>
           <p>{shot.text}</p>
         </div>

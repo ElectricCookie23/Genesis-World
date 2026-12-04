@@ -46,7 +46,7 @@ export function MarketPanel() {
             </div>
           </>
         )}
-        {m && m.panics.length > 0 && <div class={css.sub} style={{ margin: '14px 0 6px', letterSpacing: '0.08em' }}>Panics</div>}
+        {m && m.panics.length > 0 && <div class={css.sub} style={{ margin: '14px 0 6px',  }}>Panics</div>}
         {m && m.panics.map((p) => (
           <div key={p.eventId} class={css.when} style={{ color: 'var(--ink)', margin: '0 0 4px' }}>
             {p.title}, {ago(p.year)}. <button class={css.link} style={{ marginRight: 0 }} onClick={() => update({ whyEvent: p.eventId })}>what happened</button>

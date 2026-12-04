@@ -3,6 +3,7 @@
 // bound by a pact of trade, trading, or only in touch.
 import { TIE_COLOUR, TIE_KINDS, type TieKind } from '../sim/history/diplomacy';
 import { actions, update, useStore } from './store';
+import { placeNames } from './layout';
 import css from './ui.module.css';
 import { yearsAgo } from './words';
 
@@ -16,8 +17,10 @@ export function DiplomacyPanel() {
   const W = 660, H = 330;
   const at = new Map((d ? d.nations : []).map((n) => [n.id, { x: 14 + n.u * (W - 28), y: 12 + n.v * (H - 24), n }]));
   const shown = d ? d.ties.filter((t) => t.kind !== 'contact') : [];
-  // (where there are many countries only the thirty greatest are named on the picture; the rest are named when pointed at)
+  // (where there are many countries only the thirty greatest are named on the picture, where there is room; the rest are named when pointed at)
   const named = new Set(d ? d.nations.slice().sort((a, b) => b.pop - a.pop).slice(0, 30).map((n) => n.id) : []);
+  const names = placeNames([...named].map((id) => ({ id, ...at.get(id)!, name: at.get(id)!.n.name })), W, 6, 11);
+  const side = new Map([...names].map(([p, where]) => [p.id, where]));
   const used = new Set(d ? d.ties.map((t) => t.kind) : []);
   return (
     <div class={`${css.panel} ${css.side}`} style={{ width: 'min(720px, 96vw)' }}>
@@ -27,7 +30,8 @@ export function DiplomacyPanel() {
         {d && d.nations.length < 2 && <p class={css.sub}>There are not yet two countries to have dealings with each other.</p>}
         {d && d.nations.length >= 2 && (
           <>
-            <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', background: '#0c1018', borderRadius: '8px', display: 'block' }}>
+            {/* (on a phone it is wider than the panel and slides, so that the names can be read) */}
+            <div style={{ overflowX: 'auto' }}><svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%',minWidth: '600px', background: 'var(--well)', borderRadius: 'var(--r-button)', display: 'block' }}>
               {/* the weakest ties first, so that a war is drawn over a trade */}
               {d.ties.slice().reverse().map((t, i) => {
                 const a = at.get(t.a), b = at.get(t.b);
@@ -46,27 +50,27 @@ export function DiplomacyPanel() {
                 <g key={n.id} style={{ cursor: 'pointer' }} onClick={() => actions.openNation(n.id)}>
                   <circle cx={x} cy={y} r={(named.has(n.id) ? 3 : 2) + Math.min(5, Math.sqrt(Math.max(0, n.pop) || 0) / 12)} fill={`hsl(${Math.round(n.hue * 360)} 70% 60%)`} stroke="#0c1018" stroke-width={1.2} />
                   <title>{n.name}</title>
-                  {named.has(n.id) && <text x={x + 8} y={y + 3.5} fill="#ece7db" font-size="10" font-family="system-ui, sans-serif">{n.name}</text>}
+                  {side.has(n.id) && <text x={side.get(n.id) === 'end' ? x - 8 : x + 8} y={y + 3.5} text-anchor={side.get(n.id)} fill="#ece7db" font-size="10.5" style={{ fontFamily: 'var(--face)' }}>{n.name}</text>}
                 </g>
               ))}
-            </svg>
+            </svg></div>
             <div class={css.sub} style={{ margin: '8px 0', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
               {TIE_KINDS.filter((k) => used.has(k)).map((k) => <span key={k}><span style={{ display: 'inline-block', width: '18px', height: '0', borderTop: `2px ${k === 'grudge' ? 'dashed' : 'solid'} ${TIE_COLOUR[k]}`, verticalAlign: 'middle', marginRight: '5px' }} />{WORDS[k]}</span>)}
             </div>
             <p class={css.sub} style={{ margin: '0 0 8px' }}>Each country stands where its capital lies on the map. A line is the strongest thing between two countries. Click a country for its own page.</p>
-            {shown.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px', letterSpacing: '0.08em' }}>How they stand</div>}
+            {shown.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px',  }}>How they stand</div>}
             {shown.slice(0, 40).map((t, i) => (
               <div key={i} class={css.when} style={{ color: 'var(--ink)', margin: '0 0 3px' }}>
                 <span style={{ color: TIE_COLOUR[t.kind] }}>●</span> {t.label} {t.eventId >= 0 && <button class={css.link} style={{ marginRight: 0 }} onClick={() => update({ whyEvent: t.eventId })}>how it came about</button>}
               </div>
             ))}
-            {(d.secret ?? []).length > 0 && s.truth && <div class={css.sub} style={{ margin: '10px 0 4px', letterSpacing: '0.08em', color: '#c39bff' }}>◈ SIGNED AND NOT READ OUT</div>}
+            {(d.secret ?? []).length > 0 && s.truth && <div class={css.sub} style={{ margin: '10px 0 4px', color: '#c39bff' }}>◈ Signed and not read out</div>}
             {s.truth && (d.secret ?? []).map((t, i) => (
               <div key={`s${i}`} class={css.when} style={{ color: '#d9c4ff', margin: '0 0 3px' }}>
                 {t.label} {t.eventId >= 0 && <button class={css.link} style={{ marginRight: 0 }} onClick={() => update({ whyEvent: t.eventId })}>how it came about</button>}
               </div>
             ))}
-            {d.betrayals.length > 0 && <div class={css.sub} style={{ margin: '10px 0 4px', letterSpacing: '0.08em' }}>Wrongs remembered</div>}
+            {d.betrayals.length > 0 && <div class={css.sub} style={{ margin: '10px 0 4px',  }}>Wrongs remembered</div>}
             {d.betrayals.map((b, i) => (
               <div key={i} class={css.when} style={{ color: 'var(--ink)', margin: '0 0 3px' }}>
                 {b.by} wronged {b.against} {ago(b.year)}. {b.avenged >= 0 ? `${b.against} went to war over it ${ago(b.avenged)}.` : `${b.against} has not forgotten.`}{' '}
