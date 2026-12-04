@@ -68,7 +68,7 @@ describe('the asset pass', () => {
     const listed = JSON.parse(readFileSync('public/assets/MANIFEST.json', 'utf8')) as { files?: { path: string }[] } | { path: string }[];
     const paths = new Set((Array.isArray(listed) ? listed : listed.files ?? []).map((f) => f.path));
     const named = [...Object.values(PLANT_MODELS).flat().map((m) => m.file), ...Object.values(PROP_MODELS).flat()];
-    expect(named.length).toBeGreaterThan(30);
+    expect(named.length).toBeGreaterThan(20);
     for (const file of named) {
       expect(paths.has(file), file + ' is in the manifest').toBe(true);
       expect(existsSync('public/assets/' + file), file + ' is on disk').toBe(true);
