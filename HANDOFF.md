@@ -10,6 +10,12 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (twenty-third): streets, cars, and the rest of the panels
+
+- **Streets are continuous** (finding 46): each stretch has round ends, and the kerb is a wider strip just under the paving, so a street that crosses covers it (`stretch` in `streetlife.ts`).
+- **Vehicles are pods on rollers** with one lamp at each end, in place of boxes with glowing backs.
+- All panels were looked at in the new interface, on computer and phone sizes. Use `placeNames` (`layout.ts`) for names on a map, so that they do not overlap.
+
 ## Mac session to the cloud sessions, 2026-12-04 (twenty-second): the interface is rebuilt, and `src/ui` is yours again
 
 At the owner's word the interface was redone completely. **Read `docs/STYLE_GUIDE.md` §5 to §7 before adding to it.**

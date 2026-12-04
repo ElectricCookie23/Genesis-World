@@ -1,8 +1,8 @@
 // What moves in a late city besides the craft overhead: vehicles along its streets, and signs of light turning about
 // its towers. Both are drawn from the data of the streets and towers themselves (as their shadows are), so they cost
 // the page nothing to keep.
-import { AdditiveBlending, BoxGeometry, BufferAttribute, CatmullRomCurve3, DoubleSide, IcosahedronGeometry, MeshBasicNodeMaterial, PlaneGeometry, TubeGeometry, Vector3, type BufferGeometry, type InterleavedBufferAttribute, type Texture } from 'three/webgpu';
-import { attribute, cos, cross, dot, float, floor, fract, mix, normalize, positionGeometry, sin, smoothstep, step, uv, varying, vec2, vec3 } from 'three/tsl';
+import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry as Geometry, CatmullRomCurve3, CylinderGeometry, DoubleSide, IcosahedronGeometry, MeshBasicNodeMaterial, PlaneGeometry, SphereGeometry, TubeGeometry, Vector3, type BufferGeometry, type InterleavedBufferAttribute, type Texture } from 'three/webgpu';
+import { attribute, cos, cross, dot, float, floor, fract, mix, normalize, normalGeometry, positionGeometry, sin, smoothstep, step, uv, varying, vec2, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { uSunDir, uTime } from '../common';
 import { Copies } from './packed';
@@ -18,17 +18,34 @@ const share = (g: BufferGeometry, from: Shared, names: (keyof Shared)[]): void =
 const nightAt = (dir: N): N => varying(float(1).sub(smoothstep(-0.12, 0.22, dot(dir, uSunDir))));
 
 /**
+ * One stretch of street, a plan unit long, as four-cornered pieces: a strip with round ends, so that stretches that meet
+ * at a bend or a crossing leave no gap, and a skirt down into the ground. (With square ends a street was loose slabs.)
+ */
+export function stretch(half: number, y: number): [number, number, number][][] {
+  const end = [0, 0.5, 0.87, 1].map((k) => [0.5 + half * k, half * Math.sqrt(Math.max(0, 1 - k * k))] as const);
+  const cuts = [...end.map(([x, w]) => [-x, w] as const).reverse(), [0, half] as const, ...end];
+  return cuts.slice(1).flatMap(([x1, w1], i) => {
+    const [x0, w0] = cuts[i]!;
+    return [
+      [[x0, y, 0], [x1, y, 0], [x1, y, -w1], [x0, y, -w0]], [[x0, y, w0], [x1, y, w1], [x1, y, 0], [x0, y, 0]],
+      [[x0, y - 0.05, w0], [x1, y - 0.05, w1], [x1, y, w1], [x0, y, w0]], [[x1, y - 0.05, -w1], [x0, y - 0.05, -w0], [x0, y, -w0], [x1, y, -w1]],
+    ] as [number, number, number][][];
+  });
+}
+
+/**
  * One vehicle each way on every stretch of street. They all move in step, a stretch at a time, so that a vehicle that
  * leaves one stretch comes onto the next: a street is a moving stream, with nothing to steer.
  */
 export function streetTraffic(data: PlanetData, erosionTex: Texture, from: Shared, cap: number): Copies {
-  // a low body that narrows to the front, and a cabin on it
-  const part = (l: number, h: number, w: number, x: number, y: number, nose: number): BufferGeometry => {
-    const b = new BoxGeometry(l, h, w).translate(x, y, 0), p = b.attributes.position!;
-    for (let i = 0; i < p.count; i++) if (p.getX(i) > x && p.getY(i) > y) p.setX(i, p.getX(i) - nose);
+  // a pod, flat underneath, on two rollers
+  const pod = (): BufferGeometry => {
+    const b = new SphereGeometry(1, 9, 6).rotateZ(Math.PI / 2).scale(0.1, 0.038, 0.04), p = b.attributes.position!;
+    for (let i = 0; i < p.count; i++) p.setY(i, 0.048 + p.getY(i) * (p.getY(i) < 0 ? 0.4 : 1));
     return b;
   };
-  const g = mergeGeometries([1, -1].flatMap((lane) => [part(0.2, 0.032, 0.075, 0, 0.026, 0.03), part(0.1, 0.028, 0.062, -0.015, 0.056, 0.03)].map((b) => {
+  const roller = (x: number): BufferGeometry => new CylinderGeometry(0.017, 0.017, 0.074, 6).rotateX(Math.PI / 2).translate(x, 0.035, 0);
+  const g = mergeGeometries([1, -1].flatMap((lane) => [pod(), roller(0.05), roller(-0.05)].map((b) => {
     // (the second car is the first turned round)
     if (lane < 0) b.rotateY(Math.PI);
     b.setAttribute('lane', new BufferAttribute(new Float32Array(b.attributes.position!.count).fill(lane), 1));
@@ -44,18 +61,19 @@ export function streetTraffic(data: PlanetData, erosionTex: Texture, from: Share
   const lift: N = dot(local, dir), at: N = normalize(dir.add(local.sub(dir.mul(lift))));
   const material = new MeshBasicNodeMaterial();
   material.positionNode = at.mul(groundRadiusNode(data, erosionTex, at).add(lift));
-  const night = nightAt(dir), front: N = varying(p.x.mul(lane)), top: N = varying(p.y);
+  const night = nightAt(dir), front: N = varying(p.x.mul(lane)), top: N = varying(p.y), lit: N = varying(normalGeometry.y.mul(0.3).add(0.72));
   const own: N = varying(fract(dot(dir, vec3(911, 677, 433))));
   const paint: N = mix(mix(vec3(0.62, 0.2, 0.16), vec3(0.2, 0.34, 0.55), step(0.4, own)), vec3(0.75, 0.74, 0.7), step(0.7, own));
-  const lamps: N = mix(vec3(2.2, 0.2, 0.1), vec3(2.2, 2.0, 1.5), step(0, front)).mul(step(0.094, front.abs()));
-  material.colorNode = mix(paint, vec3(0.08, 0.1, 0.13), step(0.044, top).mul(step(top, 0.066))).mul(float(1.03).sub(night)).add(lamps.mul(night.mul(0.9).add(0.1)));
+  const lamps: N = mix(vec3(2.2, 0.2, 0.1), vec3(2.2, 2.0, 1.5), step(0, front)).mul(step(0.088, front.abs()));
+  material.colorNode = mix(paint, vec3(0.08, 0.1, 0.13), step(0.056, top).mul(step(top, 0.074)).add(step(top, 0.034)).min(1)).mul(lit).mul(float(1.03).sub(night)).add(lamps.mul(night.mul(0.9).add(0.1)));
   const mesh = new Copies(g, material, cap);
   mesh.count = 0;
   return mesh;
 }
 
 /**
- * What stands beside a street: a raised kerb along both sides once streets are paved, and at every other stretch a lamp,
+ * What stands beside a street: a kerb along both sides once streets are paved (a wider strip a little under the paving,
+ * so that a street which crosses covers it), and at every other stretch a lamp,
  * a stalk that curls over the road with a pod of light hanging from it in the colour of the country's lights.
  */
 export function streetSides(data: PlanetData, erosionTex: Texture, from: Shared, cap: number): Copies {
@@ -66,8 +84,10 @@ export function streetSides(data: PlanetData, erosionTex: Texture, from: Shared,
     return q;
   };
   const stalk = new CatmullRomCurve3([[0, -0.1, 0.25], [0, 0.22, 0.25], [0, 0.4, 0.23], [0, 0.46, 0.16], [0, 0.4, 0.11]].map(([x, y, z]) => new Vector3(x, y, z)));
+  const kerb = new Geometry().setAttribute('position', new BufferAttribute(new Float32Array(stretch(0.215, 0.012).flatMap(([a, b, c, d]) => [a!, b!, c!, a!, c!, d!].flat())), 3));
+  for (const n of ['normal', 'uv']) kerb.setAttribute(n, new BufferAttribute(new Float32Array(kerb.attributes.position!.count * (n === 'uv' ? 2 : 3)), n === 'uv' ? 2 : 3));
   const g = mergeGeometries([
-    ...[-0.2, 0.2].map((z) => as(new BoxGeometry(1.1, 0.02, 0.05).translate(0, 0.008, z), 0)),
+    as(kerb, 0),
     as(new TubeGeometry(stalk, 9, 0.009, 5), 1), as(new IcosahedronGeometry(0.028, 1).scale(1, 1.5, 1).translate(0, 0.365, 0.11), 2),
   ])!;
   share(g, from, ['iDir', 'iQuat', 'iData', 'iLight']);
