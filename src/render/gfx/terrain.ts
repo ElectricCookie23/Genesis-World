@@ -433,8 +433,11 @@ export class TerrainSurface {
       const CBw: N = samplePlanet(civ.b, normalize(dir.add(wander)));
       const border = float(1).sub(smoothstep(0.2, 0.42, CBw.r));
       const frontier = float(1).sub(smoothstep(0.6, 0.78, CBw.r)).mul(0.3);
-      const lineAmt = max(border, frontier).mul(landMask).mul(uNightMap);
-      lit = lit.add(hue.mul(claimed).mul(0.03).mul(uNightMap).mul(landMask));
+      // (a border is a line on a map: it is a fixed width of ground, so from low over a frontier town it was one band of
+      // light as wide as the view, and the town's ground shone at night)
+      const mapped = uNightMap.mul(smoothstep(0.1, 0.8, camDist));
+      const lineAmt = max(border, frontier).mul(landMask).mul(mapped);
+      lit = lit.add(hue.mul(claimed).mul(0.03).mul(mapped).mul(landMask));
       lit = mix(lit, hue.mul(1.5).add(0.12), lineAmt.mul(0.9));
     }
     // the fungal view: the ground goes dark and the threads that join the great fungi show as a glowing web

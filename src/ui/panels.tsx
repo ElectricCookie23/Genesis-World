@@ -1156,15 +1156,15 @@ export function Peoples() {
         {(s.stats?.longPeace ?? -1) >= 0 && s.nations.length > 0 && (
           <p class={css.sub} style={{ margin: '0 0 8px' }}>The long peace, {years(Math.max(0, Math.round((s.stats?.simYear ?? 0) - (s.stats?.longPeace ?? 0))))} old. History is no longer made here: these nations and their towns live on as they are, by custom, until the planet disturbs them.</p>
         )}
-        {s.realms.some((r) => r.ended < 0) && <p class={css.sub} style={{ margin: '0 0 6px' }}><button class={css.link} title="The family tree of the languages spoken now, and their words side by side" onClick={() => actions.openLanguages()}>the languages they speak</button><button class={css.link} title="Paintings of things that happened, in the manner of each age" onClick={() => actions.openGallery()}>what they have painted</button><button class={css.link} title="Stories told about the bones of animals that died out long ago" onClick={() => actions.openLegends()}>old bones</button><button class={css.link} title="What each good has cost over the years, and the panics" onClick={() => actions.openMarket()}>markets</button><button class={css.link} title="Each war on the map, battle by battle" onClick={() => actions.openWars()}>wars</button><button class={css.link} title="Each plague on the map, town by town, over the ways trade travels" onClick={() => actions.openPlagues()}>plagues</button><button class={css.link} title="The wars that drew in the allies of those who began them, and what the peace set up" onClick={() => actions.openGreatWars()}>great wars</button><button class={css.link} title="Who is allied with whom, who trades, who is at war, and what is remembered" onClick={() => actions.openDiplomacy()}>diplomacy</button></p>}
+        {s.realms.some((r) => r.ended < 0) && <div class={css.chronicleFilter} style={{ padding: '0 0 8px' }}><button title="The family tree of the languages spoken now, and their words side by side" onClick={() => actions.openLanguages()}>the languages they speak</button><button title="Paintings of things that happened, in the manner of each age" onClick={() => actions.openGallery()}>what they have painted</button><button title="Stories told about the bones of animals that died out long ago" onClick={() => actions.openLegends()}>old bones</button><button title="What each good has cost over the years, and the panics" onClick={() => actions.openMarket()}>markets</button><button title="Each war on the map, battle by battle" onClick={() => actions.openWars()}>wars</button><button title="Each plague on the map, town by town, over the ways trade travels" onClick={() => actions.openPlagues()}>plagues</button><button title="The wars that drew in the allies of those who began them, and what the peace set up" onClick={() => actions.openGreatWars()}>great wars</button><button title="Who is allied with whom, who trades, who is at war, and what is remembered" onClick={() => actions.openDiplomacy()}>diplomacy</button></div>}
         {s.nations.length > 0 && <div class={css.sub} style={{ margin: '4px 0 6px' }}>NATIONS</div>}
         {[...s.nations].sort((a, b) => b.pop - a.pop).slice(0, 24).map((n) => {
           const cap = s.settlements.find((x) => x.id === n.capital);
           const sp = s.species.get(n.species);
           return (
-            <div key={`n${n.capital}`} style={{ display: 'flex', gap: '10px', alignItems: 'center', margin: '0 0 9px' }}>
+            <div key={`n${n.capital}`} style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', flexWrap: 'wrap', margin: '0 0 14px' }}>
               <EmblemSvg nation={n} size={24} />
-              <div style={{ minWidth: 0 }}>
+              <div style={{ minWidth: 0, flex: '1 1 0' }}>
                 <div class={css.what} style={{ color: '#ece7db' }}>{n.name}</div>
                 <div class={css.when} style={{ color: '#cfc9bd' }}>{n.members.length} {n.members.length === 1 ? 'settlement' : 'settlements'}, {bigNumber(n.pop * 1000)} {sp ? sp.name : 'people'}. Capital: {cap ? cap.name : 'unknown'}. <span style={{ color: css3(n.color, 1.1) }}>●</span> its lights</div>
                 {(() => {
@@ -1173,13 +1173,13 @@ export function Peoples() {
                   if (!realm) return null;
                   const year = s.stats?.simYear ?? 0;
                   return (
-                    <div class={css.when} style={{ color: '#a9a498' }}>
+                    <details class={css.more}><summary>more</summary><div class={css.when} style={{ color: '#a9a498' }}>
                       {realm.eraName} ({realm.eraOwn}{s.earthNotes ? `; ${realm.earth}` : ''}). {realm.ruler ? `${realm.ruler} of the ${realm.house} has ruled ${years(Math.max(1, Math.round(year - realm.rulerSince)))} (${realm.houseReigns} ${realm.houseReigns === 1 ? 'reign' : 'reigns'} of that house).` : 'It lives by custom and keeps no list of rulers.'} Founded {yearsAgo(Math.round(year - realm.founded))}. They speak {realm.language}.{realm.networks.length ? ` Its towns are joined by ${listOf(realm.networks.map((k) => NETWORK_NAMES[k] ?? 'works'))}.` : ''}{realm.golden ? ` It is in its golden age, ${realm.golden}, ${years(Math.max(1, Math.round(year - realm.goldenSince)))} old, with ${realm.goldenWorks} great ${realm.goldenWorks === 1 ? 'work' : 'works'} raised so far.` : ''}{realm.calendar ? ` By their count it is ${dateIn({ name: realm.calendar, epoch: realm.calendarEpoch }, year)}, or ${realm.calendarOwn} in their own tongue (sim year ${Math.floor(year).toLocaleString('en-US')}).` : ''}
-                    </div>
+                    </div></details>
                   );
                 })()}
               </div>
-              <span style={{ marginLeft: 'auto', display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-end' }}>
+              <span style={{ flex: '1 0 100%', display: 'flex', flexWrap: 'wrap', gap: '4px 12px', paddingLeft: '42px', boxSizing: 'border-box' }}>
                 {cap && <button class={css.link} style={{ marginRight: 0 }} onClick={() => { actions.setOverlay('nations'); actions.flyToCell(cap.cell, 1.2); }}>map</button>}
                 {(() => { const realm = s.realms.find((r) => r.ended < 0 && r.capital === n.capital) ?? s.realms.find((r) => r.ended < 0 && r.name === n.name); return realm ? <><button class={css.link} style={{ marginRight: 0 }} onClick={() => actions.openNation(realm.id)}>knowledge</button>{realm.houseId >= 0 && realm.ruler && <button class={css.link} style={{ marginRight: 0 }} onClick={() => actions.openDynasty(realm.houseId)}>family tree</button>}{realm.calendarEvent >= 0 && s.events[realm.calendarEvent] && <button class={css.link} style={{ marginRight: 0 }} title="The event their years are counted from" onClick={() => update({ whyEvent: realm.calendarEvent })}>year one</button>}<button class={css.link} style={{ marginRight: 0 }} title={`They speak ${realm.language}`} onClick={() => actions.openLanguages(realm.language)}>language</button></> : null; })()}
               </span>
@@ -1203,6 +1203,7 @@ export function Peoples() {
               <i class={css.dot} />
               <div class={css.what} style={{ color: '#ece7db' }}>{st.name}</div>
               <div class={css.when} style={{ color: '#ece7db' }}>A {kind(st.tech)} of {bigNumber(st.pop * 1000)} {sp ? sp.name : 'people'}, founded {formatYear(st.founded).toLowerCase()}.</div>
+              <details class={css.more}><summary>more</summary>
               {(() => { const how = st.tech >= 0.22 ? actions.architecture(st) : ''; return how ? <div class={css.when} style={{ color: '#cfc9bd' }}>{how}</div> : null; })()}
               {(st.dam || st.mine) && <div class={css.when} style={{ color: '#cfc9bd' }}>{st.dam && st.mine ? 'It has dammed its river and mines the hills above it.' : st.dam ? 'It has dammed its river: a lake stands above the town.' : 'It works a mine in the hills above it.'}</div>}
               {(st.terraced || st.irrigated || st.drained) && <div class={css.when} style={{ color: '#cfc9bd' }}>{landWorks(st)}</div>}
@@ -1222,6 +1223,7 @@ export function Peoples() {
               <WonderLines st={st} year={s.stats?.simYear ?? 0} />
               {(st.monuments ?? 0) > 0 && <div class={css.when} style={{ color: '#ffd76a' }}>{st.monuments} great {st.monuments === 1 ? 'work stands' : 'works stand'} here from a golden age.</div>}
               {lore && <div class={css.when} style={{ color: '#ece7db' }}>The story it tells of itself: {lore.title.toLowerCase()}.</div>}
+              </details>
               <button class={css.link} onClick={() => actions.flyToCell(st.cell, 0.25)}>fly there</button>
               {st.tech >= 0.3 && <button class={css.link} title="Fly down and replay this town from its first huts to what it is now" onClick={() => actions.timelapse(st.id, st.cell)}>watch it grow</button>}
               {st.eventId >= 0 && <button class={css.link} onClick={() => update({ whyEvent: st.eventId })}>its story</button>}

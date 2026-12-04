@@ -894,6 +894,13 @@ export class Towns {
         albedo = mix(albedo, vec3(0.06, 0.08, 0.1), glass.mul(0.85));
         // and one that decorates bands every floor of its walls in its own colour
         albedo = mix(albedo, vTint.mul(0.6).add(0.12), vStyle.z.mul(0.75).mul(step(0.86, fract(vUv.y))).mul(is(PART.wall).add(is(PART.windows))));
+        // close up a roof is laid in rows of tiles, no two quite alike, and a wall is stained by the weather, most at its
+        // foot (each was one flat colour, and a street looked like blocks of plastic)
+        const near: N = float(1).sub(smoothstep(0.012, 0.04, cameraPosition.sub(positionWorld).length()));
+        const row: N = floor(vUv.y.mul(11)), tile: N = floor(vUv.x.mul(16).add(fract(row.mul(0.5))));
+        const laid: N = fract(sin(dot((vec2 as any)(tile, row).add(vData.y.mul(37)), vec2(127.1, 311.7))).mul(43758.5)).mul(0.3).add(0.8).mul(smoothstep(0, 0.22, fract(vUv.y.mul(11))).mul(0.35).add(0.65));
+        const stained: N = smoothstep(0, 0.5, vUv.y).mul(0.22).add(0.78).mul(sin(vUv.x.mul(9.1).add(vData.y.mul(60))).mul(sin(vUv.x.mul(23.7).add(vUv.y.mul(1.7)))).mul(0.09).add(0.97));
+        albedo = albedo.mul(mix(float(1), laid, is(PART.roof).mul(near))).mul(mix(float(1), stained, is(PART.wall).add(is(PART.windows)).mul(near)));
         // a wreck (system E20) carries a negative age: it is all of one colour, the colour of what wrecked it (char, rubble, mud, ash)
         const soot: N = sin(vBase.x.mul(9e4)).mul(sin(vBase.z.mul(7e4))).mul(0.25).add(sin(vUv.x.mul(11).add(vUv.y.mul(5))).mul(0.3)).add(1.35);
         albedo = mix(albedo, local.mul(fract(vData.y.mul(7.3)).mul(0.3).add(0.82)).mul(soot), step(vData.w, -0.5));

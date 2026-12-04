@@ -98,7 +98,8 @@ export function App() {
           </div>
           {s.mode === 'experiment' && <GoalMarker />}
           {s.mode === 'play' && <CampaignHud />}
-          {s.panel === 'none' && !s.mobile && !s.welcome && <NowCard />}
+          {/* (not over the tour's first words: its second step is the one that points here) */}
+          {s.panel === 'none' && !s.mobile && !s.welcome && s.tour !== 0 && <NowCard />}
           {/* the side panels open over this corner: the box steps aside for them */}
           {st && s.panel === 'none' && (
             <div class={`${css.panel} ${css.stats}`} data-tour="stats" role="button" tabIndex={0} title="Open the graphs" onClick={() => togglePanel('graphs')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePanel('graphs'); } }}>

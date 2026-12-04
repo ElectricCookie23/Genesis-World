@@ -196,7 +196,7 @@ export class OceanSurface {
     // the second sun, where there is one, lays its own path on the water
     const glint2 = pow(max(dot(Nrm, normalize(V.add(uSun2Dir))), 0), power).mul(power.add(8)).mul(0.0398).mul(smoothstep(0, 0.06, dot(Nrm, uSun2Dir))).mul(smoothstep(-0.02, 0.1, dot(dir, uSun2Dir))).mul(mix(float(0.45), float(0.18), far)).min(mix(float(30), float(0.8), far)).mul(uSun2);
     const Hm: N = normalize(V.add(M));
-    const moonGlint = pow(max(dot(Nrm, Hm), 0), power).mul(power.add(8)).mul(0.0398).mul(moonUp).mul(night).mul(0.045).mul(mix(float(1), float(0.04), far)).min(3); // (from orbit it was a soft brown disc on the night side)
+    const moonGlint = pow(max(dot(Nrm, Hm), 0), power).mul(power.add(8)).mul(0.0398).mul(moonUp).mul(night).mul(0.012).mul(mix(float(1), float(0.04), far)).min(mix(float(0.35), float(0.06), far)); // (from orbit it was a soft brown disc on the night side, and from low down a white one as bright as the sun's)
     let color: N = mix(water, sky, fresnel).add(sunColor.mul(glint).add(vec3(uLook.star2).mul(glint2)).mul(fresnel.mul(4).add(0.25).min(1))).add(vec3(uLook.moon).mul(moonGlint).mul(uMoonLight));
 
     // ---- foam: where waves fold over, in storms, and along the shore
