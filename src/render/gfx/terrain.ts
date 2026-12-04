@@ -416,7 +416,7 @@ export class TerrainSurface {
         return smoothstep(dot2, dot2.mul(0.25), d).mul(own.div(dot2).clamp(0.35, 1)).mul(step(fract(r3.mul(17.1)), smoothstep(0.015, 0.5, glowI).mul(0.95)));
       };
       const outside = smoothstep(0.12, 0.3, camDist);
-      const fromAfar: N = points(95, 7).mul(2.6).add(points(230, 13).mul(1.5).mul(smoothstep(2.4, 1.2, camDist))).add(points(560, 29).mul(1.2).mul(smoothstep(0.9, 0.5, camDist))).mul(smoothstep(0.1, 0.5, camDist)).add(pow(glowI.min(1), 1.5).mul(0.05)).mul(alive).mul(landMask);
+      const fromAfar: N = points(95, 7).mul(2.6).add(points(230, 13).mul(1.5).mul(smoothstep(2.4, 1.2, camDist))).add(points(560, 29).mul(1.2).mul(smoothstep(0.9, 0.5, camDist))).mul(smoothstep(0.1, 0.5, camDist)).add(pow(glowI.min(1), 1.5).mul(0.012)).mul(alive).mul(landMask);
       lit = lit.add(hue.mul(mix(cityLight.mul(1.25).mul(paint), fromAfar, outside).add(roadLight.mul(smoothstep(0.08, 0.7, camDist)))).mul(nightAmt).mul(heldBack));
       // the Night Map: borders as fine bright lines, and a faint wash of each nation's colour over its land
       // Borders are known cell by cell, and drawn straight they step along the six-sided cells. The line is read a
