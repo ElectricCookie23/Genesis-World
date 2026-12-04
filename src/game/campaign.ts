@@ -27,12 +27,15 @@ export interface Chapter {
   unlocks: string[];
 }
 
+/** Kinds alive at once for a crowded world: eight worlds left alone all reached 30 and none reached 50 (`scripts/pace.ts`). */
+const CROWD = 30;
+
 export const CHAPTERS: Chapter[] = [
   { id: 'spark', title: 'The first spark', brief: 'This world has water, warmth from its star and the chemistry of rock and sea. On Earth, life began within a few hundred million years of the oceans forming, probably at hot vents on the sea floor.', objective: 'Life appears in the sea.', helps: 'Wait and watch, or spend Insight on Seed life (Life tab) to start it at once.', unlocks: ['Ecological'] },
   { id: 'breath', title: 'A breath of oxygen', brief: 'Some microbes learn to make food from sunlight, and give off oxygen as waste. On Earth this filled the air over hundreds of millions of years: the Great Oxidation Event, 2.4 billion years ago.', objective: 'Algae fill the seas, or oxygen reaches 5% of the air.', helps: 'Speed up time. Warmer, wetter worlds grow algae faster.', unlocks: ['Environmental'] },
   { id: 'green', title: 'Green land', brief: 'With oxygen comes an ozone layer that blocks harsh ultraviolet light, and plants can live on dry land. Their roots break rock into soil.', objective: 'An eighth of the land is green.', helps: 'Make it bloom where land is dry; avoid freezing the world.', unlocks: ['Geological'] },
   { id: 'ashore', title: 'Out of the water', brief: 'Animals follow the plants ashore. On Earth, fish with sturdy fins crawled onto land about 375 million years ago, and every land animal descends from them.', objective: 'An animal spends most of its life on land.', helps: 'Lower the sea to give shallow-water animals more shore; plants on land feed the first land animals.', unlocks: [] },
-  { id: 'crowd', title: 'A crowded world', brief: 'Species split when populations are cut off from one another by seas, mountains or climate. Many separate habitats make many species.', objective: '40 kinds of animal alive at once.', helps: 'Raise mountains or sink land to split habitats. Disasters set evolution back, but survivors fill the gaps.', unlocks: ['Astronomical'] },
+  { id: 'crowd', title: 'A crowded world', brief: 'Species split when populations are cut off from one another by seas, mountains or climate. Many separate habitats make many species.', objective: `${CROWD} kinds of animal alive at once.`, helps: 'Raise mountains or sink land to split habitats. Disasters set evolution back, but survivors fill the gaps.', unlocks: ['Astronomical'] },
   { id: 'fires', title: 'Minds and fire', brief: 'Large brains cost a lot of energy and pay off for social animals that must remember, plan and cooperate. One such species learns to keep a fire and stay in one place.', objective: 'A thinking species founds its first settlement.', helps: 'Keep the world stable: crises wipe out the large, slow-breeding animals that minds evolve in.', unlocks: [] },
   { id: 'city', title: 'A city', brief: 'Farming makes more food than gathering, so some can stop farming and become builders, traders and record-keepers. Villages become towns, and towns become cities.', objective: 'One settlement grows into a city.', helps: 'Good harvests help: Make it bloom near the settlements. Droughts and plagues hold them back.', unlocks: ['Cosmic'] },
   { id: 'nations', title: 'A world of nations', brief: 'Towns join into countries, with borders, rulers, trade and war. Ideas and inventions travel along trade routes.', objective: '10 nations at once.', helps: 'Time and room: a people spread over many coasts and valleys forms many countries.', unlocks: [] },
@@ -131,6 +134,8 @@ export interface CampaignRecord {
   rewarded: number[];
   crisesSeen: number[];
   lifeEver: boolean;
+  /** The latest year seen: a lifeless world earlier than this has been begun again, not killed. */
+  year?: number;
   /** The chapter whose briefing has been read (-1 for none). */
   briefed: number;
   failed: boolean;
@@ -140,6 +145,9 @@ export interface CampaignRecord {
 export function newCampaign(seed: string): CampaignRecord {
   return { v: 1, seed, chapter: 0, insight: EARN.start, earned: EARN.start, spent: 0, stars: [], minHealth: 1, studiedHere: 0, nudges: 0, lastEvent: -1, studied: [], rewarded: [], crisesSeen: [], lifeEver: false, briefed: -1, failed: false, startedAt: Date.now() };
 }
+
+/** Whether the world has been started again (or gone back in) to before its life, so that the mission starts again too. */
+export const begunAgain = (c: CampaignRecord, stats: WorldStats): boolean => c.lifeEver && stats.stage === 'barren' && stats.simYear < (c.year ?? Infinity);
 
 /** The groups of nudges open in this chapter. */
 export function unlockedGroups(chapter: number): Set<string> {
@@ -159,6 +167,10 @@ export function chapterProgress(ch: Chapter, stats: WorldStats, goals: Map<strin
     const done = stats.stage === 'algae' || stats.stage === 'animals' || ox >= 0.05;
     return { progress: done ? 1 : Math.min(0.99, ox / 0.05), done, note: `oxygen ${(ox * 100).toFixed(1)}% of the air` };
   }
+  if (ch.id === 'crowd') {
+    const n = stats.livingSpecies ?? 0;
+    return { progress: Math.min(1, n / CROWD), done: n >= CROWD, note: `${n} of ${CROWD} kinds alive now` };
+  }
   const g = goals.get(ch.id);
   return g ?? { progress: 0, done: false, note: '' };
 }
@@ -177,11 +189,11 @@ export function insightFromEvents(events: (SimEvent | undefined)[], from: number
   return { gain: Math.min(gain, 40), last, why };
 }
 
-/** A crisis to put to the player, from events since `from`, if one is due. */
-export function crisisFrom(events: (SimEvent | undefined)[], from: number, seen: number[]): Crisis | null {
+/** A crisis to put to the player, from events since `from`, if one is due (`not`: kinds that are not to be put now; `since`: nothing older than this year). */
+export function crisisFrom(events: (SimEvent | undefined)[], from: number, seen: number[], not: ReadonlySet<string> = new Set(), since = -Infinity): Crisis | null {
   for (let i = events.length - 1; i > from && i >= events.length - 400; i--) {
     const e = events[i];
-    if (!e || seen.includes(e.id) || e.data?.byHand === 1) continue;
+    if (!e || e.simYear < since || not.has(e.type) || seen.includes(e.id) || e.data?.byHand === 1) continue;
     const c = CRISES[e.type];
     if (c) return { key: e.type, eventId: e.id, ...c };
   }

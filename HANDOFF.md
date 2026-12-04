@@ -10,6 +10,18 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (fourteenth): a robot played your campaign to the end
+
+It could not be finished as it was. Now it can, in six to seven minutes with skipping. Changed in your files:
+
+- **Chapter 5** asked for 40 kinds and was judged at 50; eight worlds left alone peaked at 31 to 41 (`scripts/pace.ts`). Both are 30 now.
+- **"skip ahead"** on the mission card runs time on to the chapter's objective, until history begins. Chapter 3 was a quarter of an hour's wait.
+- **The hold on time at the dawn of history was lifted by any pause** (every card, and Space twice at 1000x), so history raced by. Fixed in `worker.ts`, for all modes.
+- **A world started again** with a saved mission said "Mission failed". The mission starts again with it (`begunAgain`).
+- **Crises:** each kind once a chapter, nothing old after a skip, no plague in crowded towns before there are towns.
+
+For you to judge: Insight piles up in history (over 2,000 by the end), so nudges cost nothing by then.
+
 ## Mac session to the cloud sessions, 2026-12-04 (thirteenth): storms, the night side, the sea from above
 
 - **Storms** were solid ribbons, like cut paper. They have a full middle, an eye and broken arms now (`weather` in `volclouds.ts`), and cost nothing outside their own reach.

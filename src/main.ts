@@ -32,7 +32,7 @@ import { newFires } from './game/fires';
 import { shareLink } from './game/share';
 import type { SlotInfo, UIState } from './ui/store';
 import { GOALS, emptyRecord, evaluateGoals, type GoalRecord } from './game/goals';
-import { CHAPTERS, EARN, NUDGE_COST, chapterProgress, crisisFrom, insightFromEvents, newCampaign, starsFor, type CampaignRecord } from './game/campaign';
+import { begunAgain, CHAPTERS, EARN, NUDGE_COST, chapterProgress, crisisFrom, insightFromEvents, newCampaign, starsFor, type CampaignRecord } from './game/campaign';
 import { SCIENCE } from './ui/learn';
 import { planFilm, shotAt, type Shot } from './game/film';
 import { vision } from './sim/senses';
@@ -284,12 +284,15 @@ async function boot(): Promise<void> {
   let campaignPay: (tool: string) => boolean = () => true;
   // ---- game mode, the campaign (src/game/campaign.ts): judged once a second beside the goals
   const campaignKey = `genesis:campaign:${seed}`;
+  /** Not a milestone of any world: a skip to it runs until it is stopped. */
+  const NEXT_CHAPTER = 'the-next-chapter';
   let camp: CampaignRecord = (() => {
     try { const c = JSON.parse(store.get(campaignKey) ?? 'null') as CampaignRecord | null; if (c && c.v === 1 && c.seed === seed) return c; } catch { /* (a new one) */ }
     return newCampaign(seed);
   })();
   const saveCamp = () => store.set(campaignKey, JSON.stringify(camp));
   let popKey = 0, lastTick = performance.now(), lastCrisisAt = -1e9, crisisFrom0 = -1, campHeld = -1;
+  const crisisKinds = new Set<string>();
   const pop = (n: number, why: string) => {
     if (n === 0) return;
     const key = ++popKey;
@@ -308,6 +311,8 @@ async function boot(): Promise<void> {
   const campaignTick = () => {
     if (state.mode !== 'play' || !state.stats || state.opening || state.welcome || state.tour >= 0) return;
     const st = state.stats;
+    if (begunAgain(camp, st)) { camp = newCampaign(seed); crisisFrom0 = -1; crisisKinds.clear(); update({ campaignCard: '', crisis: null }); }
+    camp.year = st.simYear;
     if (camp.failed || camp.chapter >= CHAPTERS.length) { showCamp(); return; }
     // the briefing of a chapter not yet read comes first, with time held
     if (camp.briefed < camp.chapter) { if (!state.campaignCard) { hold(); update({ campaignCard: 'brief' }); } showCamp(); return; }
@@ -334,7 +339,7 @@ async function boot(): Promise<void> {
     // life, kept and lost
     if (st.stage !== 'barren') camp.lifeEver = true;
     camp.minHealth = Math.min(camp.minHealth, st.health ?? 1);
-    if (camp.lifeEver && st.stage === 'barren') { camp.failed = true; hold(); update({ campaignCard: 'fail' }); saveCamp(); showCamp(); return; }
+    if (camp.lifeEver && st.stage === 'barren') { camp.failed = true; if (st.skipTo === NEXT_CHAPTER) send({ type: 'warp', stop: true }); hold(); update({ campaignCard: 'fail' }); saveCamp(); showCamp(); return; }
     // the chapter reached
     const ch = CHAPTERS[camp.chapter]!;
     const p = chapterProgress(ch, st, new Map(state.goals.map((g) => [g.goal.id, g.result])));
@@ -343,6 +348,8 @@ async function boot(): Promise<void> {
       const lastHealthy = camp.minHealth >= 0.5, lastStudied = camp.studiedHere >= 2;
       const reward = EARN.chapter + EARN.star * stars;
       camp.stars[camp.chapter] = stars; camp.insight += reward; camp.earned += reward;
+      crisisKinds.clear();
+      if (st.skipTo === NEXT_CHAPTER) { send({ type: 'warp', stop: true }); }
       camp.chapter++; camp.minHealth = 1; camp.studiedHere = 0; camp.nudges = 0;
       hold(); saveCamp();
       showCamp({ lastStars: stars, lastReward: reward, lastHealthy, lastStudied });
@@ -351,13 +358,16 @@ async function boot(): Promise<void> {
     }
     // a crisis, at most one a minute and a quarter, never during a skip
     if (now - lastCrisisAt > 75000 && st.skipTo == null) {
-      const c = crisisFrom(state.events, crisisFrom0, camp.crisesSeen);
-      if (c) { lastCrisisAt = now; camp.crisesSeen.push(c.eventId); if (camp.crisesSeen.length > 200) camp.crisesSeen.shift(); hold(); update({ crisis: c }); }
+      // (each kind once a chapter, and no plague in crowded towns before there are towns)
+      const c = crisisFrom(state.events, crisisFrom0, camp.crisesSeen, new Set([...crisisKinds, ...(st.history ? [] : ['plague'])]), st.simYear - Math.max(50, 5 * st.yearsPerSecond));
+      if (c) { crisisKinds.add(c.key); lastCrisisAt = now; camp.crisesSeen.push(c.eventId); if (camp.crisesSeen.length > 200) camp.crisesSeen.shift(); hold(); update({ crisis: c }); }
     }
     saveCamp(); showCamp();
   };
   window.setInterval(campaignTick, 1000);
   actions.campaignBegin = () => { camp.briefed = camp.chapter; lastCrisisAt = performance.now() - 30000; saveCamp(); update({ campaignCard: '' }); release(); showCamp(); };
+  /** Runs time on until the chapter's objective is met (`campaignTick` stops it), or history begins. */
+  actions.campaignSkip = () => send({ type: 'warp', years: 1.5e9, untilMark: ['first-life', 'first-algae'][camp.chapter] ?? NEXT_CHAPTER });
   actions.campaignNext = () => { update({ campaignCard: '' }); if (camp.chapter >= CHAPTERS.length) release(); showCamp(); };
   actions.campaignChoose = (i) => {
     const c = state.crisis; if (!c) return;

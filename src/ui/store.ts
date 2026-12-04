@@ -409,6 +409,7 @@ export const actions = {
   startTour: () => {},
   /** The campaign: begin the chapter just briefed, go on after one is done, answer a crisis, start again. */
   campaignBegin: () => {},
+  campaignSkip: () => {},
   campaignNext: () => {},
   campaignChoose: (_i: number) => {},
   campaignRestart: () => {},
