@@ -53,13 +53,13 @@ function Node({ p, genes, year }: { p: Placed; genes: Float32Array | undefined; 
       title={[m.name, lifeLine(m, year), m.fate, m.spouse ? `wed ${m.spouse}${m.spouseHouse ? ` of the ${m.spouseHouse}` : ''}` : '', m.claim ? `had a claim on ${m.claim}` : '', ...m.wars.map((w) => `in this reign: ${w}`)].filter(Boolean).join('\n')}
       style={{
         position: 'absolute', left: `${p.x}px`, top: `${p.y}px`, width: `${W}px`, height: `${H}px`, boxSizing: 'border-box', display: 'flex', gap: '7px', padding: '5px',
-        border: `1px solid ${ruled ? '#ffffff38' : '#ffffff1c'}`, borderStyle: ruled ? 'solid' : 'dashed', borderRadius: '6px', background: ruled ? '#ffffff0d' : '#ffffff05', overflow: 'hidden',
+        border: `1px solid ${ruled ? '#ffffff38' : '#ffffff1c'}`, borderStyle: ruled ? 'solid' : 'dashed', borderRadius: 'var(--r-panel)', background: ruled ? '#ffffff0d' : '#ffffff05', overflow: 'hidden',
       }}
     >
       {genes && <Portrait genes={genes} era={m.era} role={m.role} seed={m.id} bold={m.bold} cruel={m.cruel} width={48} />}
       <div style={{ minWidth: 0, font: '400 10.5px/1.3 system-ui, sans-serif', color: 'var(--ink-soft)' }}>
         <div style={{ font: '600 12.5px/1.15 system-ui, sans-serif', color: 'var(--ink-strong)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.name}</div>
-        <div style={{ color: '#ffffff8c' }}>{lifeLine(m, year)}</div>
+        <div style={{ color: 'var(--ink-soft)' }}>{lifeLine(m, year)}</div>
         {m.fate && <div style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{m.fate}</div>}
         {m.spouse && <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>wed {m.spouse}</div>}
         {m.wars.length > 0 && <div style={{ color: '#ffb48a' }}>{m.wars.length === 1 ? '1 war' : `${m.wars.length}${m.wars.length === 4 ? '+' : ''} wars`} in this reign</div>}

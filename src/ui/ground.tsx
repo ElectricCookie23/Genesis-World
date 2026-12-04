@@ -245,7 +245,7 @@ function MuseumView() {
               {room.exhibits.map((x, i) => (
                 <div key={i} class={css.exhibit}>
                   {x.painting && <div style={{ flex: 'none' }}><Picture p={x.painting} width={150} /></div>}
-                  {x.genes && <div style={{ background: '#e9e1cf', borderRadius: '6px', padding: '4px', width: 'fit-content', flex: 'none' }}><CreatureSketch genes={Float32Array.from(x.genes)} width={120} /></div>}
+                  {x.genes && <div style={{ background: '#e9e1cf', borderRadius: 'var(--r-panel)', padding: '4px', width: 'fit-content', flex: 'none' }}><CreatureSketch genes={Float32Array.from(x.genes)} width={120} /></div>}
                   <div>
                     <div class={css.sub} style={{  }}>{english ? x.gloss : x.own}</div>
                     <b>{x.title}</b>

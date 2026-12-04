@@ -18,7 +18,7 @@ export function LegendsPanel() {
         {list && list.length === 0 && <p class={css.sub}>No one has dug up anything they could not explain. It takes a mine, a well or a new field, and an animal that died out near there long ago.</p>}
         {list && list.length > 0 && <p class={css.sub} style={{ margin: '0 0 10px' }}>People who dig find the bones of animals that died out before there were people, and explain them as well as they can. Every story here is about a real species in the tree of life.</p>}
         {(list ?? []).map((L) => (
-          <div key={L.id} class={css.entry} style={{ cursor: 'default', color: L.known ? '#b9d7a8' : '#ffcf8a' }}>
+          <div key={L.id} class={css.entry} style={{ cursor: 'default', color: L.known ? '#b9d7a8' : 'var(--accent)' }}>
             <i class={css.dot} />
             <div class={css.what} style={{ color: 'var(--ink-strong)' }}>{L.own}, {L.means}</div>
             <div class={css.when} style={{ color: 'var(--ink-soft)' }}>{L.nation}, {ago(L.year)}; found at {L.found}.</div>

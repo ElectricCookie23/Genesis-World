@@ -468,8 +468,8 @@ function WhatIfView() {
       {w?.done && (
         <>
           <div class={css.split} style={{ borderTop: 'none' }}>
-            <div><b>With {it}</b><canvas ref={a} width={340} height={170} style={{ width: '100%', borderRadius: '6px', display: 'block', margin: '4px 0' }} /><div class={css.sub}>{w.with.species} {w.with.species === 1 ? 'kind' : 'kinds'} of animal, {Math.round(w.with.animals).toLocaleString('en-US')} animals{w.with.towns ? `, ${w.with.towns} ${w.with.towns === 1 ? 'town' : 'towns'}` : ''}, {w.with.meanTemp.toFixed(1)} °C</div></div>
-            <div><b>Without {it}</b><canvas ref={b} width={340} height={170} style={{ width: '100%', borderRadius: '6px', display: 'block', margin: '4px 0' }} /><div class={css.sub}>{w.without.species} {w.without.species === 1 ? 'kind' : 'kinds'} of animal, {Math.round(w.without.animals).toLocaleString('en-US')} animals{w.without.towns ? `, ${w.without.towns} ${w.without.towns === 1 ? 'town' : 'towns'}` : ''}, {w.without.meanTemp.toFixed(1)} °C</div></div>
+            <div><b>With {it}</b><canvas ref={a} width={340} height={170} style={{ width: '100%', borderRadius: 'var(--r-panel)', display: 'block', margin: '4px 0' }} /><div class={css.sub}>{w.with.species} {w.with.species === 1 ? 'kind' : 'kinds'} of animal, {Math.round(w.with.animals).toLocaleString('en-US')} animals{w.with.towns ? `, ${w.with.towns} ${w.with.towns === 1 ? 'town' : 'towns'}` : ''}, {w.with.meanTemp.toFixed(1)} °C</div></div>
+            <div><b>Without {it}</b><canvas ref={b} width={340} height={170} style={{ width: '100%', borderRadius: 'var(--r-panel)', display: 'block', margin: '4px 0' }} /><div class={css.sub}>{w.without.species} {w.without.species === 1 ? 'kind' : 'kinds'} of animal, {Math.round(w.without.animals).toLocaleString('en-US')} animals{w.without.towns ? `, ${w.without.towns} ${w.without.towns === 1 ? 'town' : 'towns'}` : ''}, {w.without.meanTemp.toFixed(1)} °C</div></div>
           </div>
           <div class={css.goalTitle}><b>What is different</b></div>
           {w.differences.map((d, i) => <div key={i} class={css.article} style={{ margin: '0 0 3px' }}>{d}</div>)}
@@ -545,7 +545,7 @@ export function FilmOverlay() {
           <p>{shot.text}</p>
         </div>
       )}
-      <div style={{ height: '2px', background: '#ffffff22' }}><i style={{ display: 'block', height: '100%', background: '#fff4d8', width: `${shot ? ((shot.at + shot.seconds) / total) * 100 : 0}%`, transition: `width ${shot ? shot.seconds : 0}s linear` }} /></div>
+      <div style={{ height: '2px', background: 'var(--line)' }}><i style={{ display: 'block', height: '100%', background: 'var(--accent)', width: `${shot ? ((shot.at + shot.seconds) / total) * 100 : 0}%`, transition: `width ${shot ? shot.seconds : 0}s linear` }} /></div>
     </div>
   );
 }

@@ -64,9 +64,9 @@ export function DiplomacyPanel() {
                 <span style={{ color: TIE_COLOUR[t.kind] }}>●</span> {t.label} {t.eventId >= 0 && <button class={css.link} style={{ marginRight: 0 }} onClick={() => update({ whyEvent: t.eventId })}>how it came about</button>}
               </div>
             ))}
-            {(d.secret ?? []).length > 0 && s.truth && <div class={css.sub} style={{ margin: '10px 0 4px', color: '#c39bff' }}>◈ Signed and not read out</div>}
+            {(d.secret ?? []).length > 0 && s.truth && <div class={css.sub} style={{ margin: '10px 0 4px', color: 'var(--secret)' }}>◈ Signed and not read out</div>}
             {s.truth && (d.secret ?? []).map((t, i) => (
-              <div key={`s${i}`} class={css.when} style={{ color: '#d9c4ff', margin: '0 0 3px' }}>
+              <div key={`s${i}`} class={css.when} style={{ color: 'var(--secret)', margin: '0 0 3px' }}>
                 {t.label} {t.eventId >= 0 && <button class={css.link} style={{ marginRight: 0 }} onClick={() => update({ whyEvent: t.eventId })}>how it came about</button>}
               </div>
             ))}
@@ -77,7 +77,7 @@ export function DiplomacyPanel() {
                 {b.eventId >= 0 && <button class={css.link} style={{ marginRight: 0 }} onClick={() => update({ whyEvent: b.eventId })}>what was done</button>}
               </div>
             ))}
-            <p class={css.sub} style={{ margin: '12px 0 0' }}><button class={css.link} onClick={() => actions.openDiplomacy()}>look again</button><button class={css.link} style={{ color: s.truth ? '#c39bff' : undefined }} title="Show the pacts that were signed and not read out" onClick={() => update({ truth: !s.truth })}>◈ Truth: {s.truth ? 'on' : 'off'}</button></p>
+            <p class={css.sub} style={{ margin: '12px 0 0' }}><button class={css.link} onClick={() => actions.openDiplomacy()}>look again</button><button class={css.link} style={{ color: s.truth ? 'var(--secret)' : undefined }} title="Show the pacts that were signed and not read out" onClick={() => update({ truth: !s.truth })}>◈ Truth: {s.truth ? 'on' : 'off'}</button></p>
           </>
         )}
       </div>

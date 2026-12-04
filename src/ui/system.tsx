@@ -278,7 +278,7 @@ export function System() {
             <>
               <div class={css.sub}>Give another planet's seed code and the two run side by side. If both raise a people, they can come to see each other's lights, talk, and send machines across.</div>
               <div class={css.row}>
-                <input type="text" value={code} placeholder="a seed code, such as basalt-vale-202" style={{ flex: 1, minWidth: 0, font: 'inherit', color: 'inherit', background: '#ffffff12', border: '1px solid #ffffff22', borderRadius: '6px', padding: '5px 8px' }} onInput={(e) => setCode((e.target as HTMLInputElement).value.trim())} />
+                <input type="text" value={code} placeholder="a seed code, such as basalt-vale-202" style={{ flex: 1, minWidth: 0, font: 'inherit', color: 'inherit', background: '#ffffff12', border: '1px solid #ffffff22', borderRadius: 'var(--r-panel)', padding: '5px 8px' }} onInput={(e) => setCode((e.target as HTMLInputElement).value.trim())} />
                 <button class={css.btn} disabled={!code || code === s.seed} onClick={() => { location.href = `${location.pathname}?seed=${encodeURIComponent(s.seed)}&neighbor=${encodeURIComponent(code)}&fresh&skip`; }}>link</button>
               </div>
               <div class={css.sub}>Linking starts both worlds from the beginning.</div>

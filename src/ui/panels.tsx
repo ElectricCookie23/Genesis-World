@@ -92,7 +92,7 @@ export function Chronicle() {
   let lastChapter = '';
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Chronicle</h2>{s.hiddenIds.length > 0 && <button class={css.link} style={{ marginRight: 0, color: s.truth ? '#c39bff' : undefined }} title="Show what was kept secret when it happened: thefts, killings and unread treaties" onClick={() => update({ truth: !s.truth })}>◈ Truth: {s.truth ? 'on' : 'off'}</button>}<button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head}><h2>Chronicle</h2>{s.hiddenIds.length > 0 && <button class={css.link} style={{ marginRight: 0, color: s.truth ? 'var(--secret)' : undefined }} title="Show what was kept secret when it happened: thefts, killings and unread treaties" onClick={() => update({ truth: !s.truth })}>◈ Truth: {s.truth ? 'on' : 'off'}</button>}<button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.chronicleFilter} role="group" aria-label="What to list">
         <button class={show === 'all' ? css.active : ''} aria-pressed={show === 'all'} onClick={() => setShow('all')}>Everything</button>
         <button class={show === 'great' ? css.active : ''} aria-pressed={show === 'great'} onClick={() => setShow('great')}>Great events</button>
@@ -122,7 +122,7 @@ export function Chronicle() {
               <button class={css.entry} onClick={() => update({ whyEvent: id })} style={{ color: eventColor(e.type) }}>
                 <i class={css.dot} />
                 <div class={css.when} style={{ color: 'var(--ink)' }}>{formatYear(e.simYear)}{(() => { const own = localDate(s.realms, e); return own ? ` · ${own}` : ''; })()}</div>
-                <div class={`${css.what} ${e.importance >= 3 ? css.big : ''}`} style={{ color: e.hidden ? '#d9c4ff' : 'var(--ink)' }}>{e.hidden && <span style={{ color: '#c39bff' }}>{out.has(e.id) ? 'kept secret, and since come out: ' : 'kept secret: '}</span>}{e.importance >= 3 ? e.title : e.description}</div>
+                <div class={`${css.what} ${e.importance >= 3 ? css.big : ''}`} style={{ color: e.hidden ? 'var(--secret)' : 'var(--ink)' }}>{e.hidden && <span style={{ color: 'var(--secret)' }}>{out.has(e.id) ? 'kept secret, and since come out: ' : 'kept secret: '}</span>}{e.importance >= 3 ? e.title : e.description}</div>
               </button>
             </Fragment>
           );
@@ -159,7 +159,7 @@ export function Why() {
   const behind = !s.truth && chain.some(({ e }) => e.causes.some((c) => s.events[c]?.hidden && !out.has(c)));
   return (
     <div class={`${css.panel} ${css.side} ${css.sideLeft}`}>
-      <div class={css.head}><h2>Why did this happen?</h2>{(s.truth || behind) && <button class={css.link} style={{ marginRight: 0, color: s.truth ? '#c39bff' : undefined }} title="Show what was kept secret when it happened" onClick={() => update({ truth: !s.truth })}>◈ Truth: {s.truth ? 'on' : 'off'}</button>}<button class={css.close} aria-label="Close" onClick={() => update({ whyEvent: -1 })}>✕</button></div>
+      <div class={css.head}><h2>Why did this happen?</h2>{(s.truth || behind) && <button class={css.link} style={{ marginRight: 0, color: s.truth ? 'var(--secret)' : undefined }} title="Show what was kept secret when it happened" onClick={() => update({ truth: !s.truth })}>◈ Truth: {s.truth ? 'on' : 'off'}</button>}<button class={css.close} aria-label="Close" onClick={() => update({ whyEvent: -1 })}>✕</button></div>
       <div class={css.scroll}>
         {chain.map(({ e }, i) => (
           <>
@@ -169,8 +169,8 @@ export function Why() {
               <div class={css.thumb}>{eventGlyph(e.type)}</div>
               <div style={{ color: 'var(--ink)' }}>
                 <div class={css.when}>{formatYear(e.simYear)}{(() => { const own = localDate(s.realms, e); return own ? ` · ${own}` : ''; })()}</div>
-                <h3 style={e.hidden ? { color: '#d9c4ff' } : undefined}>{e.title}</h3>
-                {e.hidden && <div class={css.when} style={{ color: '#c39bff' }}>{out.has(e.id) ? 'kept secret when it happened; it has since come out' : 'kept secret: the public record does not have this'}</div>}
+                <h3 style={e.hidden ? { color: 'var(--secret)' } : undefined}>{e.title}</h3>
+                {e.hidden && <div class={css.when} style={{ color: 'var(--secret)' }}>{out.has(e.id) ? 'kept secret when it happened; it has since come out' : 'kept secret: the public record does not have this'}</div>}
                 <p>{e.description}</p>
                 {e.cellId >= 0 && <button class={css.link} onClick={() => actions.flyToCell(e.cellId)}>show place</button>}
                 {canUndo(e.type) && <button class={css.link} onClick={() => actions.whatIf(e.id)}>what if this had not happened?</button>}
@@ -1006,16 +1006,16 @@ function PersonCard({ p, genes, year }: { p: PersonInfo; genes: Float32Array | u
   const age = Math.max(1, Math.round((p.died >= 0 ? p.died : year) - p.born));
   const nature = temperament(p);
   return (
-    <div style={{ display: 'flex', gap: '8px', padding: '6px', border: '1px solid #ffffff1f', borderRadius: '6px', background: '#ffffff08', minWidth: 0 }}>
+    <div style={{ display: 'flex', gap: '8px', padding: '6px', border: '1px solid var(--line)', borderRadius: 'var(--r-panel)', background: 'var(--raised)', minWidth: 0 }}>
       {genes && <Portrait genes={genes} era={p.era} role={p.role} seed={p.id} bold={p.bold} cruel={p.cruel} width={70} />}
       <div style={{ minWidth: 0, font: '400 11.5px/1.35 system-ui, sans-serif', color: 'var(--ink-soft)' }}>
         <div style={{ font: '600 13px/1.2 system-ui, sans-serif', color: 'var(--ink-strong)', overflowWrap: 'anywhere' }}>{p.name}</div>
-        <div style={{ color: '#ffffff8c', margin: '1px 0 3px' }}>{ROLE_LABEL[p.role] ?? p.role}{p.house ? `, ${p.house}` : ''}</div>
+        <div style={{ color: 'var(--ink-soft)', margin: '1px 0 3px' }}>{ROLE_LABEL[p.role] ?? p.role}{p.house ? `, ${p.house}` : ''}</div>
         <div>{p.died >= 0 ? `Lived ${age} ${age === 1 ? 'year' : 'years'}; ${p.fate || 'died'}.` : `Living, ${age} ${age === 1 ? 'year' : 'years'} old.`}</div>
         {p.deed && <div style={{ overflowWrap: 'anywhere' }}>Remembered for: {p.deed}.</div>}
         {nature && <div>By nature {nature}.</div>}
         {(p.patron || p.rival) && <div style={{ overflowWrap: 'anywhere' }}>{p.patron ? `Served ${p.patron}` : ''}{p.patron && p.rival ? '; ' : ''}{p.rival ? `${p.patron ? 'r' : 'R'}ival of ${p.rival}` : ''}.</div>}
-        <div style={{ color: '#ffffff66' }}>{capitalise(ART_NAMES[artStyle(p.era)]!)}</div>
+        <div style={{ color: 'var(--ink-soft)' }}>{capitalise(ART_NAMES[artStyle(p.era)]!)}</div>
       </div>
     </div>
   );
@@ -1096,7 +1096,7 @@ export function NationPanel() {
                     title={t.state === 1 ? `${t.name}: "${t.own.toLowerCase()}" in their tongue, discovered ${ago(t.year)}` : t.state === 2 ? `${t.name}: nothing in their land makes this possible` : `${t.name}: not yet discovered`}
                     style={{
                       font: '500 11px/1.2 system-ui, sans-serif', padding: '3px 7px', borderRadius: 'var(--r-button)', whiteSpace: 'nowrap',
-                      border: `1px solid ${t.state === 1 ? FIELD_COLOUR[t.field] : '#ffffff26'}`,
+                      border: `1px solid ${t.state === 1 ? FIELD_COLOUR[t.field] : 'var(--line)'}`,
                       background: t.state === 1 ? `${FIELD_COLOUR[t.field]}2e` : 'transparent',
                       color: t.state === 1 ? 'var(--ink-strong)' : '#ffffff66', textDecoration: t.state === 2 ? 'line-through' : 'none', fontWeight: t.key ? 700 : 500,
                     }}
@@ -1121,7 +1121,7 @@ export function NationPanel() {
         {d && d.houses.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px',  }}>Ruling houses</div>}
         {d && d.houses.slice(0, 12).map((x) => (
           <div key={x.id} class={css.when} style={{ color: 'var(--ink-soft)', margin: '0 0 3px' }}>
-            <button class={css.link} style={{ marginRight: '6px', fontSize: '11.5px' }} onClick={() => actions.openDynasty(x.id)}>{x.name}</button>
+            <button class={css.link} style={{ marginRight: '6px', fontSize: '12.5px' }} onClick={() => actions.openDynasty(x.id)}>{x.name}</button>
             {x.generations} {x.generations === 1 ? 'generation' : 'generations'}, {x.reigns} {x.reigns === 1 ? 'reign' : 'reigns'}{x.ended < 0 ? ', on the throne now' : `, lost the throne ${ago(x.ended)}`}
           </div>
         ))}
@@ -1185,7 +1185,7 @@ export function Peoples() {
         })}
         {wonders.length > 0 && <div class={css.sub} style={{ margin: '12px 0 4px' }}>Wonders of the world</div>}
         {wonders.map(({ w, st }) => (
-          <div key={w.id} class={css.when} style={{ color: '#ffe9a8', margin: '2px 0', display: 'flex', gap: '6px', alignItems: 'baseline', flexWrap: 'wrap' }}>
+          <div key={w.id} class={css.when} style={{ color: 'var(--accent)', margin: '2px 0', display: 'flex', gap: '6px', alignItems: 'baseline', flexWrap: 'wrap' }}>
             <span>✦ {w.name}, at {st.name}{st.ruined >= 0 ? ' (a ruin)' : ''}</span>
             <button class={css.link} style={{ marginRight: 0 }} title={`What inspired it: ${w.causeTitle}`} onClick={() => update({ whyEvent: w.eventId })}>why</button>
             <button class={css.link} style={{ marginRight: 0 }} onClick={() => actions.flyToCell(st.cell, 0.16)}>see it</button>
@@ -1196,7 +1196,7 @@ export function Peoples() {
           const sp = s.species.get(st.species);
           const lore = s.events[st.lore];
           return (
-            <div class={css.entry} key={st.id} style={{ color: '#ffcf8a', cursor: 'default' }}>
+            <div class={css.entry} key={st.id} style={{ color: 'var(--accent)', cursor: 'default' }}>
               <i class={css.dot} />
               <div class={css.what} style={{ color: 'var(--ink)' }}>{st.name}</div>
               <div class={css.when} style={{ color: 'var(--ink)' }}>A {kind(st.tech)} of {bigNumber(st.pop * 1000)} {sp ? sp.name : 'people'}, founded {formatYear(st.founded).toLowerCase()}.</div>
@@ -1208,8 +1208,8 @@ export function Peoples() {
               {actions.construction(st.id).map((j, i) => (
                 <div key={i} class={css.when} style={{ color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                   <span>Building {j.what}: {j.stage}</span>
-                  <span title={`${Math.round(j.progress * 100)}% of a job of ${years(j.years)}`} style={{ display: 'inline-block', width: '72px', height: '6px', borderRadius: '3px', background: '#ffffff26', overflow: 'hidden' }}>
-                    <span style={{ display: 'block', width: `${Math.round(j.progress * 100)}%`, height: '100%', background: '#ffcf8a' }} />
+                  <span title={`${Math.round(j.progress * 100)}% of a job of ${years(j.years)}`} style={{ display: 'inline-block', width: '72px', height: '6px', borderRadius: '3px', background: 'var(--line)', overflow: 'hidden' }}>
+                    <span style={{ display: 'block', width: `${Math.round(j.progress * 100)}%`, height: '100%', background: 'var(--accent)' }} />
                   </span>
                   <span>{Math.round(j.progress * 100)}%</span>
                 </div>
@@ -1258,8 +1258,8 @@ export function nameLine(st: SettlementInfo, year: number): string {
 function Fact({ label, children }: { label: string; children: ComponentChildren }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '78px 1fr', gap: '10px', margin: '0 0 7px', alignItems: 'baseline' }}>
-      <span class={css.sub} style={{ fontSize: '10.5px',  }}>{label}</span>
-      <span class={css.sub} style={{ color: '#d5d0c4', lineHeight: 1.5 }}>{children}</span>
+      <span class={css.sub} style={{ fontSize: '12px'}}>{label}</span>
+      <span class={css.sub} style={{ color: 'var(--ink)', lineHeight: 1.5 }}>{children}</span>
     </div>
   );
 }
@@ -1323,7 +1323,7 @@ function WonderLines({ st, year }: { st: SettlementInfo; year: number }) {
   return (
     <>
       {st.wonders.map((w) => (
-        <div key={w.id} class={css.when} style={{ color: '#ffe9a8', margin: '3px 0' }}>
+        <div key={w.id} class={css.when} style={{ color: 'var(--accent)', margin: '3px 0' }}>
           <b style={{ fontWeight: 600 }}>✦ {w.name}.</b> {wonderLine(w, year, st.ruined)}{' '}
           <button class={css.link} title={`What inspired it: ${w.causeTitle}`} onClick={() => update({ whyEvent: w.eventId })}>why it was built</button>
           <button class={css.link} onClick={() => actions.flyToCell(st.cell, 0.16)}>see it</button>
