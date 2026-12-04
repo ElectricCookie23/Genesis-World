@@ -11,6 +11,7 @@ import { years } from './words';
 import { FIGURE_HELP, SCIENCE, eventScience } from './learn';
 import { Gloss } from './glossary';
 import { Icon, type IconName } from './icons';
+import { ColourKey } from './system';
 import css from './ui.module.css';
 
 export const GAME_NAME = 'Exo Planet Simulator';
@@ -31,6 +32,7 @@ export function ModeChooser() {
         <div class={css.welcomeKicker}><span>{GAME_NAME}</span></div>
         <h1 id="mode-q">How do you want to explore this world?</h1>
         <p class={css.sub}>An alien planet whose rock, weather and life change by themselves, by the same laws as on Earth. Every species, war and invention has a cause you can trace. You can change mode at any time from the button at the top left.</p>
+        <ColourKey seed={s.seed} />
         <div class={css.modeGrid}>
           {MODES.map((m) => (
             <button key={m.id} class={`${css.welcomeChoice} ${css.modeChoice}`} onClick={() => actions.setMode(m.id)} autoFocus={m.id === last}>

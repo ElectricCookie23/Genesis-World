@@ -4553,6 +4553,15 @@ export class Civilization {
     sim.cellLog.note(st.cell, year, Log.Ruined, st.id);
     sim.cellLog.note(st.cell, year, Log.Owner, -1);
     sim.civEvent('ruin', st.species, st.cell, st.id);
+    const theirs = this.settlements.filter((x) => x.species === st.species);
+    if (theirs.length > 2 && theirs.every((x) => x.ruined >= 0)) {
+      const name = sim.creatures.species[st.species]!.name;
+      sim.emit({
+        type: 'people-end', year, cellId: st.cell, title: `The last town of the ${name}`,
+        description: `${st.name} was the last place where the ${name} lived together. All ${theirs.length} of their towns are ruins now, and no light is left in any of them.`,
+        causes: [st.scars?.at(-1)?.eventId ?? -1, st.eventId].filter((x) => x >= 0 && sim.events.events[x]), importance: 3, speciesIds: [st.species],
+      });
+    }
     this.goWild(sim, st, year);
   }
 
@@ -4855,7 +4864,9 @@ export class Civilization {
       const id = this.occupied.get(regions[k]!);
       if (id === undefined) continue;
       const st = this.settlements[id]!;
-      st.pop *= 1 - Math.min(0.9, kill[k]!);
+      // (nobody lives through a direct hit: a tenth always did, and the town was whole again within a lifetime)
+      const razed = kill[k]! >= 0.85;
+      st.pop *= razed ? 0 : 1 - kill[k]!;
       // what struck it lies in its ground afterwards (system E17): ash, silt, or the rubble of fallen walls
       if (kill[k]! >= 0.2) {
         const what = sim.events.events[eventId]?.type ?? '';
@@ -4869,6 +4880,7 @@ export class Civilization {
         this.scar(sim, null, nation && nation.ended < 0 ? nation : undefined, st, kind, Math.min(0.9, kill[k]!), eventId, sim.simYear, kind === 'ash' && what && what.cellId >= 0 && what.cellId !== st.cell ? what.cellId : undefined);
       }
       if (nation && nation.ended < 0) this.woe(nation, 'disaster', eventId, sim.simYear, 0.06 + 0.2 * Math.min(0.9, kill[k]!) / Math.max(1, nation.towns));
+      if (razed) continue;
       // (In a fast-forwarded history, and for the lesser countries of a crowded world, an ordinary event is not kept:
       // `emit` hands back one with no id. A town cannot take its story from an event that is not on record; it used
       // to try, and the worker died of it.)

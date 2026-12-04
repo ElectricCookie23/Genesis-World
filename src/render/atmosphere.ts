@@ -102,7 +102,10 @@ export function createAtmosphere(): Mesh {
     // kilometres up stands above most of the air and its sky went dark indigo with stars at noon. The lift grows with
     // how thin the air is at the camera, so the sky keeps about the same brightness wherever there is ground to stand on.
     const thinHere = exp(max(sqrt(rr).sub(RP + 0.002), 0).div(HR)).min(5);
-    const lift = mix(float(1), mix(float(1.35), float(3.0), openSky).mul(thinHere), inside);
+    // Looked down on from space the air is thinner than it is: at full strength it hid the colour of the sea (a turquoise
+    // one under copper air was khaki). It keeps all its colour toward the rim.
+    const over = select(hitPlanet, mix(float(1), float(0.35), smoothstep(0.05, 0.75, sqrt(max(discP, 0)).div(RP))), float(1));
+    const lift = mix(over, mix(float(1.35), float(3.0), openSky).mul(thinHere), inside);
     return color.mul(5).mul(lift).mul(vec3(uLook.star)).mul(uAtmo).mul(vec3(uGradeTint)).mul(select(discA.greaterThan(0), 1, 0)).add(bow.mul(vec3(uLook.star)));
   });
   material.colorNode = scatter();

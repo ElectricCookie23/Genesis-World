@@ -445,6 +445,7 @@ export const TOOL_GROUPS: [string, string, [string, string, string][]][] = [
     ['shield', 'Sheltered region', 'A control: keep disasters out of one region for three million years.'],
   ]],
   ['Ecological', 'what lives where', [
+    ['dying', 'Mass extinction', 'Lava floods, a sea without oxygen or a sudden ice age, drawn at random. Most kinds die, and many towns are left as ruins.'],
     ['plague', 'Disease outbreak', 'Sickness among the most crowded animals there.'],
     ['life', 'Seed life', 'Start life early on a bare world, or scatter every plant across it.'],
     ['bloom', 'Make it bloom', 'Kind rains on one region: it turns green and food is easy. Who takes the most of it?'],

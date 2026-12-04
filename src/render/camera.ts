@@ -362,14 +362,16 @@ export class OrbitCamera {
     cam.position.copy(tmpFocus).addScaledVector(S, Math.sin(tilt) * this.dist).addScaledVector(tmpF, -Math.cos(tilt) * this.dist);
     // never go underground
     const cr = cam.position.length();
-    const under = this.groundRadius(cam.position.x / cr, cam.position.y / cr, cam.position.z / cr) + 0.0015;
+    const clear = Math.max(0.0015, this.dist * 0.06);
+    const under = this.groundRadius(cam.position.x / cr, cam.position.y / cr, cam.position.z / cr) + clear;
     if (cr < under) cam.position.multiplyScalar(under / cr);
     tmpUp.copy(tmpF).multiplyScalar(Math.sin(tilt)).addScaledVector(S, Math.cos(tilt)).normalize();
     cam.up.copy(tmpUp);
     // under water a raised tilt lifts the gaze off the sea bed, toward the horizon and then up to the surface
     if (this.lookUp > 0 && this.tiltOffset > 0) tmpFocus.addScaledVector(S, this.lookUp * this.tiltOffset * this.dist * 3);
     if (this.sky > 0) tmpFocus.addScaledVector(S, this.sky * this.dist);
-    let near = Math.max(0.0004, this.dist * 0.05);
+    // (never further than the ground just below: cut away, it let the eye look into the hill from underneath)
+    let near = Math.max(0.0004, Math.min(this.dist * 0.05, (Math.max(cr, under) - under + clear) * 0.5));
     if (this.foot > 0) {
       // On foot: the eye stands over the focus point and looks along the way it faces; the tilt that looks toward
       // the horizon from above is level here, more of it looks up a little, less looks down at the street. The

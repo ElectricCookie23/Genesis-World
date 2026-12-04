@@ -361,6 +361,7 @@ export class Simulation {
     this.strange.step(this, dt);
     this.industry.step(this, dt);
     this.woes.step(this, dt, this.woeRng);
+    if (this.dyingDue(dt)) this.greatDying(false);
     this.future.step(this, dt);
     this.sky.step(this, dt, this.skyRng);
     this.forecast.step(this, dt);
@@ -849,10 +850,11 @@ export class Simulation {
       for (let k = 0; k < cells.length; k++) w.elevation[cells[k]!] = w.elevation[cells[k]!]! + 2.6 * Math.pow(1 - dist[k]! / 5, 1.5);
       this.terrainDirty = true;
       ev = note('The land is raised', 'A block of crust is pushed up from below. Where there was plain there are peaks, and the winds and rivers must find new ways around them.');
-      // (a town standing on that land is shaken as by an earthquake: it used to ride two and a half heights up without a stone moved)
-      this.civ.witness(this, ev.id, [region], [0.2]);
+      // (no town stands through that: it used to ride two and a half heights up without a stone moved)
+      this.civ.witness(this, ev.id, [region], [0.95]);
     } else if (tool === 'flood') { this.seaBias += 0.16; ev = note('The sea is raised', 'The sea is lifted over its shores, with no storm or tide to do it. Lowlands go under, and what lived on them must move or drown.'); }
     else if (tool === 'plague') ev = this.plague(region, true);
+    else if (tool === 'dying') ev = this.greatDying(true);
     else if (tool === 'lightning') {
       if (w.elevation[cell]! > w.seaLevel) {
         this.burning.set(cell, 10);
@@ -863,7 +865,7 @@ export class Simulation {
       }
       ev = note('A fire is started', 'A single bolt is put down on dry ground and the land around it burns. What grows back will not be what stood there before.');
       // (and a town on that land burns with it: its fields did already, so that it went hungry, but not a roof of it was touched)
-      if (w.elevation[cell]! > w.seaLevel) this.civ.witness(this, ev.id, [region], [0.2]);
+      if (w.elevation[cell]! > w.seaLevel) this.civ.witness(this, ev.id, [region], [0.55]);
     }
     else if (tool === 'shatter') {
       ev = this.sky.shatter(this, this.rng.fork(`shatter:${Math.floor(this.simYear)}`), true) ?? null;
@@ -899,13 +901,13 @@ export class Simulation {
       const n = this.events.events.length;
       this.earthquake(cell, 0.95);
       ev = this.events.events[n] ?? null;
-      if (ev) this.civ.witness(this, ev.id, [region], [0.12]);
+      if (ev) this.civ.witness(this, ev.id, [region], [0.5]);
     } else if (tool === 'sink') {
       const { cells, dist } = cellsWithin(this.grid, cell, 4);
       for (let k = 0; k < cells.length; k++) w.elevation[cells[k]!] = w.elevation[cells[k]!]! - 1.8 * Math.pow(1 - dist[k]! / 5, 1.5);
       this.terrainDirty = true;
       ev = note('The land is lowered', 'A block of crust sinks as if the ground under it had been taken away. Hills become a basin; where it falls below the sea, the sea comes in.');
-      this.civ.witness(this, ev.id, [region], [0.15]);
+      this.civ.witness(this, ev.id, [region], [0.9]);
     } else if (tool === 'drain') { this.seaBias -= 0.16; ev = note('The sea is lowered', 'The sea draws back from every shore at once. Shallows become plains, islands are joined to the mainland, and what could not cross before can walk across now.'); }
     else if (tool === 'bloom') {
       const reg = this.regions;
@@ -929,7 +931,7 @@ export class Simulation {
       for (let k = reg.cellStart[region]!; k < reg.cellStart[region + 1]!; k++) { const i = reg.cellList[k]!; if (w.elevation[i]! > w.seaLevel) w.vegetation[i] = w.vegetation[i]! * 0.25; }
       ev = note('A drought', 'The rains stop coming to one region. Rivers shrink to pools, the green goes brown, and everything that eats must go further for less.');
       this.creatures.disaster({ regions: [region], kill: [0.2], eventId: ev.id });
-      this.civ.witness(this, ev.id, [region], [0.08]);
+      this.civ.witness(this, ev.id, [region], [0.25]);
     }
     // the cosmos, made alien: the star, the orbit, the moons, the core and a second sun
     else if (tool === 'flare') { this.flareUntil = this.simYear + 400_000; ev = this.flare(true); }
@@ -1213,6 +1215,38 @@ export class Simulation {
       this.emit({ type: 'convergence', cellId: this.regions.centre[a.home]!, title: 'Two lines, one shape', description: `Two unrelated lineages, ${a.name} and ${b.name}, have both evolved into ${form} forms. The same problem has found the same answer twice.`, causes: [a.eventId, b.eventId].filter((x) => x >= 0), importance: 1, speciesIds: [a.id, b.id] });
       return;
     }
+  }
+
+  /**
+   * Whether a mass extinction comes by itself now: about one in seventy million years, as on Earth (five great ones in
+   * 540 million), and in recorded history about one in fifty thousand, so that a people may live to see one. It has its
+   * own dice, one throw for each window of time, so that worlds without one run as they did.
+   */
+  private dyingDue(dt: number): boolean {
+    const peopled = this.civ.settlements.some((st) => st.ruined < 0);
+    const window = peopled ? 1000 : 4e6, n = Math.floor(this.simYear / window);
+    if (n === Math.floor((this.simYear - dt) / window) || this.creatures.livingSpecies < 6) return false;
+    if (this.simYear - this.lastMassExtinction < (peopled ? 8000 : 20e6)) return false;
+    return new RNG(hashSeed(`dying:${this.seed}:${window}:${n}`)).chance(peopled ? 1 / 50 : 4 / 70);
+  }
+
+  /** A mass extinction. Its cause is one of three that emptied the Earth's seas and land, drawn at random. Some regions come through. */
+  greatDying(byHand: boolean): SimEvent {
+    const r = new RNG(hashSeed(`dying-how:${this.seed}:${Math.floor(this.simYear)}`)), c = this.climate, reg = this.regions;
+    const how = r.int(3), name = placeName(r);
+    const [title, description, land, sea] = [
+      [`The ${name} lava floods`, 'The ground opens along a crack a thousand kilometres long, and lava runs from it for thousands of years. The gas that comes with it sours the rain, warms the air and turns the sea acid.', 0.82, 0.85],
+      [`The ${name} dead sea`, 'The sea has stopped turning over, and its deep water has run out of oxygen. Poisonous gas from the rot below rises to the surface and drifts over the coasts.', 0.62, 0.95],
+      [`The ${name} great cold`, 'Ice comes down from the poles faster than anything can move away from it. The sea falls, and the warm shallows where most things live are left dry.', 0.75, 0.75],
+    ][how] as [string, string, number, number];
+    if (how === 0) { c.greenhouse = Math.min(12, c.greenhouse + 2.5); c.aerosol += 6; } else if (how === 1) c.forced += 4; else c.forced -= 9;
+    const hit = this.regionsOf(reg.centre as unknown as number[], (k) => Math.min(0.97, (reg.land[k]! > 0.3 ? land : sea) * r.range(0.6, 1.2)));
+    const ev = this.emit({ type: 'mass-extinction', cellId: reg.centre[r.int(reg.count)]!, title, description, importance: 3, data: { byHand: byHand ? 1 : 0 } });
+    for (const k of hit.regions) { this.regionEvent[k] = ev.id; if (reg.land[k]! > 0.3) this.plants.burn(k, 0.4); }
+    this.creatures.disaster({ regions: hit.regions, kill: hit.kill, eventId: ev.id });
+    this.civ.witness(this, ev.id, hit.regions, hit.kill);
+    this.lastMassExtinction = this.simYear; this.massEvent = ev.id; this.radiationCount = 0; this.radiationDeclared = false;
+    return ev;
   }
 
   /** A meteor strike. size 0..1. Used by the meteor tool and by rare natural impacts. */
@@ -1825,10 +1859,11 @@ export class Simulation {
         causes: [cause, st!.eventId].filter((x) => x >= 0), importance: 1, speciesIds: [speciesId],
       });
     } else if (kind === 'ruin') {
+      const last = st!.scars?.at(-1), struck = last && last.share >= 0.85 && this.simYear - last.year < 60 ? last : undefined;
       this.emit({
-        type: 'ruin', cellId: cell, title: `${st!.name} falls silent`,
-        description: this.say('ruin', [`The fires of ${st!.name} go out. In time the forest will take the walls.`, `No one is left at ${st!.name}.`, `${st!.name} is abandoned to the weather.`]),
-        causes: [st!.eventId, ...(this.era.eventId >= 0 ? [this.era.eventId] : [])].filter((x) => x >= 0), importance: st!.tech > 0.3 ? 1 : 0, speciesIds: [speciesId],
+        type: 'ruin', cellId: cell, title: struck ? `${st!.name} is destroyed` : `${st!.name} falls silent`,
+        description: struck ? `Nobody in ${st!.name} came through. What still stands there is dark and empty.` : this.say('ruin', [`The fires of ${st!.name} go out. In time the forest will take the walls.`, `No one is left at ${st!.name}.`, `${st!.name} is abandoned to the weather.`]),
+        causes: [...(struck ? [struck.eventId] : []), st!.eventId, ...(this.era.eventId >= 0 ? [this.era.eventId] : [])].filter((x) => x >= 0), importance: st!.tech > 0.3 ? 1 : 0, speciesIds: [speciesId],
       });
     }
   }

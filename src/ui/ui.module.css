@@ -403,6 +403,7 @@
 .modeChoice em { font-style: normal; font-size: 13.5px; color: var(--accent); }
 .modeChoice > i { width: 44px; height: 44px; font-size: 19px; grid-row: span 3; border-radius: var(--r-button); }
 .modeAlso { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: auto; }
+@media (max-height: 860px) { .welcome .goal > .sub { display: none; } }
 @media (max-width: 720px) { .welcome { padding: 20px 18px; } .modeChoice > span { display: none; } }
 .modeSwitch { position: relative; }
 .modeButton {

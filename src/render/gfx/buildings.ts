@@ -1450,7 +1450,9 @@ export class Towns {
         if (total >= this.budget) continue;
         // A town no one lives in still stands, for a while (system E18): fewer of its buildings each century, and
         // less of each. Plants do not keep clear of it, so the forest comes up through its streets.
-        const left = st.ruined >= 0 ? standing(Math.max(0, simYear - st.ruined), st.tech) : null;
+        // (one destroyed at a stroke is roofless from the first day; five numbers a scar: year, kind, share, ...)
+        const blow = st.scars?.length ? st.scars.slice(-5) : undefined, razed = blow && blow[2]! >= 0.85 && st.ruined - blow[0]! < 60;
+        const left = st.ruined >= 0 ? standing(Math.max(0, simYear - st.ruined) + (razed ? 160 : 0), st.tech) : null;
         if (left && (left.share <= 0.02 || st.tech < 0.3)) continue;
         c.set(pos[st.cell * 3]!, pos[st.cell * 3 + 1]!, pos[st.cell * 3 + 2]!);
         if (c.dot(focus) < reachCos) continue;

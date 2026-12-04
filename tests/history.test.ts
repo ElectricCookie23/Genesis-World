@@ -910,8 +910,22 @@ describe('migrations of peoples (E9)', () => {
     }
   };
 
+  it('a mass extinction leaves some towns in ruins, says what destroyed them, and spares others', () => {
+    const sim = atDawn(0)!;
+    for (let y = 0; y < 3000; y++) sim.step(1);
+    const towns = sim.civ.settlements.filter((s) => s.ruined < 0);
+    sim.intervene('dying', towns[0]!.cell);
+    const act = sim.interventions[sim.interventions.length - 1]!, ev = sim.events.events[act]!;
+    expect(ev.type).toBe('mass-extinction');
+    const gone = towns.filter((s) => s.pop === 0);
+    expect(gone.length).toBeGreaterThan(0); expect(gone.length).toBeLessThan(towns.length);
+    for (let y = 0; y < 60; y++) sim.step(1);
+    for (const s of gone) expect(s.ruined, s.name).toBeGreaterThanOrEqual(0);
+    expect(sim.civ.settlements.some((s) => s.ruined < 0)).toBe(true);
+  }, 300000);
+
   it('a fire or an uplift set by hand under a town strikes the town, not only the land', () => {
-    for (const [tool, kind] of [['lightning', 'fire'], ['mountain', 'quake']] as const) {
+    for (const [tool, kind, lost, share] of [['lightning', 'fire', 0.55, 0.55], ['mountain', 'quake', 1, 0.9]] as const) {
       const sim = atDawn(0)!;
       for (let y = 0; y < 3000; y++) sim.step(1);
       // the largest town that is old enough to be built of something (a camp leaves no scar)
@@ -920,13 +934,13 @@ describe('migrations of peoples (E9)', () => {
       const people = town.pop, scars = (town.scars ?? []).length;
       sim.intervene(tool, town.cell);
       const act = sim.interventions[sim.interventions.length - 1]!;
-      // a fifth of its people are lost at the stroke, and the town carries the scar of it, of the right kind, tied to the act
-      expect(town.pop, tool).toBeCloseTo(people * 0.8, 6);
+      // the fire takes half its people, the uplift all of them, and the town carries the scar of it, of the right kind, tied to the act
+      expect(town.pop, tool).toBeCloseTo(people * (1 - lost), 6);
       const mark = (town.scars ?? [])[(town.scars ?? []).length - 1]!;
       expect((town.scars ?? []).length, tool).toBe(Math.min(5, scars + 1));
       expect(mark.kind).toBe(kind);
       expect(mark.eventId).toBe(act);
-      expect(mark.share).toBeCloseTo(0.2, 6);
+      expect(mark.share).toBeCloseTo(share, 6);
       // and its ground keeps a layer of it (this one, or one of the same kind laid down within sixty years, which stands for both)
       expect((town.strata ?? []).some((l) => l.kind === (kind === 'fire' ? 'burnt' : 'shaken') && sim.simYear - l.year <= 60), tool).toBe(true);
     }
