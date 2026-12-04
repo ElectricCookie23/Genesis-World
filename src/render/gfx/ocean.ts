@@ -7,7 +7,7 @@ import {
   screenUV, select, sin, smoothstep, texture, vec2, vec3, vec4, viewportDepthTexture, viewportSharedTexture, cameraNear, cameraFar, perspectiveDepthToViewZ,
 } from 'three/tsl';
 import { secondSun } from '../lighting';
-import { EXAG, strikeLight, uHatch, uOverlay, uHazeAmount, uHazeTint, uMoonDir, uMoonLight, uOceanFill, uSeaGlow, uSeaKm, uSunDir, uTideKm, uTime, uUnderwater, uWave } from '../common';
+import { EXAG, strikeLight, uHatch, uOverlay, uHazeAmount, uHazeTint, uMoonDir, uMoonLight, uOceanFill, uSeaGlow, uSeaKm, uSun2, uSun2Dir, uSunDir, uTideKm, uTime, uUnderwater, uWave } from '../common';
 import { OceanFFT } from './fft';
 import { uLook } from './look';
 import { samplePlanet, type PlanetData } from './planetdata';
@@ -110,7 +110,10 @@ export class OceanSurface {
     for (let c = 0; c < 3; c++) {
       const T = tiles[c]!;
       const s = (uvn: N): N => this.detailNodes[c].sample(uvn);
-      const ex: N = s(dir.zy.div(T)), ey: N = s(dir.xz.div(T)), ez: N = s(dir.xy.div(T));
+      // the smallest waves are laid out along gently bent lines: in straight rows their repeats showed as a woven grid
+      // in the glitter (the larger ones are not bent, as they also shape the water and the two must agree)
+      const q: N = dir.div(T), at: N = c === 2 ? q.add(sin(q.yzx.mul(0.61)).mul(0.35)).add(sin(q.zxy.mul(0.23)).mul(0.8)) : q;
+      const ex: N = s(at.zy), ey: N = s(at.xz), ez: N = s(at.xy);
       // A wave pattern repeats every tile. Seen from far enough that a tile is a few dozen pixels, the repeats line up
       // into a fine diamond grid over the whole sea (seen on a real GPU from mid height). Each set of waves is faded
       // out before its tile gets that small; the wide glitter further on stands for waves too small to see.
@@ -190,9 +193,11 @@ export class OceanSurface {
     // From far off the glitter is a wide soft patch; at full strength it burned out to a white blob a quarter of the
     // planet wide on a real display, so it is held back and capped with distance.
     const glint = pow(nh, power).mul(power.add(8)).mul(0.0398).mul(sunVis).mul(smoothstep(0.0, 0.06, dot(Nrm, L))).mul(mix(float(1), float(0.4), far)).min(mix(float(60), float(1.6), far));
+    // the second sun, where there is one, lays its own path on the water
+    const glint2 = pow(max(dot(Nrm, normalize(V.add(uSun2Dir))), 0), power).mul(power.add(8)).mul(0.0398).mul(smoothstep(0, 0.06, dot(Nrm, uSun2Dir))).mul(smoothstep(-0.02, 0.1, dot(dir, uSun2Dir))).mul(mix(float(0.45), float(0.18), far)).min(mix(float(30), float(0.8), far)).mul(uSun2);
     const Hm: N = normalize(V.add(M));
     const moonGlint = pow(max(dot(Nrm, Hm), 0), power).mul(power.add(8)).mul(0.0398).mul(moonUp).mul(night).mul(0.045).mul(mix(float(1), float(0.04), far)).min(3); // (from orbit it was a soft brown disc on the night side)
-    let color: N = mix(water, sky, fresnel).add(sunColor.mul(glint).mul(fresnel.mul(4).add(0.25).min(1))).add(vec3(uLook.moon).mul(moonGlint).mul(uMoonLight));
+    let color: N = mix(water, sky, fresnel).add(sunColor.mul(glint).add(vec3(uLook.star2).mul(glint2)).mul(fresnel.mul(4).add(0.25).min(1))).add(vec3(uLook.moon).mul(moonGlint).mul(uMoonLight));
 
     // ---- foam: where waves fold over, in storms, and along the shore
     // from far away single whitecaps cannot be seen: they become a faint paling of rough water

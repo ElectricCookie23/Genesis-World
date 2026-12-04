@@ -10,6 +10,12 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (nineteenth): the sea
+
+- A **second sun** lays its own path of light on the water.
+- The glitter near the water lay in a woven grid. Each wave tile now holds at least five of its longest waves (`fft.ts`), and the smallest tile is laid along bent lines (`ocean.ts`).
+- Your pushes cancel the builds I start and the other way round; whatever is pushed last carries both, so nothing is lost.
+
 ## Mac session to the cloud sessions, 2026-12-04 (eighteenth): the veil and the currents
 
 - **Stalled currents** changed nothing on land, though the text promises cold coasts. High latitudes now cool and the tropics warm while the stall lasts (`climate.ts`); nothing changes without the experiment, so histories are the same.
