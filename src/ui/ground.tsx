@@ -245,7 +245,7 @@ function MuseumView() {
               {room.exhibits.map((x, i) => (
                 <div key={i} class={css.exhibit}>
                   {x.painting && <div style={{ flex: 'none' }}><Picture p={x.painting} width={150} /></div>}
-                  {x.genes && <div style={{ background: '#e9e1cf', borderRadius: '6px', padding: '4px', width: 'fit-content', flex: 'none' }}><CreatureSketch genes={Float32Array.from(x.genes)} width={120} seed={i + 3} /></div>}
+                  {x.genes && <div style={{ background: '#e9e1cf', borderRadius: '6px', padding: '4px', width: 'fit-content', flex: 'none' }}><CreatureSketch genes={Float32Array.from(x.genes)} width={120} /></div>}
                   <div>
                     <div class={css.sub} style={{ letterSpacing: '0.06em' }}>{english ? x.gloss : x.own}</div>
                     <b>{x.title}</b>
@@ -363,7 +363,7 @@ function SensesView() {
       {!living.length && <p class={css.sub}>No animals yet.</p>}
       {v && sp && (
         <>
-          <div style={{ background: '#e9e1cf', borderRadius: '8px', padding: '6px', width: 'fit-content', margin: '4px 0 8px' }}><CreatureSketch genes={sp.genes} width={200} seed={sp.id + 1} /></div>
+          <div style={{ background: '#e9e1cf', borderRadius: '8px', padding: '6px', width: 'fit-content', margin: '4px 0 8px' }}><CreatureSketch genes={sp.genes} width={200} /></div>
           <div class={css.article}>{v.text}</div>
           <div class={css.kv}>
             <span>finds its way by</span><b style={{ fontWeight: 400 }}>{v.mode === 'sight' ? 'sight' : v.mode === 'echo' ? 'echoes' : v.mode === 'heat' ? 'warmth' : 'the electric sense'}</b>

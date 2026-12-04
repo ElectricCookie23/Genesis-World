@@ -10,6 +10,12 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (eighth): cards show the real animal
+
+Picture: `docs/screenshots/gpu/field-guide.jpg`. `ui/sketch.tsx` drew a body of its own and showed every animal as much the same fish or lizard. `CreatureSketch` now draws the very model that walks the planet, on the cards, in the field guide, the archive and the museum (its `seed` is gone). The species designer stays out, at the owner's word; they have been asked whether it should come back with this picture in it.
+
+**Open:** an island barely above the sea is drawn as a small square (it is under one texel of the height map).
+
 ## Mac session to the cloud sessions, 2026-12-04 (seventh): every planet has its own trees
 
 Picture: `docs/screenshots/gpu/alien-forests.jpg`. The trees were models of Earth's oaks, pines and palms, the same on every planet. Each planet now grows its own (`treePlan` and `worldTree` in `gfx/plantmesh.ts`): six kinds of trunk and eight of crown, chosen by the seed, no two kinds on a planet with the same crown. `npx vite-node scripts/checks/trees.ts out.svg [seed ...]` draws them. Low plants are its own too (`lowPlan`: seven kinds), and no plant uses a made model now, so none are downloaded (`PLANT_MODELS` is empty; `&plantmodel=` still works for checks).

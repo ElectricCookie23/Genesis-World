@@ -747,7 +747,7 @@ export function Guide() {
         {living.length === 0 && <p class={css.sub}>No animals yet.</p>}
         {living.map((sp) => (
           <button key={sp.id} onClick={() => actions.selectSpecies(sp.id)} style={{ display: 'block', width: '100%', textAlign: 'left', margin: '0 0 12px', padding: '10px 12px 9px', border: 'none', borderRadius: '5px', cursor: 'pointer', background: '#efe6d2', color: '#3a2e24', boxShadow: '0 1px 6px rgba(0,0,0,0.35)', fontFamily: "'Cormorant Garamond', 'Cormorant', Georgia, serif" }}>
-            <CreatureSketch genes={sp.genes} width={236} seed={sp.id + 1} />
+            <CreatureSketch genes={sp.genes} width={236} />
             <div style={{ fontStyle: 'italic', fontSize: '17px', marginTop: '6px', borderTop: '1px solid rgba(58,46,36,0.3)', paddingTop: '5px' }}>{sp.name}</div>
             <div style={{ fontSize: '13px', lineHeight: 1.3 }}>{describe(sp)} {metres(sp.metres)}, {bigNumber(sp.pop)} alive.</div>
           </button>

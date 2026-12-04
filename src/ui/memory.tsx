@@ -67,7 +67,7 @@ function ArchiveView() {
           <div>
             <div class={css.goalTitle}><b style={{ fontSize: '22px' }}>{a.title}</b><span class={css.sub}>{a.label}</span></div>
             {a.hue !== undefined && <div style={{ height: '3px', background: hsl(a.hue), borderRadius: '2px', margin: '4px 0 8px' }} />}
-            {a.genes && <div style={{ background: '#e9e1cf', borderRadius: '8px', padding: '6px', margin: '6px 0', width: 'fit-content' }}><CreatureSketch genes={Float32Array.from(a.genes)} width={220} seed={a.ref.id + 1} /></div>}
+            {a.genes && <div style={{ background: '#e9e1cf', borderRadius: '8px', padding: '6px', margin: '6px 0', width: 'fit-content' }}><CreatureSketch genes={Float32Array.from(a.genes)} width={220} /></div>}
             <div class={css.kv} style={{ margin: '8px 0 10px' }}>
               {a.box.map((row) => <><span>{row.key}</span><b style={{ fontWeight: 400 }}><Pieces of={row.value} /></b></>)}
             </div>
