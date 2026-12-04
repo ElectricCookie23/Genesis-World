@@ -50,7 +50,7 @@ export const NUDGE_COST: Record<string, number> = {
 
 /** Ways Insight is earned (shown in the panel, so a player knows what is worth doing). */
 /** Oxygen at which the ozone layer shields the land in full (src/sim/plants.ts), and the share of land that must be green. */
-const OZONE = 0.11, GREEN_LAND = 0.1;
+const OZONE = 0.08, GREEN_LAND = 0.1;
 
 export const EARN = {
   start: 40,
@@ -160,6 +160,14 @@ export interface CampaignRecord {
   found?: string[];
 }
 
+/** Chapters with a long wait the player can skip through, for Insight: the moment the world is run to (a key of
+ *  BEFORE_HISTORY in src/shared/protocol.ts; the same skip the ages chooser makes). */
+export const FAST_FORWARD: Record<string, { mark: string; name: string; cost: number }> = {
+  green: { mark: 'first-land-plant', name: 'plants on land', cost: 20 },
+  ashore: { mark: 'first-steps', name: 'animals on land', cost: 25 },
+  fires: { mark: 'first-mind', name: 'a thinking animal', cost: 30 },
+};
+
 /** Bonus discoveries: goals that are not chapters, each paying once when the world reaches it. */
 export const DISCOVERIES: { id: string; title: string; reward: number }[] = [
   { id: 'wings', title: 'Take to the air', reward: 30 },
@@ -194,7 +202,7 @@ export function chapterProgress(ch: Chapter, stats: WorldStats, goals: Map<strin
     // Land plants cannot live until the air holds enough oxygen for an ozone layer (src/sim/plants.ts, capacity):
     // that wait is most of the chapter, so it is counted as the first part of the bar instead of a bar stuck at 0.
     const ox = stats.oxygen ?? 0;
-    const ozone = Math.max(0, Math.min(1, (ox - 0.05) / (OZONE - 0.05)));
+    const ozone = Math.max(0, Math.min(1, (ox - 0.02) / (OZONE - 0.02)));
     const c = Math.max(0, Math.min(1, stats.landCover / Math.max(0.05, 1 - stats.oceanFraction)));
     const done = c >= GREEN_LAND;
     const progress = done ? 1 : Math.min(0.99, 0.6 * ozone + 0.4 * Math.min(1, c / GREEN_LAND));
@@ -229,7 +237,8 @@ export function crisisFrom(events: (SimEvent | undefined)[], from: number, seen:
     const e = events[i];
     if (!e || seen.includes(e.id) || e.data?.byHand === 1) continue;
     const c = CRISES[e.type];
-    if (c) return { key: e.type, eventId: e.id, ...c };
+    // (a plague may be a sickness among wild animals or one in the towns: it is told in the event's own words)
+    if (c) return { key: e.type, eventId: e.id, ...c, ...(e.type === 'plague' && e.title ? { title: e.title, text: e.description || c.text } : {}) };
   }
   return null;
 }

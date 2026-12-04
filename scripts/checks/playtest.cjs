@@ -31,6 +31,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       if (c && !s.crisis && !s.campaignCard && !s.quiz) {
         for (const id of ['survey', 'lab', 'kit', 'probes', 'forecast', 'seedbank', 'beacon']) if (!(c.instruments || []).includes(id)) { g.actions.campaignBuy(id); }
         if (c.paperPrice && c.insight >= c.paperPrice + 60) g.actions.campaignPublish();
+        if (c.skip && !c.skip.going && c.insight >= c.skip.cost && Math.random() < 0.2) { info.skipped = c.skip.name; g.actions.campaignSkip(); }
         const want = { graphs: 'graphs', chronicle: 'chronicle', system: 'system', microscope: 'microscope', section: 'section', map: 'map', tree: 'tree', ground: 'ground', peoples: 'peoples' };
         const r = (c.requests || []).find((id) => want[id]);
         if (r && Math.random() < 0.3 && !window.__placeNudge) g.update({ panel: want[r] });

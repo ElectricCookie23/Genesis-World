@@ -34,11 +34,11 @@ describe('the campaign', () => {
     expect(chapterProgress(CHAPTERS[3]!, st, new Map([['ashore', { progress: 1, done: true, note: '' }]])).done).toBe(true);
     // green land: the ozone layer forming is the first part of the bar, then the land turning green
     const green = (oxygen: number, landCover: number) => chapterProgress(CHAPTERS[2]!, { stage: 'animals', oxygen, landCover, oceanFraction: 0.7 } as never, new Map());
-    expect(green(0.05, 0).progress).toBe(0);
-    expect(green(0.08, 0).progress).toBeCloseTo(0.3);
-    expect(green(0.08, 0).note).toMatch(/ozone/);
-    expect(green(0.11, 0.015).progress).toBeCloseTo(0.8);
-    expect(green(0.11, 0.035).done).toBe(true);
+    expect(green(0.02, 0).progress).toBe(0);
+    expect(green(0.05, 0).progress).toBeCloseTo(0.3);
+    expect(green(0.05, 0).note).toMatch(/ozone/);
+    expect(green(0.08, 0.015).progress).toBeCloseTo(0.8);
+    expect(green(0.08, 0.035).done).toBe(true);
   });
 
   it('keeps the world\'s own Insight a trickle, however fast it makes species', () => {

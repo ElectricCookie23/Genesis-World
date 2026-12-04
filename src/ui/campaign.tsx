@@ -33,6 +33,11 @@ export function CampaignHud() {
           {c.requests!.map((id) => { const r = REQUESTS.find((x) => x.id === id); return r ? <li key={id} title={r.how}><span>◇ {r.title}</span><em>+{r.reward * (c.instruments?.includes('lab') ? 2 : 1)}</em></li> : null; })}
         </ul>
       )}
+      {!finished && c.skip && (
+        <button class={css.campSkip} disabled={c.skip.going || c.skip.cost > c.insight} onClick={(e) => { e.stopPropagation(); actions.campaignSkip(); }} title="Run time flat out to that moment, as the ages chooser does">
+          {c.skip.going ? `⏩ skipping to ${c.skip.name}…` : `⏩ Skip to ${c.skip.name} · ${c.skip.cost} ◆`}
+        </button>
+      )}
       {!finished && (() => {
         // what the Insight in hand can buy now, so that it is spent rather than hoarded
         const inst = INSTRUMENTS.find((it) => it.chapter <= c.chapter && !c.instruments?.includes(it.id) && it.cost <= c.insight);

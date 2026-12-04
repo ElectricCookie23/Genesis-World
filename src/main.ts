@@ -32,7 +32,7 @@ import { newFires } from './game/fires';
 import { shareLink } from './game/share';
 import type { SlotInfo, UIState } from './ui/store';
 import { GOALS, emptyRecord, evaluateGoals, type GoalRecord } from './game/goals';
-import { CHAPTERS, DISCOVERIES, EARN, INSTRUMENTS, REQUESTS, STUCK_HELP, chapterProgress, crisisFrom, insightFromEvents, newCampaign, nextQuestion, nudgePrice, paperPrice, rankOf, scoreOf, starsFor, topUpRequests, upgradeCampaign, type CampaignRecord, type Looking } from './game/campaign';
+import { CHAPTERS, DISCOVERIES, EARN, FAST_FORWARD, INSTRUMENTS, REQUESTS, STUCK_HELP, chapterProgress, crisisFrom, insightFromEvents, newCampaign, nextQuestion, nudgePrice, paperPrice, rankOf, scoreOf, starsFor, topUpRequests, upgradeCampaign, type CampaignRecord, type Looking } from './game/campaign';
 import { SCIENCE } from './ui/learn';
 import { planFilm, shotAt, type Shot } from './game/film';
 import { vision } from './sim/senses';
@@ -310,11 +310,13 @@ async function boot(): Promise<void> {
     const p = state.stats ? chapterProgress(ch, state.stats, goalMap()) : { progress: 0, done: false, note: '' };
     const banked = !!camp.banked?.includes(camp.chapter);
     const score = scoreOf(camp);
+    const ff = FAST_FORWARD[ch.id], st = state.stats;
+    const skip = ff && st && !p.done && !banked && !st.reached?.includes(ff.mark) ? { name: ff.name, cost: ff.cost, going: st.skipTo === ff.mark } : null;
     update({ campaign: {
       chapter: camp.chapter, insight: camp.insight, earned: camp.earned, stars: [...camp.stars], progress: camp.chapter >= CHAPTERS.length || banked ? 1 : p.progress, note: banked ? 'already reached: the world got here first' : p.note,
       minHealth: camp.minHealth, studiedHere: camp.studiedHere, failed: camp.failed, briefed: camp.briefed, lastStars: state.campaign?.lastStars ?? 0, lastReward: state.campaign?.lastReward ?? 0,
       lastHealthy: state.campaign?.lastHealthy, lastStudied: state.campaign?.lastStudied, instruments: [...(camp.instruments ?? [])], requests: [...(camp.requests ?? [])], requestsDone: camp.requestsDone?.length ?? 0,
-      right: camp.right ?? 0, asked: camp.asked?.length ?? 0, discount: camp.discount ?? '', score, best: Math.max(camp.best ?? 0, score), rank: rankOf(score), banked: [...(camp.banked ?? [])], papers: [...(camp.papers ?? [])], paperPrice: paperPrice(camp), seedbankUsed: !!camp.seedbankUsed, found: [...(camp.found ?? [])], ...extra,
+      right: camp.right ?? 0, asked: camp.asked?.length ?? 0, discount: camp.discount ?? '', score, best: Math.max(camp.best ?? 0, score), rank: rankOf(score), banked: [...(camp.banked ?? [])], papers: [...(camp.papers ?? [])], paperPrice: paperPrice(camp), seedbankUsed: !!camp.seedbankUsed, found: [...(camp.found ?? [])], skip, ...extra,
     } });
   };
   const campaignTick = () => {
@@ -402,13 +404,13 @@ async function boot(): Promise<void> {
     const help = STUCK_HELP[ch.id];
     // (not while the air is still too thin for an ozone layer: no nudge makes land plants grow before it forms)
     const useless = ch.id === 'green' && (st.oxygen ?? 0) < 0.07;
-    if (help && !useless && stuckOffered !== camp.chapter && now - movedAt > 180000 && state.speedIndex > 0) {
+    if (help && !useless && st.skipTo == null && stuckOffered !== camp.chapter && now - movedAt > 180000 && state.speedIndex > 0) {
       stuckOffered = camp.chapter; camp.discount = help.tool; hold();
       update({ stuck: { tool: help.tool, says: help.says, price: nudgePrice(camp, help.tool) } });
       saveCamp(); showCamp(); return;
     }
     // a field question now and then
-    if (now - lastQuizAt > 240000 && now - lastCrisisAt > 30000) {
+    if (now - lastQuizAt > 240000 && now - lastCrisisAt > 30000 && st.skipTo == null) {
       const q = nextQuestion(camp);
       lastQuizAt = now;
       if (q) { camp.asked!.push(q.id); hold(); update({ quiz: { q, picked: -1 } }); saveCamp(); showCamp(); return; }
@@ -457,6 +459,14 @@ async function boot(): Promise<void> {
     const it = INSTRUMENTS.find((x) => x.id === id);
     if (!it || has(id) || it.cost > camp.insight || it.chapter > camp.chapter) return;
     spend(it.cost, it.name); camp.instruments!.push(id); saveCamp(); showCamp();
+  };
+  actions.campaignSkip = () => {
+    const ff = FAST_FORWARD[CHAPTERS[Math.min(camp.chapter, CHAPTERS.length - 1)]!.id];
+    const st = state.stats;
+    if (!ff || !st || st.skipTo != null || st.reached?.includes(ff.mark) || camp.insight < ff.cost) return;
+    spend(ff.cost, `skip to ${ff.name}`); saveCamp();
+    if (state.speedIndex === 0) setSpeed(6);
+    actions.skipTo(ff.mark); showCamp();
   };
   actions.campaignPublish = () => {
     const price = paperPrice(camp);

@@ -576,6 +576,8 @@
 .campReq li { display: flex; justify-content: space-between; gap: 6px; opacity: 0.82; line-height: 1.6; }
 .campReq em { font-style: normal; color: #9fe0ff; font-family: 'JetBrains Mono', monospace; }
 .campShop { display: block; margin-top: 6px; font-size: 11px; color: var(--accent); }
+.campSkip { display: block; width: 100%; margin-top: 6px; padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(233,201,141,0.4); background: var(--accent-soft); color: var(--accent); font: inherit; font-size: 11.5px; cursor: pointer; text-align: left; }
+.campSkip:disabled { opacity: 0.55; cursor: default; }
 .campScore { display: flex; gap: 14px; align-items: baseline; margin: 0 0 10px; font-size: 12.5px; }
 .quizRight { border-color: var(--good) !important; background: rgba(143, 227, 160, 0.12) !important; opacity: 1 !important; }
 .quizWrong { border-color: var(--bad) !important; background: rgba(255, 143, 122, 0.12) !important; opacity: 1 !important; }
