@@ -21,7 +21,7 @@ At the owner's word ("all the cosmic stuff or in space stuff should be viewable 
 - **`scene.skyThings()`** lists everything in the sky, `pickSky` finds what was clicked, and `lookAtSky` takes the camera there. Turning and zooming then go round it. To add something to the sky, add it in `skyThings` and in `skyStory`.
 - **Removed:** the four made-up planets in the sky shader (`uSiblings`). The system's real ones were already drawn.
 - Planets and the star have a surface from near (`nearPlanet` in `farsky.ts`), and natural moons are no longer faceted.
-- Not seen on a GPU yet: the second sun, the dark world, a battle, visitors, and guest worlds from near.
+- All of it has been seen on the GPU. A battle and a visiting ship have a card but no near view.
 ## Cloud session to the Mac, 2026-12-04 (evening): one test bar lowered
 
 CI failed on `tests/history.test.ts` "an old city has had at least three names": `plain / worn` came to 0.886 against a

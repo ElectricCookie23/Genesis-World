@@ -3,7 +3,7 @@
 // the dark world that passes through (E93), the collectors round the star (E80), and the wreckage that closes the
 // sky (E67). Nothing here changes the world: it is drawn from what the worker reports.
 import { AdditiveBlending, DoubleSide, InstancedBufferAttribute, Mesh, MeshBasicNodeMaterial, PlaneGeometry, SphereGeometry, Vector3 } from 'three/webgpu';
-import { atan, attribute, cameraPosition, cos, cross, dot, float, length, max, normalLocal, normalize, positionGeometry, sin, smoothstep, sqrt, uniform, uv, vec3 } from 'three/tsl';
+import { atan, attribute, cameraPosition, cos, cross, dot, float, length, max, mix, mx_fractal_noise_float, normalize, normalLocal, positionGeometry, sin, smoothstep, sqrt, uniform, uv, vec3 } from 'three/tsl';
 import { uSunDir, uTime } from '../common';
 import { Copies } from './packed';
 import { uLook } from './look';
@@ -88,7 +88,9 @@ export class SkyWorks {
       const material = new MeshBasicNodeMaterial();
       const lit = max(dot(normalLocal, uSunDir), 0);
       // (lit by this star as it goes by, as the moon is: quite black it could not be seen against the night)
-      material.colorNode = vec3(0.02, 0.02, 0.032).add(vec3(0.5, 0.47, 0.52).mul(vec3(uLook.star)).mul(lit.pow(0.8)).mul(0.75));
+      // its air froze and fell as snow long ago, and lies between black ridges
+      const rough: N = mx_fractal_noise_float((normalLocal as any).mul(3.4), 5, 2.2, 0.55);
+      material.colorNode = vec3(0.02, 0.02, 0.032).add(mix(vec3(0.07, 0.065, 0.09), vec3(0.36, 0.35, 0.42), smoothstep(-0.12, 0.3, rough)).mul(vec3(uLook.star)).mul(lit.pow(0.8)).mul(0.75));
       this.rogue = new Mesh(new SphereGeometry(1, 32, 20), material);
       this.rogue.visible = false;
       this.rogue.frustumCulled = false;

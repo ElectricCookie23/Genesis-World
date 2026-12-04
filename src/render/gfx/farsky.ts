@@ -177,7 +177,7 @@ export class FarSky {
     const V: N = normalize(cameraPosition.sub(positionWorld)), rim: N = pow(float(1).sub(max(dot(normalWorld, V), 0)), 3);
     const day: N = smoothstep(-0.15, 0.3, dot(normalWorld, uSunDir));
     // its own towns, on its night side
-    const towns: N = step(0.82, hash(floor((vec2 as any)(uv().x.mul(150), uv().y.mul(75))))).mul(smoothstep(0.12, 0.3, land)).mul(float(1).sub(day));
+    const towns: N = step(0.7, hash(floor((vec2 as any)(uv().x.mul(700), uv().y.mul(350))))).mul(smoothstep(0.1, 0.35, mx_fractal_noise_float(p.mul(5), 2, 2.1, 0.5))).mul(smoothstep(0.02, 0.12, land)).mul(float(1).sub(day));
     material.colorNode = face.mul(this.lit()).add(tint(hue.add(0.5), 0.3, 0.6).mul(rim).mul(day.mul(0.9).add(0.06))).add(vec3(1.3, 0.9, 0.5).mul(towns).mul(0.5));
     const mesh = new Mesh(new SphereGeometry(1, 48, 32), material);
     mesh.userData.seed = i * 13.7 + 3;
