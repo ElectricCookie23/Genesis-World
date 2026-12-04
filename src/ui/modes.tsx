@@ -8,7 +8,7 @@ import { actions, togglePanel, update, useStore, type Mode, type Reading, type T
 import { TOOL_GROUPS, TOOL_MARK } from './panels';
 import { bigNumber, formatYear } from './format';
 import { years } from './words';
-import { FIGURE_HELP, SCIENCE } from './learn';
+import { FIGURE_HELP, SCIENCE, eventScience } from './learn';
 import css from './ui.module.css';
 
 export const GAME_NAME = 'Exo Planet Simulator';
@@ -87,11 +87,12 @@ export function EventFeed() {
   const left = s.panel !== 'none';
   return (
     <div class={`${css.feed} ${left ? css.feedLeft : ''}`} aria-label="Great events">
-      {s.feed.slice(0, left || s.mobile ? 1 : 4).map((f) => (
+      {s.feed.slice(0, left || s.mobile ? 1 : 4).map((f, i) => (
         <div class={`${css.panel} ${css.feedCard} ${f.kind === 'age' ? css.feedAge : ''} ${(s.events[f.eventId]?.type ?? '').startsWith('climate-') ? css.feedClimate : ''}`} key={f.key}>
           <div class={css.feedKick}>{f.kind === 'age' ? 'A NEW AGE' : (s.events[f.eventId]?.type ?? '').startsWith('climate-') ? 'CLIMATE' : 'GREAT EVENT'} · {formatYear(f.year).toUpperCase()}</div>
           <b>{f.title}</b>
           {f.text && <p>{f.text}</p>}
+          {(() => { const e = s.events[f.eventId]; const sci = e ? eventScience(e.type, e.data?.key) : undefined; return sci && i === 0 ? <div class={`${css.learn} ${css.feedLearn}`}><span class={css.learnKick}>WHY IT MATTERS</span>{sci}</div> : null; })()}
           <div class={css.feedActions}>
             {f.eventId >= 0 && <button class={css.link} onClick={() => update({ whyEvent: f.eventId })}>why it happened</button>}
             {f.eventId >= 0 && s.events[f.eventId] && s.events[f.eventId]!.cellId >= 0 && <button class={css.link} onClick={() => actions.flyToCell(s.events[f.eventId]!.cellId)}>go there</button>}

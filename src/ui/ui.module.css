@@ -522,3 +522,4 @@
 .tourNext { background: var(--accent); color: #1a1408; border-color: var(--accent); font-weight: 600; }
 .tourNext:hover { background: #f3d8a6; }
 @media (prefers-reduced-motion: reduce) { .tourRing, .tourCard, .tourDim, .now { transition: none; animation: none; } }
+.feedLearn { font-size: 11.5px; margin: 6px 0 2px; padding: 5px 8px 6px; }

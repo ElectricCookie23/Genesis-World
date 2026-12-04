@@ -78,3 +78,49 @@ export function stageNote(stage: string, settlements: number, era: number, indus
     default: return { name: 'A living world', now: 'Animals have evolved. Each species competes, migrates and adapts. When conditions change, some branch into new species and others die out.', watch: 'The number of species, the tree of life (T), and extinctions in the feed.', try: 'Click an animal to follow it, or Experiments › Sky: send a meteor and watch who survives.' };
   }
 }
+
+/** Why a great event matters, in one or two sentences, with Earth's own case: by milestone key or by event type. */
+const EVENT_SCIENCE: Record<string, string> = {
+  'first-life': 'Life began on Earth at least 3.5 billion years ago, probably at warm vents or in shallow pools, where chemistry could copy itself.',
+  'first-land-plant': 'Plants moved onto land on Earth about 470 million years ago. Their roots broke rock into soil and made room for land animals.',
+  'first-forest': 'Earth\'s first forests, about 385 million years ago, drew so much carbon from the air that the climate cooled.',
+  'first-steps': 'On Earth, fish with sturdy fins crawled ashore about 375 million years ago (Tiktaalik is one). Every land animal descends from them.',
+  'first-flight': 'Flight evolved separately four times on Earth: insects, pterosaurs, birds and bats. The same need, the same answer: convergent evolution.',
+  'first-eye': 'Eyes evolved many times on Earth, from simple light-sensitive spots. Once some animals could see, hunting and hiding changed for all of them.',
+  'first-warm': 'Warm-blooded animals burn more food but stay active in the cold. On Earth, mammals and birds both found this answer.',
+  'first-hunter': 'Predators keep plant-eaters in check, and an arms race begins: speed, armour and senses on both sides.',
+  'first-armor': 'Shells and armour appear when hunters do. On Earth, hard shells spread quickly in the Cambrian, about 540 million years ago.',
+  'first-giant': 'Giants need plenty of food and oxygen. On Earth, the largest land animals, sauropods, lived when oxygen and plant growth allowed it.',
+  'first-mind': 'Large brains are costly; they pay off for social animals that must remember, plan and cooperate.',
+  'first-fire': 'Controlling fire let early humans cook food, which releases more energy from it, and keep predators away. It began at least a million years ago.',
+  'first-village': 'Settling in one place followed farming on Earth, about 10,000 years ago in several regions at once.',
+  'first-farm': 'Farming produces more food per area than gathering, so populations grow and can stay in one place.',
+  'first-city': 'Cities need a surplus of food. With it, some people can specialise: in crafts, trade, writing and government.',
+  'space-age': 'Reaching orbit takes about 9.4 km/s of speed. Earth\'s first satellite, Sputnik 1, went up in 1957.',
+  'return-sea': 'Some land animals returned to the sea. On Earth, whales descend from land mammals that went back to the water about 50 million years ago.',
+  'mass-extinction': 'Earth has had five great mass extinctions. Each was followed by a burst of new species filling the empty roles.',
+  'oxygen': 'On Earth the Great Oxidation Event, about 2.4 billion years ago, was caused by algae. Oxygen poisoned much older life but made complex animals possible.',
+  'snowball': 'Earth froze over almost completely at least twice, about 700 and 650 million years ago. Volcanic carbon dioxide slowly warmed it again.',
+  'supercontinent': 'Continents drift a few centimetres a year. Earth\'s last supercontinent, Pangaea, formed about 335 million years ago and broke up from about 200 million.',
+  'volcanic-winter': 'Large eruptions put sulphur into the high air and cool the world for a few years, as Tambora did in 1815.',
+  'impact-winter': 'An impact throws dust and soot around the world and blocks the sunlight, as at the end of the age of dinosaurs.',
+  'speciation': 'When populations are cut off from each other, they drift and adapt apart until they can no longer interbreed: new species.',
+  'sun-brightens': 'Stars like the Sun grow brighter as they age, about 10% every billion years. In time this ends liquid water on their planets.',
+  'supernova': 'A nearby exploding star can strip the ozone layer with radiation. One may have struck Earth about 2.6 million years ago.',
+  'ice-age-end': 'Ice ages end when orbital cycles bring stronger summer sunlight to the poles, and the melting feeds on itself.',
+  'warming': 'More greenhouse gas holds in more heat. Earth has warmed about 1.2 °C since 1850, mostly from burning fossil fuels.',
+  'sea-rise': 'Seas rise as ice on land melts and as warming water expands.',
+  'nuclear-war': 'A nuclear war would burn cities and loft soot that could cool the world for years: a "nuclear winter".',
+  'plague': 'Diseases spread fastest where hosts are crowded and well connected, along trade routes and in cities.',
+  'last-border': 'International unions, from federations to the European Union, show countries can join by treaty rather than by force.',
+  'climate-heat': 'Heatwaves are now several times more likely on Earth than in 1900, because of warming.',
+  'climate-drought': 'A warmer atmosphere draws more water from soil and plants, so droughts grow harsher.',
+  'climate-flood': 'Warm air holds about 7% more water for each degree, so heavy rain grows heavier.',
+  'climate-surge': 'Higher seas and stronger storms push storm surges farther inland.',
+  'climate-fire': 'Heat and drought dry the land out, so fire seasons grow longer and fires larger.',
+  'climate-famine': 'When harvests fail in many places at once, food runs short. Warming makes such years more likely.',
+};
+
+export function eventScience(type: string, key?: string | number): string | undefined {
+  return (typeof key === 'string' ? EVENT_SCIENCE[key] : undefined) ?? EVENT_SCIENCE[type];
+}
