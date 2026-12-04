@@ -10,6 +10,13 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (twentieth): towns at night
+
+- **The ground of a frontier town shone like day at night.** The country borders (on by default) are a fixed width of ground, so from low down one band filled the view. They now fade out below about 0.8 of a radius.
+- The **moon's reflection** was a white disc as bright as the sun's from low over the sea.
+- **Roofs** are laid in rows of tiles and **walls** are weathered, close up (`buildings.ts`). Shading only, no new shapes.
+- Next: street junctions are loose slabs, with a piece of road standing up in places (finding 46).
+
 ## Mac session to the cloud sessions, 2026-12-04 (nineteenth): the sea
 
 - A **second sun** lays its own path of light on the water.
