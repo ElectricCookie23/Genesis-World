@@ -4,8 +4,12 @@
 // has arrived, new sea floor forms at a ridge and joins the plate that left.
 import { nearestCell, type World } from './world';
 
-/** Angle between neighbouring cells of the fine grid, in radians (about one cell). */
-const CELL = 0.016;
+/**
+ * How far a plate steps at a time, in cells. (It stepped a fixed angle, less than the way from one cell to the next: each time
+ * some of a continent moved and the rest stayed where it was, and it was drawn out like dough. And two cells at a time is half as
+ * many roundings to the grid, each of which frays an edge.)
+ */
+const STRIDE = 2;
 /** Depth of new sea floor at a ridge, and of old abyssal floor (km). */
 const RIDGE = -2.6;
 const ABYSS = -4.6;
@@ -26,7 +30,7 @@ export interface DriftResult {
 export function driftPlatesMoving(world: World, years: number): DriftResult {
   const { grid, elevation, plates, plate } = world;
   const { pos, count } = grid;
-  const my = years / 1e6;
+  const my = years / 1e6, CELL = STRIDE * 1.0746 * Math.sqrt((4 * Math.PI) / count);
   const steps = new Float32Array(plates.length);
   let any = false;
   for (let p = 0; p < plates.length; p++) {
@@ -41,16 +45,15 @@ export function driftPlatesMoving(world: World, years: number): DriftResult {
   const nextPlate = new Int32Array(count).fill(-1);
   // how much crust has piled onto each cell from a second plate
   const pile = new Float32Array(count);
+  /** The cell that plate p's motion, taken `way` (1 forward, -1 back), carries cell i to. */
+  const carried = (i: number, p: number, way: number): number => {
+    const pl = plates[p]!, a = steps[p]! * way, x = pos[i * 3]!, y = pos[i * 3 + 1]!, z = pos[i * 3 + 2]!;
+    const c = Math.cos(a), s = Math.sin(a), d = (pl.ax * x + pl.ay * y + pl.az * z) * (1 - c);
+    return nearestCell(grid, x * c + (pl.ay * z - pl.az * y) * s + pl.ax * d, y * c + (pl.az * x - pl.ax * z) * s + pl.ay * d, z * c + (pl.ax * y - pl.ay * x) * s + pl.az * d, i);
+  };
   for (let i = 0; i < count; i++) {
     const p = plate[i]!;
-    const a = steps[p]!;
-    let j = i;
-    if (a !== 0) {
-      const pl = plates[p]!;
-      const x = pos[i * 3]!, y = pos[i * 3 + 1]!, z = pos[i * 3 + 2]!;
-      const c = Math.cos(a), s = Math.sin(a), d = (pl.ax * x + pl.ay * y + pl.az * z) * (1 - c);
-      j = nearestCell(grid, x * c + (pl.ay * z - pl.az * y) * s + pl.ax * d, y * c + (pl.az * x - pl.ax * z) * s + pl.ay * d, z * c + (pl.ax * y - pl.ay * x) * s + pl.az * d, i);
-    }
+    const j = steps[p] !== 0 ? carried(i, p, 1) : i;
     const e = elevation[i]!;
     const here = nextPlate[j]!;
     if (here < 0) { nextPlate[j] = p; nextElev[j] = e; continue; }
@@ -67,6 +70,20 @@ export function driftPlatesMoving(world: World, years: number): DriftResult {
     // crust is thickened where continents meet; where sea floor dives under land, a volcanic range is fed
     pile[j] += loser > -0.6 ? 0.22 : 0.05;
   }
+  // The grid is not perfectly even, so here and there inside a moving plate no cell lands. What belongs there is found by
+  // looking back along the plate's way. (Taken for gaps between plates, these became ocean floor: in seventy million years
+  // every continent was cut into strips, like a comb.)
+  const missed: [number, number, number][] = [];
+  for (let j = 0; j < count; j++) {
+    if (nextPlate[j]! >= 0) continue;
+    for (let k = -1; k < grid.ncount[j]!; k++) {
+      const p = k < 0 ? plate[j]! : nextPlate[grid.neighbors[j * 6 + k]!]!;
+      if (p < 0) continue;
+      const from = steps[p] !== 0 ? carried(j, p, -1) : j;
+      if (plate[from] === p) { missed.push([j, p, elevation[from]!]); break; }
+    }
+  }
+  for (const [j, p, e] of missed) { nextPlate[j] = p; nextElev[j] = e; }
   for (let j = 0; j < count; j++) {
     if (nextPlate[j]! < 0) {
       // a gap opened behind a departing plate: fresh floor wells up and stays with the plate that was here
@@ -79,6 +96,22 @@ export function driftPlatesMoving(world: World, years: number): DriftResult {
       nextElev[j] = base + pile[j]! * Math.max(0, 1 - base / 7.5);
     }
   }
+  // What is left of one plate in the midst of another is welded to it: a lone cell, or a strip one cell wide, goes with the
+  // plate that holds most of its neighbours. (Left to follow its old plate, the crust of two continents that met went on
+  // through each other, finger between finger. A pit of sea floor caught in the weld is closed as well.)
+  const held = new Map<number, number>(), joins: [number, number][] = [];
+  for (let j = 0; j < count; j++) {
+    held.clear();
+    let land = 0, high = 0;
+    for (let k = 0; k < grid.ncount[j]!; k++) {
+      const nb = grid.neighbors[j * 6 + k]!, q = nextPlate[nb]!;
+      held.set(q, (held.get(q) ?? 0) + 1);
+      if (nextElev[nb]! > -0.4) { land++; high += nextElev[nb]!; }
+    }
+    for (const [q, n] of held) if (q !== nextPlate[j] && n >= 4) joins.push([j, q]);
+    if (land >= 5 && nextElev[j]! < -1) nextElev[j] = (high / land) * 0.6;
+  }
+  for (const [j, q] of joins) nextPlate[j] = q;
   // young ridge floor sinks toward the abyss as it ages; spread the uplift of collisions a little so ranges have foothills
   for (let j = 0; j < count; j++) {
     let e = nextElev[j]!;
