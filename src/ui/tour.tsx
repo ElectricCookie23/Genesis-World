@@ -91,9 +91,21 @@ export function NowCard() {
   const st = s.stats;
   if (!st) return null;
   const note = stageNote(st.stage, st.settlements, st.topEra ?? 0, !!(s.industry && s.industry.launchedAt >= 0));
-  const fold = (open: boolean) => { try { localStorage.setItem('genesis:now', open ? '1' : '0'); } catch { /* (no storage) */ } update({ nowOpen: open }); };
+  // It opens by itself when the world reaches a new stage and folds to its line again after twenty seconds, so that
+  // it does not stand over the planet for good; a click pins it open (or shut).
+  const [fresh, setFresh] = useState('');
+  useEffect(() => {
+    let seen = '';
+    try { seen = localStorage.getItem('genesis:nowstage') ?? ''; } catch { /* (no storage) */ }
+    if (seen === note.name) return;
+    try { localStorage.setItem('genesis:nowstage', note.name); } catch { /* (no storage) */ }
+    setFresh(note.name);
+    const t = window.setTimeout(() => setFresh(''), 20000);
+    return () => window.clearTimeout(t);
+  }, [note.name]);
+  const fold = (open: boolean) => { try { localStorage.setItem('genesis:now', open ? '1' : '0'); } catch { /* (no storage) */ } setFresh(''); update({ nowOpen: open }); };
   // (folded to its line while an experiment card stands below it, so that the two do not crowd the corner)
-  const open = s.nowOpen && !s.trials.length;
+  const open = (s.nowOpen || fresh === note.name) && !s.trials.length;
   return (
     <section class={`${css.panel} ${css.now}`} aria-label="What is happening now" data-tour="now">
       <button class={css.nowHead} onClick={() => fold(!open)} aria-expanded={open}>

@@ -243,7 +243,7 @@ async function boot(): Promise<void> {
   };
   actions.endTour = () => {
     store.set('genesis:toured', '1');
-    update({ tour: -1, nowOpen: true });
+    update({ tour: -1 });
     if (tourHeld > 0 && state.speedIndex === 0) setSpeed(tourHeld);
     tourHeld = -1;
     if (state.mode === 'experiment') update({ panel: 'tools' });

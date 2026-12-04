@@ -250,7 +250,7 @@ export const state: UIState = {
   hintStep: 0,
   tour: -1,
   predict: null,
-  nowOpen: (() => { try { return localStorage.getItem('genesis:now') !== '0'; } catch { return true; } })(),
+  nowOpen: (() => { try { return localStorage.getItem('genesis:now') === '1'; } catch { return true; } })(),
   mobile: false,
   quality: 'high',
   musicVolume: 0.6,
