@@ -291,7 +291,7 @@ async function boot(): Promise<void> {
   const saveCamp = () => { camp.best = Math.max(camp.best ?? 0, scoreOf(camp)); store.set(campaignKey, JSON.stringify(camp)); };
   let popKey = 0, lastTick = performance.now(), lastCrisisAt = -1e9, crisisFrom0 = -1, campHeld = -1;
   // (a chapter that has not moved for three minutes of play brings the field team's suggestion; a question every four)
-  let bestProg = 0, movedAt = performance.now(), stuckOffered = -1, lastQuizAt = performance.now();
+  let bestProg = 0, movedAt = performance.now(), stuckAt = -1e9, lastQuizAt = performance.now();
   let outcome: { at: number; species: number; health: number; title: string } | null = null;
   const has = (id: string) => !!camp.instruments?.includes(id);
   const pop = (n: number, why: string) => {
@@ -394,7 +394,7 @@ async function boot(): Promise<void> {
       const reward = EARN.chapter + EARN.star * stars;
       camp.stars[camp.chapter] = stars; camp.insight += reward; camp.earned += reward;
       camp.chapter++; camp.minHealth = 1; camp.studiedHere = 0; camp.nudges = 0; camp.discount = undefined;
-      bestProg = 0; movedAt = now; stuckOffered = -1;
+      bestProg = 0; movedAt = now; stuckAt = -1e9;
       hold(); saveCamp();
       showCamp({ lastStars: stars, lastReward: reward, lastHealthy, lastStudied });
       update({ campaignCard: camp.chapter >= CHAPTERS.length ? 'end' : 'done' });
@@ -405,8 +405,8 @@ async function boot(): Promise<void> {
     const help = STUCK_HELP[ch.id];
     // (not while the air is still too thin for an ozone layer: no nudge makes land plants grow before it forms)
     const useless = ch.id === 'green' && (st.oxygen ?? 0) < 0.07;
-    if (help && !useless && st.skipTo == null && stuckOffered !== camp.chapter && now - movedAt > 180000 && state.speedIndex > 0) {
-      stuckOffered = camp.chapter; camp.discount = help.tool; hold();
+    if (help && !useless && st.skipTo == null && now - stuckAt > 300000 && now - movedAt > 180000 && state.speedIndex > 0) {
+      stuckAt = now; camp.discount = help.tool; hold();
       update({ stuck: { tool: help.tool, says: help.says, price: nudgePrice(camp, help.tool) } });
       saveCamp(); showCamp(); return;
     }

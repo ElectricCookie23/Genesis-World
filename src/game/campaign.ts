@@ -32,7 +32,7 @@ export const CHAPTERS: Chapter[] = [
   { id: 'breath', title: 'A breath of oxygen', brief: 'Some microbes learn to make food from sunlight, and give off oxygen as waste. On Earth this filled the air over hundreds of millions of years: the Great Oxidation Event, 2.4 billion years ago.', objective: 'Algae fill the seas, or oxygen reaches 5% of the air.', helps: 'Speed up time. Warmer, wetter worlds grow algae faster.', unlocks: ['Environmental'] },
   { id: 'green', title: 'Green land', brief: 'With oxygen comes an ozone layer that blocks harsh ultraviolet light, and plants can live on dry land. Their roots break rock into soil.', objective: 'The ozone layer forms, then a tenth of the land is green.', helps: 'Run time fast while the sea\'s algae fill the air with oxygen. Once the ozone layer is up, seed life or make land bloom; avoid freezing the world.', unlocks: ['Geological'] },
   { id: 'ashore', title: 'Out of the water', brief: 'Animals follow the plants ashore. On Earth, fish with sturdy fins crawled onto land about 375 million years ago, and every land animal descends from them.', objective: 'An animal spends most of its life on land.', helps: 'Lower the sea to give shallow-water animals more shore; plants on land feed the first land animals.', unlocks: [] },
-  { id: 'crowd', title: 'A crowded world', brief: 'Species split when populations are cut off from one another by seas, mountains or climate. Many separate habitats make many species.', objective: '40 kinds of animal alive at once.', helps: 'Raise mountains or sink land to split habitats. Disasters set evolution back, but survivors fill the gaps.', unlocks: ['Astronomical'] },
+  { id: 'crowd', title: 'A crowded world', brief: 'Species split when populations are cut off from one another by seas, mountains or climate. Many separate habitats make many species.', objective: '42 kinds of animal alive at once.', helps: 'Raise mountains or sink land to split habitats. Disasters set evolution back, but survivors fill the gaps.', unlocks: ['Astronomical'] },
   { id: 'fires', title: 'Minds and fire', brief: 'Large brains cost a lot of energy and pay off for social animals that must remember, plan and cooperate. One such species learns to keep a fire and stay in one place.', objective: 'A thinking species founds its first settlement.', helps: 'Keep the world stable: crises wipe out the large, slow-breeding animals that minds evolve in.', unlocks: [] },
   { id: 'city', title: 'A city', brief: 'Farming makes more food than gathering, so some can stop farming and become builders, traders and record-keepers. Villages become towns, and towns become cities.', objective: 'One settlement grows into a city.', helps: 'Good harvests help: Make it bloom near the settlements. Droughts and plagues hold them back.', unlocks: ['Cosmic'] },
   { id: 'nations', title: 'A world of nations', brief: 'Towns join into countries, with borders, rulers, trade and war. Ideas and inventions travel along trade routes.', objective: '10 nations at once.', helps: 'Time and room: a people spread over many coasts and valleys forms many countries.', unlocks: [] },
@@ -51,6 +51,8 @@ export const NUDGE_COST: Record<string, number> = {
 /** Ways Insight is earned (shown in the panel, so a player knows what is worth doing). */
 /** Oxygen at which the ozone layer shields the land in full (src/sim/plants.ts), and the share of land that must be green. */
 const OZONE = 0.08, GREEN_LAND = 0.1;
+/** Kinds of animal alive at once for 'A crowded world': a world left alone settles at about forty (the Experiments goal asks for fifty). */
+const CROWD = 42;
 
 export const EARN = {
   start: 40,
@@ -210,6 +212,10 @@ export function chapterProgress(ch: Chapter, stats: WorldStats, goals: Map<strin
       ? `ozone layer ${Math.round(ozone * 100)}% formed: the land is still burned by ultraviolet light`
       : `${Math.round(c * 100)}% of the land is green`;
     return { progress, done, note };
+  }
+  if (ch.id === 'crowd') {
+    const n = stats.livingSpecies;
+    return { progress: Math.min(1, n / CROWD), done: n >= CROWD, note: `${n} of ${CROWD} kinds alive now` };
   }
   const g = goals.get(ch.id);
   return g ?? { progress: 0, done: false, note: '' };
