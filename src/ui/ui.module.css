@@ -20,23 +20,23 @@
 @property --e-learn { syntax: '<color>'; inherits: true; initial-value: #d4ae57; }
 :global(:root) { transition: --e-ground 4s ease, --e-ink 4s ease, --e-accent 4s ease, --e-learn 4s ease; }
 /* bare rock: basalt, lava and sulphur */
-:global(:root[data-epoch='rock']) { --e-ground: #07090e; --e-ink: #e5e4e2; --e-accent: #e29b8b; --e-learn: #d4ae57; }
+:global(:root[data-epoch='rock']) { --e-ground: #06080c; --e-ink: #f2f0ea; --e-accent: #ff7a3d; --e-learn: #ffd166; }
 /* microbial mats: the blue-green of the first makers of oxygen, and the red of the iron it rusted */
-:global(:root[data-epoch='mats']) { --e-ground: #07090e; --e-ink: #e5e4e2; --e-accent: #a5bba7; --e-learn: #e29b8b; }
+:global(:root[data-epoch='mats']) { --e-ground: #06080c; --e-ink: #f2f0ea; --e-accent: #3ee0c5; --e-learn: #ff8a5c; }
 /* the first oxygen: chlorophyll and open sea */
-:global(:root[data-epoch='bloom']) { --e-ground: #07090e; --e-ink: #e5e4e2; --e-accent: #9cc3b4; --e-learn: #d4ae57; }
+:global(:root[data-epoch='bloom']) { --e-ground: #06080c; --e-ink: #f2f0ea; --e-accent: #5bf0a0; --e-learn: #ffd166; }
 /* wild life on land: pollen and leaf */
-:global(:root[data-epoch='wild']) { --e-ground: #07090e; --e-ink: #e5e4e2; --e-accent: #d4ae57; --e-learn: #a5bba7; }
+:global(:root[data-epoch='wild']) { --e-ground: #06080c; --e-ink: #f2f0ea; --e-accent: #ffc93c; --e-learn: #5bf0a0; }
 /* camps and first fields: firelight, and the red ochre of the first marks */
-:global(:root[data-epoch='camps']) { --e-ground: #07090e; --e-ink: #e5e4e2; --e-accent: #e0a97a; --e-learn: #a5bba7; }
+:global(:root[data-epoch='camps']) { --e-ground: #06080c; --e-ink: #f2f0ea; --e-accent: #ff9447; --e-learn: #ffd9a0; }
 /* kilns, walls and sails: bronze and lapis */
-:global(:root[data-epoch='kilns']) { --e-ground: #07090e; --e-ink: #e5e4e2; --e-accent: #c9a36a; --e-learn: #9cb3d4; }
+:global(:root[data-epoch='kilns']) { --e-ground: #06080c; --e-ink: #f2f0ea; --e-accent: #f0b23c; --e-learn: #6fb8ff; }
 /* the printing press: paper, and the printer's red */
-:global(:root[data-epoch='press']) { --e-ground: #07090e; --e-ink: #e5e4e2; --e-accent: #e5e4e2; --e-learn: #e29b8b; }
+:global(:root[data-epoch='press']) { --e-ground: #06080c; --e-ink: #f2f0ea; --e-accent: #ff5a4e; --e-learn: #f2f0ea; }
 /* engines and signals: sodium lamps and steel */
-:global(:root[data-epoch='engines']) { --e-ground: #07090e; --e-ink: #e5e4e2; --e-accent: #d4ae57; --e-learn: #9cb3d4; }
+:global(:root[data-epoch='engines']) { --e-ground: #06080c; --e-ink: #f2f0ea; --e-accent: #ffc23d; --e-learn: #6fb8ff; }
 /* orbit and beyond: spacecraft orange, and the blue of the planet seen from above */
-:global(:root[data-epoch='orbit']) { --e-ground: #07090e; --e-ink: #e5e4e2; --e-accent: #bbaad9; --e-learn: #d4ae57; }
+:global(:root[data-epoch='orbit']) { --e-ground: #06080c; --e-ink: #f2f0ea; --e-accent: #7fb4ff; --e-learn: #ffb347; }
 @media (prefers-reduced-motion: reduce) { :global(:root) { transition: none; } }
 
 .root {
@@ -651,12 +651,6 @@
 .rail button { position: relative; }
 .railBadge { position: absolute; top: 6px; right: 22px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 999px;
   background: var(--learn); color: var(--on-accent); font: 600 10.5px/16px var(--face); font-style: normal; text-align: center; letter-spacing: 0; }
-.newIdea { all: unset; cursor: pointer; position: fixed; top: calc(var(--strip) + 14px); left: 0; right: 0; margin: 0 auto; width: fit-content; z-index: 30;
-  display: flex; align-items: baseline; gap: 10px; padding: 9px 18px; border-radius: 999px; background: rgb(9 11 17 / 0.9);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--learn) 55%, transparent); animation: riseIn 0.5s ease both; }
-.newIdea span { font: 500 10.5px var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--learn); }
-.newIdea b { font: 600 14px var(--face); color: var(--ink-strong); }
-.newIdea:hover { background: rgb(14 17 25 / 0.95); }
 .quizBox { margin: 0 0 14px; padding: 12px 14px; border-radius: var(--r-panel); background: var(--learn-soft); }
 .quizBox h3 { margin: 4px 0 8px; font-size: 15px; font-weight: 600; color: var(--ink-strong); }
 .quizKick { font: 500 10.5px var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--learn); }
@@ -708,3 +702,75 @@
 .side::before { content: ''; position: absolute; right: -34px; bottom: -34px; width: 230px; height: 230px; pointer-events: none; z-index: 0;
   background: var(--accent); -webkit-mask: var(--mark) center / contain no-repeat; mask: var(--mark) center / contain no-repeat; opacity: 0.06; }
 .side > * { position: relative; z-index: 1; }
+
+/* ==== the survey HUD (2026-12-04, at the owner's word: "No Man's Sky, Death Stranding, exploration, bold, with
+   personality"): a field survey's instruments. Heavy Futura capitals (Jost is a Futura), saturated stage colours on
+   near-black and a warm white, solid headings with hazard stripes, chamfered buttons, numbered entries, and a banner
+   when something is discovered. These rules come last and win over the quieter ones above. */
+.root { --gold: var(--accent); --dark: #06080c;
+  --chamfer: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+  --stripes: repeating-linear-gradient(-45deg, var(--accent) 0 2px, transparent 2px 7px); }
+/* the strip */
+.title { font-weight: 700; letter-spacing: 0.2em; font-size: 12px; }
+.title::before { content: ''; display: block; width: 22px; height: 3px; margin-bottom: 5px; background: var(--accent); }
+.year { font-weight: 600; font-size: 25px; letter-spacing: 0.03em; }
+.stats > span { font-weight: 700; letter-spacing: 0.16em; }
+.stats b { font-weight: 600; font-size: 18px; }
+/* panels: a solid heading, and hazard stripes running from it to the cross */
+.head { padding: 12px 14px 10px; }
+.head h2 { background: var(--accent); color: var(--dark); font-weight: 700; letter-spacing: 0.14em; font-size: 14.5px; padding: 8px 30px 8px 16px; text-shadow: none; }
+.head::after { height: 9px; margin: 0 10px; opacity: 0.55; background: var(--stripes); animation: none; }
+.side { background-color: rgb(6 8 12 / 0.94); }
+.side h3, .note h3 { font-family: var(--display); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; font-size: 15px; }
+/* the rail: the chosen one is filled */
+.railGroup > button.active, .railItem > button.active { background: var(--accent); color: var(--dark); text-shadow: none; }
+.railGroup > button.active svg, .railItem > button.active svg { color: var(--dark); }
+.railGroup > button, .railItem > button { font-weight: 700; }
+/* buttons: chamfered, the one that moves you on is solid */
+.tourBtn { border-radius: 0; clip-path: var(--chamfer); border: 0; box-shadow: inset 0 0 0 1px var(--accent); font-weight: 700; padding: 9px 20px; }
+.tourNext { background: var(--accent); color: var(--dark); box-shadow: none; }
+.tourNext:hover { background: color-mix(in oklab, var(--accent), #fff 18%); }
+.btn { border-radius: 0; clip-path: var(--chamfer); }
+.modeButton { border-radius: 0; clip-path: var(--chamfer); }
+/* kickers and labels: heavier, in the stage's colour */
+.welcomeKicker, .campKick, .learnKick, .quizKick, .feedKick, .narration small { font-weight: 700; }
+.welcome h1 { font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; font-size: clamp(28px, 2.8vw, 36px); }
+.welcomeChoice b { font-weight: 700; }
+/* the great moment: a discovery, said big */
+.toast h1 { font: 700 clamp(34px, 5.6vw, 64px)/1.02 var(--display); text-transform: uppercase; letter-spacing: 0.04em; }
+.toast .k { font: 700 12px var(--display); letter-spacing: 0.3em; text-transform: uppercase; }
+.toast .k::before, .toast .k::after { height: 7px; width: 70px; background: var(--stripes); opacity: 0.8; }
+/* a discovery banner when an idea is learnt (NewIdea in notebook.tsx) */
+.newIdea { all: unset; cursor: pointer; position: fixed; top: calc(var(--strip) + 16px); left: 0; right: 0; margin: 0 auto; width: min(460px, 70vw); z-index: 30;
+  display: grid; grid-template-columns: 6px 1fr auto; column-gap: 14px; align-items: center; padding: 12px 16px 12px 0; box-sizing: border-box; overflow: hidden;
+  background: rgb(6 8 12 / 0.92); clip-path: var(--chamfer); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 50%, transparent); animation: discover 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.newIdea::before { content: ''; grid-row: 1 / 4; align-self: stretch; background: var(--accent); }
+.newIdea::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, color-mix(in oklab, var(--accent) 30%, transparent) 50%, transparent 70%);
+  transform: translateX(-100%); animation: sweep 1.4s 0.3s ease both; pointer-events: none; }
+.newIdea span { grid-column: 2; font: 700 11px var(--display); letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent); }
+.newIdea b { grid-column: 2; font: 700 22px/1.15 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-strong); margin-top: 2px; }
+.newIdea em { grid-column: 2; font: 400 12.5px var(--face); font-style: normal; color: var(--ink-soft); margin-top: 3px; }
+.newIdea i { grid-column: 3; grid-row: 1 / 4; width: 44px; height: 44px; background: var(--stripes); opacity: 0.5; }
+.newIdea:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+@keyframes discover { from { opacity: 0; transform: translateY(-14px) scaleY(0.6); } }
+@keyframes sweep { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .newIdea, .newIdea::after { animation: none; } .newIdea::after { display: none; } }
+/* the cards that float on the picture: a bar of the stage's colour down the left, a cut corner, heavy names */
+.now, .trial, .campHud, .feedCard, .notice { border-radius: 0; clip-path: var(--chamfer); background-color: rgb(6 8 12 / 0.9); box-shadow: inset 3px 0 0 var(--accent); }
+.now { box-shadow: inset 3px 0 0 var(--learn); }
+.nowHead b, .trialHead b, .campHud > b, .feedCard > b { font: 700 15.5px/1.15 var(--display); letter-spacing: 0.05em; text-transform: uppercase; }
+.trialHead > i { border: 0; border-radius: 0; clip-path: var(--chamfer); background: var(--accent); color: var(--dark); }
+.campCard { border-radius: 0; clip-path: var(--chamfer); box-shadow: inset 0 3px 0 var(--accent); }
+.campCard h2 { font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 32px; }
+.campGoal, .learn { border-radius: 0; box-shadow: inset 3px 0 0 currentColor; }
+.campGoal { color: var(--ink-strong); box-shadow: inset 3px 0 0 var(--accent); }
+.learn { box-shadow: inset 3px 0 0 var(--learn); }
+.welcome { border-radius: 0; }
+.welcomeChoice > i { border-radius: 0; clip-path: var(--chamfer); border: 0; background: color-mix(in oklab, var(--accent) 18%, transparent); }
+.welcomeChoice:hover > i { background: var(--accent); color: var(--dark); }
+.chronicleFilter button.active, .tabs button.active { background: var(--accent); color: var(--dark); font-weight: 700; }
+/* (the heavier figures are wider: the strip keeps all five in view) */
+.stats > span { letter-spacing: 0.1em; padding: 0 7px; }
+.stats b { font-size: 17px; }
+.strip { gap: 12px; }
+.title { letter-spacing: 0.16em; }

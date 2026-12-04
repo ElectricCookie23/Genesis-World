@@ -98,6 +98,18 @@ Colour never carries meaning alone: a change also has an arrow and a sign, and a
 - **Motion:** things enter in a quarter to half a second. Nothing flashes or bounces. All of it stops under
   `prefers-reduced-motion`.
 
+**The survey HUD (the owner's direction, 2026-12-04: "No Man's Sky, Death Stranding, exploration, bold, with
+personality").** The player is surveying an unknown world, and the interface is the survey's instruments:
+- **Heavy Futura capitals** for names and headings (Jost 600 to 700; Jost is a Futura), Atkinson for reading.
+- **Saturated stage colours** on near-black with a warm white: lava orange, chiral teal, bloom green, pollen amber,
+  firelight, bronze, printer's red, sodium yellow, sky blue (one accent and one learning colour per stage).
+- **Solid headings:** a panel's name sits on a filled tab of the stage's colour in dark capitals, with hazard stripes
+  running from it to the cross. The chosen rail button and the chosen tab are filled the same way.
+- **Cut corners** (`--chamfer`) on buttons and floating cards, a bar of the stage's colour down a card's left side, and
+  a solid primary button.
+- **Discovery banners:** a new idea comes in as "Discovery logged · entry 004" with its name in large capitals, a light
+  that sweeps across it once, and hazard stripes; the great milestones are said in the same heavy capitals.
+
 **Character.** The interface takes its personality from the world, never from ornament for its own sake
 (`emblem.tsx`):
 - **The stage's emblem**, a line drawing of what that time is made of (a volcano, a cell, the sea giving off oxygen, a

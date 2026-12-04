@@ -134,7 +134,7 @@ export function NewIdea() {
   if (!shown || s.panel === 'notebook') return null;
   return (
     <button class={css.newIdea} onClick={() => { setShown(null); togglePanel('notebook'); }}>
-      <span>New in your notebook</span><b>{shown.title}</b>
+      <span>Discovery logged · entry {String(ideas.length).padStart(3, '0')}</span><b>{shown.title}</b><em>{shown.by === 'done' ? 'From your experiment' : 'Seen on this world'} · in the field notebook (L)</em><i aria-hidden="true" />
     </button>
   );
 }
