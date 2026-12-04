@@ -15,6 +15,7 @@ import { VisitCard } from './visit';
 import { EventFeed, GAME_NAME, ModeChooser, ModeSwitch, TrialCard } from './modes';
 import { bigNumber, exactYear, formatYear } from './format';
 import { LEFT_REACH, hueOf, epochOf, narrationPlace } from './layout';
+import { Dial, StageSeal } from './emblem';
 import { DynastyPanel } from './dynasty';
 import { LanguagesPanel } from './tongues';
 import { GalleryPanel } from './gallery';
@@ -70,6 +71,12 @@ function RailButton({ panel, icon, label, title, badge = 0 }: { panel: Panel; ic
 
 /** The last stretch of one figure, as a line under its name: read from the samples kept for the graphs, so it is the
  *  world's own record and not an ornament. Nothing is drawn until there are a few samples. */
+/** A caption that comes in a word at a time, as a narrator would say it (read whole by a screen reader). */
+function Words({ text }: { text: string }) {
+  const words = text.split(' ');
+  return <span aria-label={text}>{words.map((w, i) => <span key={i} class={css.word} style={{ animationDelay: `${Math.min(i * 45, 1400)}ms` }} aria-hidden="true">{w}{i < words.length - 1 ? ' ' : ''}</span>)}</span>;
+}
+
 function Spark({ of }: { of: 'temp' | 'oxygen' | 'species' | 'pop' }) {
   const h = useStore().history;
   const pts = h.slice(-48).map((x) => x[of]);
@@ -122,6 +129,7 @@ export function App() {
         <div class={`${css.fade} ${hidden || s.welcome ? css.hidden : ''}`}>
           <header class={css.strip}>
             <div class={css.title}>{GAME_NAME}</div>
+            {st && <StageSeal epoch={epoch} />}
             <div class={css.when2} data-tour="top">
               <div class={css.year}>{st ? (st.history ? exactYear : formatYear)(st.simYear) : ''}<Pulse /></div>
               <div class={css.sub}>{st ? [st.history && st.settlements > 0 ? ERAS[Math.max(0, Math.min(ERAS.length - 1, st.topEra ?? 0))]!.name : st.settlements > 0 ? 'first fires' : STAGE[st.stage] ?? '', ERA[st.era] ?? ''].filter(Boolean).join(' · ') : ''}</div>
@@ -129,9 +137,9 @@ export function App() {
             <ModeSwitch /><HelpButton />
             {st && (
               <div class={css.stats} data-tour="stats" role="button" tabIndex={0} title="Open the graphs" onClick={() => togglePanel('graphs')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePanel('graphs'); } }}>
-                <span title={FIGURE_HELP.temp}><i class={css.figHead}>Temperature<Spark of="temp" /></i><b><Num value={st.meanTemp} format={(n) => `${n.toFixed(1)} °C`} /><Trend dir={tTemp} good={0} /></b></span>
-                <span title={FIGURE_HELP.oxygen}><i class={css.figHead}>Oxygen<Spark of="oxygen" /></i><b><Num value={st.oxygen * 100} format={(n) => `${n.toFixed(1)}%`} /><Trend dir={tOx} good={0} /></b></span>
-                <span title={FIGURE_HELP.ice}>Ice<b><Num value={st.iceFraction * 100} format={(n) => `${n.toFixed(0)}%`} /><Trend dir={tIce} good={0} /></b></span>
+                <span title={FIGURE_HELP.temp}><i class={css.figHead}>Temperature<Spark of="temp" /></i><b><Dial value={st.meanTemp} lo={-30} hi={50} /><Num value={st.meanTemp} format={(n) => `${n.toFixed(1)} °C`} /><Trend dir={tTemp} good={0} /></b></span>
+                <span title={FIGURE_HELP.oxygen}><i class={css.figHead}>Oxygen<Spark of="oxygen" /></i><b><Dial value={st.oxygen * 100} lo={0} hi={35} /><Num value={st.oxygen * 100} format={(n) => `${n.toFixed(1)}%`} /><Trend dir={tOx} good={0} /></b></span>
+                <span title={FIGURE_HELP.ice}>Ice<b><Dial value={st.iceFraction * 100} lo={0} hi={100} /><Num value={st.iceFraction * 100} format={(n) => `${n.toFixed(0)}%`} /><Trend dir={tIce} good={0} /></b></span>
                 <span title={FIGURE_HELP.species}><i class={css.figHead}>Species<Spark of="species" /></i><b><Num value={st.livingSpecies} format={(n) => n.toFixed(0)} /><Trend dir={tSp} /></b></span>
                 <span title={FIGURE_HELP.pop}><i class={css.figHead}>Animals<Spark of="pop" /></i><b><Num value={st.population} format={bigNumber} /><Trend dir={tPop} /></b></span>
                 {st.settlements > 0 && <span title={FIGURE_HELP.towns}>Settlements<b><Num value={st.settlements} format={(n) => n.toFixed(0)} /><Trend dir={tTowns} /></b></span>}
@@ -222,9 +230,9 @@ export function App() {
       {s.notice && <div class={`${css.panel} ${css.notice}`}>{s.notice}</div>}
       {/* on a phone a panel is a sheet over the lower screen, and on a computer a panel may reach the middle of it: the
           narration is shown only in the room they leave (`narrationPlace`) */}
-      {s.chronicleLine && !s.welcome && s.tour < 0 && !s.milestone && !s.film && !s.walking && !s.skyView && clear && <div class={css.narration} style={placed} key={s.chronicleLine}>{s.chronicleLine}</div>}
+      {s.chronicleLine && !s.welcome && s.tour < 0 && !s.milestone && !s.film && !s.walking && !s.skyView && clear && <div class={css.narration} style={placed} key={s.chronicleLine}><Words text={s.chronicleLine} /></div>}
       {!s.opening && !s.welcome && s.tour < 0 && !s.chronicleLine && !s.milestone && last && !s.feed.some((f) => f.eventId === last.id) && s.panel !== 'chronicle' && clear && !hidden && (st?.simYear ?? 0) - last.simYear < 4e6 && (
-        <div class={css.narration} style={placed} key={last.id}><small>{formatYear(last.simYear)}</small>{last.description}</div>
+        <div class={css.narration} style={placed} key={last.id}><small>{formatYear(last.simYear)}</small><Words text={last.description} /></div>
       )}
       {/* What is said on the screen, said also to a screen reader: one place that is always there and whose words
           change (the lines above are made anew each time, and a reader does not announce what merely appears). It

@@ -98,6 +98,15 @@ Colour never carries meaning alone: a change also has an arrow and a sign, and a
 - **Motion:** things enter in a quarter to half a second. Nothing flashes or bounces. All of it stops under
   `prefers-reduced-motion`.
 
+**Character.** The interface takes its personality from the world, never from ornament for its own sake
+(`emblem.tsx`):
+- **The stage's emblem**, a line drawing of what that time is made of (a volcano, a cell, the sea giving off oxygen, a
+  frond, a fire, a kiln, a book, a gear, a world in orbit), stands framed in gold corner marks beside the year and draws
+  itself when the world moves on. The same emblem, large and faint, sits in the corner of every panel.
+- **Instrument dials:** temperature, oxygen and ice carry a ring gauge of where they stand in their usual range.
+- **An orbit on every panel's head:** a gold line from the heading to the cross, with a point that travels along it.
+- **Captions are said a word at a time**, as a narrator would.
+
 **Learning in the interface.** Key words of science and history (`GLOSSARY` in `glossary.tsx`) are underlined wherever
 they appear in a card, a brief or the feed, and pointing at one explains it. The field notebook (rail, or L) collects
 every idea the world has shown, seen or tried, each with the same thing on Earth, and counts those still to find. The
