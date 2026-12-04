@@ -1,4 +1,6 @@
+import { colourKey } from '../src/render/gfx/look';
 import { describe, expect, it } from 'vitest';
+import { colourKey } from '../src/render/gfx/look';
 import { readFileSync } from 'node:fs';
 import { worldRecipe, STAR_CLASSES, STAR_ODDS, type StarType } from '../src/shared/recipe';
 import { Simulation } from '../src/sim/simulation';
@@ -55,5 +57,12 @@ describe('the world recipe', () => {
     const hot = new Simulation(findSeed('blue-white'), 6);
     expect(hot.cosmos.giantAt).toBeLessThan(500e6);
     expect(hot.cosmos.brightAt).toBeLessThan(380e6);
+  });
+});
+
+describe('the colours told to the player', () => {
+  it('name the water, the sky and the leaves of every world, with a reason for each', () => {
+    for (let i = 0; i < 60; i++) for (const k of colourKey(`world-${i}`)) { expect(k.why).toMatch(/\.$/); expect(k.css).toMatch(/^rgb\(\d+ \d+ \d+\)$/); expect(k.name).toBeTruthy(); }
+    expect(new Set(Array.from({ length: 60 }, (_, i) => colourKey(`world-${i}`)[0]!.name)).size).toBeGreaterThan(6);
   });
 });

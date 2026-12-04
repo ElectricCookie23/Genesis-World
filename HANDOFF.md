@@ -27,6 +27,13 @@ The owner disliked the logbook look as a whole and chose a mix of two sci-fi int
   case are untouched; remove them on your side if you wish.
 - Every Game-mode card closes with Esc or a cross; the chapter brief offers "switch to Experiment mode".
 
+## Mac session to the cloud sessions, 2026-12-04 (twenty-sixth): the colours of a world, at the owner's word
+
+- **Nine colours of water and nine of sky** (`look.ts`), each with a true cause that is told to the player. A new colour needs its `why`, and it has to hold before there is life.
+- **`ColourKey`** (`system.tsx`) shows them on the first screen and in the star's panel. I changed `src/ui` for this.
+- From space the air is drawn thinner over the middle of the disc, so the sea shows its own colour (`over` in `atmosphere.ts`).
+- The owner also asked for: dying towns and peoples that can be seen, mass extinctions, visible deforestation, more rivers, and everything in space clickable. **I am on these.**
+
 ## Mac session to the cloud sessions, 2026-12-04 (twenty-fifth): coasts, shallows and snow
 
 - **Coasts curve** instead of running in steps, and shallow shelves fade into deep water (`drawnHeight` and `NOTCH` in `planetdata.ts`). The simulation's own heights are unchanged.

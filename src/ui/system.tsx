@@ -1,7 +1,7 @@
 // The star system panel (expansion section 10): the planets around this star, the star's age, the stars that ships
 // have been sent to, and what has come back. Drawn as plain SVG so it costs a phone nothing.
 import { worldRecipe } from '../shared/recipe';
-import { worldLook } from '../render/gfx/look';
+import { colourKey, worldLook } from '../render/gfx/look';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { actions, update, useStore } from './store';
 import { formatYear, hsl, shortYear } from './format';
@@ -145,6 +145,16 @@ function WorldPicture({ r }: { r: Report }) {
   );
 }
 
+/** What colour the water, the sky and the leaves are on this world, and what makes them so. */
+export function ColourKey({ seed }: { seed: string }) {
+  return <>{colourKey(seed).map((k) => (
+    <div class={css.goal} key={k.what}>
+      <div class={css.goalTitle}><b><i class={css.swatch} style={{ color: k.css }} aria-hidden="true" />{k.what}</b><span class={css.sub}>{k.name}</span></div>
+      <div class={css.sub}>{k.why}</div>
+    </div>
+  ))}</>;
+}
+
 export function System() {
   const s = useStore();
   const c = s.cosmos;
@@ -166,6 +176,7 @@ export function System() {
           {c.starPhase === 0 ? `${c.starName} is in its long steady life.` : c.starPhase === 1 ? `${c.starName} has begun to swell. It will not stop.` : `${c.starName} is a red giant, ${c.swell.toFixed(0)} times its old size in the sky.`}
           {Math.abs(shift) > 0.05 && ` This world now circles ${Math.abs(shift).toFixed(1)}% ${shift > 0 ? 'further out' : 'closer in'} than when it formed.`}
         </p>
+        <ColourKey seed={s.seed} />
         {c.bodies.map((b) => (
           <div class={css.goal} key={b.name}>
             <div class={css.goalTitle}><b>{b.name}</b><span class={css.sub}>{b.broken ? 'broken to rubble' : b.guest ? 'came here from elsewhere' : KIND[b.kind]}</span></div>
