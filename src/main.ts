@@ -465,7 +465,13 @@ async function boot(): Promise<void> {
     const o = c.options[i]; if (!o) return;
     if (o.cost > camp.insight) return;
     if (o.tool) { const e = state.events[c.eventId]; spend(o.cost, toolInfo(o.tool).name); tryOut(o.tool, e && e.cellId >= 0 ? e.cellId : 0); }
-    gain(o.gain, 'watched and learned');
+    // a closer look: the causes of the event, or the map or panel that shows it
+    if (o.look === 'why') update({ whyEvent: c.eventId });
+    else if (o.look === 'greatwars') actions.openGreatWars();
+    else if (o.look === 'plagues') actions.openPlagues();
+    else if (o.look === 'market') actions.openMarket();
+    else if (o.look === 'chronicle') update({ panel: 'chronicle' });
+    gain(o.gain, o.look ? 'looked closer' : 'watched and learned');
     if (state.stats) outcome = { at: performance.now() + 90000, species: state.stats.livingSpecies, health: state.stats.health ?? 1, title: c.title };
     saveCamp(); update({ crisis: null, notice: o.says }); window.setTimeout(() => { if (state.notice === o.says) update({ notice: '' }); }, 9000); release(); showCamp();
   };

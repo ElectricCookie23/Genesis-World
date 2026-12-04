@@ -101,7 +101,7 @@ export function CampaignCards() {
               <button key={i} class={css.crisisChoice} disabled={o.cost > c.insight} onClick={() => actions.campaignChoose(i)}>
                 <b>{o.label}</b>
                 <em>{o.cost ? `${o.cost} ◆` : `+${o.gain} ◆`}</em>
-                <span>{o.cost > c.insight ? `Needs ${o.cost} ◆; you have ${c.insight}.` : o.tool ? 'A nudge: you will see what it does on the experiment card.' : 'Let the world recover by itself, and see how it does.'}</span>
+                <span>{o.cost > c.insight ? `Needs ${o.cost} ◆; you have ${c.insight}.` : o.tool ? 'A nudge: you will see what it does on the experiment card.' : o.look === 'why' ? 'Open the chain of causes that led to it.' : o.look ? 'Open the view that shows it, and read what it says.' : 'Let the world recover by itself, and see how it does.'}</span>
               </button>
             ))}
           </div>
@@ -148,7 +148,7 @@ export function CampaignCards() {
           <p>From a lifeless sea to a people among the stars. {(c.times ?? []).length ? `In ${clock((c.times ?? []).reduce((x, y) => x + (y ?? 0), 0))} of running time. ` : ''}You earned {c.earned} Insight on the way, did {c.requestsDone ?? 0} research requests and answered {c.right ?? 0} field questions right.</p>
           <div class={css.campGoal}><span class={css.campKick}>SCORE</span><b class={css.insight}>{c.score ?? 0}</b> · rank: <b>{c.rank}</b>{(c.best ?? 0) > (c.score ?? 0) ? ` · best on this world ${c.best}` : ''}</div>
           <div class={css.campActions}><button class={css.link} onClick={() => actions.campaignRestart()}>start the mission again</button><button class={css.tourBtn + ' ' + css.tourNext} onClick={() => actions.campaignNext()} autoFocus>Keep watching</button></div>
-          <TodaysWorld seed={s.seed} />
+          <TodaysWorld seed={s.seed} /><CopyResult seed={s.seed} />
         </>}
         {card === 'fail' && <>
           <div class={css.campKick} style={{ color: 'var(--bad)' }}>MISSION FAILED</div>
@@ -159,6 +159,34 @@ export function CampaignCards() {
       </div>
     </div>
   );
+}
+
+/** The mission in a few lines, for pasting to a friend: the world, stars, score, rank and time, and a link to the same world. */
+function resultText(seed: string, c: NonNullable<ReturnType<typeof useStore>['campaign']>): string {
+  const stars = c.stars.reduce((a, b) => a + (b ?? 0), 0), secs = (c.times ?? []).reduce((a, b) => a + (b ?? 0), 0);
+  const done = Math.min(c.chapter, CHAPTERS.length);
+  const row = CHAPTERS.map((_, i) => (i < done ? '★'.repeat(c.stars[i] ?? 1) + '☆'.repeat(3 - (c.stars[i] ?? 1)) : '···')).join(' ');
+  return [
+    `Exo Planet Simulator · ${seed === todaysSeed() ? "today's world" : 'world'} ${seed}`,
+    `${done >= CHAPTERS.length ? 'Mission complete' : `Chapter ${done + 1} of ${CHAPTERS.length}`} · ${stars} of ${CHAPTERS.length * 3} stars${secs ? ` · ${clock(secs)}` : ''}`,
+    row,
+    `Score ${c.score ?? 0} · ${c.rank}`,
+    `${location.origin}${location.pathname}?seed=${encodeURIComponent(seed)}`,
+  ].join('\n');
+}
+
+function CopyResult({ seed }: { seed: string }) {
+  const s = useStore();
+  const c = s.campaign;
+  if (!c) return null;
+  const copy = async () => {
+    const text = resultText(seed, c);
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch { /* (no clipboard: shown instead) */ }
+    update({ notice: ok ? 'Your result is copied: paste it to a friend.' : text });
+    window.setTimeout(() => update({ notice: '' }), ok ? 4000 : 12000);
+  };
+  return <button class={css.link} onClick={copy}>copy my result</button>;
 }
 
 /** Today's world: everyone who plays today gets the same planet. */
@@ -183,6 +211,7 @@ export function CampaignPanel() {
         <div class={css.campBank}><span class={css.insight}>◆ {c.insight}</span><span class={css.sub}>Insight in hand · {c.earned} earned in all</span></div>
         <div class={css.campScore}><span>Score <b class={css.insight}>{c.score ?? 0}</b></span><span>Rank <b>{c.rank}</b></span>{(c.best ?? 0) > 0 && <span class={css.sub}>best {c.best}</span>}</div>
         <TodaysWorld seed={s.seed} />
+        <div style={{ margin: '-6px 0 12px' }}><CopyResult seed={s.seed} /></div>
         {CHAPTERS.map((ch, i) => (
           <div key={ch.id} class={`${css.campRow} ${i === c.chapter ? css.campRowNow : ''} ${i > c.chapter ? css.campRowLocked : ''}`}>
             <span class={css.campNum}>{i + 1}</span>

@@ -70,10 +70,15 @@ export const EARN = {
   star: 10,
 };
 
-export interface CrisisOption { label: string; tool?: string; cost: number; gain: number; says: string }
+/** A choice on a crisis card: a nudge (`tool`), a closer look at what is happening (`look`), or watching. */
+export interface CrisisOption { label: string; tool?: string; look?: Look; cost: number; gain: number; says: string }
+/** Where a closer look goes: the causes of the event, or the map or panel that shows it. */
+export type Look = 'why' | 'greatwars' | 'plagues' | 'market' | 'chronicle';
 export interface Crisis { key: string; eventId: number; title: string; text: string; options: CrisisOption[] }
 
 const OBSERVE = (gain: number, says: string): CrisisOption => ({ label: 'Watch and learn', cost: 0, gain, says });
+const LOOK = (look: Look, label: string, gain: number, says: string): CrisisOption => ({ label, look, cost: 0, gain, says });
+const CAUSES = (says: string): CrisisOption => LOOK('why', 'Trace its causes', 10, says);
 
 /** The crises, by the event type that starts them. */
 export const CRISES: Record<string, Omit<Crisis, 'key' | 'eventId'>> = {
@@ -106,7 +111,34 @@ export const CRISES: Record<string, Omit<Crisis, 'key' | 'eventId'>> = {
   ] },
   plague: { title: 'A plague', text: 'A disease is spreading along the trade routes and through the crowded towns.', options: [
     { label: 'Shelter a region', tool: 'shield', cost: 40, gain: 0, says: 'One region is kept free of disasters for a long time.' },
+    LOOK('plagues', 'Follow it on the map', 10, 'The plague map shows each town it reached and the road it came by. Trade carries goods and sickness along the same routes.'),
     OBSERVE(6, 'Diseases spread fastest where hosts are crowded and well connected. Survivors may carry resistance to the next outbreak.'),
+  ] },
+  // (the crises of history: no nudge undoes a war or a crash, so the choice is how closely to look at it)
+  'world-war': { title: 'A world war', text: 'Two great alliances have gone to war, and most of the world\'s countries are in it. Towns burn on every continent.', options: [
+    LOOK('greatwars', 'Open the war map', 10, 'Alliances turn a quarrel between two countries into a war between many: each ally is pulled in by a promise. On Earth, a murder in Sarajevo in 1914 became a war of thirty countries within weeks.'),
+    CAUSES('Every war has a chain of causes: rivalry, a broken treaty, an old grudge. The causes panel shows this one\'s.'),
+    OBSERVE(6, 'After a great war, countries often build something to keep the peace: on Earth, the League of Nations in 1920 and the United Nations in 1945.'),
+  ] },
+  revolution: { title: 'A revolution', text: 'A country has overthrown the way it was ruled. A new idea of government has taken the capital.', options: [
+    CAUSES('Revolutions come where how a country is ruled no longer fits how its people live: hunger, debt, and a new idea that promises better.'),
+    OBSERVE(6, 'On Earth the French Revolution of 1789 began with a debt crisis and bread prices. Its ideas spread to countries that never had a revolution of their own.'),
+  ] },
+  'knowledge-lost': { title: 'A dark age', text: 'A country has lost what it knew: crafts and learning that took centuries to gather are gone.', options: [
+    CAUSES('Knowledge is kept by people who use it and teach it. War, plague and the fall of trade break that chain.'),
+    OBSERVE(6, 'Around 1177 BCE the great kingdoms of the eastern Mediterranean fell within a few decades, and writing was forgotten in Greece for four hundred years.'),
+  ] },
+  panic: { title: 'A market panic', text: 'The price of a good has collapsed, and traders who borrowed against it are ruined. Hard times are spreading along the trade routes.', options: [
+    LOOK('market', 'Open the markets', 10, 'Prices rise while everyone expects them to, then fall all at once when they stop. The market panel shows the prices before and after.'),
+    OBSERVE(6, 'In the Dutch tulip mania of 1637 a single bulb was briefly worth a house. The crash of 1929 began a depression that lasted ten years.'),
+  ] },
+  'nation-collapse': { title: 'A country falls', text: 'A country has come apart. Its towns are left to fend for themselves, or are taken by its neighbours.', options: [
+    CAUSES('Countries fall when they lose the means to hold together: an army, a treasury, roads, and the trust of their towns.'),
+    LOOK('chronicle', 'Read the chronicle', 8, 'The chronicle records the country from its founding: its wars, its rulers and the years before the end.'),
+  ] },
+  'nuclear-war': { title: 'The worst war', text: 'A war has been fought with weapons that burn whole cities. Smoke is rising into the high air.', options: [
+    CAUSES('Weapons this strong were built to be feared, not used. When they are used, the smoke can cool a world for years: a "nuclear winter".'),
+    OBSERVE(10, 'In 1983 scientists showed that the smoke of burning cities could block sunlight and cool the Earth by several degrees, ruining harvests. Watch the temperature.'),
   ] },
   // (no crisis for the star's flares: a red dwarf flares by nature every few hundred thousand years, and a card each
   // time would be a nag, not a choice)
