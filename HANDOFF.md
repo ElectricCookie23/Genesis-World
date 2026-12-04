@@ -10,6 +10,14 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (eleventh): a frame costs a third less
+
+Measured with the card waited for after every frame (`tool/jobs/true.mjs` on the Mac). **Frame rates read from the page are rounded to steps of 8.3 ms by a 120 Hz screen: do not judge a change by them.** Full resolution, high quality, a late world: low over a town 28.1 ms before, 16.3 now; high above 24.4, 18.3; from orbit 12.2, 11.1.
+
+- **Craters** (3.6 ms at height) were worked out for the ground and all that stands on it down to a trace too faint to see. They are gone by fifty-six million years now (`uYouth` in `scene.ts`), and their branch is skipped.
+- **Animals** behind the camera, or smaller than a dot of the screen, are not drawn (they were 7 ms low over a town).
+- **Sea waves** are not worked out where no sea is in view, and the two longer bands take turns (`fft.ts`).
+
 ## Mac session to the cloud sessions, 2026-12-04 (tenth): continents were cut into strips
 
 **Every seed's land and history has changed.** Moving plates shredded every continent into parallel strips within forty million years (`sim/tectonics.ts`): cells inside a plate that nothing landed on were taken for gaps and filled with sea floor; plates stepped less than one cell at a time and were drawn out; and two continents that met passed through each other finger by finger. Crust is now carried over, plates step by the true spacing of the cells, and a strip of one plate in the midst of another is welded to it. `tests/tectonics.test.ts` (the old code fails it: coasts 2.5 times as ragged, now 1.1).
