@@ -84,7 +84,7 @@ export function LanguagesPanel() {
         {chosen && (
           <div style={{ display: 'flex', gap: '14px', flexDirection: small ? 'column' : 'row', alignItems: 'flex-start' }}>
             <div style={{ flex: 'none', width: small ? '100%' : '230px' }}>
-              <div class={css.sub} style={{ margin: '0 0 4px', letterSpacing: '0.08em' }}>THE FAMILY TREE</div>
+              <div class={css.sub} style={{ margin: '0 0 4px', letterSpacing: '0.08em' }}>The family tree</div>
               {rows.map(({ lang, depth, last }) => (
                 <button
                   key={lang.id}
@@ -92,26 +92,26 @@ export function LanguagesPanel() {
                   title={lang.speakers ? `Spoken in ${lang.speakers}` : 'No longer spoken'}
                   style={{
                     display: 'block', width: '100%', textAlign: 'left', border: 'none', cursor: 'pointer', padding: '2px 4px', borderRadius: '4px',
-                    background: lang.id === chosen.id ? '#ffffff1f' : 'transparent', color: lang.speakers ? '#f2eee4' : '#8f887c',
+                    background: lang.id === chosen.id ? '#ffffff1f' : 'transparent', color: lang.speakers ? 'var(--ink-strong)' : 'var(--ink-soft)',
                     font: `${lang.speakers ? 600 : 400} 12.5px/1.35 system-ui, sans-serif`, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
                   }}
                 >
-                  <span style={{ color: '#6f695f', fontFamily: 'ui-monospace, monospace', whiteSpace: 'pre' }}>{depth > 0 ? `${'   '.repeat(depth - 1)}${last ? '└ ' : '├ '}` : ''}</span>
+                  <span style={{ color: 'var(--ink-soft)', fontFamily: 'ui-monospace, monospace', whiteSpace: 'pre' }}>{depth > 0 ? `${'   '.repeat(depth - 1)}${last ? '└ ' : '├ '}` : ''}</span>
                   {lang.name}{lang.speakers ? '' : ' †'}
-                  <span style={{ color: '#8f887c', fontWeight: 400 }}> {lang.speakers ? `${Math.round(lang.people).toLocaleString('en-US')}k` : ''}</span>
+                  <span style={{ color: 'var(--ink-soft)', fontWeight: 400 }}> {lang.speakers ? `${Math.round(lang.people).toLocaleString('en-US')}k` : ''}</span>
                 </button>
               ))}
               <p class={css.sub} style={{ margin: '8px 0 0' }}>† no longer spoken: it lives on in its daughters. Numbers are speakers, in thousands.</p>
             </div>
             <div style={{ flex: '1 1 0', minWidth: 0 }}>
-              <div style={{ font: '600 17px/1.2 system-ui, sans-serif', color: '#f2eee4' }}>{chosen.name}</div>
+              <div style={{ font: '600 17px/1.2 system-ui, sans-serif', color: 'var(--ink-strong)' }}>{chosen.name}</div>
               <p class={css.sub} style={{ margin: '2px 0 8px' }}>
                 {chosen.speakers ? `Spoken in ${chosen.speakers}.` : 'No one speaks it now.'}{' '}
                 {chosen.parent >= 0 ? `It parted from ${all.find((l) => l.id === chosen.parent)?.name ?? 'an older tongue'} ${yearsAgo(Math.max(0, Math.round(year - chosen.born)))}.` : 'It is the first tongue of its family: every other on this branch of the tree came out of it.'}
               </p>
-              <div class={css.when} style={{ color: '#ece7db' }}>{chosen.sounds}</div>
-              <div class={css.when} style={{ color: '#cfc9bd', margin: '4px 0 10px' }}>{chosen.grammar}</div>
-              <div class={css.sub} style={{ margin: '0 0 4px', letterSpacing: '0.08em' }}>THE SAME WORDS IN {cols.length} TONGUES</div>
+              <div class={css.when} style={{ color: 'var(--ink)' }}>{chosen.sounds}</div>
+              <div class={css.when} style={{ color: 'var(--ink-soft)', margin: '4px 0 10px' }}>{chosen.grammar}</div>
+              <div class={css.sub} style={{ margin: '0 0 4px', letterSpacing: '0.08em' }}>The same words in {cols.length} TONGUES</div>
               <div style={{ display: 'grid', gridTemplateColumns: `minmax(64px, 0.8fr) repeat(${cols.length}, minmax(0, 1fr))`, columnGap: '10px', rowGap: '1px', font: '400 12.5px/1.4 system-ui, sans-serif' }}>
                 <span class={css.sub}>meaning</span>
                 {cols.map((c, i) => (
@@ -122,18 +122,18 @@ export function LanguagesPanel() {
                 ))}
                 {data!.lexicon.map((m, k) => (
                   <>
-                    <span key={`m${k}`} style={{ color: '#8f887c' }}>{m}</span>
-                    {cols.map((c, i) => <span key={`${c.id}-${k}`} style={{ color: i === 0 ? '#f2eee4' : shade(apart(chosen.words[k] ?? '', c.words[k] ?? '')) }}>{c.words[k]}</span>)}
+                    <span key={`m${k}`} style={{ color: 'var(--ink-soft)' }}>{m}</span>
+                    {cols.map((c, i) => <span key={`${c.id}-${k}`} style={{ color: i === 0 ? 'var(--ink-strong)' : shade(apart(chosen.words[k] ?? '', c.words[k] ?? '')) }}>{c.words[k]}</span>)}
                   </>
                 ))}
               </div>
               {near && <p class={css.sub} style={{ margin: '6px 0 10px' }}>{chosen.name} and {near.name} share {Math.round((1 - unlike(chosen, near)) * 100)}% of their sounds over these words{far ? `; ${chosen.name} and ${far.name}, ${Math.round((1 - unlike(chosen, far)) * 100)}%` : ''}. Greener words are closer to {chosen.name}.</p>}
-              <div class={css.sub} style={{ margin: '0 0 4px', letterSpacing: '0.08em' }}>THINGS SAID IN IT</div>
+              <div class={css.sub} style={{ margin: '0 0 4px', letterSpacing: '0.08em' }}>Things said in it</div>
               {chosen.samples.map((x, i) => (
                 <div key={i} style={{ margin: '0 0 6px' }}>
-                  <div style={{ font: '600 13.5px/1.3 system-ui, sans-serif', color: '#f2eee4' }}>{x.text}</div>
-                  <div style={{ font: '400 11px/1.3 ui-monospace, monospace', color: '#8f887c' }}>{x.gloss}</div>
-                  <div class={css.when} style={{ color: '#cfc9bd' }}>{data!.sayings[i]}{near ? ` In ${near.name}: ${near.samples[i]?.text ?? ''}` : ''}</div>
+                  <div style={{ font: '600 13.5px/1.3 system-ui, sans-serif', color: 'var(--ink-strong)' }}>{x.text}</div>
+                  <div style={{ font: '400 11px/1.3 ui-monospace, monospace', color: 'var(--ink-soft)' }}>{x.gloss}</div>
+                  <div class={css.when} style={{ color: 'var(--ink-soft)' }}>{data!.sayings[i]}{near ? ` In ${near.name}: ${near.samples[i]?.text ?? ''}` : ''}</div>
                 </div>
               ))}
               {chosen.script && (() => {
@@ -143,21 +143,21 @@ export function LanguagesPanel() {
                 return (
                   <>
                     <div class={css.sub} style={{ margin: '10px 0 4px', letterSpacing: '0.08em', display: 'flex', gap: '10px', alignItems: 'baseline' }}>
-                      <span>HOW IT IS WRITTEN: THE {sc.name.toUpperCase()}</span>
+                      <span>How it is written: the {sc.name}</span>
                       <button class={css.link} style={{ marginRight: 0, letterSpacing: 0 }} title="Show or hide what each sign means" onClick={() => update({ rosetta: !s.rosetta })}>Rosetta {s.rosetta ? 'on' : 'off'}</button>
                     </div>
-                    <div class={css.when} style={{ color: '#cfc9bd', margin: '0 0 6px' }}>{sc.about} It has been written for {years(Math.max(1, Math.round(year - sc.born)))}.</div>
+                    <div class={css.when} style={{ color: 'var(--ink-soft)', margin: '0 0 6px' }}>{sc.about} It has been written for {years(Math.max(1, Math.round(year - sc.born)))}.</div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(92px, 1fr))', gap: '6px 10px', margin: '0 0 8px' }}>
                       {shown.map((m) => (
                         <div key={m} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '4px 2px', border: '1px solid #ffffff14', borderRadius: '5px' }}>
                           <span style={{ display: 'inline-flex', gap: '3px', alignItems: 'center' }}>
                             <Sign meaning={m} script={sc} wear={0} size={26} colour="#b9a48c" title="as first drawn" />
-                            <span style={{ color: '#6f695f', fontSize: '10px' }}>→</span>
+                            <span style={{ color: 'var(--ink-soft)', fontSize: '10px' }}>→</span>
                             <Sign meaning={m} script={sc} wear={now * 0.5} size={26} colour="#d8cdb8" title="half way" />
-                            <span style={{ color: '#6f695f', fontSize: '10px' }}>→</span>
+                            <span style={{ color: 'var(--ink-soft)', fontSize: '10px' }}>→</span>
                             <Sign meaning={m} script={sc} wear={now} size={26} title="as written now" />
                           </span>
-                          {s.rosetta && <span style={{ font: '400 10px/1.3 system-ui, sans-serif', color: '#8f887c' }}>{m}</span>}
+                          {s.rosetta && <span style={{ font: '400 10px/1.3 system-ui, sans-serif', color: 'var(--ink-soft)' }}>{m}</span>}
                         </div>
                       ))}
                     </div>
@@ -165,15 +165,15 @@ export function LanguagesPanel() {
                     {chosen.samples.map((x, i) => (
                       <div key={`w${i}`} style={{ margin: '0 0 6px' }}>
                         <Written meanings={signsOf(x.gloss)} script={sc} wear={now} size={24} rosetta={s.rosetta} />
-                        {s.rosetta && <div class={css.when} style={{ color: '#cfc9bd' }}>{x.text} ({data!.sayings[i]})</div>}
+                        {s.rosetta && <div class={css.when} style={{ color: 'var(--ink-soft)' }}>{x.text} ({data!.sayings[i]})</div>}
                       </div>
                     ))}
                   </>
                 );
               })()}
               {!chosen.script && chosen.speakers && <p class={css.sub} style={{ margin: '8px 0' }}>No one writes it yet.</p>}
-              {chosen.changes.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px', letterSpacing: '0.08em' }}>HOW ITS SOUNDS HAVE CHANGED</div>}
-              {chosen.changes.slice().reverse().map((c, i) => <div key={i} class={css.when} style={{ color: '#cfc9bd' }}>{yearsAgo(Math.max(0, Math.round(year - c.year)))}, {c.note}.</div>)}
+              {chosen.changes.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px', letterSpacing: '0.08em' }}>How its sounds have changed</div>}
+              {chosen.changes.slice().reverse().map((c, i) => <div key={i} class={css.when} style={{ color: 'var(--ink-soft)' }}>{yearsAgo(Math.max(0, Math.round(year - c.year)))}, {c.note}.</div>)}
             </div>
           </div>
         )}

@@ -39,7 +39,7 @@ export function Written({ meanings, script, wear, size = 22, rosetta = false, co
       {meanings.map((m, i) => (
         <span key={i} style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center' }}>
           <Sign meaning={m} script={script} wear={wear} size={size} colour={colour} title={rosetta ? m : undefined} />
-          {rosetta && <span style={{ font: '400 9px/1.2 system-ui, sans-serif', color: '#8f887c' }}>{m}</span>}
+          {rosetta && <span style={{ font: '400 9px/1.2 system-ui, sans-serif', color: 'var(--ink-soft)' }}>{m}</span>}
         </span>
       ))}
     </span>

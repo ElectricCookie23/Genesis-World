@@ -20,7 +20,7 @@ export function VisitCard() {
   if (!v) return null;
   return (
     <div class={css.panel} role="dialog" aria-label={v.title} style={{ position: 'fixed', left: '50%', bottom: 'calc(120px + var(--bar-lift, 0px))', transform: 'translateX(-50%)', width: 'min(620px, calc(100vw - 32px))', boxSizing: 'border-box', padding: '14px 16px', pointerEvents: 'auto', zIndex: 15, background: 'rgba(10, 12, 18, 0.86)' }}>
-      <div style={{ font: "500 21px/1.2 'Cormorant Garamond', serif" }}>{v.title}</div>
+      <div style={{ font: "600 18px/1.2 var(--face)" }}>{v.title}</div>
       <div class={css.sub} style={{ margin: '4px 0 10px' }}>{ASK[v.kind] ?? ''} What do they do?</div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px' }}>
         {ANSWERS.map(([how, name, text]) => <button key={how} class={css.welcomeChoice} style={{ padding: '10px 12px' }} onClick={() => actions.answerVisit(how)}><b>{name}</b><span>{text}</span></button>)}

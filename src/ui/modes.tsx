@@ -26,9 +26,8 @@ export function ModeChooser() {
   return (
     <div class={css.welcomeBack}>
       <div class={`${css.panel} ${css.welcome}`} role="dialog" aria-modal="true" aria-labelledby="mode-q">
-        <div class={css.welcomeKicker}><span>{GAME_NAME.toUpperCase()}</span></div>
+        <div class={css.welcomeKicker}><span>{GAME_NAME}</span></div>
         <h1 id="mode-q">How do you want to explore this world?</h1>
-        <div class={css.welcomeRule} aria-hidden="true" />
         <p class={css.sub}>An alien planet whose rock, weather and life change by themselves, by the same laws as on Earth. Every species, war and invention has a cause you can trace. You can change mode at any time from the button at the top left.</p>
         <div class={css.modeGrid}>
           {MODES.map((m) => (
@@ -89,10 +88,10 @@ export function EventFeed() {
     <div class={`${css.feed} ${left ? css.feedLeft : ''}`} aria-label="Great events">
       {s.feed.slice(0, left || s.mobile ? 1 : 4).map((f, i) => (
         <div class={`${css.panel} ${css.feedCard} ${f.kind === 'age' ? css.feedAge : ''} ${(s.events[f.eventId]?.type ?? '').startsWith('climate-') ? css.feedClimate : ''}`} key={f.key}>
-          <div class={css.feedKick}>{f.kind === 'age' ? 'A NEW AGE' : (s.events[f.eventId]?.type ?? '').startsWith('climate-') ? 'CLIMATE' : 'GREAT EVENT'} · {formatYear(f.year).toUpperCase()}</div>
+          <div class={css.feedKick}>{f.kind === 'age' ? 'A new age' : (s.events[f.eventId]?.type ?? '').startsWith('climate-') ? 'Climate' : 'Great event'} · {formatYear(f.year).toLowerCase()}</div>
           <b>{f.title}</b>
           {f.text && <p>{f.text}</p>}
-          {(() => { const e = s.events[f.eventId]; const sci = e ? eventScience(e.type, e.data?.key) : undefined; return sci && i === 0 ? <div class={`${css.learn} ${css.feedLearn}`}><span class={css.learnKick}>WHY IT MATTERS</span>{sci}</div> : null; })()}
+          {(() => { const e = s.events[f.eventId]; const sci = e ? eventScience(e.type, e.data?.key) : undefined; return sci && i === 0 ? <div class={`${css.learn} ${css.feedLearn}`}><span class={css.learnKick}>Why it matters</span>{sci}</div> : null; })()}
           <div class={css.feedActions}>
             {f.eventId >= 0 && <button class={css.link} onClick={() => update({ whyEvent: f.eventId })}>why it happened</button>}
             {f.eventId >= 0 && s.events[f.eventId] && s.events[f.eventId]!.cellId >= 0 && <button class={css.link} onClick={() => actions.flyToCell(s.events[f.eventId]!.cellId)}>go there</button>}
@@ -179,7 +178,7 @@ function Verdict({ t }: { t: Trial }) {
   const said = t.predicted;
   return (
     <div class={css.verdict}>
-      <span class={css.learnKick}>PREDICT · OBSERVE</span>
+      <span class={css.learnKick}>Predict · OBSERVE</span>
       {said !== undefined ? <>You predicted {f.label.toLowerCase()} would <b>{word(said)}</b>. </> : <>No prediction made. </>}
       So far it has {seen === 0 ? <b>stayed about the same</b> : <b>{seen > 0 ? 'risen' : 'fallen'} ({f.diff(d)})</b>}.
       {said !== undefined && !early && <> {said === seen ? <b class={css.toneUp}> Your prediction holds so far.</b> : <b class={css.toneDown}> Not what you predicted: read the science below.</b>}</>}
@@ -217,7 +216,7 @@ export function TrialCard() {
     <section class={`${css.panel} ${css.trial}`} aria-label="Your experiment">
       <div class={css.trialHead}>
         <i aria-hidden="true">{TOOL_MARK[t.tool] ?? '•'}</i>
-        <div><div class={css.feedKick}>YOUR EXPERIMENT · {since < 1 ? 'JUST NOW' : `${years(since).toUpperCase()} AGO`}</div><b>{info.name}</b></div>
+        <div><div class={css.feedKick}>Your experiment · {since < 1 ? 'JUST NOW' : `${years(since).toUpperCase()} AGO`}</div><b>{info.name}</b></div>
         <button class={css.close} aria-label={open ? 'Fold' : 'Unfold'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '–' : '+'}</button>
         <button class={css.close} aria-label="Close" onClick={() => update({ trials: [] })}>✕</button>
       </div>
@@ -230,7 +229,7 @@ export function TrialCard() {
           )}
           {info.what && <p class={css.trialExpect}><b>What you did.</b> {info.what}</p>}
           {sc && <Verdict t={t} key={t.key} />}
-          {sc && <div class={css.learn}><span class={css.learnKick}>THE SCIENCE</span>{sc.why}</div>}
+          {sc && <div class={css.learn}><span class={css.learnKick}>The science</span>{sc.why}</div>}
           <table class={css.trialTable}>
             <thead><tr><th scope="col">figure</th><th scope="col">before</th><th scope="col">now</th><th scope="col">change</th></tr></thead>
             <tbody>
@@ -255,8 +254,8 @@ export function TrialCard() {
               <Chart label={f.label} values={[t.before[f.key], ...t.samples.map((x) => x[f.key])]} years={[t.before.year, ...t.samples.map((x) => x.year)]} colour={f.colour} fmt={f.fmt} mark={[t.year]} height={56} />
             </div>
           ))}
-          {sc && <div class={css.learn}><span class={css.learnKick}>ON EARTH</span>{sc.earth}</div>}
-          <div class={css.sub} style={{ margin: '8px 0 2px' }}>WHAT HAS FOLLOWED FROM IT</div>
+          {sc && <div class={css.learn}><span class={css.learnKick}>On earth</span>{sc.earth}</div>}
+          <div class={css.sub} style={{ margin: '8px 0 2px' }}>What has followed from it</div>
           {followed.length === 0 && <p class={css.sub}>Nothing on record yet. Effects can take thousands of years: let time run.</p>}
           {followed.map((i) => (
             <button key={i} class={css.entry} onClick={() => update({ whyEvent: i })}>

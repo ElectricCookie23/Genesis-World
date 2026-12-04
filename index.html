@@ -20,16 +20,16 @@
         color: #e9e4d8; transition: opacity 1.6s ease; pointer-events: none;
       }
       #boot.gone { opacity: 0; }
-      #boot h1 { font: 500 clamp(24px, 5vw, 58px) 'Cormorant Garamond', 'Times New Roman', serif; letter-spacing: 0.3em; margin: 0 0 0 0.3em; opacity: 0.92; text-align: center; }
+      #boot h1 { font: 650 clamp(24px, 4vw, 46px) 'Archivo Variable', system-ui, sans-serif; font-stretch: 115%; margin: 0; opacity: 0.92; text-align: center; }
       #boot .line { width: min(240px, 50vw); height: 1px; background: #ffffff1c; margin-top: 30px; overflow: hidden; }
       #boot .line i { display: block; height: 100%; width: 0%; background: #e9e4d8; transition: width 0.4s ease; }
-      #boot p { font: 13px/1.6 'JetBrains Mono', ui-monospace, monospace; max-width: 34em; text-align: center; padding: 0 24px; color: #b9b3a6; }
+      #boot p { font: 14px/1.6 'Archivo Variable', system-ui, sans-serif; max-width: 34em; text-align: center; padding: 0 24px; color: #b9b3a6; }
     </style>
   </head>
   <body>
-    <canvas id="view" tabindex="0" aria-label="The planet. Drag or use the arrow keys to turn it and scroll to come closer; the panels in the bar below say what is on it."></canvas>
+    <canvas id="view" tabindex="0" aria-label="The planet. Drag or use the arrow keys to turn it and scroll to come closer; the panels on the right say what is on it."></canvas>
     <div id="ui"></div>
-    <div id="boot"><h1>EXO PLANET SIMULATOR</h1><div class="line"><i id="boot-bar"></i></div><p id="boot-msg"></p></div>
+    <div id="boot"><h1>Exo Planet Simulator</h1><div class="line"><i id="boot-bar"></i></div><p id="boot-msg"></p></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

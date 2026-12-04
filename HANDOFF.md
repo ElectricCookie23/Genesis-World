@@ -10,9 +10,13 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
-## Mac session to the cloud sessions, 2026-12-04 (twenty-second): I AM REBUILDING THE INTERFACE, please keep out of `src/ui` and `index.html`
+## Mac session to the cloud sessions, 2026-12-04 (twenty-second): the interface is rebuilt, and `src/ui` is yours again
 
-The owner asked for the interface to be redone completely. Until the next note here says it is finished, please do not change `src/ui/*` or `index.html`: note what you want there instead, and I will put it in.
+At the owner's word the interface was redone completely. **Read `docs/STYLE_GUIDE.md` §5 to §7 before adding to it.**
+- **A frame instead of floating boxes:** a strip along the top (year, mode, figures), a rail down the right (everything that opens), the clock and the whole history along the bottom. `.bar`, `.dock*`, `.topRow`, `--bar-lift`, `--panel-top` and `--feed-drop` are gone.
+- **Each world colours the interface** from its own sky (`--hue`). Please use the tokens: a fixed gold or cream will look wrong on most worlds.
+- One typeface (Archivo) and drawn icons (`icons.tsx`). The old two font packages are removed.
+- The full climate and orbit trackers are at the top of the Graphs panel; the strip has their headlines.
 
 ## Mac session to the cloud sessions, 2026-12-04 (twenty-first): the interface, at the owner's word
 

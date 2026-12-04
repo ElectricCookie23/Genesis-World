@@ -121,8 +121,8 @@ export function Chronicle() {
               {head && <div class={css.chapter}>{ch}</div>}
               <button class={css.entry} onClick={() => update({ whyEvent: id })} style={{ color: eventColor(e.type) }}>
                 <i class={css.dot} />
-                <div class={css.when} style={{ color: '#ece7db' }}>{formatYear(e.simYear)}{(() => { const own = localDate(s.realms, e); return own ? ` · ${own}` : ''; })()}</div>
-                <div class={`${css.what} ${e.importance >= 3 ? css.big : ''}`} style={{ color: e.hidden ? '#d9c4ff' : '#ece7db' }}>{e.hidden && <span style={{ color: '#c39bff' }}>{out.has(e.id) ? 'kept secret, and since come out: ' : 'kept secret: '}</span>}{e.importance >= 3 ? e.title : e.description}</div>
+                <div class={css.when} style={{ color: 'var(--ink)' }}>{formatYear(e.simYear)}{(() => { const own = localDate(s.realms, e); return own ? ` · ${own}` : ''; })()}</div>
+                <div class={`${css.what} ${e.importance >= 3 ? css.big : ''}`} style={{ color: e.hidden ? '#d9c4ff' : 'var(--ink)' }}>{e.hidden && <span style={{ color: '#c39bff' }}>{out.has(e.id) ? 'kept secret, and since come out: ' : 'kept secret: '}</span>}{e.importance >= 3 ? e.title : e.description}</div>
               </button>
             </Fragment>
           );
@@ -167,7 +167,7 @@ export function Why() {
             {i > 1 && <div class={css.because}>and before that</div>}
             <div class={css.step} key={e.id} style={{ color: eventColor(e.type) }}>
               <div class={css.thumb}>{eventGlyph(e.type)}</div>
-              <div style={{ color: '#ece7db' }}>
+              <div style={{ color: 'var(--ink)' }}>
                 <div class={css.when}>{formatYear(e.simYear)}{(() => { const own = localDate(s.realms, e); return own ? ` · ${own}` : ''; })()}</div>
                 <h3 style={e.hidden ? { color: '#d9c4ff' } : undefined}>{e.title}</h3>
                 {e.hidden && <div class={css.when} style={{ color: '#c39bff' }}>{out.has(e.id) ? 'kept secret when it happened; it has since come out' : 'kept secret: the public record does not have this'}</div>}
@@ -306,9 +306,9 @@ export function CreatureCard() {
         <span>its kind</span><b style={{ fontWeight: 400 }}><Num value={sp.pop} format={bigNumber} /></b>
       </div>
       <GeneBars genes={sp.genes} shown={SHOWN_GENES} />
-      <div style={{ margin: '10px 0 2px' }} class={css.sub}>FAMILY</div>
+      <div style={{ margin: '10px 0 2px' }} class={css.sub}>Family</div>
       <FamilyTreeView creature={c.key} />
-      {lineage.length > 0 && <div style={{ margin: '10px 0 2px' }} class={css.sub}>LINEAGE</div>}
+      {lineage.length > 0 && <div style={{ margin: '10px 0 2px' }} class={css.sub}>Lineage</div>}
       {lineage.map((p) => <div key={p.id}><button class={css.link} onClick={() => actions.selectSpecies(p.id)}>{p.name}</button></div>)}
       <div style={{ marginTop: '12px' }}>
         <button class={css.link} onClick={() => actions.followCreature(!c.following)}>{c.following ? 'stop following' : 'follow (F)'}</button>
@@ -589,7 +589,7 @@ export function FlatMap() {
         {(makers.length > 0 || s.mapOf < -1 || s.realms.some((r) => r.ended < 0 && r.trade)) && (
           <div class={css.sub} style={{ margin: '0 0 8px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
             <span>Show</span>
-            <select value={String(whose ? whose.id : s.mapOf < -1 ? s.mapOf : -1)} onChange={(e) => { const v = Number((e.target as HTMLSelectElement).value); if (v === -3) actions.openWars(); else if (v === -6) actions.openPlagues(); else if (v === -7) actions.openGreatWars(); else update({ mapOf: v, mapNote: '' }); }} style={{ background: '#1b1f2a', color: '#ece7db', border: '1px solid #ffffff2a', borderRadius: '5px', padding: '3px 6px', font: '400 12.5px system-ui, sans-serif' }}>
+            <select value={String(whose ? whose.id : s.mapOf < -1 ? s.mapOf : -1)} onChange={(e) => { const v = Number((e.target as HTMLSelectElement).value); if (v === -3) actions.openWars(); else if (v === -6) actions.openPlagues(); else if (v === -7) actions.openGreatWars(); else update({ mapOf: v, mapNote: '' }); }} style={{ background: '#1b1f2a', color: 'var(--ink)', border: '1px solid #ffffff2a', borderRadius: '5px', padding: '3px 6px', font: '400 12.5px system-ui, sans-serif' }}>
               <option value="-1">the true world</option>
               <option value="-2">trade routes, coloured by what they carry</option>
               <option value="-3">the wars, battle by battle</option>
@@ -606,7 +606,7 @@ export function FlatMap() {
             onClick={(e) => { const r = (e.target as HTMLCanvasElement).getBoundingClientRect(); actions.mapClick((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }} />
           {!whose && s.mapOf >= -1 && <MigrationArrows />}
         </div>
-        {(s.mapOf === -2 || s.mapOf === -4 || s.mapOf === -5) && <div class={css.when} style={{ color: '#ece7db', margin: '8px 0 0' }}>{s.mapNote}</div>}
+        {(s.mapOf === -2 || s.mapOf === -4 || s.mapOf === -5) && <div class={css.when} style={{ color: 'var(--ink)', margin: '8px 0 0' }}>{s.mapNote}</div>}
         {s.mapOf === -7 && (
           <div style={{ margin: '8px 0 0', maxHeight: '38vh', overflowY: 'auto' }}>
             {!s.greatWars && <p class={css.sub}>Asking the chroniclers.</p>}
@@ -614,7 +614,7 @@ export function FlatMap() {
             {s.greatWars && s.greatWars.length > 0 && (
               <div class={css.sub} style={{ margin: '0 0 6px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <span>War</span>
-                <select value={String(s.greatShown)} onChange={(e) => update({ greatShown: Number((e.target as HTMLSelectElement).value) })} style={{ background: '#1b1f2a', color: '#ece7db', border: '1px solid #ffffff2a', borderRadius: '5px', padding: '3px 6px', font: '400 12.5px system-ui, sans-serif' }}>
+                <select value={String(s.greatShown)} onChange={(e) => update({ greatShown: Number((e.target as HTMLSelectElement).value) })} style={{ background: '#1b1f2a', color: 'var(--ink)', border: '1px solid #ffffff2a', borderRadius: '5px', padding: '3px 6px', font: '400 12.5px system-ui, sans-serif' }}>
                   {s.greatWars.map((g) => <option key={g.id} value={String(g.id)}>{g.name}{g.world ? ' (a world war)' : ''}, {yearsAgo(Math.max(0, Math.round((s.stats?.simYear ?? 0) - g.began)))}{g.ended < 0 ? ' (still being fought)' : ''}</option>)}
                 </select>
               </div>
@@ -624,11 +624,11 @@ export function FlatMap() {
               if (!g) return null;
               return (
                 <>
-                  <div class={css.when} style={{ color: '#ece7db', margin: '0 0 6px' }}>{g.world && <>{g.own}, {g.name}. </>}{g.text} {g.eventId >= 0 && <button class={css.link} style={{ marginRight: 0 }} title="How it began" onClick={() => update({ whyEvent: g.eventId })}>how it began</button>}{g.endEvent >= 0 && <> <button class={css.link} style={{ marginRight: 0 }} title="The peace" onClick={() => update({ whyEvent: g.endEvent })}>the peace</button></>}</div>
-                  {(g.taken ?? []).length > 0 && <div class={css.when} style={{ color: '#ece7db', margin: '0 0 6px' }}>Under a new flag since: {g.taken.slice(0, 8).map((t, i) => <span key={i}>{i > 0 ? ', ' : ''}<button class={css.link} style={{ marginRight: 0 }} onClick={() => actions.flyToCell(t.cell)}>{t.town}</button></span>)}{g.taken.length > 8 ? ` and ${g.taken.length - 8} more` : ''}.</div>}
-                  {g.institutions.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px', letterSpacing: '0.08em' }}>WHAT THE PEACE SET UP{g.holds ? '' : ' (IT HAS SINCE FAILED)'}</div>}
+                  <div class={css.when} style={{ color: 'var(--ink)', margin: '0 0 6px' }}>{g.world && <>{g.own}, {g.name}. </>}{g.text} {g.eventId >= 0 && <button class={css.link} style={{ marginRight: 0 }} title="How it began" onClick={() => update({ whyEvent: g.eventId })}>how it began</button>}{g.endEvent >= 0 && <> <button class={css.link} style={{ marginRight: 0 }} title="The peace" onClick={() => update({ whyEvent: g.endEvent })}>the peace</button></>}</div>
+                  {(g.taken ?? []).length > 0 && <div class={css.when} style={{ color: 'var(--ink)', margin: '0 0 6px' }}>Under a new flag since: {g.taken.slice(0, 8).map((t, i) => <span key={i}>{i > 0 ? ', ' : ''}<button class={css.link} style={{ marginRight: 0 }} onClick={() => actions.flyToCell(t.cell)}>{t.town}</button></span>)}{g.taken.length > 8 ? ` and ${g.taken.length - 8} more` : ''}.</div>}
+                  {g.institutions.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px', letterSpacing: '0.08em' }}>What the peace set up{g.holds ? '' : ' (IT HAS SINCE FAILED)'}</div>}
                   {g.institutions.map((i) => (
-                    <div key={i.kind} class={css.when} style={{ color: '#ece7db', margin: '0 0 3px' }}>
+                    <div key={i.kind} class={css.when} style={{ color: 'var(--ink)', margin: '0 0 3px' }}>
                       {i.own}, {i.name}. {i.eventId >= 0 && <button class={css.link} style={{ marginRight: 0 }} onClick={() => update({ whyEvent: i.eventId })}>what it is for</button>} {i.cell >= 0 && <button class={css.link} style={{ marginRight: 0 }} onClick={() => actions.flyToCell(i.cell)}>show place</button>}
                     </div>
                   ))}
@@ -644,7 +644,7 @@ export function FlatMap() {
             {s.plagues && s.plagues.length > 0 && (
               <div class={css.sub} style={{ margin: '0 0 6px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <span>Plague</span>
-                <select value={String(s.plagueShown)} onChange={(e) => update({ plagueShown: Number((e.target as HTMLSelectElement).value) })} style={{ background: '#1b1f2a', color: '#ece7db', border: '1px solid #ffffff2a', borderRadius: '5px', padding: '3px 6px', font: '400 12.5px system-ui, sans-serif' }}>
+                <select value={String(s.plagueShown)} onChange={(e) => update({ plagueShown: Number((e.target as HTMLSelectElement).value) })} style={{ background: '#1b1f2a', color: 'var(--ink)', border: '1px solid #ffffff2a', borderRadius: '5px', padding: '3px 6px', font: '400 12.5px system-ui, sans-serif' }}>
                   {s.plagues.map((p) => <option key={p.id} value={String(p.id)}>{p.name} ({p.own}), {yearsAgo(Math.max(0, Math.round((s.stats?.simYear ?? 0) - p.began)))}{p.ended < 0 ? ' (still abroad)' : ''}</option>)}
                 </select>
               </div>
@@ -654,9 +654,9 @@ export function FlatMap() {
               if (!p) return null;
               return (
                 <>
-                  <div class={css.when} style={{ color: '#ece7db', margin: '0 0 6px' }}>{p.text} {p.eventId >= 0 && <button class={css.link} style={{ marginRight: 0 }} title="Why this plague" onClick={() => update({ whyEvent: p.eventId })}>why</button>}</div>
+                  <div class={css.when} style={{ color: 'var(--ink)', margin: '0 0 6px' }}>{p.text} {p.eventId >= 0 && <button class={css.link} style={{ marginRight: 0 }} title="Why this plague" onClick={() => update({ whyEvent: p.eventId })}>why</button>}</div>
                   {p.steps.map((st, i) => (
-                    <div key={i} class={css.when} style={{ color: '#ece7db', margin: '0 0 3px' }}>
+                    <div key={i} class={css.when} style={{ color: 'var(--ink)', margin: '0 0 3px' }}>
                       <span style={{ color: '#9aa3b5' }}>{st.from < 0 ? 'year 1' : `year ${Math.max(1, Math.round(st.year - p.began) + 1)}`}</span> {st.town}: {st.via === 'origin' ? 'it began here' : st.via === 'road' ? 'along the made road' : st.via === 'sea' ? 'by the sea lane' : st.via === 'trade' ? 'with the merchants' : 'on foot from the next valley'}{st.shut ? '; the gates were shut' : ''}; about {Math.max(1, Math.round(st.dead * 100))} in a hundred died. {st.eventId >= 0 && <button class={css.link} style={{ marginRight: 0 }} onClick={() => update({ whyEvent: st.eventId })}>why</button>}
                     </div>
                   ))}
@@ -672,23 +672,23 @@ export function FlatMap() {
             {s.wars && s.wars.length > 0 && (
               <div class={css.sub} style={{ margin: '0 0 6px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <span>War</span>
-                <select value={String(s.warShown)} onChange={(e) => update({ warShown: Number((e.target as HTMLSelectElement).value) })} style={{ background: '#1b1f2a', color: '#ece7db', border: '1px solid #ffffff2a', borderRadius: '5px', padding: '3px 6px', font: '400 12.5px system-ui, sans-serif' }}>
+                <select value={String(s.warShown)} onChange={(e) => update({ warShown: Number((e.target as HTMLSelectElement).value) })} style={{ background: '#1b1f2a', color: 'var(--ink)', border: '1px solid #ffffff2a', borderRadius: '5px', padding: '3px 6px', font: '400 12.5px system-ui, sans-serif' }}>
                   {s.wars.map((w) => <option key={w.id} value={String(w.id)}>{w.attacker} against {w.defender}, {yearsAgo(Math.max(0, Math.round((s.stats?.simYear ?? 0) - w.year)))}{w.ended < 0 ? ' (still being fought)' : ''}</option>)}
                 </select>
                 <span><span style={{ color: '#e0563a' }}>●</span> the attacker won <span style={{ color: '#4f8fe0' }}>●</span> the defender won; a white ring: the town changed hands</span>
               </div>
             )}
             {war && war.battles.map((b, i) => (
-              <div key={i} class={css.when} style={{ color: '#ece7db', margin: '0 0 4px' }}>
+              <div key={i} class={css.when} style={{ color: 'var(--ink)', margin: '0 0 4px' }}>
                 <b style={{ fontWeight: 600 }}>{i + 1}.</b> {b.text || `${b.kind} at ${b.town}`}{' '}
                 <button class={css.link} style={{ marginRight: '8px' }} onClick={() => update({ whyEvent: b.eventId })}>its place in the story</button>
                 {b.cell >= 0 && <button class={css.link} style={{ marginRight: 0 }} onClick={() => actions.flyToCell(b.cell, 0.4)}>go there</button>}
               </div>
             ))}
-            {war && <div class={css.when} style={{ color: '#cfc9bd' }}>{war.ended < 0 ? 'It is still being fought.' : war.outcome === 'attacker' ? `${war.attacker} had what it came for.` : war.outcome === 'defender' ? `${war.defender} threw the invaders back.` : 'Neither side could end it.'}{war.peaceEvent >= 0 && <> <button class={css.link} style={{ marginRight: 0 }} onClick={() => update({ whyEvent: war.peaceEvent })}>the peace</button></>}</div>}
+            {war && <div class={css.when} style={{ color: 'var(--ink-soft)' }}>{war.ended < 0 ? 'It is still being fought.' : war.outcome === 'attacker' ? `${war.attacker} had what it came for.` : war.outcome === 'defender' ? `${war.defender} threw the invaders back.` : 'Neither side could end it.'}{war.peaceEvent >= 0 && <> <button class={css.link} style={{ marginRight: 0 }} onClick={() => update({ whyEvent: war.peaceEvent })}>the peace</button></>}</div>}
           </div>
         )}
-        {whose && <div class={css.when} style={{ color: '#ece7db', margin: '8px 0 0' }}>{s.mapNote} Their own country is in the middle. Filled marks are their towns, hollow ones towns they have heard of; blank paper is what they have never seen{(whose.monsters ?? []).length ? `; in the sea are the great animals their sailors have met (${(whose.monsters ?? []).map((m) => m.name).join(', ')})` : ''}.</div>}
+        {whose && <div class={css.when} style={{ color: 'var(--ink)', margin: '8px 0 0' }}>{s.mapNote} Their own country is in the middle. Filled marks are their towns, hollow ones towns they have heard of; blank paper is what they have never seen{(whose.monsters ?? []).length ? `; in the sea are the great animals their sailors have met (${(whose.monsters ?? []).map((m) => m.name).join(', ')})` : ''}.</div>}
         {!whose && s.mapOf >= -1 && recentMigrations(s.events).length > 0 && <div class={css.sub} style={{ margin: '6px 0 0' }}>Arrows: peoples on the move (<span style={{ color: MOVE_COLOUR.ice }}>driven by ice</span>, <span style={{ color: MOVE_COLOUR.sea }}>by the sea</span>, <span style={{ color: MOVE_COLOUR.famine }}>by hunger</span>). Click one to see why.</div>}
       </div>
     </div>
@@ -784,20 +784,20 @@ export function Guide() {
       <div class={css.scroll}>
         {living.length === 0 && <p class={css.sub}>No animals yet.</p>}
         {living.map((sp) => (
-          <button key={sp.id} onClick={() => actions.selectSpecies(sp.id)} style={{ display: 'block', width: '100%', textAlign: 'left', margin: '0 0 12px', padding: '10px 12px 9px', border: 'none', borderRadius: '5px', cursor: 'pointer', background: '#efe6d2', color: '#3a2e24', boxShadow: '0 1px 6px rgba(0,0,0,0.35)', fontFamily: "'Cormorant Garamond', 'Cormorant', Georgia, serif" }}>
+          <button key={sp.id} onClick={() => actions.selectSpecies(sp.id)} style={{ display: 'block', width: '100%', textAlign: 'left', margin: '0 0 12px', padding: '10px 12px 9px', border: 'none', borderRadius: '5px', cursor: 'pointer', background: '#efe6d2', color: '#3a2e24', boxShadow: '0 1px 6px rgba(0,0,0,0.35)', fontFamily: 'var(--face)' }}>
             <CreatureSketch genes={sp.genes} width={236} />
             <div style={{ fontStyle: 'italic', fontSize: '17px', marginTop: '6px', borderTop: '1px solid rgba(58,46,36,0.3)', paddingTop: '5px' }}>{sp.name}</div>
             <div style={{ fontSize: '13px', lineHeight: 1.3 }}>{describe(sp)} {metres(sp.metres)}, {bigNumber(sp.pop)} alive.</div>
           </button>
         ))}
-        {gone.length > 0 && <div class={css.sub} style={{ margin: '14px 0 4px' }}>IN MEMORY</div>}
+        {gone.length > 0 && <div class={css.sub} style={{ margin: '14px 0 4px' }}>In memory</div>}
         {gone.map((sp) => {
           const e = lastWords(sp.id);
           return (
             <button class={css.entry} key={sp.id} onClick={() => (e ? update({ whyEvent: e.id }) : actions.selectSpecies(sp.id))} style={{ color: '#8f8a9a' }}>
               <i class={css.dot} />
-              <div class={css.what} style={{ color: '#cfc9bd', fontStyle: 'italic' }}>{sp.name} †</div>
-              <div class={css.when} style={{ color: '#ece7db' }}>{shortYear(sp.bornYear)} to {shortYear(sp.extinctYear)}. Lasted {shortYear(sp.extinctYear - sp.bornYear)}.</div>
+              <div class={css.what} style={{ color: 'var(--ink-soft)', fontStyle: 'italic' }}>{sp.name} †</div>
+              <div class={css.when} style={{ color: 'var(--ink)' }}>{shortYear(sp.bornYear)} to {shortYear(sp.extinctYear)}. Lasted {shortYear(sp.extinctYear - sp.bornYear)}.</div>
             </button>
           );
         })}
@@ -894,7 +894,7 @@ export function NationLabels({ faint = false }: { faint?: boolean }) {
   return (
     <div ref={ref} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
       {top.map((n) => (
-        <div key={n.capital} style={{ position: 'absolute', left: 0, top: 0, opacity: 0, display: 'flex', alignItems: 'center', gap: '7px', whiteSpace: 'nowrap', fontFamily: "'Cormorant Garamond', 'Cormorant', Georgia, serif", fontSize: `${Math.round(15 + Math.min(9, Math.log10(1 + n.pop) * 2.2))}px`, letterSpacing: '0.06em', color: '#f4efe2', textShadow: '0 1px 6px rgba(0,0,0,0.95), 0 0 2px rgba(0,0,0,0.9)', transition: 'opacity 0.4s' }}>
+        <div key={n.capital} style={{ position: 'absolute', left: 0, top: 0, opacity: 0, display: 'flex', alignItems: 'center', gap: '7px', whiteSpace: 'nowrap', fontFamily: 'var(--face)', fontSize: `${Math.round(15 + Math.min(9, Math.log10(1 + n.pop) * 2.2))}px`, letterSpacing: '0.06em', color: '#f4efe2', textShadow: '0 1px 6px rgba(0,0,0,0.95), 0 0 2px rgba(0,0,0,0.9)', transition: 'opacity 0.4s' }}>
           <EmblemSvg nation={n} size={15} />
           <span>{n.name}</span>
         </div>
@@ -930,25 +930,22 @@ function FamilyTreeView({ creature }: { creature: number }) {
 export function TimelineStrip() {
   const s = useStore();
   const now = s.stats?.simYear ?? 0;
-  if (now < 1e6) return null;
+  if (now < 1e6) return <div />;
   const events = s.chronicle.map((id) => s.events[id]!).filter((e) => e && e.importance >= 2);
   // keep the strip readable: at most a hundred ticks, the most important first
   const shown = events.length > 100 ? [...events].sort((a, b) => b.importance - a.importance || b.simYear - a.simYear).slice(0, 100) : events;
   const x = (year: number) => `${Math.max(0, Math.min(100, (year / now) * 100)).toFixed(2)}%`;
   return (
-    <div class={css.panel} style={{ position: 'absolute', left: '50%', bottom: 'calc(94px + var(--bar-lift, 0px))', transform: 'translateX(-50%)', width: 'min(720px, 86vw)', height: '22px', padding: '0 10px', pointerEvents: 'auto' }}>
-      <div style={{ position: 'relative', height: '100%' }}>
-        <div style={{ position: 'absolute', left: 0, right: 0, top: '10px', height: '1px', background: 'rgba(236,231,219,0.28)' }} />
+    <div class={css.timeline}>
         {shown.map((e) => (
           <button key={e.id} title={`${formatYear(e.simYear)}: ${e.title}`} onClick={() => update({ whyEvent: e.id })}
-            style={{ position: 'absolute', left: x(e.simYear), top: e.importance >= 3 ? '3px' : '6px', width: '3px', height: e.importance >= 3 ? '15px' : '9px', marginLeft: '-1px', padding: 0, border: 'none', borderRadius: '1px', cursor: 'pointer', background: eventColor(e.type), opacity: e.importance >= 3 ? 1 : 0.7 }} />
+            style={{ left: x(e.simYear), height: e.importance >= 3 ? '26px' : '13px', background: eventColor(e.type), opacity: e.importance >= 3 ? 1 : 0.7 }} />
         ))}
         {s.timeline.map((t) => (
           <button key={`r${t.index}`} title={`Rewind to ${formatYear(t.simYear).toLowerCase()}: ${t.title}`} onClick={() => { if (confirm(`Rewind to ${formatYear(t.simYear).toLowerCase()} (${t.title})? Everything after it will be lost.`)) actions.rewind(t.index); }}
-            style={{ position: 'absolute', left: x(t.simYear), top: '5px', width: '9px', height: '9px', marginLeft: '-5px', padding: 0, border: '1px solid #ece7db', background: '#11141c', transform: 'rotate(45deg)', cursor: 'pointer' }} />
+            class={css.rewind} style={{ left: x(t.simYear) }} />
         ))}
         {s.other && <div title="The timeline forked here" style={{ position: 'absolute', left: x(s.other.forkedAt), top: 0, bottom: 0, width: '1px', background: '#9fd0ff' }} />}
-      </div>
     </div>
   );
 }
@@ -963,7 +960,7 @@ export function Futures() {
   const line = (label: string, f: (w: NonNullable<typeof a>) => string) => (<><span class={css.sub}>{label}</span>{cell(a ? f(a) : '')}{cell(b ? f(b) : '...')}</>);
   return (
     <div class={css.panel} style={{ position: 'absolute', left: '16px', top: '120px', width: '300px', padding: '12px 14px', pointerEvents: 'auto' }}>
-      <div class={css.sub} style={{ marginBottom: '6px' }}>TWO FUTURES, FORKED {formatYear(o.forkedAt).toUpperCase()}</div>
+      <div class={css.sub} style={{ marginBottom: '6px' }}>Two futures, forked {formatYear(o.forkedAt).toLowerCase()}</div>
       <div style={{ display: 'grid', gridTemplateColumns: '6.2em 1fr 1fr', gap: '2px 8px', fontSize: '13px' }}>
         <span /><span class={css.sub}>this one</span><span class={css.sub}>the other</span>
         {line('year', (w) => shortYear(w.simYear))}
@@ -973,7 +970,7 @@ export function Futures() {
         {line('ice', (w) => `${(w.iceFraction * 100).toFixed(0)}%`)}
         {line('settlements', (w) => String(w.settlements))}
       </div>
-      {o.events.length > 0 && <div class={css.sub} style={{ margin: '8px 0 2px' }}>IN THE OTHER FUTURE</div>}
+      {o.events.length > 0 && <div class={css.sub} style={{ margin: '8px 0 2px' }}>In the other future</div>}
       {o.events.slice(-4).map((e) => <div key={e.id} style={{ fontSize: '13px', lineHeight: 1.3, margin: '2px 0' }}><span class={css.sub}>{shortYear(e.simYear)}</span> {e.title}</div>)}
       <div style={{ marginTop: '9px' }}>
         <button class={css.link} onClick={() => actions.crossOver()}>cross over to it</button>
@@ -1011,8 +1008,8 @@ function PersonCard({ p, genes, year }: { p: PersonInfo; genes: Float32Array | u
   return (
     <div style={{ display: 'flex', gap: '8px', padding: '6px', border: '1px solid #ffffff1f', borderRadius: '6px', background: '#ffffff08', minWidth: 0 }}>
       {genes && <Portrait genes={genes} era={p.era} role={p.role} seed={p.id} bold={p.bold} cruel={p.cruel} width={70} />}
-      <div style={{ minWidth: 0, font: '400 11.5px/1.35 system-ui, sans-serif', color: '#cfc9bd' }}>
-        <div style={{ font: '600 13px/1.2 system-ui, sans-serif', color: '#f2eee4', overflowWrap: 'anywhere' }}>{p.name}</div>
+      <div style={{ minWidth: 0, font: '400 11.5px/1.35 system-ui, sans-serif', color: 'var(--ink-soft)' }}>
+        <div style={{ font: '600 13px/1.2 system-ui, sans-serif', color: 'var(--ink-strong)', overflowWrap: 'anywhere' }}>{p.name}</div>
         <div style={{ color: '#ffffff8c', margin: '1px 0 3px' }}>{ROLE_LABEL[p.role] ?? p.role}{p.house ? `, ${p.house}` : ''}</div>
         <div>{p.died >= 0 ? `Lived ${age} ${age === 1 ? 'year' : 'years'}; ${p.fate || 'died'}.` : `Living, ${age} ${age === 1 ? 'year' : 'years'} old.`}</div>
         {p.deed && <div style={{ overflowWrap: 'anywhere' }}>Remembered for: {p.deed}.</div>}
@@ -1101,7 +1098,7 @@ export function NationPanel() {
                       font: '500 11px/1.2 system-ui, sans-serif', padding: '3px 7px', borderRadius: '10px', whiteSpace: 'nowrap',
                       border: `1px solid ${t.state === 1 ? FIELD_COLOUR[t.field] : '#ffffff26'}`,
                       background: t.state === 1 ? `${FIELD_COLOUR[t.field]}2e` : 'transparent',
-                      color: t.state === 1 ? '#f2eee4' : '#ffffff66', textDecoration: t.state === 2 ? 'line-through' : 'none', fontWeight: t.key ? 700 : 500,
+                      color: t.state === 1 ? 'var(--ink-strong)' : '#ffffff66', textDecoration: t.state === 2 ? 'line-through' : 'none', fontWeight: t.key ? 700 : 500,
                     }}
                   >{t.name}</span>
                 ))}
@@ -1114,23 +1111,23 @@ export function NationPanel() {
             {Object.entries(FIELD_COLOUR).map(([f, c]) => <span key={f}><span style={{ color: c }}>●</span> {f}</span>)}
           </div>
         )}
-        {d && d.people.length > 0 && <div class={css.sub} style={{ margin: '8px 0 6px', letterSpacing: '0.08em' }}>PEOPLE ON RECORD</div>}
+        {d && d.people.length > 0 && <div class={css.sub} style={{ margin: '8px 0 6px', letterSpacing: '0.08em' }}>People on record</div>}
         {d && d.people.length > 0 && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(236px, 1fr))', gap: '8px', margin: '0 0 10px' }}>
             {d.people.slice(0, s.quality === 'low' ? 8 : 24).map((p) => <PersonCard key={p.id} p={p} genes={s.species.get(d.species)?.genes} year={year} />)}
           </div>
         )}
         {d && d.people.length <= 2 && d.rulers.length > 1 && <p class={css.sub}>Generals, reformers, storytellers, explorers, artists and scholars are recorded only while time runs at the pace of history or slower.</p>}
-        {d && d.houses.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px', letterSpacing: '0.08em' }}>RULING HOUSES</div>}
+        {d && d.houses.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px', letterSpacing: '0.08em' }}>Ruling houses</div>}
         {d && d.houses.slice(0, 12).map((x) => (
-          <div key={x.id} class={css.when} style={{ color: '#cfc9bd', margin: '0 0 3px' }}>
+          <div key={x.id} class={css.when} style={{ color: 'var(--ink-soft)', margin: '0 0 3px' }}>
             <button class={css.link} style={{ marginRight: '6px', fontSize: '11.5px' }} onClick={() => actions.openDynasty(x.id)}>{x.name}</button>
             {x.generations} {x.generations === 1 ? 'generation' : 'generations'}, {x.reigns} {x.reigns === 1 ? 'reign' : 'reigns'}{x.ended < 0 ? ', on the throne now' : `, lost the throne ${ago(x.ended)}`}
           </div>
         ))}
-        {d && d.rulers.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px', letterSpacing: '0.08em' }}>RULERS ON RECORD</div>}
+        {d && d.rulers.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px', letterSpacing: '0.08em' }}>Rulers on record</div>}
         {d && [...d.rulers].reverse().slice(0, 30).map((r) => (
-          <div key={`${r.name}${r.from}`} class={css.when} style={{ color: '#cfc9bd', margin: '0 0 3px' }}>
+          <div key={`${r.name}${r.from}`} class={css.when} style={{ color: 'var(--ink-soft)', margin: '0 0 3px' }}>
             {r.name}, {r.house}: {r.to < 0 ? `reigning, came to power ${ago(r.from)}` : `ruled ${years(Math.max(1, Math.round(r.to - r.from)))}, ${r.fate}`}
           </div>
         ))}
@@ -1157,23 +1154,23 @@ export function Peoples() {
           <p class={css.sub} style={{ margin: '0 0 8px' }}>The long peace, {years(Math.max(0, Math.round((s.stats?.simYear ?? 0) - (s.stats?.longPeace ?? 0))))} old. History is no longer made here: these nations and their towns live on as they are, by custom, until the planet disturbs them.</p>
         )}
         {s.realms.some((r) => r.ended < 0) && <div class={css.chronicleFilter} style={{ padding: '0 0 8px' }}><button title="The family tree of the languages spoken now, and their words side by side" onClick={() => actions.openLanguages()}>the languages they speak</button><button title="Paintings of things that happened, in the manner of each age" onClick={() => actions.openGallery()}>what they have painted</button><button title="Stories told about the bones of animals that died out long ago" onClick={() => actions.openLegends()}>old bones</button><button title="What each good has cost over the years, and the panics" onClick={() => actions.openMarket()}>markets</button><button title="Each war on the map, battle by battle" onClick={() => actions.openWars()}>wars</button><button title="Each plague on the map, town by town, over the ways trade travels" onClick={() => actions.openPlagues()}>plagues</button><button title="The wars that drew in the allies of those who began them, and what the peace set up" onClick={() => actions.openGreatWars()}>great wars</button><button title="Who is allied with whom, who trades, who is at war, and what is remembered" onClick={() => actions.openDiplomacy()}>diplomacy</button></div>}
-        {s.nations.length > 0 && <div class={css.sub} style={{ margin: '4px 0 6px' }}>NATIONS</div>}
+        {s.nations.length > 0 && <div class={css.sub} style={{ margin: '4px 0 6px' }}>Nations</div>}
         {[...s.nations].sort((a, b) => b.pop - a.pop).slice(0, 24).map((n) => {
           const cap = s.settlements.find((x) => x.id === n.capital);
           const sp = s.species.get(n.species);
           return (
-            <div key={`n${n.capital}`} style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', flexWrap: 'wrap', margin: '0 0 14px' }}>
+            <div key={`n${n.capital}`} style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', flexWrap: 'wrap', rowGap: '2px', margin: '0 0 14px' }}>
               <EmblemSvg nation={n} size={24} />
               <div style={{ minWidth: 0, flex: '1 1 0' }}>
-                <div class={css.what} style={{ color: '#ece7db' }}>{n.name}</div>
-                <div class={css.when} style={{ color: '#cfc9bd' }}>{n.members.length} {n.members.length === 1 ? 'settlement' : 'settlements'}, {bigNumber(n.pop * 1000)} {sp ? sp.name : 'people'}. Capital: {cap ? cap.name : 'unknown'}. <span style={{ color: css3(n.color, 1.1) }}>●</span> its lights</div>
+                <div class={css.what} style={{ color: 'var(--ink)' }}>{n.name}</div>
+                <div class={css.when} style={{ color: 'var(--ink-soft)' }}>{n.members.length} {n.members.length === 1 ? 'settlement' : 'settlements'}, {bigNumber(n.pop * 1000)} {sp ? sp.name : 'people'}. Capital: {cap ? cap.name : 'unknown'}. <span style={{ color: css3(n.color, 1.1) }}>●</span> its lights</div>
                 {(() => {
                   // what the simulation knows of this nation: its age, its ruler and the house that ruler belongs to
                   const realm = s.realms.find((r) => r.ended < 0 && r.capital === n.capital) ?? s.realms.find((r) => r.ended < 0 && r.name === n.name);
                   if (!realm) return null;
                   const year = s.stats?.simYear ?? 0;
                   return (
-                    <details class={css.more}><summary>more</summary><div class={css.when} style={{ color: '#a9a498' }}>
+                    <details class={css.more}><summary>more</summary><div class={css.when} style={{ color: 'var(--ink-soft)' }}>
                       {realm.eraName} ({realm.eraOwn}{s.earthNotes ? `; ${realm.earth}` : ''}). {realm.ruler ? `${realm.ruler} of the ${realm.house} has ruled ${years(Math.max(1, Math.round(year - realm.rulerSince)))} (${realm.houseReigns} ${realm.houseReigns === 1 ? 'reign' : 'reigns'} of that house).` : 'It lives by custom and keeps no list of rulers.'} Founded {yearsAgo(Math.round(year - realm.founded))}. They speak {realm.language}.{realm.networks.length ? ` Its towns are joined by ${listOf(realm.networks.map((k) => NETWORK_NAMES[k] ?? 'works'))}.` : ''}{realm.golden ? ` It is in its golden age, ${realm.golden}, ${years(Math.max(1, Math.round(year - realm.goldenSince)))} old, with ${realm.goldenWorks} great ${realm.goldenWorks === 1 ? 'work' : 'works'} raised so far.` : ''}{realm.calendar ? ` By their count it is ${dateIn({ name: realm.calendar, epoch: realm.calendarEpoch }, year)}, or ${realm.calendarOwn} in their own tongue (sim year ${Math.floor(year).toLocaleString('en-US')}).` : ''}
                     </div></details>
                   );
@@ -1186,7 +1183,7 @@ export function Peoples() {
             </div>
           );
         })}
-        {wonders.length > 0 && <div class={css.sub} style={{ margin: '12px 0 4px' }}>WONDERS OF THE WORLD</div>}
+        {wonders.length > 0 && <div class={css.sub} style={{ margin: '12px 0 4px' }}>Wonders of the world</div>}
         {wonders.map(({ w, st }) => (
           <div key={w.id} class={css.when} style={{ color: '#ffe9a8', margin: '2px 0', display: 'flex', gap: '6px', alignItems: 'baseline', flexWrap: 'wrap' }}>
             <span>✦ {w.name}, at {st.name}{st.ruined >= 0 ? ' (a ruin)' : ''}</span>
@@ -1194,22 +1191,22 @@ export function Peoples() {
             <button class={css.link} style={{ marginRight: 0 }} onClick={() => actions.flyToCell(st.cell, 0.16)}>see it</button>
           </div>
         ))}
-        {s.nations.length > 0 && <div class={css.sub} style={{ margin: '12px 0 4px' }}>SETTLEMENTS</div>}
+        {s.nations.length > 0 && <div class={css.sub} style={{ margin: '12px 0 4px' }}>Settlements</div>}
         {live.map((st) => {
           const sp = s.species.get(st.species);
           const lore = s.events[st.lore];
           return (
             <div class={css.entry} key={st.id} style={{ color: '#ffcf8a', cursor: 'default' }}>
               <i class={css.dot} />
-              <div class={css.what} style={{ color: '#ece7db' }}>{st.name}</div>
-              <div class={css.when} style={{ color: '#ece7db' }}>A {kind(st.tech)} of {bigNumber(st.pop * 1000)} {sp ? sp.name : 'people'}, founded {formatYear(st.founded).toLowerCase()}.</div>
+              <div class={css.what} style={{ color: 'var(--ink)' }}>{st.name}</div>
+              <div class={css.when} style={{ color: 'var(--ink)' }}>A {kind(st.tech)} of {bigNumber(st.pop * 1000)} {sp ? sp.name : 'people'}, founded {formatYear(st.founded).toLowerCase()}.</div>
               <details class={css.more}><summary>more</summary>
-              {(() => { const how = st.tech >= 0.22 ? actions.architecture(st) : ''; return how ? <div class={css.when} style={{ color: '#cfc9bd' }}>{how}</div> : null; })()}
-              {(st.dam || st.mine) && <div class={css.when} style={{ color: '#cfc9bd' }}>{st.dam && st.mine ? 'It has dammed its river and mines the hills above it.' : st.dam ? 'It has dammed its river: a lake stands above the town.' : 'It works a mine in the hills above it.'}</div>}
-              {(st.terraced || st.irrigated || st.drained) && <div class={css.when} style={{ color: '#cfc9bd' }}>{landWorks(st)}</div>}
+              {(() => { const how = st.tech >= 0.22 ? actions.architecture(st) : ''; return how ? <div class={css.when} style={{ color: 'var(--ink-soft)' }}>{how}</div> : null; })()}
+              {(st.dam || st.mine) && <div class={css.when} style={{ color: 'var(--ink-soft)' }}>{st.dam && st.mine ? 'It has dammed its river and mines the hills above it.' : st.dam ? 'It has dammed its river: a lake stands above the town.' : 'It works a mine in the hills above it.'}</div>}
+              {(st.terraced || st.irrigated || st.drained) && <div class={css.when} style={{ color: 'var(--ink-soft)' }}>{landWorks(st)}</div>}
               {st.relic && <div class={css.when} style={{ color: '#d8b98a' }}>Its {st.relic} were built with a forgotten technique: no one here can make more.</div>}
               {actions.construction(st.id).map((j, i) => (
-                <div key={i} class={css.when} style={{ color: '#ece7db', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                <div key={i} class={css.when} style={{ color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                   <span>Building {j.what}: {j.stage}</span>
                   <span title={`${Math.round(j.progress * 100)}% of a job of ${years(j.years)}`} style={{ display: 'inline-block', width: '72px', height: '6px', borderRadius: '3px', background: '#ffffff26', overflow: 'hidden' }}>
                     <span style={{ display: 'block', width: `${Math.round(j.progress * 100)}%`, height: '100%', background: '#ffcf8a' }} />
@@ -1217,12 +1214,12 @@ export function Peoples() {
                   <span>{Math.round(j.progress * 100)}%</span>
                 </div>
               ))}
-              {(st.means || st.names) && <div class={css.when} style={{ color: '#cfc9bd' }}>{st.means ? `Its name means "${st.means}". ` : ''}{nameLine(st, s.stats?.simYear ?? 0)}</div>}
+              {(st.means || st.names) && <div class={css.when} style={{ color: 'var(--ink-soft)' }}>{st.means ? `Its name means "${st.means}". ` : ''}{nameLine(st, s.stats?.simYear ?? 0)}</div>}
               {st.cordon && <div class={css.when} style={{ color: '#e8b49a' }}>It shut its gates against {st.cordon.name} {yearsAgo(Math.max(0, Math.round((s.stats?.simYear ?? 0) - st.cordon.year)))}.</div>}
               {scarLines(st, s.stats?.simYear ?? 0).map((line, i) => <div key={`scar${i}`} class={css.when} style={{ color: '#e8b49a' }}>{line}</div>)}
               <WonderLines st={st} year={s.stats?.simYear ?? 0} />
               {(st.monuments ?? 0) > 0 && <div class={css.when} style={{ color: '#ffd76a' }}>{st.monuments} great {st.monuments === 1 ? 'work stands' : 'works stand'} here from a golden age.</div>}
-              {lore && <div class={css.when} style={{ color: '#ece7db' }}>The story it tells of itself: {lore.title.toLowerCase()}.</div>}
+              {lore && <div class={css.when} style={{ color: 'var(--ink)' }}>The story it tells of itself: {lore.title.toLowerCase()}.</div>}
               </details>
               <button class={css.link} onClick={() => actions.flyToCell(st.cell, 0.25)}>fly there</button>
               {st.tech >= 0.3 && <button class={css.link} title="Fly down and replay this town from its first huts to what it is now" onClick={() => actions.timelapse(st.id, st.cell)}>watch it grow</button>}
@@ -1232,12 +1229,12 @@ export function Peoples() {
             </div>
           );
         })}
-        {ruins.length > 0 && <div class={css.sub} style={{ margin: '14px 0 4px' }}>RUINS</div>}
+        {ruins.length > 0 && <div class={css.sub} style={{ margin: '14px 0 4px' }}>Ruins</div>}
         {ruins.map((st) => (
           <div class={css.entry} key={st.id} style={{ color: '#b9a48c', cursor: 'default' }}>
             <i class={css.dot} />
-            <div class={css.what} style={{ color: '#cfc9bd' }}>{st.name}</div>
-            <div class={css.when} style={{ color: '#ece7db' }}>Abandoned {formatYear(st.ruined).toLowerCase()}. {st.tech >= 0.3 ? describeRuin(Math.max(0, (s.stats?.simYear ?? 0) - st.ruined), st.tech) : ''}{st.feral ? ` ${st.feral} runs wild in it.` : ''}{st.nesting ? ` ${st.nesting} nests in its towers.` : ''}</div>
+            <div class={css.what} style={{ color: 'var(--ink-soft)' }}>{st.name}</div>
+            <div class={css.when} style={{ color: 'var(--ink)' }}>Abandoned {formatYear(st.ruined).toLowerCase()}. {st.tech >= 0.3 ? describeRuin(Math.max(0, (s.stats?.simYear ?? 0) - st.ruined), st.tech) : ''}{st.feral ? ` ${st.feral} runs wild in it.` : ''}{st.nesting ? ` ${st.nesting} nests in its towers.` : ''}</div>
             <WonderLines st={st} year={s.stats?.simYear ?? 0} />
             <button class={css.link} onClick={() => actions.flyToCell(st.cell, 0.25)}>visit the ruins</button>
             <button class={css.link} onClick={() => actions.openSite(st.id)}>dig here</button>
@@ -1353,6 +1350,8 @@ export function Graphs() {
   const s = useStore();
   const h = s.history;
   const ys = h.map((x) => x.year);
+  const w = s.stats?.woes, o = s.industry, now = s.stats?.simYear ?? 0;
+  const signed = (n: number, d: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(d)}`;
   // experiments made are marked on every graph, so their effect can be seen against what came before
   const marks = s.trials.map((t) => t.year);
   const rows: [string, number[], string, (n: number) => string, string][] = [
@@ -1368,8 +1367,17 @@ export function Graphs() {
     <div class={`${css.panel} ${css.side}`}>
       <div class={css.head}><h2>Graphs</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
+        {/* the climate and orbit trackers in full (the strip along the top has their headlines) */}
+        {w && (w.total > 0 || Math.abs(w.warming) > 0.5) && <><div class={css.toolGroup}><b>Climate</b></div><div class={css.kv}>
+          <span>Warming</span><b>{signed(w.warming, 1)} °C</b><span>Sea level</span><b>{signed(w.seaRise, 0)} m</b>
+          <span>Bad years</span><b>{w.recent} a century{w.odds > 1.5 ? `, ${w.odds.toFixed(0)} times the usual` : ''}</b>{w.worst && <><span>Worst</span><b>{w.worst.title}</b></>}
+        </div></>}
+        {o && o.launchedAt >= 0 && <><div class={css.toolGroup}><b>Orbit</b></div><div class={css.kv}>
+          <span>Machines up</span><b>{bigNumber(o.satellites)}</b><span>Crashes</span><b>{bigNumber(o.collisions)}</b><span>Wreckage</span><b>{o.debris < 0.35 ? 'light' : o.debris < 0.7 ? 'crowded' : 'dangerous'}</b>
+          <span>Sky</span><b>{o.skyClosedUntil > now ? `closed, ${years(Math.round(o.skyClosedUntil - now))}` : 'open'}{o.cascades > 0 ? `, shut ${o.cascades} times so far` : ''}</b>
+        </div></>}
         {h.length < 2 && <p class={css.sub}>The graphs fill in as time passes.</p>}
-        {marks.length > 0 && h.length >= 2 && <p class={css.sub}>The dashed gold lines are your experiments.</p>}
+        {marks.length > 0 && h.length >= 2 && <p class={css.sub}>The dashed lines are your experiments.</p>}
         {h.length >= 2 && rows.map(([label, values, colour, fmt, about]) => (
           <div key={label} style={{ marginBottom: '14px' }}>
             <div class={css.row} style={{ padding: 0 }}><b style={{ fontWeight: 500 }}>{label}</b><span class={css.mono}>{fmt(values[values.length - 1]!)}</span></div>
@@ -1391,7 +1399,7 @@ export function Settings() {
       <div class={css.scroll}>
         <div class={css.row}><span>Seed code<br /><span class={css.sub}>{s.seed}</span></span><button class={css.btn} onClick={() => actions.copySeedLink()}>copy link</button></div>
         <div class={css.row}><span>Start a new world</span><button class={css.btn} onClick={() => actions.newWorld()}>new seed</button></div>
-        <div class={css.sub} style={{ margin: '12px 0 2px' }}>SAVED PLANETS (autosaves every 2 minutes)</div>
+        <div class={css.sub} style={{ margin: '12px 0 2px' }}>Saved planets (autosaves every 2 minutes)</div>
         {s.slots.map((sl) => (
           <div class={css.row} key={sl.slot}>
             <span>{sl.name}<br /><span class={css.sub}>{sl.seed} · {formatYear(sl.simYear).toLowerCase()}</span></span>
@@ -1407,7 +1415,7 @@ export function Settings() {
             <button class={css.btn} onClick={() => actions.saveSlot(`${s.seed}, ${formatYear(s.stats?.simYear ?? 0).toLowerCase()}`)}>save</button>
           </div>
         )}
-        <div class={css.sub} style={{ margin: '12px 0 2px' }}>SETTINGS</div>
+        <div class={css.sub} style={{ margin: '12px 0 2px' }}>Settings</div>
         <div class={css.row}>
           <span>Quality</span>
           <span>{qualities.map((q) => <button class={css.btn} style={{ marginLeft: '4px', opacity: s.quality === q ? 1 : 0.55 }} onClick={() => actions.setQuality(q)}>{q}</button>)}</span>
@@ -1435,7 +1443,7 @@ export function Settings() {
           <span>Overlay (O)</span>
           <span>{(['none', 'temp', 'rain', 'life', 'people', 'fossils', 'nations', 'fungal', 'diversity', 'oxygen'] as const).map((o) => <button class={css.btn} style={{ marginLeft: '4px', opacity: s.overlay === o ? 1 : 0.55 }} onClick={() => actions.setOverlay(o)}>{o}</button>)}</span>
         </div>
-        <div class={css.sub} style={{ margin: '12px 0 2px' }}>CAMERA AND KEEPSAKES</div>
+        <div class={css.sub} style={{ margin: '12px 0 2px' }}>Camera and keepsakes</div>
         <div class={css.row}>
           <span>Photo filter</span>
           <span>{['none', 'vivid', 'faded', 'sepia', 'noir'].map((f) => <button class={css.btn} style={{ marginLeft: '4px', opacity: s.photoFilter === f ? 1 : 0.55 }} onClick={() => actions.setPhotoFilter(f)}>{f}</button>)}</span>
@@ -1445,7 +1453,7 @@ export function Settings() {
         <div class={css.row}><span>Save a GIF<br /><span class={css.sub}>Three seconds of the view, looping.</span></span><button class={css.btn} onClick={() => actions.saveGif()}>save GIF</button></div>
         <div class={css.row}><span>History of this planet<br /><span class={css.sub}>An illustrated book, saved as a PDF.</span></span><button class={css.btn} onClick={() => actions.exportBook()}>make book</button></div>
         <div class={css.row}><span>Fork the timeline here<br /><span class={css.sub}>On a desktop this starts a second future running beside this one; you can compare them and cross over. It is also kept as a rewind point.</span></span><button class={css.btn} onClick={() => actions.fork()}>fork</button></div>
-        <div class={css.sub} style={{ margin: '12px 0 2px' }}>SKIP TO AN AGE</div>
+        <div class={css.sub} style={{ margin: '12px 0 2px' }}>Skip to an age</div>
         {s.stats?.skipTo != null
           ? <div class={css.row}><span>Skipping ahead to {typeof s.stats.skipTo === 'string' ? s.stats.skipTo.replace(/-/g, ' ') : `the ${ERAS[s.stats.skipTo]!.name}`}<br /><span class={css.sub}>now at {formatYear(s.stats.simYear).toLowerCase()}</span></span><button class={css.btn} onClick={() => actions.skipTo(-1)}>stop</button></div>
           : ERAS.map((e, i) => {
@@ -1459,7 +1467,7 @@ export function Settings() {
               </div>
             );
           })}
-        {s.timeline.length > 0 && <div class={css.sub} style={{ margin: '12px 0 2px' }}>REWIND TO</div>}
+        {s.timeline.length > 0 && <div class={css.sub} style={{ margin: '12px 0 2px' }}>Rewind to</div>}
         {s.timeline.map((t) => (
           <div class={css.row} key={t.index}><span>{t.title}<br /><span class={css.sub}>{formatYear(t.simYear).toLowerCase()}</span></span><button class={css.btn} onClick={() => actions.rewind(t.index)}>rewind</button></div>
         ))}
