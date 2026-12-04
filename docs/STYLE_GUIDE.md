@@ -117,6 +117,8 @@ Colour never carries meaning alone: a change also has an arrow and a sign, and a
 | Now card | `.now` | Under the title box. One line of what is happening, unfolds to "watch for" and "try". |
 | Tour step | `.tourCard` with `.tourRing` | A spotlight ring round one real control, a card beside it with step count, title, two sentences, Back, Next and Skip. |
 | Chip / tab | `.chronicleFilter button` | For choices among a few. |
+| Aiming label | `.toolCursor` (`ui/toolcursor.tsx`) | While an experiment waits for a place: follows the pointer over the planet only, says what will be placed (and its price in Game mode) and "Esc to cancel"; the cursor is a crosshair. |
+| Pushed great event | `.feedLeft .feedCard` | When a side panel pushes the great events over the planet they sit under the top row and show only the kicker, title and one line. |
 
 ## 8. The first visit
 
