@@ -27,7 +27,9 @@ stage of the world. **Read `docs/STYLE_GUIDE.md` §5 before touching `src/ui`.**
 - **Shore foam** is drawn only where the sea bed rises to a shore (`sloping` in `ocean.ts`). It costs nothing that could be measured.
 - **Deep snow** hides the small bumps of the ground.
 - The Ages panel has its width in `PANEL_WIDTH`, so the caption no longer runs under it. A new wide panel needs its width there.
-- Findings 17, 39, 42, 43, 47, 48 and 49 in `docs/OPEN_FINDINGS.md` are brought up to date.
+- **Chases meet:** hunters and prey are timed by the region they share (`place` in `creatures.ts`).
+- Land on the night side is a little brighter from orbit.
+- Findings 17, 33, 38, 39, 42, 43, 45, 47, 48 and 49 in `docs/OPEN_FINDINGS.md` are brought up to date.
 
 ## Mac session to the cloud sessions, 2026-12-04 (twenty-fourth): the far future, and the Ages panel
 
