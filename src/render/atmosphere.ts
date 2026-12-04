@@ -21,8 +21,6 @@ const HM = 0.0045;
 const STEPS = 12;
 const LIGHT_STEPS = 4;
 
-/** Sibling planets in the sky: direction (in the frame of the stars) with angular radius in w, and colour. */
-export const uSiblings = [0, 1, 2, 3].map(() => ({ dir: uniform(new Vector4(0, 1, 0, 0.0004)), color: uniform(new Vector3(1, 1, 1)) }));
 
 export function createAtmosphere(): Mesh {
   const material = new MeshBasicNodeMaterial({
@@ -153,20 +151,6 @@ export function createSky(): Mesh {
   const mu2 = dot(dir, uSun2Dir);
   const edge2 = float(1).sub(float(0.00045).mul(uLook.star2Size).mul(uLook.star2Size));
   const sun2 = vec3(uLook.star2).mul(smoothstep(edge2, edge2.add(0.00025), mu2).mul(40).add(pow(max(mu2, 0), float(1400).div(uLook.star2Size)).mul(2).mul(glare))).mul(uSun2);
-  // the other worlds of this system: steady points and one small disc, each its own colour
-  let siblings: N = vec3(0, 0, 0);
-  for (const sib of uSiblings) {
-    // Measured by the sine of the angle from the planet's direction (the length of a cross product), which keeps
-    // its precision for tiny angles. The cosine does not: it sits within a few float steps of 1 across the whole
-    // disc, so the old test against it, and a power of 60000 on top, drew blown-out discs a degree wide.
-    const n: N = normalize((sib.dir as any).xyz);
-    const w: N = (sib.dir as any).w;
-    const off = length(cross(sd, n));
-    const near = step(0, dot(sd, n));
-    const disc = float(1).sub(smoothstep(w.mul(0.85), w.mul(1.15), off));
-    const glow = exp(off.div(w.mul(1.5).add(0.0012)).pow2().negate());
-    siblings = siblings.add(vec3(sib.color).mul(disc.mul(1.6).add(glow.mul(0.8))).mul(near));
-  }
   // the background stays as dark as it is, however far the exposure opens up for a night scene
   const keepDark = float(1).div(max(uExposure, 0.5));
   // by day, from inside the air, the sky outshines the stars
@@ -174,22 +158,23 @@ export function createSky(): Mesh {
   // (the veil used to start lifting at 1.02, which a camera over high ground reaches: a GPU check saw faint stars by
   // day at 5 km. It now holds until well above the highest land.)
   const veil = float(1).sub(float(1).sub(smoothstep(1.035, ATMO_RADIUS, camR)).mul(smoothstep(-0.12, 0.1, dot(cameraPosition.div(camR), uSunDir))));
-  material.colorNode = stars.mul(pow(keepDark, 0.6)).add(nebula.mul(keepDark)).add(siblings.mul(pow(keepDark, 0.6))).mul(veil).add(sun).add(sun2);
+  material.colorNode = stars.mul(pow(keepDark, 0.6)).add(nebula.mul(keepDark)).mul(veil).add(sun).add(sun2);
   const mesh = new Mesh(new SphereGeometry(400, 48, 32), material);
   mesh.frustumCulled = false;
   mesh.renderOrder = -10;
   return mesh;
 }
 
-/** Low-poly cratered moon, lit by the same sun. */
+/** A cratered moon, lit by the same sun. */
 export function createMoon(seed: number): Mesh {
-  const geo = new IcosahedronGeometry(MOON_RADIUS, 5);
+  const W = 128, geo = new SphereGeometry(MOON_RADIUS, W, 64);
   const rng = new RNG(seed);
   const noise = makeNoise(rng);
   const craters: [number, number, number, number][] = [];
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 64; i++) {
     const [x, y, z] = rng.unitVector();
-    craters.push([x, y, z, rng.range(0.08, 0.3)]);
+    // (many small ones to each great one, as on any old airless ground)
+    craters.push([x, y, z, 0.06 + 0.26 * rng.next() ** 3]);
   }
   const pos = geo.attributes.position!;
   const colors = new Float32Array(pos.count * 3);
@@ -200,7 +185,9 @@ export function createMoon(seed: number): Mesh {
     let h = 0.035 * fbm(noise, x * 3, y * 3, z * 3, 4);
     const maria = fbm(noise, x * 1.3 + 5, y * 1.3, z * 1.3, 3);
     for (const c of craters) {
-      const d = Math.acos(Math.max(-1, Math.min(1, x * c[0] + y * c[1] + z * c[2]))) / c[3];
+      const near = x * c[0] + y * c[1] + z * c[2];
+      if (near < 0.9) continue;
+      const d = Math.acos(Math.min(1, near)) / c[3];
       if (d < 1.25) h += d < 1 ? -0.035 * (1 - d * d) * (c[3] / 0.2) : 0.012 * (1.25 - d) * 4 * (c[3] / 0.2);
     }
     const r = MOON_RADIUS * (1 + h);
@@ -210,6 +197,9 @@ export function createMoon(seed: number): Mesh {
   }
   geo.setAttribute('color', new BufferAttribute(colors, 3));
   geo.computeVertexNormals();
+  // (the first and last columns are one line on the ground: they must be lit alike, or a seam shows)
+  const nor = geo.attributes.normal!;
+  for (let a = 0; a < nor.count; a += W + 1) { const b = a + W, x = nor.getX(a) + nor.getX(b), y = nor.getY(a) + nor.getY(b), z = nor.getZ(a) + nor.getZ(b); nor.setXYZ(a, x, y, z); nor.setXYZ(b, x, y, z); }
   const material = new MeshBasicNodeMaterial();
   const ndl = max(dot(normalize(normalWorld), uSunDir), 0);
   material.colorNode = attribute('color', 'vec3').mul(vec3(uLook.moon)).mul(vec3(uLook.star)).mul(ndl.mul(1.5).add(0.012));

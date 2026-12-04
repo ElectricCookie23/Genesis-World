@@ -249,7 +249,7 @@ async function boot(): Promise<void> {
   let tourHeld = -1;
   actions.startTour = () => {
     if (state.tour < 0 && state.speedIndex > 0) { tourHeld = state.speedIndex; setSpeed(0); }
-    update({ tour: 0, panel: 'none', tool: '', hintStep: 99, whyEvent: -1, selectedSpecies: -1, creature: null, uiHidden: false });
+    update({ tour: 0, panel: 'none', tool: '', hintStep: 99, whyEvent: -1, selectedSpecies: -1, skyThing: '', creature: null, uiHidden: false });
   };
   actions.endTour = () => {
     store.set('genesis:toured', '1');
@@ -1353,7 +1353,7 @@ async function boot(): Promise<void> {
         film.board = board; film.recorder = rec;
       } catch { update({ notice: 'This browser cannot record video here. The film will play without being saved.' }); window.setTimeout(() => update({ notice: '' }), 4000); }
     }
-    update({ film: { shots, index: 0, minutes, recording: !!film.recorder }, panel: 'none', whyEvent: -1, selectedSpecies: -1, creature: null });
+    update({ film: { shots, index: 0, minutes, recording: !!film.recorder }, panel: 'none', whyEvent: -1, selectedSpecies: -1, skyThing: '', creature: null });
   };
   actions.stopFilm = () => {
     if (!film) return;
@@ -1720,7 +1720,7 @@ async function boot(): Promise<void> {
     state.plants = new Map();
     toasts.length = 0;
     state.history = [];
-    update({ whyEvent: -1, selectedSpecies: -1, creature: null, milestone: null, settlements: [] });
+    update({ whyEvent: -1, selectedSpecies: -1, skyThing: '', creature: null, milestone: null, settlements: [] });
     scene.creatures?.clear();
   };
   const takeEvents = (events: SimEvent[], live: boolean) => {
@@ -2098,17 +2098,20 @@ async function boot(): Promise<void> {
     scene.follow(on && state.creature ? state.creature.key : null);
     if (state.creature) refreshCreature(on);
   };
+  actions.skyThings = () => [...new Set(scene.skyThings().map((t) => t.id.replace(/^fleet:.*/, 'fleet:0')))];
   scene.cam.onTap = (x, y, double) => {
     if (!state.tool) {
       const ind = scene.pickCreature(x, y);
       const info = ind ? state.species.get(ind.species) : undefined;
       if (ind && info) {
         const d = describeIndividual(ind, info);
-        update({ creature: { key: ind.key, species: ind.species, ...d, following: double }, selectedSpecies: -1, whyEvent: -1 });
+        update({ creature: { key: ind.key, species: ind.species, ...d, following: double }, selectedSpecies: -1, whyEvent: -1, skyThing: '' });
         music.call(info.genes);
         if (double) scene.follow(ind.key);
         return;
       }
+      const thing = scene.pickSky(x, y);
+      if (thing) { update({ skyThing: thing, creature: null, selectedSpecies: -1, whyEvent: -1, panel: 'none' }); return; }
     }
     if (state.tool && !state.handsOff) {
       const hit = scene.pick(x, y);
@@ -2213,7 +2216,7 @@ async function boot(): Promise<void> {
   let slowFor = 0, fastFor = 0, steppedUpAt = 0, retryAfter = 0, retryWait = 300000, quietUntil = Infinity;
   let postcardBase = 0;
   const focusVec = new Vector3();
-  let last = performance.now();
+  let last = performance.now(), skySeen = '';
   const loop = (now: number) => {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
@@ -2222,6 +2225,7 @@ async function boot(): Promise<void> {
         opening.update(dt);
         if (opening.done) finishOpening();
       } else if (state.opening) finishOpening();
+      if (state.skyThing !== skySeen) scene.lookAtSky((skySeen = state.skyThing));
       scene.frame(dt);
       pumpToasts(now);
       // tell the worker where we are looking, twice a second

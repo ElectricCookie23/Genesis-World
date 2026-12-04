@@ -22,7 +22,8 @@ const star = (): N => vec3(uLook.star as any);
 const own = (key: string): N => uniform(0).onObjectUpdate(({ object }: N) => object.userData[key] ?? 0);
 /** Made moons: how far out, how large, how fast round and how far tilted. */
 const MOONS = [[2.35, 0.1, 0.021, 0.35], [3.0, 0.075, 0.034, -0.6], [4.2, 0.16, 0.013, 0.85]] as const;
-const WAR_AT = 3.5, WAR_SIZE = 0.2, WORLDS_AT = 7;
+const WAR_AT = 3.5, WAR_SIZE = 0.2;
+export const WORLDS_AT = 7;
 const glowing = (): MeshBasicNodeMaterial => new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide });
 
 /** A hull like a seed pod with ribs, pointing along +x, one unit long. `part` is 1 on its engine. */
@@ -35,25 +36,26 @@ function hull(): BufferGeometry {
 
 export class FarSky {
   readonly group = new Group();
-  private moons: Mesh[] = [];
-  private fleet?: Copies;
-  private war?: Group;
+  readonly moons: Mesh[] = [];
+  fleet?: Copies;
+  war?: Group;
   private core?: Mesh;
   private slices: Mesh[] = [];
   private uCore = uniform(0);
-  private gate?: Group;
-  private worlds: Mesh[] = [];
+  gate?: Group;
+  readonly worlds: Mesh[] = [];
+  private planet?: Mesh;
   private doomed?: Mesh;
   private beam?: Mesh;
   private flash?: Mesh;
   private rubble?: InstancedMesh;
   private uHot = uniform(0);
-  private battle?: Group;
+  battle?: Group;
   private uBattle = uniform(0);
   private battleFrom = -1e9;
   private battleFor = 0;
   private breakFrom = -1e9;
-  private ruinAt = new Vector3(0.6, 0.35, -0.7).normalize();
+  readonly ruinAt = new Vector3(0.6, 0.35, -0.7).normalize();
   private aimFrom = new Vector3();
   private state: FarWorks['warMoon'] = '';
   private told = false;
@@ -180,6 +182,29 @@ export class FarSky {
     const mesh = new Mesh(new SphereGeometry(1, 48, 32), material);
     mesh.userData.seed = i * 13.7 + 3;
     return mesh;
+  }
+
+  /** A planet or star of this system seen from near (from home it is a point or a blank disc of light): `null` puts it away. */
+  nearPlanet(at: Vector3 | null, size = 0, kind: 'rock' | 'giant' | 'ice' | 'star' | 'star2' = 'rock', hue = 0, life = 0): void {
+    if (!at) { if (this.planet) this.planet.visible = false; return; }
+    if (!this.planet) {
+      const material = new MeshBasicNodeMaterial(), n: N = normalLocal, h = own('hue'), k = own('kind');
+      const tint = (a: N, s: number, l: number): N => (vec3 as any)(0, 0.333, 0.667).add(a).mul(6.283).cos().mul(s).add(l);
+      const rough: N = mx_fractal_noise_float(n.mul(3.1), 5, 2.2, 0.55), flow: N = mx_fractal_noise_float(n.mul((vec3 as any)(2, 9, 2)).add(uTime.mul(0.006)), 4, 2.1, 0.5);
+      const rock: N = mix(vec3(0.2, 0.17, 0.15), vec3(0.52, 0.46, 0.4), smoothstep(-0.35, 0.45, rough)).add(tint(h, 0.05, 0));
+      const giant: N = mix(tint(h, 0.16, 0.4), tint(h.add(0.09), 0.12, 0.68), smoothstep(-0.7, 0.7, sin(n.y.mul(21).add(flow.mul(3.4)))));
+      // ice, with long dark cracks where the shell has split
+      const ice: N = mix(vec3(0.3, 0.36, 0.42), vec3(0.8, 0.88, 0.93), smoothstep(0.0, 0.06, abs(rough))).mul(flow.mul(0.15).add(0.95));
+      const ground: N = mix(rock, vec3(0.16, 0.34, 0.15), smoothstep(0.02, 0.2, rough.negate()).mul(own('life')));
+      // a star: cells of rising gas, dark spots, and an edge that is dimmer and redder because less deep gas is seen there
+      const V: N = normalize(cameraPosition.sub(positionWorld)), face: N = max(dot(normalWorld, V), 0);
+      const cells: N = mx_fractal_noise_float(n.mul(26).add(uTime.mul(0.05)), 3, 2.1, 0.5), spots: N = smoothstep(0.34, 0.46, mx_fractal_noise_float(n.mul((vec3 as any)(2.4, 5, 2.4)).add(9), 4, 2.2, 0.5));
+      const hue2: N = mix(vec3(uLook.star as any), vec3(uLook.star2 as any), step(3.5, k)), fire: N = hue2.pow(3).mul(1.5).mul(cells.mul(0.35).add(0.85)).mul(float(1).sub(spots.mul(0.75))).mul(mix(vec3(0.5, 0.28, 0.16), vec3(1, 1, 1), face.pow(0.55)));
+      material.colorNode = mix(mix(mix(ground, giant, step(0.5, k)), ice, step(1.5, k)).mul(this.lit()), fire, step(2.5, k));
+      this.planet = this.add(new Mesh(new SphereGeometry(1, 64, 40), material));
+    }
+    this.planet.visible = true; this.planet.position.copy(at); this.planet.scale.setScalar(size);
+    this.planet.userData.kind = ['rock', 'giant', 'ice', 'star', 'star2'].indexOf(kind); this.planet.userData.hue = hue; this.planet.userData.life = Math.min(1, life);
   }
 
   private makeRuin(): void {

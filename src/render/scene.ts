@@ -18,13 +18,14 @@ import type { Form } from './gfx/plantmesh';
 const tmpA = new Vector3(), tmpB = new Vector3(), tmpC = new Vector3();
 /** How far out the comet hangs: beyond the moon, inside the far edge of what is drawn. */
 const COMET_AT = 8;
+export interface SkyThing { id: string; at: Vector3; r: number; how?: 'far' | 'flat' | 'card' }
 /** How far under the surface a diving camera's footing is, at most (km). */
 const DIVE_KM = 0.55;
 import { OceanSurface } from './gfx/ocean';
 import { faceDirection } from './gfx/cubebake';
 import { setCloudShadow } from './clouds';
 import { VolumetricClouds } from './gfx/volclouds';
-import { uSiblings, createAtmosphere, createMoon, createSky } from './atmosphere';
+import { createAtmosphere, createMoon, createSky } from './atmosphere';
 import { createDustDisc, ParticleSystem } from './effects';
 import { OrbitCamera } from './camera';
 import { PostFX } from './postfx';
@@ -43,13 +44,13 @@ import { TerrainSurface } from './gfx/terrain';
 import { GroundSampler } from './gfx/ground';
 import { RiverMap } from './gfx/rivermap';
 import { Precipitation } from './gfx/weather';
-import { Satellites } from './gfx/satellites';
+import { orbitAt, Satellites } from './gfx/satellites';
 import { ERAS } from '../sim/history/eras';
 import { MachineCities } from './gfx/machinecities';
 import { Traffic } from './gfx/traffic';
 import { Visitors, type VisitKind } from './gfx/visitors';
-import { SkyWorks, type SkyBody } from './gfx/skyworks';
-import { FarSky } from './gfx/farsky';
+import { SKY_AT, SkyWorks, type SkyBody } from './gfx/skyworks';
+import { FarSky, WORLDS_AT } from './gfx/farsky';
 import type { FarWorks } from '../sim/future';
 import { Towns } from './gfx/buildings';
 import { Tornadoes, type Twister } from './gfx/tornado';
@@ -302,6 +303,7 @@ export class GenesisScene {
 
   /** What the worker reports of the star system and of what a late people has put in the sky. */
   setSkyWorks(homeAu: number, bodies: (SkyBody & { guest?: boolean; broken?: boolean })[], linked: boolean, shade: number, debris: number, closed: boolean, far?: FarWorks): void {
+    this.skyBodies = bodies;
     // (worlds that came from elsewhere, and what is left of a broken one, are near enough to be drawn as themselves)
     this.skyworks?.setSystem(homeAu, bodies.filter((b) => !b.guest && !b.broken), linked);
     if (far) this.farSky.set(far, bodies.filter((b) => b.guest), bodies.some((b) => b.broken));
@@ -344,6 +346,90 @@ export class GenesisScene {
   showRogue(seconds: number): void {
     const e = this.cam.camera.matrixWorld.elements;
     this.skyworks?.showRogue(seconds, new Vector3(-e[8]!, -e[9]!, -e[10]!), new Vector3(e[0]!, e[1]!, e[2]!), new Vector3(e[4]!, e[5]!, e[6]!), this.time);
+  }
+
+  private skyBodies: (SkyBody & { guest?: boolean; broken?: boolean })[] = [];
+  /** What the camera is turned to in the sky ('' for the planet), and where it was before. */
+  private skyLook = '';
+  private skyFrom: [number, number, number] = [0, 0, 1.6];
+
+  /**
+   * Everything that hangs in the sky now: what it is (src/ui/skycard.tsx tells its story), where, and how large.
+   * `how`: 'far' is seen from home only, 'flat' is drawn facing home, 'card' has nothing more to see from near.
+   */
+  skyThings(): SkyThing[] {
+    const out: SkyThing[] = [], far = this.farSky, works = this.skyworks, add = (id: string, at: Vector3, r: number, how?: SkyThing['how']) => out.push({ id, at: at.clone(), r, how });
+    add('star', tmpA.copy(uSunDir.value as Vector3).multiplyScalar(60), 1.8, 'far');
+    if (uSun2.value > 0) add('sun2', tmpA.copy(uSun2Dir.value as Vector3).multiplyScalar(60), 1.5, 'far');
+    [this.moon, this.moon2, this.moon3, this.moon4].forEach((m, k) => { if (m?.visible) add(`moon:${this.moonSlots[k] ?? k}`, m.position, MOON_RADIUS * m.scale.x); });
+    let points = 0, guests = 0;
+    this.skyBodies.forEach((b, i) => {
+      if (b.broken) add(`body:${i}`, tmpA.copy(far.ruinAt).multiplyScalar(WORLDS_AT), 0.6);
+      else if (b.guest) { const w = far.worlds[guests++]; if (w?.visible) add(`body:${i}`, w.position, w.scale.x); }
+      else if (works && points < works.shown) add(`body:${i}`, works.place(points++), 0.3);
+    });
+    if (this.cometMesh?.visible) add('comet', tmpA.copy(this.cometDir).multiplyScalar(COMET_AT), 0.5, 'flat');
+    if (works?.roguePassing) add('rogue', works.darkWorld.position, works.darkWorld.scale.x);
+    far.moons.forEach((m, i) => { if (m.visible) add(`made:${i}`, m.position, 0.11 + 0.03 * i); });
+    if (far.war?.visible) add('war', far.war.position, 0.26);
+    if (far.gate?.visible) add('gate', far.gate.position, 0.36);
+    if (far.fleet?.visible) for (let s = 0; s < far.fleet.count; s += 9) add(`fleet:${s}`, orbitAt(far.fleet, s, this.time), 0.08);
+    if (far.battle?.visible) add('battle', far.battle.position, 0.3, 'card');
+    if (this.visitors?.group.visible) add('visitors', this.visitors.group.position, this.visitors.group.scale.x, 'card');
+    if (this.satellites?.mesh.visible) for (let i = 0; i < this.satellites.mesh.count; i++) if (this.satellites.mesh.geometry.getAttribute('iPhase').getZ(i) < this.satellites.amount.value) add('satellites', orbitAt(this.satellites.mesh, i, this.time), 0.002, 'card');
+    // (a ring is taken hold of anywhere along it)
+    const hoop = (id: string, r: number, wide: number, n: number): void => { for (let i = 0; i < n; i++) add(id, tmpA.set(Math.cos((i / n) * Math.PI * 2) * r, 0, Math.sin((i / n) * Math.PI * 2) * r), wide, 'card'); };
+    if (this.ringMesh?.visible) hoop('ring', 1.85, 0.4, 32);
+    if (this.tether?.visible) add('works', this.tether.position, 0.03, 'card');
+    if (this.orbitalRing?.visible) hoop('works', 1.22, 0.02, 200);
+    return out;
+  }
+
+  /** The thing in the sky under a screen point, if any: the nearest of those it falls on. */
+  pickSky(clientX: number, clientY: number): string {
+    const rect = this.canvas.getBoundingClientRect(), cam = this.cam.camera, eye = cam.position, sun = uSunDir.value as Vector3;
+    cam.updateMatrixWorld();
+    const scale = rect.height / 2 / Math.tan((cam.fov * Math.PI) / 360), day = eye.length() < 1.04 && eye.dot(sun) > 0;
+    let best = '', least = Infinity;
+    for (const t of this.skyThings()) {
+      const [x, y, seen] = this.projectSky(t.at.x, t.at.y, t.at.z), d = t.at.distanceTo(eye), px = (t.r / d) * scale;
+      // (by day, from the ground, the small lights cannot be seen)
+      if (!seen || d >= least || (day && px < 6)) continue;
+      if (Math.hypot(x - clientX + rect.left, y - clientY + rect.top) < Math.max(px, 11)) { best = t.id; least = d; }
+    }
+    return best;
+  }
+
+  /** Go and look at something in the sky from near ('' comes home). Turning and zooming then go round it. */
+  lookAtSky(id: string): void {
+    const thing = id ? this.skyThings().find((t) => t.id === id) : undefined, to = thing && thing.how !== 'card' ? id : '';
+    if (to === this.skyLook) return;
+    const c = this.cam;
+    if (!this.skyLook) { const d = c.focusDir(tmpA); this.skyFrom = [Math.atan2(d.z, d.x), Math.asin(Math.max(-1, Math.min(1, d.y))), c.dist]; }
+    this.skyLook = to;
+    this.farSky.nearPlanet(null);
+    if (to) c.setImmediate(this.dayAngle + 0.75, 0.25, 1.6);
+    else { c.setImmediate(...this.skyFrom); c.camera.fov = 42; c.camera.updateProjectionMatrix(); }
+  }
+
+  /** Put the camera beside what is being looked at, on the side the ordinary camera is on. */
+  private aimAtSky(): void {
+    const t = this.skyThings().find((x) => x.id === this.skyLook), cam = this.cam.camera;
+    if (!t) { this.lookAtSky(''); return; }
+    const body = t.id.startsWith('body:') ? this.skyBodies[+t.id.slice(5)] : undefined;
+    if (body && !body.guest && !body.broken) this.farSky.nearPlanet(t.at, t.r, body.kind as 'rock', body.hue, body.life);
+    if (t.how === 'far') { cam.position.copy(t.at).setLength(3); this.farSky.nearPlanet(tmpB.copy(t.at).setLength(9), 0.85, t.id === 'star' ? 'star' : 'star2'); }
+    else {
+      const side = t.how === 'flat' ? tmpA.copy(t.at).normalize().negate() : tmpA.copy(cam.position).normalize();
+      cam.position.copy(t.at).addScaledVector(side, t.r * 8);
+      if (cam.position.length() < 1.25) cam.position.setLength(1.25);
+    }
+    cam.up.set(0, 1, 0);
+    cam.lookAt(t.at);
+    cam.fov = (Math.atan(0.275 * Math.max(0.35, Math.min(3, this.cam.dist / 1.6))) * 360) / Math.PI;
+    cam.near = 0.02;
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
   }
 
   /** Put a comet in the sky for so many seconds. Where it hangs is fixed by the number given (the event that reported it). */
@@ -537,19 +623,6 @@ export class GenesisScene {
     this.skyworks = new SkyWorks(seedHash(`skyworks:${seed}`));
     for (const m of this.skyworks.meshes) this.scene.add(m);
     this.scene.add(this.farSky.group);
-    // the other planets of this system, placed along a tilted band of sky
-    {
-      let h = seedHash(`system:${seed}`);
-      const rnd = () => { h = (h * 1664525 + 1013904223) >>> 0; return h / 4294967296; };
-      const tones: [number, number, number][] = [[1.0, 0.82, 0.6], [0.7, 0.85, 1.0], [1.0, 0.55, 0.4], [0.85, 0.9, 0.75], [0.8, 0.7, 1.0]];
-      uSiblings.forEach((sib, k) => {
-        const a = rnd() * Math.PI * 2, tilt = (rnd() - 0.5) * 0.25;
-        (sib.dir.value as Vector4).set(Math.cos(a) * Math.cos(tilt), Math.sin(tilt), Math.sin(a) * Math.cos(tilt), k === 0 ? 0.0022 + rnd() * 0.0015 : 0.0004 + rnd() * 0.0005);
-        const c = tones[Math.floor(rnd() * tones.length)]!;
-        const b = k === 0 ? 0.8 : 0.35 + rnd() * 0.5;
-        (sib.color.value as Vector3).set(c[0] * b, c[1] * b, c[2] * b);
-      });
-    }
     this.towns = new Towns(grid, this.data, this.erosion.texture, this.clouds.shadow, this.buildingBudget);
     this.towns.ground = this.ground;
     const at = new Vector3();
@@ -1221,8 +1294,10 @@ export class GenesisScene {
     this.newWork = 0;
     this.time += dt;
     uTime.value = this.time;
-    this.dayAngle += dt * ((Math.PI * 2) / 80) * this.daySpeed;
-    this.moonAngle += dt * ((Math.PI * 2) / 140) * this.daySpeed * (this.look?.moonPace ?? 1);
+    // (the sun and the moons all but stand still while one of them is looked at from near)
+    const pace = this.daySpeed * (this.skyLook ? 0.06 : 1);
+    this.dayAngle += dt * ((Math.PI * 2) / 80) * pace;
+    this.moonAngle += dt * ((Math.PI * 2) / 140) * pace * (this.look?.moonPace ?? 1);
     const cd = Math.cos(this.declination);
     (uSunDir.value as Vector3).set(cd * Math.cos(this.dayAngle), Math.sin(this.declination), cd * Math.sin(this.dayAngle)).normalize();
     uSkyAngle.value = -this.dayAngle;
@@ -1313,6 +1388,7 @@ export class GenesisScene {
       const a = Math.max(0, this.shake) * 0.0012 * this.cam.dist, p = this.cam.camera.position;
       p.set(p.x + Math.sin(this.time * 61) * a, p.y + Math.sin(this.time * 73) * a, p.z + Math.sin(this.time * 67) * a);
     }
+    if (this.skyLook) this.aimAtSky();
     if (this.creatures) {
       this.creatures.season = this.tilt > 0 ? this.declination / this.tilt : 0;
       this.creatures.update(this.time, this.cam.dist, uSunDir.value as Vector3, this.cam.focusDir(this.tmpFocus), this.cam.camera);

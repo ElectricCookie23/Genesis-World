@@ -7,6 +7,7 @@ import { actions, update, useStore } from './store';
 import { formatYear, hsl, shortYear } from './format';
 import { LIFE_STAGES, MAP_H, MAP_W, type CosmosInfo, type Report } from '../sim/cosmos';
 import { ENDING_TEXT } from '../sim/future';
+import { SkyList } from './skycard';
 import css from './ui.module.css';
 import { years } from './words';
 
@@ -176,6 +177,7 @@ export function System() {
           {c.starPhase === 0 ? `${c.starName} is in its long steady life.` : c.starPhase === 1 ? `${c.starName} has begun to swell. It will not stop.` : `${c.starName} is a red giant, ${c.swell.toFixed(0)} times its old size in the sky.`}
           {Math.abs(shift) > 0.05 && ` This world now circles ${Math.abs(shift).toFixed(1)}% ${shift > 0 ? 'further out' : 'closer in'} than when it formed.`}
         </p>
+        <SkyList />
         <ColourKey seed={s.seed} />
         {c.bodies.map((b) => (
           <div class={css.goal} key={b.name}>

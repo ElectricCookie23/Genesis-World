@@ -1,6 +1,6 @@
 // Satellites: once a civilization reaches orbit, a sparse ring of small machines circles the planet.
 // They are single points of light, lit by the star, dark in the planet's shadow.
-import { AdditiveBlending, InstancedBufferAttribute, MeshBasicNodeMaterial, PlaneGeometry } from 'three/webgpu';
+import { AdditiveBlending, InstancedBufferAttribute, MeshBasicNodeMaterial, PlaneGeometry, Vector3 } from 'three/webgpu';
 import { Copies } from './packed';
 import { attribute, cameraPosition, cos, cross, dot, float, length, max, normalize, positionGeometry, sin, smoothstep, sqrt, uniform, uv, vec3 } from 'three/tsl';
 import { uSunDir, uTime } from '../common';
@@ -8,6 +8,14 @@ import { uLook } from './look';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
+
+/** Where copy `i` of a mesh placed by `iOrbit` and `iPhase` is now: the same sum as in its shader. */
+export function orbitAt(mesh: Copies, i: number, time: number): Vector3 {
+  const o = mesh.geometry.getAttribute('iOrbit'), ph = mesh.geometry.getAttribute('iPhase');
+  const n = new Vector3(o.getX(i), o.getY(i), o.getZ(i)), u = new Vector3().crossVectors(n, new Vector3(0.3, 0.1, 0.9)).normalize(), v = new Vector3().crossVectors(n, u);
+  const t = ph.getX(i) + time * ph.getY(i);
+  return u.multiplyScalar(Math.cos(t)).addScaledVector(v, Math.sin(t)).multiplyScalar(o.getW(i));
+}
 
 export class Satellites {
   readonly mesh: Copies;

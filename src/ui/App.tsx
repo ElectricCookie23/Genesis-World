@@ -29,6 +29,7 @@ import { CampaignCards, CampaignHud, CampaignPanel } from './campaign';
 import { FIGURE_HELP } from './learn';
 import { Notebook } from './notebook';
 import { TermTip } from './glossary';
+import { SkyCard } from './skycard';
 import css from './ui.module.css';
 
 const STAGE: Record<string, string> = { barren: 'lifeless', microbes: 'microbes', algae: 'algae seas', animals: 'living world' };
@@ -92,7 +93,7 @@ export function App() {
   const tSp = useTrend(st?.livingSpecies, 0.01), tPop = useTrend(st?.population, 0.01), tTowns = useTrend(st?.settlements, 0.01);
   // the narration is set in the room left between whatever stands on the left and the open panel (`narrationPlace`);
   // on a phone, where each of those is a sheet across the bottom, it is shown only with none of them open
-  const leftReach = s.whyEvent >= 0 ? LEFT_REACH.why : s.selectedSpecies >= 0 || s.creature ? LEFT_REACH.card : s.other && s.panel === 'none' ? LEFT_REACH.futures : 0;
+  const leftReach = s.whyEvent >= 0 ? LEFT_REACH.why : s.selectedSpecies >= 0 || s.creature || s.skyThing ? LEFT_REACH.card : s.other && s.panel === 'none' ? LEFT_REACH.futures : 0;
   const place = s.mobile ? null : narrationPlace(s.panel, leftReach, typeof window !== 'undefined' ? window.innerWidth : 1600);
   const clear = !s.visit && (s.mobile ? s.panel === 'none' && leftReach === 0 : !!place);
   const placed = place ? { left: `${place.centre.toFixed(0)}px`, width: `${place.width.toFixed(0)}px` } : undefined;
@@ -143,7 +144,7 @@ export function App() {
             {s.mode === 'experiment' && <GoalMarker />}
             {s.mode === 'play' && <CampaignHud />}
             {/* (not over the tour's first words: its second step is the one that points here) */}
-            {s.panel === 'none' && !s.mobile && !s.welcome && s.tour !== 0 && s.whyEvent < 0 && <NowCard />}
+            {s.panel === 'none' && !s.mobile && !s.welcome && s.tour !== 0 && s.whyEvent < 0 && !s.skyThing && <NowCard />}
           </div>
           {s.panel === 'chronicle' && <Chronicle />}
           {s.panel === 'notebook' && <Notebook />}
@@ -173,8 +174,9 @@ export function App() {
           {s.whyEvent >= 0 && <Why />}
           {s.selectedSpecies >= 0 && s.whyEvent < 0 && <SpeciesCard />}
           {s.creature && s.selectedSpecies < 0 && s.whyEvent < 0 && <CreatureCard />}
+          {s.skyThing && !s.creature && s.selectedSpecies < 0 && s.whyEvent < 0 && <SkyCard />}
           {s.other && s.panel === 'none' && <Futures />}
-          {s.selectedSpecies < 0 && !s.creature && s.whyEvent < 0 && <TrialCard />}
+          {s.selectedSpecies < 0 && !s.creature && !s.skyThing && s.whyEvent < 0 && <TrialCard />}
           <nav class={css.rail} aria-label="Panels">
             <div class={css.railGroup} data-tour="play">
               {s.mode === 'play' && <RailButton panel="goals" icon="mission" label="Mission" title="The mission: chapters, stars and Insight (J)" />}

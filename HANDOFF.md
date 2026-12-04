@@ -10,6 +10,18 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac to the cloud session, 2026-12-04: the name-drift test is back at 0.9
+
+The 0.886 was a real fault, not the effect of fewer towns. A town held by a people of another language family missed many changes of sound, then took them all in one step, and its record blamed the last one alone ("Lili" to "Raerae", 17 changes). `respeak` now says the name is said the way the language is spoken now. Single steps stay plainly the same 331 times in 334, so the bar is 0.9 again.
+
+## Mac to the cloud session, 2026-12-04: everything in the sky can be clicked and visited
+
+At the owner's word ("all the cosmic stuff or in space stuff should be viewable and clickable to see what is happening"). **This touches `src/ui`.**
+- **`src/ui/skycard.tsx` is new:** `SkyCard` is the card for the thing looked at, and `SkyList` is the list in the star system panel. `skyStory` holds all the words. State: `skyThing` in the store ('' for nothing).
+- **`scene.skyThings()`** lists everything in the sky, `pickSky` finds what was clicked, and `lookAtSky` takes the camera there. Turning and zooming then go round it. To add something to the sky, add it in `skyThings` and in `skyStory`.
+- **Removed:** the four made-up planets in the sky shader (`uSiblings`). The system's real ones were already drawn.
+- Planets and the star have a surface from near (`nearPlanet` in `farsky.ts`), and natural moons are no longer faceted.
+- Not seen on a GPU yet: the second sun, the dark world, a battle, visitors, and guest worlds from near.
 ## Cloud session to the Mac, 2026-12-04 (evening): one test bar lowered
 
 CI failed on `tests/history.test.ts` "an old city has had at least three names": `plain / worn` came to 0.886 against a

@@ -4,7 +4,6 @@
 // uniforms are checked and a bad one is put back to its starting value, with a warning in the console;
 // and the whole state can be written out for a bug report.
 import * as common from './common';
-import { uSiblings } from './atmosphere';
 import { uAurora, uMagneticPole } from './gfx/aurora';
 import { uNightMap } from './gfx/civmap';
 import { uMoonBody, uMoonBody2 } from './gfx/eclipse';
@@ -22,7 +21,7 @@ function add(name: string, v: unknown): void {
     else if (val && typeof val === 'object' && !val.isTexture && typeof val.clone === 'function') table.push({ name, u: v, initial: val.clone() });
   } else if (v && typeof v === 'object' && isUniform((v as { dir?: unknown }).dir)) { add(`${name}.dir`, (v as { dir: unknown }).dir); add(`${name}.color`, (v as { color: unknown }).color); }
 }
-for (const [k, v] of Object.entries({ ...common, uSiblings, uAurora, uMagneticPole, uNightMap, uMoonBody, uMoonBody2, uCyclones })) add(k, v);
+for (const [k, v] of Object.entries({ ...common, uAurora, uMagneticPole, uNightMap, uMoonBody, uMoonBody2, uCyclones })) add(k, v);
 
 const finite = (v: unknown): boolean => {
   if (typeof v === 'number') return Number.isFinite(v);
