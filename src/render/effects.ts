@@ -132,6 +132,16 @@ export class ParticleSystem {
     this.emit(p, 0, 0, 0, 1.1, size, 99, 0.6, 0.75, 0.8, 0.1);
   }
 
+  /** Dust shaken out of the ground along a fault. */
+  quake(dir: V3): void {
+    const p = new V3(), along = new V3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).cross(dir).normalize(), across = new V3().crossVectors(along, dir);
+    for (let i = 0; i < 90; i++) {
+      const t = (Math.random() + Math.random() - 1) * 0.04;
+      p.copy(dir).addScaledVector(along, t).addScaledVector(across, Math.sin(t * 150) * 0.004 + (Math.random() - 0.5) * 0.009).normalize().multiplyScalar(1.004 + Math.random() * 0.002);
+      this.emit(p, dir.x * 0.0015, dir.y * 0.0015, dir.z * 0.0015, 3 + Math.random() * 4, 0.003 + Math.random() * 0.005, 0, 0.5, 0.42, 0.33, 0.35);
+    }
+  }
+
   /** Debris, fireball and dust from a meteor strike at a unit direction. */
   impact(dir: V3): void {
     const p = new V3();

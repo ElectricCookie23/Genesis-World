@@ -59,7 +59,7 @@ import { ArmyMarches, TradeRoutes, type Route } from './gfx/routes';
 import type { Nation } from './gfx/nations';
 import { hashSeed as seedHash } from '../sim/rng';
 import type { HerdSnapshot, PlantInfo, SpeciesInfo } from '../shared/protocol';
-import { EXAG, MOON_DISTANCE, uWaterFog, uYouth, uBolts, uFlash, uRing, uSun2, uSun2Dir, uUnderwater, uGradeTint, uHazeAmount, uHazeTint, uMoonDir, uMoonLight, uTideKm, uSeaKm, uSkyAngle, uSunDir, uTime, uOceanFill, uOverlay, uAtmo, uImpact, uPlumes, uPlumeWind, uFog, uRainbow, uShimmer, uHatch, uFungal, uFossil } from './common';
+import { EXAG, MOON_DISTANCE, uWaterFog, uYouth, uBolts, uFlash, uRing, uSun2, uSun2Dir, uUnderwater, uGradeTint, uHazeAmount, uHazeTint, uMoonDir, uMoonLight, uTideKm, uSeaKm, uSkyAngle, uSunDir, uTime, uOceanFill, uOverlay, uAtmo, uImpact, uWave, uPlumes, uPlumeWind, uFog, uRainbow, uShimmer, uHatch, uFungal, uFossil } from './common';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 
@@ -338,6 +338,12 @@ export class GenesisScene {
     this.cometDir.set(Math.cos(b) * Math.cos(a), Math.sin(b), Math.cos(b) * Math.sin(a)).normalize();
     this.cometFrom = this.time;
     this.cometFor = seconds;
+  }
+
+  /** Hang the comet beside the world as it is seen now: one the player sent was as often as not behind them. */
+  cometInView(): void {
+    const c = this.cam.camera;
+    c.getWorldDirection(this.cometDir).multiplyScalar(0.9).addScaledVector(tmpA.setFromMatrixColumn(c.matrixWorld, 0), 0.5).addScaledVector(tmpB.setFromMatrixColumn(c.matrixWorld, 1), 0.2).normalize();
   }
 
   /** If a comet is in the sky, hang it over this place, high in the north: a comet's path is not worked out, only that it is there. */
@@ -809,6 +815,23 @@ export class GenesisScene {
     (uImpact.value as Vector4).set(g[cell * 3]!, g[cell * 3 + 1]!, g[cell * 3 + 2]!, 0);
   }
 
+  private shake = 0;
+  /** Seconds of strong aurora left after a flare of the star. */
+  flareGlow = 0;
+  /** An earthquake at a cell: dust along the fault, and the view shakes if it is near. */
+  quakeAt(cell: number, shake: boolean): void {
+    if (!this.grid || this.shake > 0) return;
+    const g = this.grid.pos, at = new Vector3(g[cell * 3]!, g[cell * 3 + 1]!, g[cell * 3 + 2]!);
+    this.particles?.quake(at);
+    if (shake && this.cam.dist < 0.6 && at.dot(this.cam.focusDir(this.tmpFocus)) > 0.97) this.shake = 2.5;
+  }
+
+  tsunamiAt(cell: number): void {
+    if (!this.grid) return;
+    const g = this.grid.pos;
+    (uWave.value as Vector4).set(g[cell * 3]!, g[cell * 3 + 1]!, g[cell * 3 + 2]!, 0);
+  }
+
   /** Funnels under storm cells that sit over land near the camera. */
   private updateTornadoes(): void {
     const t = this.tornadoes, cells = this.lastCells, grid = this.grid;
@@ -946,10 +969,16 @@ export class GenesisScene {
     for (let k = 0; k < uPlumes.length; k++) {
       const u = uPlumes[k]!.value as Vector4, w = uPlumeWind[k]!.value as Vector4;
       if (k === 0 && struck) { u.set(hit.x, hit.y, hit.z, 0.4 * Math.min(1, hit.w / 4) * (1 - hit.w / 60)); w.set(0, 0, 0, 1); continue; }
-      const c = best[k];
-      if (c === undefined) { u.w = 0; continue; }
+      // a column stays with its own fire, and thins out when that is over; a new fire waits for a free place
+      const at = (b: number, v: Vector4): boolean => v.w > 0 && grid.pos[b * 3]! * v.x + grid.pos[b * 3 + 1]! * v.y + grid.pos[b * 3 + 2]! * v.z > 0.995;
+      const own = best.findIndex((b) => (u.w > 0 ? at(b, u) : !uPlumes.some((o) => at(b, o.value as Vector4))));
+      if (own < 0) { u.w = u.w > 0.05 ? u.w * 0.8 : 0; continue; }
+      const c = best.splice(own, 1)[0]!;
       const x = grid.pos[c * 3]!, y = grid.pos[c * 3 + 1]!, z = grid.pos[c * 3 + 2]!;
-      const ash = vegetation[c]! < 0.25 ? 1 : 0;
+      // (a volcano's lava lies over many cells; one burning cell is a fire, however bare it has left the ground)
+      let molten = 0;
+      for (let j = 0; j < grid.ncount[c]!; j++) if (lava[grid.neighbors[c * 6 + j]!]! > 0.45) molten++;
+      const ash = vegetation[c]! < 0.25 && molten >= 2 ? 1 : 0;
       u.set(x, y, z, Math.min(1, lava[c]! * (ash ? 1.2 : 0.7)));
       // east and north at the source, to turn the sim's wind into a world direction
       const el = Math.hypot(x, z) || 1;
@@ -1070,7 +1099,15 @@ export class GenesisScene {
     // (the age the leading country has reached, which is ahead of what any one town knows)
     if (this.towns) this.towns.worldTech = Math.max(stats.maxTech, stats.history ? ERAS[Math.max(0, Math.min(ERAS.length - 1, stats.topEra ?? 0))]!.from + 0.05 : 0);
     this.satellites?.set(stats.maxTech >= 0.9 && stats.settlements > 0 ? Math.min(1, (stats.maxTech - 0.9) * 12 + 0.3) : 0);
-    if (this.clouds && this.grid) { const g = this.grid; this.clouds.setCyclones((stats.cyclones ?? []).slice(0, 4).map((c) => [g.pos[c * 3]!, g.pos[c * 3 + 1]!, g.pos[c * 3 + 2]!])); }
+    if (this.data) this.data.storms = stats.storms;
+    if (this.clouds && this.grid) {
+      // four can be drawn: those nearest the view, and not two in one place
+      const g = this.grid, f = this.cam.focusDir(this.tmpFocus), drawn: [number, number, number][] = [];
+      const near = (stats.cyclones ?? []).map((c): [number, number, number] => [g.pos[c * 3]!, g.pos[c * 3 + 1]!, g.pos[c * 3 + 2]!]);
+      near.sort((a, b) => b[0] * f.x + b[1] * f.y + b[2] * f.z - a[0] * f.x - a[1] * f.y - a[2] * f.z);
+      for (const d of near) if (drawn.length < 4 && !drawn.some((o) => o[0] * d[0] + o[1] * d[1] + o[2] * d[2] > 0.985)) drawn.push(d);
+      this.clouds.setCyclones(drawn);
+    }
     this.moons = stats.moons;
     if (stats.sky) this.applySky(stats.sky);
     else {
@@ -1239,6 +1276,11 @@ export class GenesisScene {
     }
     this.eraHaze += (this.eraHazeTarget - this.eraHaze) * Math.min(1, dt * 0.5);
     this.cam.update(dt);
+    if (this.shake > 0) {
+      this.shake -= dt;
+      const a = Math.max(0, this.shake) * 0.0012 * this.cam.dist, p = this.cam.camera.position;
+      p.set(p.x + Math.sin(this.time * 61) * a, p.y + Math.sin(this.time * 73) * a, p.z + Math.sin(this.time * 67) * a);
+    }
     if (this.creatures) {
       this.creatures.season = this.tilt > 0 ? this.declination / this.tilt : 0;
       this.creatures.update(this.time, this.cam.dist, uSunDir.value as Vector3, this.cam.focusDir(this.tmpFocus), this.cam.camera);
@@ -1298,6 +1340,8 @@ export class GenesisScene {
     if (this.boneMesh) this.boneMesh.visible = this.showFossils || this.cam.dist < 0.25;
     const hatch = uHatch.value as Vector4;
     if (hatch.w >= 0) { hatch.w += dt; if (hatch.w > 90) hatch.w = -1; }
+    const wave = uWave.value as Vector4;
+    if (wave.w >= 0) { wave.w += dt; if (wave.w > 40) wave.w = -1; }
     const imp = uImpact.value as Vector4;
     if (imp.w >= 0) { imp.w += dt; if (imp.w > 240) imp.w = -1; }
     if ((this.plumeTimer -= dt) <= 0) { this.plumeTimer = 1.5; this.updatePlumes(); }
@@ -1307,7 +1351,8 @@ export class GenesisScene {
     // mostly quiet, now and then a strong display; storms on the star make it much stronger
     // (and while the magnetic field is turning over it is weak, and lets far more of the star's wind in: the lights
     // are brightest at the height of a pole flip, as well as wandering with the pole)
-    uAurora.value = Math.max(0.08, 0.38 + 0.3 * Math.sin(this.time * 0.037) + 0.22 * Math.sin(this.time * 0.011 + 1.3)) * this.solar * uAtmo.value * auroraBoost(this.fieldTurning);
+    this.flareGlow = Math.max(0, this.flareGlow - dt);
+    uAurora.value = (1 + Math.min(1, this.flareGlow / 15) * 2) * Math.max(0.08, 0.38 + 0.3 * Math.sin(this.time * 0.037) + 0.22 * Math.sin(this.time * 0.011 + 1.3)) * this.solar * uAtmo.value * auroraBoost(this.fieldTurning);
     // The aurora shows only on the night side. Seen from well out over the day side there is none in view, and it
     // cost 2.3 ms a frame there for nothing (measured on a real GPU): it is not drawn at all then, nor when there is
     // no air for it to glow in.

@@ -46,7 +46,7 @@ Date: 2026-11-21, written by the Mac session at the owner's request. Either sess
 ## 6. Smaller things
 
 30. The console shows "Max polyphony exceeded. Note dropped." from the music (6 to 42 times a run) and one or two 404 errors on most loads. [GPU_REVIEW.md "First GPU look at Sections 5 and 6" item 7; HANDOFF.md "From the GPU check of 6dddd2d"] **Measured again (Mac, 2026-12-04): no 404 errors in 1,500 random presses; the music warning came three times in eight minutes.**
-31. On the night side from orbit a white dot with a dark centre sits on the cloud belt. [GPU_REVIEW.md "Check of commit 841782b" item 1, `retest10-webgpu-orbit-night.jpg`] **Probably the eye of a storm or the ring of a strike: both are drawn anew (Mac, 2026-12-04). Not seen again.**
+31. On the night side from orbit a white dot with a dark centre sits on the cloud belt. [GPU_REVIEW.md "Check of commit 841782b" item 1, `retest10-webgpu-orbit-night.jpg`] **Probably a hurricane drawn as raw cells, a white six-sided ring with a dark middle: fixed (Mac, 2026-12-04). Not seen again on the night side itself.**
 33. Small picture faults never followed up: a white fog smudge over tree lines (not reproduced by the fix session) and a crater wall lit evenly with no shading at 5 km. After a preset change the picture is dim with a dark vignette for a second or two. [GPU_REVIEW.md "Check of commit 6766d4a" items 4 and 5 and "Re-test of commit 5bbe93a" new problem 12; HANDOFF.md "Still open"]
 34. One test, `generated languages (E21) > two related languages share visibly similar words`, fails on the Mac and passes in CI. [GPU_REVIEW.md, "Changes made by the Mac session" at the top]
 

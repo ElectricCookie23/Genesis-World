@@ -1597,7 +1597,7 @@ async function boot(): Promise<void> {
     for (const ev of events) {
       state.events[ev.id] = ev;
       // a comet the chronicle reports hangs in the sky for a while (E47)
-      if (live && (ev.type === 'comet' || ev.type === 'tool-comet')) scene.showComet(90, ev.id);
+      if (live && (ev.type === 'comet' || ev.type === 'tool-comet')) { scene.showComet(90, ev.id); if (ev.type === 'tool-comet') scene.cometInView(); }
       // keep effect links current on the events we already hold
       for (const c of ev.causes) {
         const cause = state.events[c];
@@ -1639,7 +1639,11 @@ async function boot(): Promise<void> {
       // departure: the light rises from the greatest city
       if (ev.title === 'Departure') { const home = [...state.settlements].filter((x) => x.ruined < 0).sort((p1, p2) => p2.tech - p1.tech)[0]; if (home) scene.launchAt(home.cell); }
       if (ev.type === 'impact') { scene.flash(0.9); scene.impactAt(ev.cellId); }
+      else if (ev.type === 'earthquake' && ev.importance >= 1) scene.quakeAt(ev.cellId, !state.reducedMotion);
+      else if (ev.type === 'tsunami') scene.tsunamiAt(ev.cellId);
       else if (ev.type === 'super-eruption') scene.flash(0.35);
+      // (only the flare made by hand lights the sky: in a fit they come so fast that the screen would flicker)
+      else if (ev.type === 'flare') { scene.flareGlow = 40; if (ev.data?.byHand === 1) scene.flash(0.6, 0.2, 1); }
       else if (ev.type === 'gamma-burst') scene.flash(1, 0.6, 0.8);
       // the dark world is seen to pass; a rock turned aside is seen going by, and the light of what was sent up to meet it
       else if (ev.type === 'rogue-planet') scene.showRogue(70);

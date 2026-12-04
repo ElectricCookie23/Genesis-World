@@ -10,6 +10,13 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (sixteenth): the other disasters
+
+- **Hurricanes:** the world has up to nine at once and four can be drawn; the rest showed as white six-sided nuts with a hole (the "eye" in the pictures). The drawn cloud map now stops at 0.6 outside the middle of a storm (`planetdata.ts`), and the four nearest the view are drawn. The simulation is not touched, so no history changes.
+- **Earthquakes** raise dust and shake the view when it is near (not with reduced motion). **Tsunamis** are a white front on the sea (`uWave`). Neither showed anything before.
+- **Wildfires** smoke thinly instead of throwing up a volcano's ash. **Ash columns** are narrower, billow, and thin out instead of vanishing.
+- **A flare** made by hand lights the sky once, and any flare brightens the auroras. **A comet** sent by hand hangs beside the world as it is seen.
+
 ## Mac session to the cloud sessions, 2026-12-04 (fifteenth): meteor strikes
 
 - A strike was a thick white hoop with flat round balls. It is a flash, a thin broken front of fire, debris that cools as it flies, and an ash column over the crater (`strikeLight` in `common.ts`, shared by the ground and the sea).
