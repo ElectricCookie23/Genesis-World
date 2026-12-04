@@ -175,8 +175,10 @@ export class TerrainSurface {
     // a third, very fine layer appears only near the camera: pebbles, cracks and tussocks underfoot
     const microFade = smoothstep(0.07, 0.008, camDist);
     const e3: N = triplanar(dir, TILE_MICRO, w, false);
-    const grad: N = macro.add(detailGrad(e1, TILE_COARSE, amp.coarse)).add(detailGrad(e2, TILE_FINE, amp.fine).mul(fineFade))
-      .add(detailGrad(e3, TILE_MICRO, float(0.0045)).mul(microFade));
+    // (deep snow lies smooth over the small bumps: under a low polar sun each had a black side, and a snowfield read as gravel)
+    const bare: N = float(1).sub(smoothstep(0.8, 4.0, A.a).mul(0.85));
+    const grad: N = macro.add(detailGrad(e1, TILE_COARSE, amp.coarse).mul(bare.mul(0.6).add(0.4))).add(detailGrad(e2, TILE_FINE, amp.fine).mul(fineFade).mul(bare))
+      .add(detailGrad(e3, TILE_MICRO, float(0.0045)).mul(microFade).mul(bare));
     // (worn away by water, and buried by snow and by anything that grows)
     const pits: N = craters(dir, camDist).mul(uYouth).mul(smoothstep(0.0, 0.12, above)).mul(float(1).sub(smoothstep(0.1, 0.4, B.r))).mul(float(1).sub(smoothstep(0.6, 2.5, A.a).mul(0.8))).toVar();
     const Nrm: N = normalize(dir.sub(grad.add(pits.xyz).sub(dir.mul(dot(grad.add(pits.xyz), dir)))));
@@ -314,7 +316,7 @@ export class TerrainSurface {
     const moonLight = vec3(uLook.moon).mul(uMoonLight.mul(0.05)).mul(max(dot(Nrm, M), 0).mul(0.8).add(0.2)).mul(moonUp).mul(float(1).sub(day)).mul(ao.mul(0.6).add(0.4));
     // From orbit the unlit land is given a little more of it than from the ground, so continents stand out from the
     // sea on the night side (three GPU checks in a row found the two the same black away from the city lights).
-    const airglow = vec3(0.006, 0.01, 0.009).add(vec3(uLook.sky).mul(0.005)).mul(smoothstep(0.3, 1.5, camDist).mul(3).add(1));
+    const airglow = vec3(0.006, 0.01, 0.009).add(vec3(uLook.sky).mul(0.005)).mul(smoothstep(0.3, 1.5, camDist).mul(11).add(1));
     // a second sun casts its own shadows, so under two suns every mountain has two
     let occl2: N = float(0);
     for (let i = 0; i < Math.max(2, Math.floor(this.shadowSteps / 2)); i++) {

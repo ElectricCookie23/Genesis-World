@@ -202,7 +202,10 @@ export class OceanSurface {
     // ---- foam: where waves fold over, in storms, and along the shore
     // from far away single whitecaps cannot be seen: they become a faint paling of rough water
     const whitecaps = mix(foamTex.mul(smoothstep(0.75, 1.5, state)).add(smoothstep(1.45, 2.3, state).mul(fold).mul(0.6)), smoothstep(1.0, 2.2, state).mul(0.08), far);
-    const shore = float(1).sub(smoothstep(0.0, 0.11, depthKm));
+    // (only where the bed rises to a shore: over a wide flat shelf, shallow from end to end, the foam was a white band with teeth)
+    const aside: N = normalize(vec3(dir.z, 1e-4, dir.x.negate())), rise = (t: N): N => (samplePlanet(data.height, normalize(dir.add(t.mul(0.005)))) as N).r.sub(A.r);
+    const sloping = smoothstep(0.04, 0.14, length(vec2(rise(aside), rise(dir.cross(aside)))));
+    const shore = float(1).sub(smoothstep(0.0, 0.11, depthKm)).mul(sloping);
     const swash = sin(depthKm.mul(95).sub(uTime.mul(1.2)).add(grad.x.add(grad.z).mul(9))).mul(0.5).add(0.5);
     const edge = float(1).sub(smoothstep(0.0, 0.00009, path));
     // the line at the water's edge comes and goes with the swash and the wave foam: drawn solid it was a hard white

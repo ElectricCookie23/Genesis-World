@@ -118,7 +118,6 @@ export class CreatureLayer {
   private herdSig = '';
   /** -1..1 season signal for migration (0 at high time speeds). */
   season = 0;
-  private chase = 0;
   private readonly look = new Vector3();
   private readonly toEye = new Vector3();
   mounds?: InstancedMesh;
@@ -394,11 +393,11 @@ export class CreatureLayer {
     // seasonal migration: wandering species follow the summer toward the pole and back
     out.copy(ind.home).addScaledVector(ind.e1, x).addScaledVector(ind.e2, y + (ind.migrate > 0.5 ? this.season * 0.012 * ind.migrate : 0));
     if (ind.rival) {
-      // every so often the hunters close in and the prey herd bolts the other way
-      const pulse = Math.pow(Math.max(0, Math.sin(0.045 * t + herd * 9)), 4);
-      this.chase = pulse;
+      // every so often the hunters close in, and when they are near the prey herd bolts
+      // (timed by the country they share: timed by their own herds, the one ran while the other grazed)
+      const pulse = Math.pow(Math.max(0, Math.sin(0.045 * t + hash(ind.region) * 9)), 4);
       // (they run no further than they could: drawn all the way toward a herd in the next country, they slid over the land)
-      const k = (ind.hunter ? 0.75 : -0.5) * pulse * Math.min(1, 0.03 / Math.max(1e-6, ind.rival.distanceTo(ind.home)));
+      const k = (ind.hunter ? 1.15 * pulse : -0.28 * pulse ** 3) * Math.min(1, 0.03 / Math.max(1e-6, ind.rival.distanceTo(ind.home)));
       out.addScaledVector(ind.rival, k).addScaledVector(ind.home, -k);
     }
     out.normalize();
