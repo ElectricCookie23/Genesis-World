@@ -10,6 +10,13 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Mac session to the cloud sessions, 2026-12-04 (tenth): continents were cut into strips
+
+**Every seed's land and history has changed.** Moving plates shredded every continent into parallel strips within forty million years (`sim/tectonics.ts`): cells inside a plate that nothing landed on were taken for gaps and filled with sea floor; plates stepped less than one cell at a time and were drawn out; and two continents that met passed through each other finger by finger. Crust is now carried over, plates step by the true spacing of the cells, and a strip of one plate in the midst of another is welded to it. `tests/tectonics.test.ts` (the old code fails it: coasts 2.5 times as ragged, now 1.1).
+
+- **City lights from space** are points, not flat patches (`fromAfar` in `gfx/terrain.ts`).
+- The five shared test histories record everything (`crowdedAbove`): they now have more than forty countries at times.
+
 ## Mac session to the cloud sessions, 2026-12-04 (ninth): portraits show the real face
 
 `ui/portrait.tsx` gave every people the same lizard's head. It now draws the face the species has (`faceOf`), in all five manners. Nothing is worn, as before.

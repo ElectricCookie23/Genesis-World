@@ -403,7 +403,21 @@ export class TerrainSurface {
       // is gone altogether and the windows carry the scene; it returns gradually with height.)
       const paint = smoothstep(0.1, 0.9, camDist);
       const heldBack = float(1).div(max(uExposure, 1)).pow(0.5);
-      lit = lit.add(hue.mul(cityLight.mul(1.25).mul(paint).add(roadLight.mul(smoothstep(0.08, 0.7, camDist)))).mul(nightAmt).mul(heldBack));
+      // Seen from far off the light of a city is points: many where it is bright, few at its edge, none smaller than a dot of
+      // the screen, with a faint glow under them. (The pattern above comes from a picture that is even grey from out there,
+      // so that whole districts lit as one flat patch with a ragged edge.)
+      const ad: N = abs(dir);
+      const face: N = select(ad.x.greaterThan(max(ad.y, ad.z)), dir.yz.div(dir.x), select(ad.y.greaterThan(ad.z), dir.zx.div(dir.y), dir.xy.div(dir.z)));
+      const points = (per: number, salt: number): N => {
+        const at: N = face.mul(per), id: N = floor(at).add(dir.x.add(dir.y).add(dir.z).sign().mul(salt));
+        const r1: N = fract(sin(dot(id, vec2(127.1, 311.7))).mul(43758.5)), r2: N = fract(sin(dot(id, vec2(269.5, 183.3))).mul(43758.5)), r3: N = fract(r1.mul(57.3).add(r2.mul(91.7)));
+        const d: N = fract(at).sub(0.5).sub((vec2 as any)(r1, r2).sub(0.5).mul(0.6)).length();
+        const own: N = r3.mul(0.1).add(0.07), dot2: N = max(own, camDist.mul(0.0011 * per).mul(0.75));
+        return smoothstep(dot2, dot2.mul(0.25), d).mul(own.div(dot2).clamp(0.35, 1)).mul(step(fract(r3.mul(17.1)), smoothstep(0.015, 0.5, glowI).mul(0.95)));
+      };
+      const outside = smoothstep(0.12, 0.3, camDist);
+      const fromAfar: N = points(95, 7).mul(2.6).add(points(230, 13).mul(1.5).mul(smoothstep(2.4, 1.2, camDist))).add(points(560, 29).mul(1.2).mul(smoothstep(0.9, 0.5, camDist))).mul(smoothstep(0.1, 0.5, camDist)).add(pow(glowI.min(1), 1.5).mul(0.1)).mul(alive).mul(landMask);
+      lit = lit.add(hue.mul(mix(cityLight.mul(1.25).mul(paint), fromAfar, outside).add(roadLight.mul(smoothstep(0.08, 0.7, camDist)))).mul(nightAmt).mul(heldBack));
       // the Night Map: borders as fine bright lines, and a faint wash of each nation's colour over its land
       // Borders are known cell by cell, and drawn straight they step along the six-sided cells. The line is read a
       // little to one side and the other as it goes (a slow wander of about a third of a cell), so it runs like a
