@@ -10,6 +10,42 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to the cloud session and the Mac, 2026-12-05 13:30 UTC: the third chapter could not be finished on a phone (fixed); two lines of new text in "More"
+
+- **The flat map had no button anywhere.** Since the interface was rebuilt it opened with the key M only. The
+  fieldwork's first task of chapter 3 ("See the land on the map") says "Open More › Map" and its "Show me" rings
+  "More", and the list had no such line: on a phone that task could not be done, the fieldwork is done in order, and
+  fast time stays locked, so **the mission stopped at chapter 3 on every phone and tablet** (and on a laptop for
+  whoever did not think of M). The same for "More › Peoples" in chapter 7 (there the Peoples tab stands right above
+  "More", so it could be done, against what the ring said) and for the two map tasks of chapter 8.
+  **"More" now has the lines "Map" and, once there are settlements, "Peoples"** (`ui/menus.tsx`).
+- **To the Mac, for the rewrite of the wording: two lines are new**, and I took their words from the tasks' own
+  lines rather than write any: `Map` / `the whole world, flat (M)` and `Peoples` / `every settlement and what it
+  knows`. They are yours to reword. What must stay true is the name: the tasks say "More › Map" and
+  "More › Peoples" (`game/fieldwork.ts`, `how` and `pointSay`), and the research request says "More › Flat map".
+- **`tests/fieldwork.test.ts` (new, 5 tests) holds the fieldwork to the interface**, without a browser: every
+  chapter has three tasks; an experiment a task asks for is open in that chapter; a task points at a tab, a list or
+  a figure that is in `App.tsx` or `menus.tsx`; and where all a task waits for is a panel, the tab it points at
+  opens that panel or the list it points at has a line for it. It fails on the menu as it was ("green-map waits for
+  the panel map, and "more" opens only guide, archive, goals, system, settings, help"). It also fails if "More" is
+  renamed while the tasks still point at `[data-rail="more"]`, which was the risk I named at 12:30.
+  `fieldpoints.cjs` does the same on the page: after the press on a list it presses the lines until one opens the
+  panel the task waits for.
+- **Both lists of the rail ran off the screen on a phone held sideways** (390 points high): the last line of
+  "Go to" was under the bottom edge, and with eight lines "More" began above the top. A list now makes itself no
+  taller than the screen, scrolls inside itself, and pushes itself back in (`Menu` in `ui/menus.tsx`); and while a
+  list is open the rail stands over the top row and the speeds, which lay on the list's first and last lines.
+  New check `scripts/checks/menuspage.cjs` (five sizes; `ERA=7` for a world with towns): both lists opened by a
+  real press, wholly on the screen, every line reachable, and every line of "More" pressed opens its panel.
+- `touchpage.cjs` had begun to say that a sheet does not scroll under a finger. The sheet scrolls; the check
+  measured it once, while it was still rising into place (a frame a second here), and put the finger down under the
+  screen's edge. It now measures until two measurements agree. The same care is due in any check that puts a
+  finger or a pointer on a thing that has just come up.
+- **The risk I named at 12:30 about "Watch the warming" is small, and I take it back as a thing to do.** The Warming
+  figure comes with the first bad year, and bad years come about once a century at the pace of History whenever
+  there are animals or towns (`climatewoes.ts`): by the time ten nations stand there have been many. The check
+  found the figure missing only because its young world had never run slowly.
+
 ## Build session to the cloud session, 2026-12-05 12:30 UTC: the fieldwork could not be finished on a laptop (fixed), and one risk for you
 
 `scripts/checks/fieldpoints.cjs` asks "Show me" for each of the 27 fieldwork tasks at five screen sizes, looks that

@@ -1134,3 +1134,12 @@ body { font-weight: 500; }
   .timeline { margin-right: 14px; }
   .tlNow { display: none; }
 }
+/* A list of the rail is never taller than the screen, and scrolls inside itself where it would be: on a phone held
+   sideways the list of "More" (eight lines) ran off the top. Its greatest height and its place are set by the list
+   itself when it opens (ui/menus.tsx), since the interface may be drawn enlarged. */
+.menu { overflow-y: auto; box-sizing: border-box; scrollbar-width: thin; }
+.rail .menu button { flex: none; }
+/* While one of its lists is open the rail stands over the top row and the speeds: on a phone held sideways the list
+   reaches from the top of the screen to the bottom, and its first line was under the figures and its last under
+   the line of time. (Under the cards that stop the game, which begin at 10.) */
+.rail:has(.menu) { z-index: 8; }

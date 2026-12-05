@@ -2,7 +2,7 @@
 // "Go to", which flies to something worth seeing without having to know where it is, and "More", which holds the
 // panels that are used less often under their names (the bar had grown to twenty-five buttons, five of them bare
 // symbols).
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { actions, togglePanel, useStore, type Panel } from './store';
 import { Icon, type IconName } from './icons';
 import css from './ui.module.css';
@@ -21,11 +21,26 @@ function Menu({ label, title, items, icon }: { label: string; title: string; ico
     window.addEventListener('keydown', esc, true);
     return () => { window.removeEventListener('pointerdown', away, true); window.removeEventListener('keydown', esc, true); };
   }, [open]);
+  // The list is kept inside the screen. It hangs from its tab (downward from "Go to", upward from "More"), and on a
+  // phone held sideways, 390 points high, the last line of "Go to" was under the screen's edge and the first two of
+  // "More" over it. It is made no taller than the screen (it scrolls inside itself) and pushed back in by what it
+  // stands out. (In the page's own points: the interface may be drawn enlarged.)
+  const list = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (!open || !el) return;
+    el.style.translate = ''; el.style.maxHeight = '';
+    const z = el.offsetWidth > 0 ? el.getBoundingClientRect().width / el.offsetWidth : 1, H = window.innerHeight;
+    el.style.maxHeight = `${Math.floor((H - 16) / z)}px`;
+    const b = el.getBoundingClientRect();
+    const dy = b.top < 8 ? 8 - b.top : b.bottom > H - 8 ? H - 8 - b.bottom : 0;
+    if (dy) el.style.translate = `0 ${dy / z}px`;
+  }, [open, items.length]);
   return (
     <div ref={ref} class={css.railItem}>
       <button data-rail={label.toLowerCase()} class={open || items.some((i) => i.active) ? css.active : ''} onClick={() => setOpen(!open)} title={title} aria-haspopup="menu" aria-expanded={open}><Icon name={icon} />{label}</button>
       {open && (
-        <div class={`${css.panel} ${css.menu}`} role="menu">
+        <div ref={list} class={`${css.panel} ${css.menu}`} role="menu">
           {items.map((i) => (
             <button key={i.key} role="menuitem" class={i.active ? css.active : ''} disabled={i.disabled} onClick={() => { setOpen(false); i.on(); }}>
               <span>{i.text}</span>{i.sub && <span class={css.sub}>{i.sub}</span>}
@@ -56,8 +71,14 @@ export function GoToMenu() {
 export function MoreMenu() {
   const s = useStore();
   const item = (panel: Panel, text: string, sub: string) => ({ key: panel, text, sub, active: s.panel === panel, on: () => togglePanel(panel) });
+  // (The map and the peoples stand here because the mission's fieldwork sends the player to "More › Map" and
+  // "More › Peoples" (game/fieldwork.ts), and the map had no button anywhere, only the key M: on a phone the third
+  // chapter could not be finished. tests/fieldwork.test.ts holds the two together.)
+  const towns = !!s.stats && s.stats.settlements > 0;
   return (
     <Menu label="More" icon="more" title="More panels and settings" items={[
+      item('map', 'Map', 'the whole world, flat (M)'),
+      ...(towns ? [item('peoples', 'Peoples', 'every settlement and what it knows')] : []),
       item('guide', 'Field guide', 'every living species, and a memorial'),
       item('archive', 'Record', 'an encyclopedia, an atlas, what-ifs, a film (A)'),
       item('goals', 'Goals', 'things to try, if you want some (J)'),

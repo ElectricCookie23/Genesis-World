@@ -78,13 +78,42 @@ const SIZES = (process.env.SIZES || '360x640,390x844,844x390,768x1024,1280x720')
         const fig = /data-fig="([a-z]+)"/.exec(t.sel), rail = /data-rail="([a-z]+)"/.exec(t.sel);
         if (fig && did.figure !== fig[1]) faults.push(`A PRESS DID NOT OPEN ITS CARD (${JSON.stringify(did)})`);
         if (rail && did.panel !== rail[1] && did.open !== 'true') faults.push(`A PRESS OPENED NOTHING (${JSON.stringify(did)})`);
+        // where the press opened a list and the task waits for a panel: one of the list's lines opens that panel
+        // (on 2026-12-05 three tasks said "More › Map" and "More › Peoples", and the list had neither line)
+        if (rail && did.open === 'true') {
+          const lead = await h.page.evaluate(async ({ ch, id, sel }) => {
+            const g = __genesis, t = g.bank.FIELDWORK[ch].find((x) => x.id === id), nap = (ms) => new Promise((r) => setTimeout(r, ms));
+            const none = { panel: 'none', figure: '', whyType: '', tried: [], species: false, creature: false, sky: '', overlay: 'none' };
+            const wanted = ['ages', 'chronicle', 'tree', 'help', 'tools', 'settings', 'guide', 'peoples', 'graphs', 'map', 'section', 'nation', 'notebook', 'goals', 'archive', 'system', 'ground'].filter((p) => t.check({ ...none, panel: p }));
+            if (!wanted.length) return null;
+            // (a country is opened by a click on its name on the map: the task points at the way to the map)
+            const need = id === 'nations-one' ? ['map'] : wanted, lines = [];
+            for (let k = 0; k < 12; k++) {
+              const tab = document.querySelector(sel);
+              if (tab.getAttribute('aria-expanded') !== 'true') { tab.click(); await nap(250); }
+              const line = document.querySelectorAll('[role="menu"] [role="menuitem"]')[k];
+              if (!line) break;
+              lines.push((line.firstChild && line.firstChild.textContent) || '?');
+              if (line.disabled) continue;
+              line.click(); await nap(300);
+              const got = g.state.panel; g.update({ panel: 'none' }); await nap(100);
+              if (need.includes(got)) return { need, by: lines[lines.length - 1], lines };
+            }
+            return { need, by: '', lines };
+          }, { ch: t.ch, id: t.id, sel: t.sel });
+          if (lead && !lead.by) {
+            // (the peoples have a line of their own only once there are settlements)
+            if (t.id === 'city-peoples' && !era) { absent.push(t.id); passed--; }
+            else faults.push(`NO LINE OF THE LIST OPENS THE PANEL IT WAITS FOR (${lead.need.join(' or ')}; the list has ${lead.lines.join(', ')})`);
+          }
+        }
         await h.page.keyboard.press('Escape').catch(() => {});
       }
       if (faults.length) { wrong++; bad++; console.log(`   ${name}: ${faults.join('; ')}`); if (out && wrong <= 5) { await h.page.evaluate((t) => __genesis.update({ panel: 'none', figure: null, pointAt: { sel: t.sel, say: t.say } }), t); await h.page.waitForTimeout(700); await h.page.screenshot({ path: `${out}/point-${size[0]}-${t.id}.png`, timeout: 120000 }).catch(() => {}); } }
       else passed++;
     }
     await h.page.evaluate(() => __genesis.update({ pointAt: null, panel: 'none', figure: null }));
-    console.log(`${size.join('x').padEnd(9)} ${tasks.length} tasks: ${passed} found and pressed, ${wrong} wrong${absent.length ? `, ${absent.length} point at a figure this world does not have yet (${absent.join(', ')})` : ''}`);
+    console.log(`${size.join('x').padEnd(9)} ${tasks.length} tasks: ${passed} found and pressed, ${wrong} wrong${absent.length ? `, ${absent.length} point at a thing this world does not have yet (${absent.join(', ')})` : ''}`);
     const errors = [...new Set(h.log)].filter((x) => !x.includes('ReadPixels'));
     if (errors.length) { bad++; console.log('   console:', errors.slice(0, 3).join(' | ')); }
     await h.browser.close();

@@ -111,7 +111,12 @@ const { open } = require('./h.cjs');
   // a sheet: a finger dragged up inside it scrolls what is in it and does not turn the planet under it; a tap on its cross closes it
   await h.page.evaluate(() => __genesis.update({ panel: 'settings' }));
   await pause(2500);
-  const sheet = await h.page.evaluate(() => { const els = [...document.querySelectorAll('[class*="scroll"]')].filter((x) => x.getBoundingClientRect().height > 50 && x.scrollHeight > x.clientHeight + 40); const el = els[0]; if (!el) return null; el.setAttribute('data-sheet', '1'); const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.75, r.height, el.scrollHeight - el.clientHeight]; });
+  // (the sheet rises into its place, and where the page draws a frame a second it is still on its way seconds
+  // later: it is measured until two measurements running agree. Measured once, the finger was put down under
+  // the screen's edge and the sheet "did not scroll".)
+  const measureSheet = () => h.page.evaluate(() => { const els = [...document.querySelectorAll('[class*="scroll"]')].filter((x) => x.getBoundingClientRect().height > 50 && x.scrollHeight > x.clientHeight + 40); const el = els[0]; if (!el) return null; el.setAttribute('data-sheet', '1'); const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.75, r.height, el.scrollHeight - el.clientHeight]; });
+  let sheet = await measureSheet();
+  for (let tries = 0; tries < 12 && sheet; tries++) { await pause(1200); const again = await measureSheet(); const same = !!again && Math.abs(again[1] - sheet[1]) < 1; sheet = again; if (same) break; }
   if (sheet) {
     a = await cam();
     await gesture([[sheet[0], sheet[1]]], [[sheet[0], sheet[1] - sheet[2] * 0.5]]);
