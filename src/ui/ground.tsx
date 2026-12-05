@@ -2,7 +2,7 @@
 // battlefield, an animal's senses, and walking about. What is shown is asked of the simulation and read from what it
 // keeps (sim/ground.ts); the page only draws it.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { actions, update, useStore, type GroundTab } from './store';
+import { actions, newest, update, useStore, type GroundTab } from './store';
 import { formatYear, hsl } from './format';
 import { CreatureSketch } from './sketch';
 import { Picture } from './art';
@@ -112,7 +112,7 @@ function AnchorView() {
 function WitnessView() {
   const s = useStore();
   const w = s.gWitness;
-  const great = s.events.filter((e) => e && e.importance >= 2 && e.cellId >= 0).slice(-12).reverse();
+  const great = newest(s.events, 12, (e) => e.importance >= 2 && e.cellId >= 0);
   const e = w ? s.events[w.eventId] : undefined;
   return (
     <div>
@@ -221,7 +221,7 @@ function BattleView() {
     const tick = window.setInterval(() => { const x = Math.min(1, (performance.now() - start) / 14000); setT(x); if (x >= 1) window.clearInterval(tick); }, 80);
     return () => window.clearInterval(tick);
   }, [b?.eventId]);
-  const wars = s.events.filter((e) => e && (e.type === 'war' || e.type === 'civil-war')).slice(-12).reverse();
+  const wars = newest(s.events, 12, (e) => e.type === 'war' || e.type === 'civil-war');
   const phase = b ? Math.min(b.phases.length - 1, Math.floor(t * b.phases.length)) : 0;
   return (
     <div>

@@ -2,7 +2,7 @@
 import { tideOf, worldRecipe } from '../shared/recipe';
 import { LIFE_STAGES } from '../sim/cosmos';
 import { bigNumber, formatYear, shortYear } from './format';
-import { actions, update, useStore, type UIState } from './store';
+import { actions, newest, update, useStore, type UIState } from './store';
 import css from './ui.module.css';
 
 export interface SkyStory { name: string; kind: string; text: string; facts: [string, string][]; events: string[] }
@@ -89,7 +89,7 @@ function maker(id: string, t: SkyStory, s: UIState): [string, string][] {
 export function SkyCard() {
   const s = useStore(), t = skyStory(s.skyThing, s), who = maker(s.skyThing, t, s);
   // (an event can be a hole in the list: those not told yet)
-  const told = s.events.filter((e) => e && t.events.includes(e.type)).slice(-3).reverse();
+  const told = newest(s.events, 3, (e) => t.events.includes(e.type));
   return (
     <div class={`${css.panel} ${css.card}`}>
       <div class={css.head} style={{ padding: 0 }}>

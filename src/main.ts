@@ -41,7 +41,7 @@ import { READY_SEED, loadReadyAge, readyWorld } from './game/readyworlds';
 import { loadModel } from './render/gfx/models';
 import { plantFromModel, type Form } from './render/gfx/plantmesh';
 import { rewindPoints } from './game/limits';
-import { actions, fadeNotice, readingOf, state, togglePanel, uiHooks, update, type CampaignView, type FeedItem, type Mode } from './ui/store';
+import { actions, fadeNotice, newest, readingOf, state, togglePanel, uiHooks, update, type CampaignView, type FeedItem, type Mode } from './ui/store';
 import { toolInfo } from './ui/modes';
 import { signPath, wearAt } from './ui/glyphs';
 
@@ -1545,7 +1545,7 @@ async function boot(): Promise<void> {
     put(`the moon, ${phase} (${Math.round(f.moonLit * 100)}% lit)`, f.moon);
     put('the comet', f.comet);
     // the figures peoples have named among the stars: each hangs where its naming put it, and turns with the sky
-    const named = state.events.filter((e) => e && e.type === 'constellation').slice(-6);
+    const named = newest(state.events, 6, (e) => e.type === 'constellation').reverse();
     for (const e of named) {
       const a = ((e.id * 0.6180339887) % 1) * Math.PI * 2 - scene.dayAngle, b = (((e.id * 0.7548776662) % 1) - 0.5) * 1.6;
       put(e.title.replace(/^The /, 'the '), [Math.cos(b) * Math.cos(a) * 300, Math.sin(b) * 300, Math.cos(b) * Math.sin(a) * 300]);

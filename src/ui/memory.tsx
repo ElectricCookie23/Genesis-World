@@ -2,7 +2,7 @@
 // Everything shown here is asked of the simulation when a view is opened and read from what it already keeps;
 // nothing in this file changes the world.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { actions, update, useStore, type MemoryTab } from './store';
+import { actions, newest, update, useStore, type MemoryTab } from './store';
 import { formatYear, hsl } from './format';
 import { CreatureSketch } from './sketch';
 import type { Atlas, Kind, Lane, Piece, Ref } from '../sim/memory';
@@ -449,7 +449,7 @@ function WhatIfView() {
     if (b.current) actions.drawCellBytes(b.current, maps.withoutMap);
     if (heat.current && maps.heat[at]) actions.drawCellBytes(heat.current, maps.withMap, maps.heat[at]);
   }, [maps, w?.done, at]);
-  const recent = s.events.filter((e) => e && canUndo(e.type) && e.importance >= 1).slice(-10).reverse();
+  const recent = newest(s.events, 10, (e) => canUndo(e.type) && e.importance >= 1);
   const herd = w?.change.kind === 'herd';
   const it = herd ? 'the herd' : 'it';
   return (
@@ -504,7 +504,8 @@ function WhatIfView() {
 function FilmView() {
   const s = useStore();
   const [record, setRecord] = useState(false);
-  const weighty = s.events.filter((e) => e && e.importance >= 1).length;
+  // (every event of weight but the first is in the chronicle: counted there, not by reading every event)
+  const weighty = s.chronicle.length + (s.events[0] && s.events[0].importance >= 1 ? 1 : 0);
   return (
     <div>
       <p class={css.sub} style={{ marginTop: 0 }}>Choose a length. The film takes the weightiest events of every stretch of this world's record, from the first life to the present, flies to where each one happened and tells it. Time stands still while it plays. The places are shown as they are now, not as they were then.</p>

@@ -8,7 +8,7 @@ import { rewindPoints } from '../src/game/limits';
 import { FIRE_NEWS_YEARS, newFires } from '../src/game/fires';
 import { years, yearsAgo } from '../src/ui/words';
 import { shareLink } from '../src/game/share';
-import { fadeNotice, state, update } from '../src/ui/store';
+import { fadeNotice, newest, state, update } from '../src/ui/store';
 import { LEFT_REACH, NARRATION_LEAST, PANEL_WIDTH, RAIL, hueOf, placeNames, narrationPlace, narrationWidth } from '../src/ui/layout';
 
 describe('meat-eating plants (feature 129)', () => {
@@ -196,5 +196,15 @@ describe('sharing a world', () => {
     expect(shown).toBe(url);
     // no clipboard at all (a page not served securely), or one that cannot write
     for (const none of [undefined, null, {}]) { shown = ''; expect(await shareLink(url, none, show)).toBe('shown'); expect(shown).toBe(url); }
+  });
+
+  it('the newest events of a kind are the same as the whole list filtered, read from its end', () => {
+    // (the panels asked for "the last twelve wars" by filtering every event; they now read from the end and stop)
+    type E = Parameters<Parameters<typeof newest>[2]>[0];
+    const list: (E | undefined)[] = [];
+    for (let i = 0; i < 400; i++) list.push(i % 37 === 5 ? undefined : ({ id: i, type: i % 7 === 0 ? 'war' : i % 11 === 0 ? 'civil-war' : 'festival', importance: i % 3, cellId: i % 5 ? i : -1 } as unknown as E));
+    const tests: [number, (e: E) => boolean][] = [[12, (e) => e.type === 'war' || e.type === 'civil-war'], [12, (e) => e.importance >= 2 && e.cellId >= 0], [3, (e) => e.type === 'festival'], [6, (e) => e.type === 'nothing of the kind'], [1000, (e) => e.type === 'war']];
+    for (const [n, test] of tests) expect(newest(list, n, test)).toEqual(list.filter((e): e is E => !!e && test(e)).slice(-n).reverse());
+    expect(newest([], 5, () => true)).toEqual([]);
   });
 });

@@ -547,6 +547,17 @@ export const actions = {
   disc: (): [number, number, number] => [0, 0, 1e9],
 };
 
+/**
+ * The newest events that pass a test, newest first, at most `n` of them: read from the end of the list and stopped
+ * when there are enough. (A late world holds tens of thousands of events and writes forty a year; a panel that asks
+ * for "the last twelve wars" by filtering the whole list pays for all of them at every reading of the world.)
+ */
+export function newest(events: readonly (SimEvent | undefined)[], n: number, test: (e: SimEvent) => boolean): SimEvent[] {
+  const out: SimEvent[] = [];
+  for (let i = events.length - 1; i >= 0 && out.length < n; i--) { const e = events[i]; if (e && test(e)) out.push(e); }
+  return out;
+}
+
 export function togglePanel(p: Panel): void {
   update({ panel: state.panel === p ? 'none' : p });
 }

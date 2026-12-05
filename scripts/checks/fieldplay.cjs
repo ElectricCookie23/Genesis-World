@@ -181,8 +181,15 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
     }
     if (k.panels.length) {
       const w = await where(k.point); if (w.why) return `${k.point} is ${w.why}`;
-      await tap(w.x, w.y); await pause(700);
-      const after = await page.evaluate((sel) => ({ panel: __genesis.state.panel, open: (document.querySelector(sel) || { getAttribute: () => null }).getAttribute('aria-expanded') }), k.point);
+      // (a list that was left open is not pressed shut; and where the page draws a frame a second the list is not
+      // open the moment the press is taken: "a press on More opened nothing" was the check asking too soon)
+      if (w.open !== 'true') await tap(w.x, w.y);
+      let after = { panel: 'none', open: null };
+      for (let k2 = 0; k2 < 10; k2++) {
+        await pause(600);
+        after = await page.evaluate((sel) => ({ panel: __genesis.state.panel, open: (document.querySelector(sel) || { getAttribute: () => null }).getAttribute('aria-expanded') }), k.point);
+        if (k.panels.includes(after.panel) || after.open === 'true') break;
+      }
       if (k.panels.includes(after.panel)) return '';
       if (after.open === 'true') return menuLine(k.point, `(() => ${JSON.stringify(k.panels)}.includes(__genesis.state.panel))()`);
       return `a press on ${k.point} opened "${after.panel}", and the task waits for ${k.panels.join(' or ')}`;
