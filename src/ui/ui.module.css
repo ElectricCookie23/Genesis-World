@@ -507,7 +507,7 @@
 .tour { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
 .tourDim { position: absolute; inset: 0; background: rgba(6, 6, 7, 0.35); animation: fade 0.5s ease both; }
 .tourRing {
-  position: absolute; border-radius: var(--r-button); border: 2px solid var(--accent);
+  position: absolute; box-sizing: border-box; border-radius: var(--r-button); border: 2px solid var(--accent);
   box-shadow: 0 0 0 9999px rgba(6, 6, 7, 0.55);
   transition: left 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), top 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -1049,6 +1049,12 @@ body { font-weight: 500; }
      one another: it comes in under the goal when there is one) */
   .side, .sideLeft { background-color: rgb(6 8 12 / 0.985); }
   .fade:has(.goalMarker) ~ .feed { top: calc(var(--strip) + 117px); }
+  /* (the speeds ran off the right side: by a few points on a phone 360 wide, and by forty in Game mode, where three
+     of them carry a lock, so that the last was cut in half; during a skip there is an eighth button besides. They
+     are closer set and may give way to one another.) */
+  .clock .speeds { min-width: 0; }
+  .clock .speeds button { min-width: 30px; padding: 0 3px; flex: 1 1 auto; letter-spacing: 0.04em; }
+  .clock .speeds button.speedLocked { gap: 2px; }
 }
 /* Under a finger the three small buttons of the top of the screen answer to a touch a little way round them (the "?"
    was 28 points each way, the cross on the goal 14 by 18), with nothing drawn or moved. */
@@ -1058,3 +1064,35 @@ body { font-weight: 500; }
   .goalHide::after { content: ''; position: absolute; inset: -13px -12px; }
   .modeButton::after { content: ''; position: absolute; inset: -7px -2px; }
 }
+/* The top row between a phone and a wide screen, said last for the same reason as the phone's rules. The figures of
+   the world have what room the rest of the row leaves, and since the year went to 30 points that was two figures on
+   a laptop 1280 wide, one at 1200 and at 1024 (not the oxygen the first chapter's fieldwork asks for), and none at
+   768, where the tour's step about the figures pointed at nothing and the name of the mode stood on two lines.
+   Up to 1400 wide the game's name is left out of the row (it is on the title screen); up to 1100 the pulse and the
+   word beside the "?" as well, as on a phone, with the year smaller and the mode's name kept on one line. */
+@media (min-width: 721px) and (max-width: 1400px) { .title { display: none; } }
+@media (min-width: 721px) and (max-width: 1100px) {
+  .year { font-size: 24px; }
+  .when2 { min-width: 0; }
+  .when2 .pulse, .helpRow .link { display: none; }
+  .modeButton { white-space: nowrap; }
+}
+@media (min-width: 721px) and (max-width: 860px) { .year { font-size: 21px; } }
+/* The line of time where it is short (a tablet upright leaves it sixty points): the years along its ruler and the
+   names of past ages were written on top of one another. Under 260 points it keeps its bands, its marks and the
+   name of the present age only. */
+.timeline { container-type: inline-size; }
+@container (max-width: 260px) {
+  .tlMark, .tlBand:not(.tlBandHere) > span { display: none; }
+}
+/* A wide screen that is short (a phone on its side), said last. The tabs there are their pictures only, two abreast
+   (the rule for it stands above, and a later restyle gave them their names back: in Game mode, with its one tab
+   more, the last tabs were off the bottom of the screen). */
+@media (min-width: 721px) and (max-height: 520px) {
+  .railGroup > button, .railItem > button { font-size: 0; gap: 0; letter-spacing: 0; }
+}
+/* What stands down the left side (the mission and its fieldwork, the goal, the card of what is happening now) ends
+   above the speeds, and is scrolled where the screen is too short for all of it: on a phone on its side the
+   fieldwork ran down under the speeds and off the screen. */
+.leftCol { max-height: calc(100vh - var(--strip) - var(--clock) - var(--tabs) - 24px); max-height: calc(100dvh - var(--strip) - var(--clock) - var(--tabs) - 24px); overflow-y: auto; scrollbar-width: thin; }
+.leftCol > * { flex: none; }

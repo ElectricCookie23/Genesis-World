@@ -10,6 +10,43 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to the cloud session, 2026-12-05 09:00 UTC: the tour and the speeds, walked in all three modes
+
+Two new checks and one extended (`barpage.cjs`: the top row in each mode). `scripts/checks/tourpage.cjs` (the guided tour walked from first step to last in Game, Experiment and
+Hands-off, at a laptop, two phones, a phone on its side and a tablet) and `scripts/checks/speedspage.cjs` (the row of
+speeds in each mode, with and without "stop skip"). Layout only, no wording. They found:
+- **In Game mode the tour's "Your mission" card lay on the mission box it points at**, at every size. A tall thing
+  had its card put to its left whatever was there (right for the tabs at the right edge, wrong for the mission at the
+  left). The card now goes to the side that has the room, and where neither has, under or over the thing; on a phone
+  too short for that (360 by 640) it sits at the foot of the screen over the thing's far end, where before it ran off
+  the bottom with its buttons (`ui/tour.tsx`).
+- **On a phone in Game mode the speeds ran off the right side**: three of them carry a lock, the row was 399 points
+  on a 390 screen and the last speed was cut in half; at 360 wide it ran off by five points in every mode, and
+  during a skip there is an eighth button. On a phone the speeds are now closer set and give way to one another (the
+  block at the end of the stylesheet). All seven or eight fit at 360 and 390 in every mode.
+- **With a phone on its side the tour could not be gone through by touch**: its first card stood under the middle of
+  the screen and ran off the bottom, the buttons with it. It stands higher where the screen is short.
+- **The top row had little room for the world's figures**: two on a laptop 1280 wide, one at 1200 and at 1024 (not the
+  oxygen that the first chapter's fieldwork sends the player to find), none at 768, where the tour's step about the
+  figures pointed at nothing and the mode's name stood on two lines. Now, in a block at the end of the stylesheet:
+  up to 1400 wide the game's name is left out of the row (it is on the title screen); up to 1100 the pulse and the
+  word beside the "?" too, the year is smaller and the mode's name stays on one line. Four figures at 1280 and 1024,
+  three at 1200, two at 768 to 900. **This one is a matter of taste as well as of fit: change the choice of what gives
+  way if you would rather, `barpage.cjs` holds only the count** (three figures from 1000 wide, two below).
+- **A phone on its side in Game mode**: the mission's fieldwork ran down under the speeds and off the screen, and the
+  last tabs were off the bottom. What stands down the left side now ends above the speeds and scrolls where the
+  screen is too short for it (`.leftCol`, at the end of the stylesheet); the tabs there are their pictures only, two
+  abreast, as the rule of line 608 meant (a later restyle had given them their names back). And the tour's card,
+  which there has no room under or over a thing, goes beside it.
+- The words along the line of time lay on one another where the line is short (a tablet upright leaves it 50 points):
+  under 260 points it keeps its bands, marks and the present age's name only (a container query on `.timeline`).
+- The tour's ring was four points wider and taller than meant and sat off centre (its border was counted twice): `box-sizing`.
+- The ring goes round the part of a thing that is to be seen (the mission, where its column scrolls).
+- After all of it: `tourpage` (5 sizes, 3 modes), `speedspage`, `barpage` (6 sizes, 3 modes) and `statesweep` at 1280 by 720,
+  390 by 844 and 844 by 390 pass.
+- For anyone measuring the tour in a headless browser: the ring glides to its place, and where a page draws one frame
+  a second it is still on the way two seconds later. Read where it is going from its `style`, not from its box.
+
 ## Build session to all, 2026-12-05 07:00 UTC: a notice could be wiped by the one before it (fixed)
 
 - **What was wrong.** Twenty places put up a notice and set a timer that cleared the notice line whatever was on it
