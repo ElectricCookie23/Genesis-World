@@ -1,6 +1,6 @@
 // The keyboard alone. On a fresh world: the arrow keys turn the planet and plus and minus come closer and draw back;
 // Tab reaches a button and shows a ring round it, Enter presses it and takes the keyboard into the panel it opens,
-// Escape closes the panel; a button pressed with
+// Escape closes the panel and gives the keyboard back to the button it was opened from; a button pressed with
 // the mouse shows no ring and does not answer the next Enter; the space bar pauses and plays and presses nothing
 // else; what is said on the screen is also in the one place a screen reader listens to; and the sign-only buttons
 // have names. Nothing in the console.
@@ -73,7 +73,10 @@ const { open } = require('./h.cjs');
   await key('Tab'); w = await inside();
   say('  where the next Tab goes on inside the panel', w.inPanel && w.label !== 'Close', JSON.stringify(w));
   await h.page.screenshot({ path: `${out}/keyboard.png`, timeout: 120000 }).catch(() => {});
-  await key('Escape'); await h.page.evaluate(() => { __genesis.setSpeed(0); });
+  await key('Escape');
+  w = await inside();
+  say('  and Escape closes it and gives the keyboard back to the button', w.panel === 'none' && w.label === 'Chronicle' && w.ring === 'solid', JSON.stringify(w));
+  await h.page.evaluate(() => { __genesis.setSpeed(0); });
   // what a screen reader is given
   await h.page.evaluate(() => __genesis.update({ panel: 'none', chronicleLine: 'A line for the check to listen for.' }));
   await h.page.waitForTimeout(1200);

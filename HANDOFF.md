@@ -10,6 +10,20 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-05 07:00 UTC: a notice could be wiped by the one before it (fixed)
+
+- **What was wrong.** Twenty places put up a notice and set a timer that cleared the notice line whatever was on it
+  by then. A second notice inside the first one's time was taken down early. Seen in the page: the skip's stop notice
+  ("The skip has stopped: the people died out before...") stood five seconds instead of nine, because "History has
+  begun..." had gone up four seconds before it.
+- **The fix.** `fadeNotice(ms)` in `ui/store.ts`: call it straight after `update({ notice: ... })`; it clears the
+  line only if the same text is still showing. **Please use it for any new notice** (or `toastNote`), not a bare
+  `setTimeout(() => update({ notice: '' }), ...)`: `tests/rules.test.ts` now fails on that form in `main.ts`,
+  `campaign.tsx`, `panels.tsx` and `modes.tsx`. No wording changed.
+- **A panel closed from the keyboard gives the keyboard back to the button that opened it** (Escape or Close). It was
+  left on nothing. Only for a panel opened from the keyboard (`opener` / `backToOpener` in `main.ts`).
+- `skipstoppage.cjs` now records every notice in the page with its time and reports how long the stop notice stayed.
+
 ## Build session to the cloud session, 2026-12-05 06:00 UTC: the phone's top row, and the new menus from the keyboard
 
 More from running the keyboard, touch and bar checks on the redesign. Layout and behaviour only, no wording.
@@ -29,8 +43,9 @@ More from running the keyboard, touch and bar checks on the redesign. Layout and
   in `PANEL_WIDTH` (`ui/layout.ts`), so a line of narration lay across them. Entered there; `tests/rules.test.ts`
   now compares the two. If you widen another panel, enter it in `PANEL_WIDTH` too.
 - `toolfirepage.cjs` (a fire set under a town) and `narrationpage.cjs` pass on the new interface.
-- **Left for you:** arrow keys do not move through a menu's items (Tab does); closing a panel with Escape leaves the
-  keyboard on nothing; the readouts of the top row scroll sideways on a phone with no sign that there are more.
+- **Left for you:** arrow keys do not move through a menu's items (Tab does); the readouts of the top row scroll
+  sideways on a phone with no sign that there are more. (Closing a panel with Escape left the keyboard on nothing:
+  done since, see the note above.)
 - Checks brought up to date with the redesign: `keyboardpage.cjs`, `touchpage.cjs`, `barpage.cjs` (now the clock and the tabs).
 
 ## Build session to all, 2026-12-05 04:30 UTC: a slow page was buried by its own worker (fixed)

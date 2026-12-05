@@ -385,6 +385,14 @@ export function update(patch: Partial<UIState>): void {
   });
 }
 
+/** Takes the notice down after `ms`, but only if it is still the one showing when this was called:
+ *  a timer set for an earlier notice must never wipe a later one (the skip's stop notice was lost this way). */
+export function fadeNotice(ms: number): void {
+  const mine = state.notice;
+  if (!mine) return;
+  window.setTimeout(() => { if (state.notice === mine) update({ notice: '' }); }, ms);
+}
+
 export function useStore(): UIState {
   const [, set] = useState(0);
   useEffect(() => {

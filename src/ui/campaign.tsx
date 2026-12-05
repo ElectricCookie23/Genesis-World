@@ -5,7 +5,7 @@ import { CHAPTERS, DISCOVERIES, EARN, clock, todaysSeed, INSTRUMENTS, NUDGE_COST
 import { FIELDWORK } from '../game/fieldwork';
 import { toolInfo } from './modes';
 import { useEffect } from 'preact/hooks';
-import { actions, togglePanel, update, useStore } from './store';
+import { actions, fadeNotice, togglePanel, update, useStore } from './store';
 import { Gloss } from './glossary';
 import css from './ui.module.css';
 
@@ -229,7 +229,7 @@ function CopyResult({ seed }: { seed: string }) {
     let ok = false;
     try { await navigator.clipboard.writeText(text); ok = true; } catch { /* (no clipboard: shown instead) */ }
     update({ notice: ok ? 'Your result is copied: paste it to a friend.' : text });
-    window.setTimeout(() => update({ notice: '' }), ok ? 4000 : 12000);
+    fadeNotice(ok ? 4000 : 12000);
   };
   return <button class={css.link} onClick={copy}>copy my result</button>;
 }

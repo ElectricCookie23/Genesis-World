@@ -41,7 +41,7 @@ import { READY_SEED, loadReadyAge, readyWorld } from './game/readyworlds';
 import { loadModel } from './render/gfx/models';
 import { plantFromModel, type Form } from './render/gfx/plantmesh';
 import { rewindPoints } from './game/limits';
-import { actions, readingOf, state, togglePanel, uiHooks, update, type CampaignView, type FeedItem, type Mode } from './ui/store';
+import { actions, fadeNotice, readingOf, state, togglePanel, uiHooks, update, type CampaignView, type FeedItem, type Mode } from './ui/store';
 import { toolInfo } from './ui/modes';
 import { signPath, wearAt } from './ui/glyphs';
 
@@ -154,7 +154,7 @@ async function boot(): Promise<void> {
     const made = await readyWorld(READY_SEED);
     update({ ready: made });
     const age = wanted && seed === READY_SEED ? made?.ages.find((a) => a.key === wanted) : undefined;
-    if (age) { try { pendingLoad = await loadReadyAge(seed, age); } catch { update({ notice: `The ${age.name} could not be fetched: this is a new world from the beginning. Ages (E) can try again.` }); window.setTimeout(() => update({ notice: '' }), 9000); } } if (age && pendingLoad) { arriving = arrivedAt = age.towns > 0 ? HISTORY_SPEED - 1 : HISTORY_SPEED + 1; showCityOnArrival = age.towns > 0; }
+    if (age) { try { pendingLoad = await loadReadyAge(seed, age); } catch { update({ notice: `The ${age.name} could not be fetched: this is a new world from the beginning. Ages (E) can try again.` }); fadeNotice(9000); } } if (age && pendingLoad) { arriving = arrivedAt = age.towns > 0 ? HISTORY_SPEED - 1 : HISTORY_SPEED + 1; showCityOnArrival = age.towns > 0; }
     update({ slots: ((await get('genesis:slots')) as SlotInfo[] | undefined) ?? [] });
   } catch { /* storage unavailable: play without saves */ }
   // the other future: a second simulation started from a fork of this one, running alongside
@@ -208,7 +208,7 @@ async function boot(): Promise<void> {
     if (what === 'space') { const f = scene.cam.focusDir(new Vector3()); scene.cam.flyTo(Math.atan2(f.z, f.x), Math.asin(Math.max(-1, Math.min(1, f.y))), 2.6); return; }
     if (what === 'city') {
       const st = [...state.settlements].filter((t) => t.ruined < 0).sort((a, b) => b.pop - a.pop)[0];
-      if (st) { actions.flyToCell(st.cell, st.tech > 1 ? 0.05 : 0.02); update({ notice: `${st.name}, the greatest city on this world.` }); window.setTimeout(() => update({ notice: '' }), 5000); }
+      if (st) { actions.flyToCell(st.cell, st.tech > 1 ? 0.05 : 0.02); update({ notice: `${st.name}, the greatest city on this world.` }); fadeNotice(5000); }
       return;
     }
     if (what === 'herd') {
@@ -576,7 +576,7 @@ async function boot(): Promise<void> {
     void shareLink(url, navigator.clipboard, (link) => { window.prompt('Copy this link. Anyone who opens it gets this same world.', link); }).then((how) => {
       if (how !== 'copied') return;
       update({ notice: 'Link copied. Anyone who opens it gets this same world.' });
-      window.setTimeout(() => update({ notice: '' }), 3500);
+      fadeNotice(3500);
     });
   };
   actions.newWorld = (s) => {
@@ -617,7 +617,7 @@ async function boot(): Promise<void> {
     rememberSteps();
     applyQuality();
     // texture sizes were fixed when the planet was built: say so if the new preset wants different ones
-    if (q !== scene.builtWith) { update({ notice: 'Some of this preset (texture detail, wave and cloud resolution) takes effect after a reload.' }); window.setTimeout(() => update({ notice: '' }), 6000); }
+    if (q !== scene.builtWith) { update({ notice: 'Some of this preset (texture detail, wave and cloud resolution) takes effect after a reload.' }); fadeNotice(6000); }
   };
   actions.setMusicVolume = (v) => {
     update({ musicVolume: v });
@@ -656,7 +656,7 @@ async function boot(): Promise<void> {
     send({ type: 'save', name, slot: String(slot) });
     writeSlots([...state.slots, { slot, name, seed, simYear: state.stats?.simYear ?? 0, savedAt: Date.now() }]);
     update({ notice: 'Planet saved.' });
-    window.setTimeout(() => update({ notice: '' }), 2500);
+    fadeNotice(2500);
   };
   actions.loadSlot = (slot) => {
     const info = state.slots.find((x) => x.slot === slot);
@@ -769,11 +769,11 @@ async function boot(): Promise<void> {
   actions.setColorblind = (on) => { update({ colorblind: on }); store.set('genesis:cb', on ? '1' : '0'); scene.setOverlay(['fossils', 'nations', 'fungal', 'diversity', 'oxygen'].includes(state.overlay) ? 'none' : (state.overlay as 'none' | 'temp' | 'rain' | 'life' | 'people'), on); };
   actions.fork = () => {
     send({ type: 'fork' });
-    if (mobile) { update({ notice: 'Fork point saved. Rewind to it from this panel.' }); window.setTimeout(() => update({ notice: '' }), 3000); return; }
+    if (mobile) { update({ notice: 'Fork point saved. Rewind to it from this panel.' }); fadeNotice(3000); return; }
     // on a desktop the fork really runs: this world is copied and the copy sets off on its own
     send({ type: 'save', name: 'fork', slot: 'fork' });
     update({ notice: 'The timeline forks here. A second future is now running beside this one.' });
-    window.setTimeout(() => update({ notice: '' }), 5000);
+    fadeNotice(5000);
   };
   const startOtherFuture = (save: unknown) => {
     altWorker?.terminate();
@@ -806,7 +806,7 @@ async function boot(): Promise<void> {
     send({ type: 'load', save: crossSaves.theirs });
     altWorker.postMessage({ type: 'load', save: crossSaves.mine });
     update({ other: { ...state.other, events: [], stats: null }, notice: 'You have crossed into the other future.' });
-    window.setTimeout(() => update({ notice: '' }), 4000);
+    fadeNotice(4000);
     crossSaves.mine = null; crossSaves.theirs = null;
   };
   actions.endOtherFuture = () => { altWorker?.terminate(); altWorker = null; update({ other: null }); };
@@ -896,8 +896,8 @@ async function boot(): Promise<void> {
     if (seed !== state.ready.seed) { const q = new URLSearchParams(location.search); q.set('seed', state.ready.seed); q.set('age', key); q.delete('slot'); q.delete('fresh'); location.search = q.toString(); return; }
     update({ readyBusy: `Opening the ${age.name}…` });
     void loadReadyAge(seed, age, (share) => update({ readyBusy: `Opening the ${age.name}… ${Math.round(share * 100)}%` }))
-      .then((save) => { setSpeed(age.towns > 0 ? HISTORY_SPEED - 1 : HISTORY_SPEED + 1); showCityOnArrival = age.towns > 0; send({ type: 'load', save }); update({ readyBusy: '', panel: 'none', notice: `${age.name}: the world as it stood in the first year of that age.` }); window.setTimeout(() => update({ notice: '' }), 6000); })
-      .catch((err) => { update({ readyBusy: '', notice: `That age could not be opened: ${err instanceof Error ? err.message : String(err)}` }); window.setTimeout(() => update({ notice: '' }), 8000); });
+      .then((save) => { setSpeed(age.towns > 0 ? HISTORY_SPEED - 1 : HISTORY_SPEED + 1); showCityOnArrival = age.towns > 0; send({ type: 'load', save }); update({ readyBusy: '', panel: 'none', notice: `${age.name}: the world as it stood in the first year of that age.` }); fadeNotice(6000); })
+      .catch((err) => { update({ readyBusy: '', notice: `That age could not be opened: ${err instanceof Error ? err.message : String(err)}` }); fadeNotice(8000); });
   };
   actions.skipTo = (to) => send(typeof to === 'string' ? { type: 'warp', years: 1.5e9, untilMark: to, through: true } : to < 0 ? { type: 'warp', stop: true } : { type: 'warp', years: 1.5e9, untilEra: to });
   update({ colorblind: store.get('genesis:cb') === '1', earthNotes: store.get('genesis:earth') === '1' });
@@ -1372,7 +1372,7 @@ async function boot(): Promise<void> {
   actions.playFilm = (minutes, record) => {
     if (film) return;
     const shots = planFilm(state.events, minutes);
-    if (!shots.length) { update({ notice: 'Nothing has happened yet to make a film of.' }); window.setTimeout(() => update({ notice: '' }), 3500); return; }
+    if (!shots.length) { update({ notice: 'Nothing has happened yet to make a film of.' }); fadeNotice(3500); return; }
     film = { shots, started: performance.now(), index: -1, speedWas: state.speedIndex, recorder: null, board: null };
     setSpeed(0);
     if (record) {
@@ -1385,7 +1385,7 @@ async function boot(): Promise<void> {
         rec.onstop = () => download(URL.createObjectURL(new Blob(chunks, { type: 'video/webm' })), `exo-planet-${seed}-documentary.webm`);
         rec.start();
         film.board = board; film.recorder = rec;
-      } catch { update({ notice: 'This browser cannot record video here. The film will play without being saved.' }); window.setTimeout(() => update({ notice: '' }), 4000); }
+      } catch { update({ notice: 'This browser cannot record video here. The film will play without being saved.' }); fadeNotice(4000); }
     }
     update({ film: { shots, index: 0, minutes, recording: !!film.recorder }, panel: 'none', whyEvent: -1, selectedSpecies: -1, skyThing: '', creature: null });
   };
@@ -1447,7 +1447,7 @@ async function boot(): Promise<void> {
   const underView = (): number => { const hit = scene.pick(innerWidth / 2, innerHeight / 2); return hit ? scene.cellAt(hit.x, hit.y, hit.z) : -1; };
   actions.dropAnchor = (cell) => {
     const c = cell ?? underView();
-    if (c < 0) { update({ notice: 'Point the view at the planet first: the anchor drops under the centre of the screen.' }); window.setTimeout(() => update({ notice: '' }), 3500); return; }
+    if (c < 0) { update({ notice: 'Point the view at the planet first: the anchor drops under the centre of the screen.' }); fadeNotice(3500); return; }
     update({ panel: 'ground', groundTab: 'anchor', gAnchor: null });
     send({ type: 'requestMemory', ask: { what: 'anchor', cell: c } });
   };
@@ -1525,7 +1525,7 @@ async function boot(): Promise<void> {
   actions.setSkyView = (on) => {
     if (!on) { scene.cam.sky = 0; scene.cam.tiltTo(0); update({ skyView: false }); return; }
     const c = underView();
-    if (c < 0) { update({ notice: 'Point the view at the planet first: you stand under the centre of the screen.' }); window.setTimeout(() => update({ notice: '' }), 3500); return; }
+    if (c < 0) { update({ notice: 'Point the view at the planet first: you stand under the centre of the screen.' }); fadeNotice(3500); return; }
     if (state.walking) actions.setWalking(false);
     const lon = grid.lon[c]!, lat = grid.lat[c]!;
     scene.cam.flyTo(lon, lat, 0.012);
@@ -1598,7 +1598,7 @@ async function boot(): Promise<void> {
       recorder.onstop = () => { download(URL.createObjectURL(new Blob(chunks, { type: 'video/webm' })), `exo-planet-${seed}.webm`); recorder = null; update({ recording: false }); };
       recorder.start();
       update({ recording: true });
-    } catch { update({ notice: 'This browser cannot record video here.' }); window.setTimeout(() => update({ notice: '' }), 3500); }
+    } catch { update({ notice: 'This browser cannot record video here.' }); fadeNotice(3500); }
   };
   // a short looping GIF: three seconds at ten frames a second, about 480 pixels wide
   let gifBusy = false;
@@ -1622,7 +1622,7 @@ async function boot(): Promise<void> {
         download(URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'image/gif' })), `exo-planet-${seed}.gif`);
         gifBusy = false;
         update({ notice: 'GIF saved.' });
-        window.setTimeout(() => update({ notice: '' }), 2500);
+        fadeNotice(2500);
       }
     }, 100);
   };
@@ -1888,7 +1888,7 @@ async function boot(): Promise<void> {
         if (msg.stats.historyHeld && !heldNoted) {
           heldNoted = true;
           update({ notice: 'History has begun. Time now runs at 25 years a second so it can be followed. Pick a faster speed to skip ahead.' });
-          window.setTimeout(() => update({ notice: '' }), 9000);
+          fadeNotice(9000);
         } else if (!msg.stats.history) heldNoted = false;
         // the HUD refreshes four times a second; the scene gets every update
         if (performance.now() - lastHud > 250) { lastHud = performance.now(); update({ stats: msg.stats, fps: scene.fpsAvg }); } else state.stats = msg.stats;
@@ -2124,7 +2124,7 @@ async function boot(): Promise<void> {
       recovering = true;
       startWorker();
       update({ notice: saved ? 'The simulation stumbled. Restored from the last autosave.' : 'The simulation stumbled and was restarted.' });
-      window.setTimeout(() => update({ notice: '' }), 6000);
+      fadeNotice(6000);
     });
   };
   let recovering = false;
@@ -2200,18 +2200,36 @@ async function boot(): Promise<void> {
   // A button pressed with the mouse or a finger does not keep the keyboard's attention afterwards. It used to: Enter
   // then pressed it again (open the Tree with the mouse, press Enter, and the Tree shut), and the next shortcut key
   // drew the keyboard's ring round it. A button reached with Tab keeps its place, so the keyboard still works.
+  /** The button the keyboard opened the present panel from (for a choice in a list, the button the list hangs
+   *  from): closed from the keyboard, the panel gives the keyboard back to it. It used to be left on nothing, and the
+   *  next Tab began again from the top of the page (2026-12-05). */
+  let opener: HTMLElement | null = null;
+  const backToOpener = (): void => {
+    window.setTimeout(() => {
+      if (state.panel !== 'none') return;
+      const at = document.activeElement;
+      if (opener?.isConnected && (!at || at === document.body || !at.isConnected)) opener.focus();
+      opener = null;
+    }, 60);
+  };
   window.addEventListener('click', (e) => {
     if (e.detail === 0) {
       // A press made from the keyboard: the keyboard goes with what it opened. Left on the bar, it was a long way by
       // Tab from the panel it had just opened; and a link inside a panel that opens another left it nowhere at all.
       const pressed = e.target instanceof Element ? e.target.closest('button') : null;
+      // (where it was pressed from, noted now: a list's own buttons are gone a moment later)
+      const from = pressed && !pressed.closest('[class*="side"], [class*="card"]') ? pressed.closest('[class*="railItem"]')?.querySelector<HTMLElement>('button') ?? pressed : null;
+      const hadPanel = state.panel !== 'none';
       window.setTimeout(() => {
         const at = document.activeElement;
         const adrift = !at || at === document.body || !at.isConnected || (at === pressed && !pressed.closest('[class*="side"], [class*="card"]'));
-        if (state.panel !== 'none' && adrift) document.querySelector<HTMLElement>('#ui button[aria-label="Close"]')?.focus();
+        if (state.panel !== 'none' && adrift) { document.querySelector<HTMLElement>('#ui button[aria-label="Close"]')?.focus(); if (from) opener = from; }
+        else if (state.panel === 'none' && hadPanel) backToOpener();
       }, 150);
       return;
     }
+    // (and whoever takes up the mouse has left the keyboard's place behind)
+    opener = null;
     const b = e.target instanceof Element ? e.target.closest('button') : null;
     if (b && document.activeElement === b) b.blur();
   });
@@ -2247,7 +2265,7 @@ async function boot(): Promise<void> {
     else if (k === 'p') { update({ postcard: !state.postcard }); scene.cam.idle = state.postcard ? 100 : 0; }
     else if (k === 'm') togglePanel('map');
     else if (k === 'x') togglePanel('section');
-    else if (k === 'u') { scene.underwater = !scene.underwater; update({ notice: scene.underwater ? 'Diving allowed: zoom in over the sea to go under.' : '' }); window.setTimeout(() => update({ notice: '' }), 2500); }
+    else if (k === 'u') { scene.underwater = !scene.underwater; update({ notice: scene.underwater ? 'Diving allowed: zoom in over the sea to go under.' : '' }); fadeNotice(2500); }
     else if (k === 'v') scene.firstPerson = !scene.firstPerson;
     else if (k === 'd' && e.shiftKey) {
       // a black-box report of everything the picture is drawn from, for bug reports
@@ -2257,7 +2275,7 @@ async function boot(): Promise<void> {
     else if (k === 'o') { const order = ['none', 'temp', 'rain', 'life', 'people', 'fossils', 'nations', 'fungal', 'diversity', 'oxygen'] as const; actions.setOverlay(order[(order.indexOf(state.overlay) + 1) % order.length]!); }
     else if (k === 'f') { if (state.creature) actions.followCreature(!state.creature.following); }
     else if (k === 'escape' && scene.following !== null) actions.followCreature(false);
-    else if (k === 'escape') { if (state.postcard) update({ postcard: false }); else closeAll(); }
+    else if (k === 'escape') { if (state.postcard) update({ postcard: false }); else { closeAll(); backToOpener(); } }
   });
   window.addEventListener('resize', () => scene.resize());
 

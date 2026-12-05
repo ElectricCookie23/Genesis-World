@@ -1,6 +1,6 @@
 // Small rules of the first build that were looked at again after the review of November 2026.
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PG, PLANT_GENES } from '../src/sim/genetics';
 import { POOR_SOIL, eatsMeat } from '../src/sim/plants';
 import { Simulation } from '../src/sim/simulation';
@@ -8,6 +8,7 @@ import { rewindPoints } from '../src/game/limits';
 import { FIRE_NEWS_YEARS, newFires } from '../src/game/fires';
 import { years, yearsAgo } from '../src/ui/words';
 import { shareLink } from '../src/game/share';
+import { fadeNotice, state, update } from '../src/ui/store';
 import { LEFT_REACH, NARRATION_LEAST, PANEL_WIDTH, RAIL, hueOf, placeNames, narrationPlace, narrationWidth } from '../src/ui/layout';
 
 describe('meat-eating plants (feature 129)', () => {
@@ -115,6 +116,31 @@ describe('the narration and what else is on the screen', () => {
     // an animal's card alone at 1280: moved right of the card
     const beside = narrationPlace('none', LEFT_REACH.card, 1280)!;
     expect(beside.centre - beside.width / 2).toBe(LEFT_REACH.card + 12);
+  });
+});
+
+describe('the notice line', () => {
+  // The skip's own stop notice ("The skip has stopped: ...") was wiped after five seconds by the timer of the
+  // notice before it, which cleared whatever was showing (found by the skip check, 2026-12-05).
+  it('a notice timer takes down its own notice and never a later one', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('window', globalThis);
+    try {
+      update({ notice: 'first' }); fadeNotice(9000);
+      vi.advanceTimersByTime(4000);
+      update({ notice: 'second' }); fadeNotice(9000);
+      vi.advanceTimersByTime(5000);
+      expect(state.notice).toBe('second'); // the first one's time is up: the second stays
+      vi.advanceTimersByTime(4000);
+      expect(state.notice).toBe('');
+      update({ notice: 'third' }); fadeNotice(3000);
+      vi.advanceTimersByTime(3000);
+      expect(state.notice).toBe('');
+    } finally { vi.unstubAllGlobals(); vi.useRealTimers(); update({ notice: '' }); }
+  });
+  it('no part of the page clears the notice without looking at whose it is', () => {
+    for (const f of ['../src/main.ts', '../src/ui/campaign.tsx', '../src/ui/panels.tsx', '../src/ui/modes.tsx'])
+      expect(/setTimeout\(\(\) => update\(\{ notice: '' \}\)/.test(readFileSync(new URL(f, import.meta.url), 'utf8')), f).toBe(false);
   });
 });
 
