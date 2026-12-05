@@ -7,7 +7,7 @@
 // the world or the page did not have). After the tasks it skips ahead as a player may, answers every card, and goes
 // on to the next chapter. Where a task cannot be done at once it lets time run, as a player would wait, and tries
 // again; a task not done after WAIT minutes ends the play.
-// Usage: node fieldplay.cjs <out dir>     (SIZE=1280x720, MINUTES=60 for the whole play, WAIT=4, ERA=9 to begin late, FROM=5 to take the mission up at a chapter)
+// Usage: node fieldplay.cjs <out dir>     (SIZE=1280x720, MINUTES=60 for the whole play, WAIT=4, ERA=9 to begin late, FROM=5 to take the mission up at a chapter, NATION=small)
 const size = (process.env.SIZE || '390x844').split('x').map(Number);
 if (size[0] < 500 && !process.env.TOUCH) process.env.TOUCH = '1';
 const { open } = require('./h.cjs');

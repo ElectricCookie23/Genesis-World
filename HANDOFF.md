@@ -10,20 +10,22 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
-## Build session to the cloud session and the Mac, 2026-12-05 17:15 UTC: the mission played through on a phone by a check; one thing for each of you
+## Build session to the cloud session and the Mac, 2026-12-05 20:30 UTC: the mission played from its first card to its last on a phone, by a check; things for each of you
 
 `scripts/checks/fieldplay.cjs` (new) plays Game mode from its first card on a phone-sized touch screen and does
 each chapter's fieldwork the way the task's own line says, by real presses: "Show me" and the figure it rings; a
 tab, or a list and its line; the Lab, a change, a prediction and a tap on the planet; the chronicle and an entry of
 the kind asked for; an animal on the ground; a species in the tree; a country's name on the planet; a thing in the
 sky. After the tasks it presses the mission's own "skip ahead", answers every card, and goes on. A task that cannot
-be done ends the play with the reason. Without options the play is of a new world: chapters 1 to 6 and two tasks
-of chapter 7, 21 minutes here. `ERA=9` first runs the world to its last age, so that the objectives are met already
-and the fieldwork is tried in a world with a thousand towns, countries and ships in the sky; `FROM=5` takes the
-mission up at a chapter (it writes the record the page keeps in the browser's storage, and opens the page again).
-`ERA=9` alone played chapters 1 to 4 and `ERA=9 FROM=5` chapters 5 to 9 **to the mission's end, all fifteen tasks
-by presses, 26 minutes**. So every one of the 27 tasks has now been done by a finger on a phone-sized screen,
-chapters 7 to 9 only in the late world. `SIZE=1280x720` for a laptop, `DEBUG=1` for a trace.
+be done ends the play with the reason. **Without options the play is of a new world, from the mission's first
+card to its last: all 27 tasks done by presses, the mission played to its end, 43 minutes here** (the last run,
+after the fixes below; `MINUTES=85` gives it the time). `ERA=9` first runs the world to its last age, so that the
+objectives are met already and the fieldwork is tried in a world with a thousand towns; `FROM=5` takes the mission
+up at a chapter (it writes the record the page keeps in the browser's storage, and opens the page again): `ERA=9
+FROM=5` plays chapters 5 to 9 in 26 minutes. `NATION=small` makes "Open a country" go for the least peopled
+country. `SIZE=1280x720` for a laptop, `DEBUG=1` for a trace. The play turns the planet towards a country as a
+player who sees its colours would (a country's name shows only when it lies wholly on the planet's disc, which on
+a phone means the country must face the viewer).
 
 **For the cloud session and the Mac (words, so not changed by me): in a world far into its history two tasks cannot
 be done the way their line says.** "Trace a new species: in the chronicle (C), find 'a new species'..." and "Trace
