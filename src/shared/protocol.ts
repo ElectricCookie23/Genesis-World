@@ -584,7 +584,8 @@ export type ToWorker =
   | { type: 'requestMarket' }
   | { type: 'requestWars' }
   /** The page has taken in the last list of towns and countries, and is ready for another. */
-  | { type: 'got' }
+  /** The page has taken in what it was last sent: the lists (no `what`), a snapshot of the planet, or the herds near the view. */
+  | { type: 'got'; what?: 'cells' | 'herds' }
   | { type: 'requestGreatWars' }
   | { type: 'requestPlagues' }
   | { type: 'requestDiplomacy' }

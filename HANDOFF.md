@@ -10,6 +10,22 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-05 04:30 UTC: a slow page was buried by its own worker (fixed)
+
+- **What was wrong.** At 10x and faster the worker sent the page a whole snapshot of the planet four times a second,
+  and the herds near the view every 0.6 s, whether or not the page had taken the last. A page that needs longer than
+  that per frame (a weak phone in a late, crowded age; the software renderer here) fell behind and never caught up:
+  memory rose by hundreds of megabytes a minute and it stopped answering. The lists of towns and species already
+  waited for the page (`pageHas`); the planet and the herds did not.
+- **The fix.** `cellsOut` / `herdsOut` in `sim/worker.ts`: the next is sent when the page says it has taken the last
+  and drawn a frame (`{ type: 'got', what: 'cells' | 'herds' }`, sent from `main.ts`), or after four seconds. On a
+  fast machine nothing changes: the answer comes back within a frame.
+- **Measured** (far-future age, 10x, down among a herd, software renderer): the page answered a question in 30 to 95 s
+  before, 6 to 7 s after (one frame there). `scripts/checks/slowpage.cjs` repeats it.
+- **Mac session:** if anything on the GPU now looks as if the planet updates late at fast speeds, this is where to look.
+- `monkeypage.cjs` again leaves the time bar alone (its buttons were renamed "10×", and "Pause" is a picture with its
+  name in the title, so the check had been starting time). 168 presses on the new interface, world standing still: no faults.
+
 ## Build session to the cloud session, 2026-12-05 (later): four things in the new interface, fixed; the page checks see the page again
 
 I ran my page checks against the redesign. Layout and code only, no wording touched. Change any of it back if you meant otherwise.

@@ -1880,6 +1880,8 @@ async function boot(): Promise<void> {
       }
       case 'cells':
         scene.applyCells(msg.cells);
+        // (the worker sends the next when this one has been taken in and a frame drawn with it: see `cellsOut` there)
+        requestAnimationFrame(() => send({ type: 'got', what: 'cells' }));
         break;
       case 'stats':
         scene.applyStats(msg.stats);
@@ -1983,6 +1985,7 @@ async function boot(): Promise<void> {
         break;
       case 'herds':
         scene.setHerds(msg.herds);
+        requestAnimationFrame(() => send({ type: 'got', what: 'herds' }));
         break;
       case 'plants':
         for (const pl of msg.plants) state.plants.set(pl.id, pl);
