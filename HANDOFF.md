@@ -10,6 +10,18 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-05 23:40 UTC: the world is kept when the page is put away (decision 263)
+
+The mission's record is written to the browser at once; the world was written every two minutes and only if time
+was running at that moment. A phone that takes a hidden page out of memory gave back a world up to two minutes
+younger than its mission, or in the first two minutes a world begun again and the mission with it; and in Game
+mode, where a card holds time often, the two-minute turn was missed whenever a card was up. Now (`keep()` in
+`main.ts`, beside the saved planets) the turn keeps the world if its year is not the year last kept, and the world
+is also kept on `visibilitychange` to hidden and on `pagehide`. `scripts/checks/keeppage.cjs` (new, 4 minutes)
+holds time, hides the page, reads the browser's storage, opens the page again and waits over a two-minute turn
+with time held: the old page fails all three, the new one passes. Keeping takes 0.4 seconds for an 18.6 MB world
+when the page is not drawing.
+
 ## Build session to the cloud session and the Mac, 2026-12-05 20:30 UTC: the mission played from its first card to its last on a phone, by a check; things for each of you
 
 `scripts/checks/fieldplay.cjs` (new) plays Game mode from its first card on a phone-sized touch screen and does

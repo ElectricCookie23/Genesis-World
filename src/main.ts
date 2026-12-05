@@ -716,7 +716,20 @@ async function boot(): Promise<void> {
     void del(`genesis:slot:${slot}`).catch(() => {});
     writeSlots(state.slots.filter((x) => x.slot !== slot));
   };
-  window.setInterval(() => { if (!state.opening && state.speedIndex > 0) send({ type: 'save', name: 'autosave', slot: 'auto' }); }, 120000);
+  // The world is kept every two minutes, if it has moved since it was last kept (it used to be: if time is running
+  // at that moment, and in Game mode a card holds time often and for long, so that turn after turn was missed), and
+  // when the page is put away: a phone that takes a hidden page out of memory gave back a world up to two minutes
+  // old, or none at all, beside a mission's record that is kept at once.
+  let keptYear = -1;
+  const keep = (): void => {
+    const y = state.stats?.simYear ?? -1;
+    if (state.opening || y < 0 || y === keptYear) return;
+    keptYear = y;
+    send({ type: 'save', name: 'autosave', slot: 'auto' });
+  };
+  window.setInterval(keep, 120000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keep(); });
+  window.addEventListener('pagehide', keep);
 
   const fossilCells = () => [...state.species.values()].filter((x) => x.extinctYear >= 0 && x.peakPop > 2e4).map((x) => x.homeCell);
   scene.onNations = (nations) => { update({ nations }); countryMap(); };
