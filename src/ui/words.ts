@@ -2,7 +2,9 @@
 
 /** "1 year", "12 years", "1,200 years". */
 export function years(n: number): string {
-  return `${n.toLocaleString('en-US')} ${n === 1 ? 'year' : 'years'}`;
+  // (a count of years is whole: a span worked out from two dates is not, and was printed with its fraction)
+  const k = Math.round(n);
+  return `${k.toLocaleString('en-US')} ${k === 1 ? 'year' : 'years'}`;
 }
 
 /** "this year", "1 year ago", "1,200 years ago". */

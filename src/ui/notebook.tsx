@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { formatYear } from './format';
 import { Gloss } from './glossary';
+import type { SimEvent } from '../sim/events';
 import { allIdeas, eventScience, SCIENCE } from './learn';
 import { toolInfo } from './modes';
 import { togglePanel, update, useStore } from './store';
@@ -17,24 +18,35 @@ import css from './ui.module.css';
 export interface Idea { key: string; title: string; year: number; text: string; earth?: string; eventId: number; by: 'seen' | 'done' }
 
 /** The ideas found so far, oldest first. */
+// (the ideas the world's own events have shown, kept as the events come in: a late world makes forty events a year,
+// and three places on the page asked for the whole list to be read again at each of them. Only the events not yet
+// read are read; a new world has a new list and starts again.)
+let read: { events: SimEvent[]; upto: number; got: Map<string, Idea> } | null = null;
+function seenIdeas(events: SimEvent[]): Map<string, Idea> {
+  if (!read || read.events !== events || events.length < read.upto) read = { events, upto: 0, got: new Map() };
+  for (let i = read.upto; i < events.length; i++) {
+    const e = events[i];
+    if (!e) continue;
+    const key = (typeof e.data?.key === 'string' ? e.data.key : '') || e.type;
+    const text = eventScience(e.type, e.data?.key);
+    if (!text || read.got.has(text)) continue;
+    read.got.set(text, { key, title: e.title, year: e.simYear, text, eventId: e.id, by: 'seen' });
+  }
+  read.upto = events.length;
+  return read.got;
+}
+
 export function useIdeas(): Idea[] {
   const s = useStore();
   return useMemo(() => {
-    const got = new Map<string, Idea>();
-    for (const e of s.events) {
-      if (!e) continue;
-      const key = (typeof e.data?.key === 'string' ? e.data.key : '') || e.type;
-      const text = eventScience(e.type, e.data?.key);
-      if (!text || got.has(text)) continue;
-      got.set(text, { key, title: e.title, year: e.simYear, text, eventId: e.id, by: 'seen' });
-    }
+    const got = new Map(seenIdeas(s.events));
     for (const t of s.trials) {
       const sci = SCIENCE[t.tool];
       if (!sci || got.has(sci.why)) continue;
       got.set(sci.why, { key: t.tool, title: toolInfo(t.tool).name, year: t.year, text: sci.why, earth: sci.earth, eventId: t.eventId, by: 'done' });
     }
     return [...got.values()].sort((a, b) => a.year - b.year);
-  }, [s.events.length, s.trials.length]);
+  }, [s.events, s.events.length, s.trials.length]);
 }
 
 const firstSentence = (t: string): string => (t.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? t);

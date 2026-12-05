@@ -11,7 +11,7 @@ import { randomSeedCode } from './sim/rng';
 import type { SimEvent } from './sim/events';
 import { HISTORY_SPEED, SPEEDS, type FromWorker, type SettlementInfo, type ToWorker } from './shared/protocol';
 import { App } from './ui/App';
-import { closeAll } from './ui/panels';
+import { closeAll, TOOL_GROUPS } from './ui/panels';
 import { describeIndividual } from './render/creatures';
 import { placeName } from './sim/names';
 import { RNG } from './sim/rng';
@@ -33,7 +33,7 @@ import { shareLink } from './game/share';
 import type { SlotInfo, UIState } from './ui/store';
 import { GOALS, emptyRecord, evaluateGoals, type GoalRecord } from './game/goals';
 import { FIELDWORK, TASK_REWARD, tasksLeft, type Seen } from './game/fieldwork';
-import { begunAgain, CHAPTERS, CRISES, DISCOVERIES, EARN, INSTRUMENTS, QUESTIONS, REQUESTS, STUCK_HELP, chapterProgress, crisisFrom, insightFromEvents, newCampaign, nextQuestion, nudgePrice, paperPrice, rankOf, scoreOf, starsFor, topUpRequests, upgradeCampaign, type CampaignRecord, type Looking } from './game/campaign';
+import { begunAgain, CHAPTERS, CRISES, DISCOVERIES, EARN, INSTRUMENTS, QUESTIONS, REQUESTS, STUCK_HELP, chapterProgress, crisisFrom, insightFromEvents, newCampaign, nextQuestion, nudgePrice, paperPrice, rankOf, scoreOf, starsFor, topUpRequests, upgradeCampaign, type CampaignRecord, type Looking, NUDGE_COST } from './game/campaign';
 import { SCIENCE } from './ui/learn';
 import { planFilm, shotAt, type Shot } from './game/film';
 import { vision } from './sim/senses';
@@ -1782,7 +1782,10 @@ async function boot(): Promise<void> {
       // before stopped the world on arrival at an age, with the counts of the day beside it, 2026-12-05. The same
       // measure of "long past" as a milestone's)
       const longPast = (state.stats?.simYear ?? ev.simYear) - ev.simYear > Math.max(2e5, (state.stats?.yearsPerSecond ?? 0) * 20);
-      if (ev.type === 'mass-extinction' && !longPast && state.stats?.skipTo == null && !state.opening && !state.film && !state.catastrophe) {
+      // (nor one that had nothing to kill: the experiment "Mass extinction" made on a world of microbes stopped
+      // the world to say "alive as it began 0, alive now 0". It is still in the chronicle.)
+      const nothingToLose = typeof ev.data?.before === 'number' && ev.data.before <= 0;
+      if (ev.type === 'mass-extinction' && !longPast && !nothingToLose && state.stats?.skipTo == null && !state.opening && !state.film && !state.catastrophe) {
         update({ catastrophe: { id: ev.id, resume: state.speedIndex, alive: state.stats?.livingSpecies ?? 0 } });
         setSpeed(0);
         if (ev.cellId >= 0) actions.flyToCell(ev.cellId, 1.1);
@@ -2084,7 +2087,9 @@ async function boot(): Promise<void> {
       case 'resync': {
         // the world has gone back to where it was before a closer look: what was recorded during the look did not happen
         const n = msg.events;
-        state.events.length = Math.min(state.events.length, n);
+        // (a new list, not the old one cut short: what the page keeps as it reads the events (the notebook's ideas,
+        // the year of each milestone) starts again with a new list)
+        state.events = state.events.slice(0, n);
         for (const e of state.events) if (e && e.effects.some((x) => x >= n)) e.effects = e.effects.filter((x) => x < n);
         state.chronicle = state.chronicle.filter((id) => id < n);
         state.hiddenIds = state.hiddenIds.filter((id) => id < n);
@@ -2161,6 +2166,20 @@ async function boot(): Promise<void> {
       }
       const thing = scene.pickSky(x, y);
       if (thing) { update({ skyThing: thing, creature: null, selectedSpecies: -1, whyEvent: -1, panel: 'none' }); return; }
+      // A country's name on the planet opens the country. (The mission's fieldwork asks for it, "click a country
+      // name on the map or the planet", and until 2026-12-05 nothing answered: the names take no pointer of their
+      // own, so that the planet can be turned from anywhere on it, and a tap looked only for animals and the sky.
+      // The tap is looked up among the names that are showing.)
+      const named = [...document.querySelectorAll<HTMLElement>('[data-capital]')].find((el) => {
+        if (!(Number(el.style.opacity) > 0.3)) return false;
+        const r = el.getBoundingClientRect();
+        return x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4;
+      });
+      if (named) {
+        const capital = Number(named.dataset.capital);
+        const realm = state.realms.find((r) => r.ended < 0 && r.capital === capital) ?? state.realms.find((r) => r.ended < 0 && r.name === named.dataset.name);
+        if (realm) { actions.openNation(realm.id); return; }
+      }
     }
     if (state.tool && !state.handsOff) {
       const hit = scene.pick(x, y);
@@ -2380,7 +2399,7 @@ async function boot(): Promise<void> {
     for (let i = 0; i < p.count; i++) { out.pos.push(p.getX(i), p.getY(i), p.getZ(i)); out.nrm.push(n.getX(i), n.getY(i), n.getZ(i)); out.col.push(c.getX(i), c.getY(i), c.getZ(i)); out.part.push(card.getZ(i)); }
     return out;
   };
-  (window as unknown as { __genesis: unknown }).__genesis = { plantPreview, scene, state, setSpeed, update, actions, send, grab, music, toast: (ev: SimEvent) => { toasts.push(ev); }, diagnose: () => scene.diagnose(), skip: () => opening?.skip(), opening: () => opening, bank: { CHAPTERS, CRISES, QUESTIONS, STUCK_HELP, FIELDWORK } };
+  (window as unknown as { __genesis: unknown }).__genesis = { plantPreview, scene, state, setSpeed, update, actions, send, grab, music, toast: (ev: SimEvent) => { toasts.push(ev); }, diagnose: () => scene.diagnose(), skip: () => opening?.skip(), opening: () => opening, bank: { CHAPTERS, CRISES, QUESTIONS, STUCK_HELP, FIELDWORK, TOOL_GROUPS, NUDGE_COST } };
 }
 
 boot().catch((err) => {

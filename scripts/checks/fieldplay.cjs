@@ -1,0 +1,324 @@
+// The mission played from its first card as far as it goes, with each chapter's fieldwork done the way its own lines
+// say and by real presses: "Show me" and a press on the figure it rings; a tab, or a list and the line of it that
+// opens the panel; the Lab, a change, a prediction and a tap on the planet; the chronicle and an entry of the kind
+// asked for; an animal tapped on the ground; a species in the tree; a country's name on the planet; a thing in the
+// sky. On a phone by default, the hardest place to do them. Fast time is locked until a chapter's three tasks are
+// done and they are done in order, so one that cannot be done stops the game: this play says where, and why (what
+// the world or the page did not have). After the tasks it skips ahead as a player may, answers every card, and goes
+// on to the next chapter. Where a task cannot be done at once it lets time run, as a player would wait, and tries
+// again; a task not done after WAIT minutes ends the play.
+// Usage: node fieldplay.cjs <out dir>     (SIZE=1280x720, MINUTES=60 for the whole play, WAIT=4, ERA=9 to begin late, FROM=5 to take the mission up at a chapter)
+const size = (process.env.SIZE || '390x844').split('x').map(Number);
+if (size[0] < 500 && !process.env.TOUCH) process.env.TOUCH = '1';
+const { open } = require('./h.cjs');
+const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.env.WAIT || 4) * 60000;
+
+(async () => {
+  const out = process.argv[2];
+  const era = Number(process.env.ERA || 0);
+  const h = await open('webgl', '&noadapt&dsize=96&esize=96&eiter=40' + (era ? '' : '&fresh'), size);
+  const page = h.page, pause = (ms) => page.waitForTimeout(ms);
+  // (a page that stops answering is a finding, not a reason to wait for ever: each question to it has two minutes)
+  const ask = page.evaluate.bind(page);
+  page.evaluate = (fn, arg) => { let timer; return Promise.race([ask(fn, arg), new Promise((_, no) => { timer = setTimeout(() => no(new Error(`THE PAGE DID NOT ANSWER IN TWO MINUTES, asked: ${String(fn).replace(/\s+/g, ' ').slice(0, 160)}`)), 120000); })]).finally(() => clearTimeout(timer)); };
+  await pause(6000);
+  // (FROM=5: the mission is taken up at that chapter, as a player returning to it would find it: the page keeps the
+  // mission in the browser's storage by the world's seed, so a record is written there and the page opened again.
+  // For trying the later chapters without a quarter of an hour of the earlier ones.)
+  const fromCh = Number(process.env.FROM || 0);
+  if (fromCh > 1) {
+    await ask((k) => { const seed = new URLSearchParams(location.search).get('seed'); localStorage.setItem(`genesis:campaign:${seed}`, JSON.stringify({ v: 1, seed, chapter: k, insight: 900, earned: 900, spent: 0, stars: Array(k).fill(2), minHealth: 1, studiedHere: 0, nudges: 0, lastEvent: -1, studied: [], rewarded: [], crisesSeen: [], lifeEver: false, briefed: -1, failed: false, startedAt: Date.now(), banked: [], instruments: [], requests: [], requestsDone: [], asked: [], right: 0, papers: [], found: [] })); location.reload(); }, fromCh - 1).catch(() => {});
+    await pause(4000);
+    await page.waitForFunction(() => window.__genesis && window.__genesis.scene && window.__genesis.scene.planet && !window.__genesis.state.opening, null, { timeout: 300000 });
+    await page.evaluate(() => { const g = __genesis; g.scene.cam.autoOrbit = 0; g.actions.setSlowOnEvents(false); if (g.state.welcome) { g.actions.setMode('experiment'); g.update({ panel: 'none' }); } });
+    await pause(4000);
+    console.log(`the mission taken up at chapter ${fromCh}`);
+  }
+  // (ERA=9: the world is first run on to a late age, so that the mission finds its objectives already met and the
+  // play is of the fieldwork alone, all 27 tasks in a world that has towns, countries and ships in the sky)
+  if (era) {
+    await page.evaluate((e) => { __genesis.update({ hintStep: 9 }); __genesis.actions.skipTo(e); }, era);
+    const from = Date.now();
+    for (;;) { await pause(8000); const st = await page.evaluate(() => { const s = __genesis.state.stats; return s ? { top: s.topEra ?? -1, skip: s.skipTo ?? null } : null; }); if ((st && st.skip === null) || Date.now() - from > 40 * 60000) { console.log(`skipped to age ${st ? st.top : '?'} in ${((Date.now() - from) / 60000).toFixed(1)} minutes`); break; } }
+  }
+  // (a press that the page never takes ends the play with a reason: a tap that fell on a list of choices drawn by
+  // the browser itself, which a browser without a screen never closes, held a play for ever)
+  const tap = async (x, y) => { let timer; const go = process.env.TOUCH ? page.touchscreen.tap(x, y).catch(() => page.mouse.click(x, y)) : page.mouse.click(x, y); await Promise.race([go, new Promise((_, no) => { timer = setTimeout(() => no(new Error(`THE PAGE DID NOT TAKE A PRESS AT ${Math.round(x)},${Math.round(y)} IN A MINUTE (while: ${doing})`)), 60000); })]).finally(() => clearTimeout(timer)); };
+  let doing = 'beginning';
+  // A place to press, asked for until two answers running agree: a sheet rises into place and a list scrolls, and
+  // where the page draws a frame a second a place measured once is not where the thing will be when the press comes.
+  const stable = async (get) => { let a = await get(); for (let k = 0; k < 8; k++) { if (!a || a.why) return a; await pause(450); const b = await get(); if (b && !b.why && Math.abs(b.x - a.x) < 1.5 && Math.abs(b.y - a.y) < 1.5) return b; a = b; } return a; };
+  const shot = async (name) => { if (out) await page.screenshot({ path: `${out}/play-${name}.png`, timeout: 120000 }).catch(() => {}); };
+  await page.evaluate(() => { const g = __genesis; try { for (const k of Object.keys(localStorage)) if (k.startsWith('genesis:campaign')) localStorage.removeItem(k); } catch {} g.actions.setMode('play'); });
+  await pause(2500);
+
+  const t0 = Date.now(), mins = () => ((Date.now() - t0) / 60000).toFixed(1);
+  const S = () => page.evaluate(() => {
+    const g = __genesis, s = g.state, c = s.campaign, st = s.stats;
+    return { card: s.campaignCard, quiz: !!s.quiz, crisis: s.crisis ? s.crisis.title : '', stuck: !!s.stuck, ch: c ? c.chapter : -1, done: c ? [...(c.tasksDone || [])] : [], locked: c ? !!c.locked : false, insight: c ? Math.round(c.insight) : 0, progress: c ? c.progress : 0, note: c ? c.note : '', year: st ? Math.round(st.simYear) : 0, stage: st ? st.stage : '', skip: st ? st.skipTo ?? null : null, history: st ? !!st.history : false, towns: st ? st.settlements : 0, nations: s.nations.length, species: s.species.size, speed: s.speedIndex, chapters: g.bank.CHAPTERS.map((x) => x.id) };
+  });
+  // One card of the mission answered as a player in no hurry would: the cheapest answer to a crisis, the right one
+  // to a question, no to an offer.
+  const answer = () => page.evaluate(() => {
+    const g = __genesis, s = g.state, a = g.actions, c = s.campaign;
+    if (s.campaignCard === 'brief') { a.campaignBegin(); return 'brief'; }
+    if (s.campaignCard === 'done') { a.campaignNext(); return 'done'; }
+    if (s.campaignCard === 'end' || s.campaignCard === 'fail') return s.campaignCard;
+    if (s.quiz) { if (s.quiz.picked < 0) a.campaignAnswer(s.quiz.q.answer); else a.campaignDismiss(); return 'quiz'; }
+    if (s.stuck) { a.campaignDismiss(); return 'offer'; }
+    if (s.crisis) { const o = s.crisis.options.map((x, i) => [x.cost, i]).filter(([cost]) => cost <= (c ? c.insight : 0)).sort((x, y) => x[0] - y[0])[0]; a.campaignChoose(o ? o[1] : s.crisis.options.length - 1); return 'crisis'; }
+    return '';
+  });
+  // (a mass extinction stops the world with a notice over the whole screen: its first button, "let it happen", is pressed)
+  const alertUp = async () => { if (!(await page.evaluate(() => !!__genesis.state.catastrophe))) return false; const b = await stable(() => page.evaluate(() => { const el = document.querySelector('[class*="doomBox"] button'); if (!el) return null; el.scrollIntoView({ block: 'nearest' }); const r = el.getBoundingClientRect(); return { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 }; })); if (b) await tap(b.x, b.y); else await page.keyboard.press('Enter'); await pause(600); alerts++; return true; };
+  // (a ship from another world asks what the people should do, on a card of its own: its last choice, to keep still, is pressed)
+  const visitUp = async () => { if (!(await page.evaluate(() => !!__genesis.state.visit))) return false; const b = await stable(() => page.evaluate(() => { const bs = [...document.querySelectorAll('[role="dialog"] button')].filter((x) => /link/.test(String(x.className))); const el = bs[bs.length - 1]; if (!el) return null; const r = el.getBoundingClientRect(); return { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 }; })); if (b) await tap(b.x, b.y); await pause(500); if (await page.evaluate(() => !!__genesis.state.visit)) await page.evaluate(() => __genesis.actions.answerVisit('')); visits++; return true; };
+  let alerts = 0, visits = 0;
+  // (what was answered is kept, and said when one settling takes many answers: a card that comes back as often as
+  // it is answered holds the game, and is a thing to report)
+  const answered = [];
+  const settle = async () => {
+    const mine = [];
+    for (let k = 0, quiet = 0; k < 24 && quiet < 2; k++) {
+      const r = (await alertUp()) ? 'alert' : (await visitUp()) ? 'ship' : await answer();
+      if (r === 'end' || r === 'fail') return r;
+      if (r) { mine.push(r); answered.push(r); }
+      quiet = r ? 0 : quiet + 1; await pause(350);
+    }
+    if (mine.length >= 8) console.log(`${mins().padStart(5)} min     (${mine.length} cards answered one after another: ${mine.join(', ')}; now ${JSON.stringify(await page.evaluate(() => { const s = __genesis.state; return { card: s.campaignCard, quiz: !!s.quiz, crisis: s.crisis ? s.crisis.title : '', offer: !!s.stuck, alert: !!s.catastrophe, ship: s.visit ? s.visit.title : '' }; }))})`);
+    return '';
+  };
+  const tidy = () => page.evaluate(() => __genesis.update({ panel: 'none', figure: null, whyEvent: -1, selectedSpecies: -1, creature: null, skyThing: '', tool: '', predict: null, pointAt: null }));
+  // Where a thing is, if it is on the screen and on top (after bringing it into the window of whatever it scrolls in).
+  // (a thing is measured a moment after it is scrolled to: measured at once, while its panel was still moving, a
+  // press meant for "Wildfire" in the Lab landed on "Mass extinction" four tiles on)
+  const where = (sel, nth = 0) => stable(() => page.evaluate(async ({ sel, nth }) => {
+    const el = document.querySelectorAll(sel)[nth]; if (!el) return { why: 'not on the page' };
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    await new Promise((r) => setTimeout(r, 350));
+    const b = el.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2;
+    if (b.width < 2 || x < 0 || y < 0 || x > innerWidth || y > innerHeight) return { why: `off the screen (${Math.round(b.left)},${Math.round(b.top)})` };
+    const t = document.elementFromPoint(x, y);
+    if (!t || !(t === el || el.contains(t) || t.contains(el))) return { why: `under ${t ? t.tagName.toLowerCase() + '.' + String(t.className && t.className.baseVal !== undefined ? t.className.baseVal : t.className).split(' ')[0].replace(/^_/, '').split('_')[0] : 'nothing'}` };
+    return { x, y, off: !!el.disabled, open: el.getAttribute('aria-expanded') };
+  }, { sel, nth }));
+  const press = async (sel, nth = 0) => { const w = await where(sel, nth); if (w.why) return `${sel} is ${w.why}`; if (w.off) return `${sel} cannot be pressed`; await tap(w.x, w.y); await pause(600); return ''; };
+  // A point of the planet that nothing lies on and that `test` (a method of the scene) answers for.
+  const planetPoint = (test) => page.evaluate((test) => {
+    const g = __genesis, W = innerWidth, H = innerHeight;
+    for (let y = 70; y < H - 60; y += 9) for (let x = 12; x < W - 12; x += 9) {
+      const t = document.elementFromPoint(x, y);
+      if (!t || t.tagName !== 'CANVAS') continue;
+      let hit = null; try { hit = g.scene[test](x, y); } catch { hit = null; }
+      if (hit) return { x, y };
+    }
+    return null;
+  }, test);
+  const menuLine = async (tabSel, okFn) => {
+    // the lines of a list pressed in turn until one does what is wanted
+    const tried = [];
+    for (let k = 0; k < 10; k++) {
+      const w = await where(tabSel); if (w.why) return `${tabSel} is ${w.why}`;
+      if (w.open !== 'true') { await tap(w.x, w.y); await pause(500); }
+      const line = await where('[role="menu"] [role="menuitem"]', k);
+      if (line.why === 'not on the page') break;
+      const text = await page.evaluate((k) => { const el = document.querySelectorAll('[role="menu"] [role="menuitem"]')[k]; return el && el.firstChild ? el.firstChild.textContent : '?'; }, k);
+      tried.push(text + (line.off ? ' (off)' : ''));
+      if (line.why || line.off) continue;
+      await tap(line.x, line.y); await pause(700);
+      if (await page.evaluate(okFn)) return '';
+      await page.evaluate(() => __genesis.update({ panel: 'none' })); await pause(200);
+    }
+    return `no line of the list does it (${tried.join(', ') || 'the list did not open'})`;
+  };
+
+  // What a task waits for, found by asking its own test.
+  const kindOf = (ch, id) => page.evaluate(({ ch, id }) => {
+    const g = __genesis, t = g.bank.FIELDWORK[ch].find((x) => x.id === id);
+    const none = { panel: 'none', figure: '', whyType: '', tried: [], species: false, creature: false, sky: '', overlay: 'none' };
+    const tools = g.bank.TOOL_GROUPS.flatMap(([grp, , list]) => list.map(([tid, name]) => ({ id: tid, name, group: grp, cost: g.bank.NUDGE_COST[tid] || 0 })));
+    const free = tools.filter((x) => t.check({ ...none, tried: [{ tool: x.id, predicted: false }] })), pred = tools.filter((x) => t.check({ ...none, tried: [{ tool: x.id, predicted: true }] }));
+    return {
+      point: t.point, fig: (/data-fig="([a-z]+)"/.exec(t.point) || [])[1] || '',
+      panels: ['ages', 'chronicle', 'tree', 'help', 'tools', 'settings', 'guide', 'peoples', 'graphs', 'map', 'section', 'nation', 'notebook', 'goals', 'archive', 'system', 'ground'].filter((p) => t.check({ ...none, panel: p })),
+      why: t.check({ ...none, whyType: 'no such kind' }) ? ['*'] : [...new Set(Object.values(g.state.events).filter(Boolean).map((e) => e.type))].filter((ty) => t.check({ ...none, whyType: ty })),
+      whyAsks: !t.check(none) && ['extinction', 'speciation', 'war', 'mass-extinction', 'civil-war', 'world-war', 'x'].some((ty) => t.check({ ...none, whyType: ty })),
+      tools: (free.length ? free : pred).sort((a, b) => a.cost - b.cost), predict: !free.length && pred.length > 0,
+      creature: t.check({ ...none, creature: true }), species: t.check({ ...none, species: true }), sky: t.check({ ...none, sky: 'x' }),
+    };
+  }, { ch, id });
+
+  // One try at a task. '' when everything asked for could be pressed; else what stood in the way.
+  // tasks done by another way than the one their own line names (said at the end)
+  const byAnotherWay = [];
+  // a species in the tree of life, pressed: its card comes up
+  const pressSpecies = async () => {
+    const p = await press('[data-rail="tree"]'); if (p) return p;
+    const at = await stable(() => page.evaluate(async () => { const el = [...document.querySelectorAll('svg[class*="tree"] g text')].find((x) => !/†/.test(x.textContent || '')) || document.querySelector('svg[class*="tree"] g text'); if (!el) return null; el.scrollIntoView({ block: 'center', inline: 'center' }); await new Promise((r) => setTimeout(r, 450)); const b = el.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2, t = document.elementFromPoint(x, y); return t && (t === el || el.contains(t) || t.closest('g') === el.closest('g')) ? { x, y } : { why: `under ${t ? t.tagName : 'nothing'}` }; }));
+    if (!at) return 'the tree of life has no species to press';
+    if (at.why) return `the species in the tree is ${at.why}`;
+    await tap(at.x, at.y); await pause(900);
+    return (await page.evaluate(() => __genesis.state.selectedSpecies >= 0)) ? '' : 'a press on a species in the tree opened no card';
+  };
+  const attempt = async (ch, t) => {
+    const k = await kindOf(ch, t.id);
+    doing = `"${t.title}"`;
+    if (process.env.DEBUG) console.log(`${mins().padStart(5)} min       trying "${t.title}": ${JSON.stringify({ fig: k.fig, panels: k.panels, why: k.why.slice(0, 4), tools: k.tools.map((x) => x.id).slice(0, 4), creature: k.creature, species: k.species, sky: k.sky })}`);
+    await tidy(); await pause(300);
+    // "Show me", where the mission's card offers it (it rings the place and brings a figure into view)
+    const show = await where('[class*="fieldShow"]');
+    if (!show.why) { await tap(show.x, show.y); await pause(700); }
+    if (k.fig) return (await press(k.point)) || '';
+    if (k.panels.includes('nation')) {
+      // "click a country name on the map or the planet": out to space, and a name that is showing is tapped
+      await tidy(); await page.evaluate(() => __genesis.actions.goTo('space')); await pause(5000);
+      for (let turn = 0; turn < 6; turn++) {
+        const at = await page.evaluate(() => { for (const el of document.querySelectorAll('[data-capital]')) { if (!(Number(el.style.opacity) > 0.5)) continue; const b = el.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2; const t = document.elementFromPoint(x, y); if (t && t.tagName === 'CANVAS') return { x, y, name: el.dataset.name }; } return null; });
+        if (at) { await tap(at.x, at.y); await pause(900); return ''; }
+        await page.mouse.move(size[0] / 2, size[1] / 2); await page.mouse.down(); await page.mouse.move(size[0] / 2 - 120, size[1] / 2, { steps: 6 }); await page.mouse.up(); await pause(2500);
+      }
+      return `no country's name shows on the planet that could be tapped (${await page.evaluate(() => __genesis.state.nations.length)} nations)`;
+    }
+    if (k.panels.length) {
+      const w = await where(k.point); if (w.why) return `${k.point} is ${w.why}`;
+      await tap(w.x, w.y); await pause(700);
+      const after = await page.evaluate((sel) => ({ panel: __genesis.state.panel, open: (document.querySelector(sel) || { getAttribute: () => null }).getAttribute('aria-expanded') }), k.point);
+      if (k.panels.includes(after.panel)) return '';
+      if (after.open === 'true') return menuLine(k.point, `(() => ${JSON.stringify(k.panels)}.includes(__genesis.state.panel))()`);
+      return `a press on ${k.point} opened "${after.panel}", and the task waits for ${k.panels.join(' or ')}`;
+    }
+    if (k.whyAsks) {
+      if (!k.why.length) return `nothing of the kind it asks for has happened yet (the world has ${await page.evaluate(() => [...new Set(Object.values(__genesis.state.events).filter(Boolean).map((e) => e.type))].length)} kinds of event)`;
+      const p = await press('[data-rail="chronicle"]'); if (p) return p;
+      // the entry of the kind asked for, where the chronicle lists it: under "Everything" (the last 160), else under "Great events"
+      for (const great of [false, true]) {
+        if (great) { const b = await stable(() => page.evaluate(() => { const el = [...document.querySelectorAll('[class*="chronicleFilter"] button')].find((x) => /great/i.test(x.textContent || '')); if (!el) return null; const r = el.getBoundingClientRect(); return { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 }; })); if (!b) break; await tap(b.x, b.y); await pause(600); }
+        const row = await page.evaluate(({ kinds, great }) => { const s = __genesis.state; const ids = (great ? s.chronicle : s.chronicle.slice(-160)).filter((id) => s.events[id] && (!great || s.events[id].importance >= 2)).sort((a, b) => b - a).slice(0, 220); return ids.findIndex((id) => kinds[0] === '*' || kinds.includes(s.events[id].type)); }, { kinds: k.why, great });
+        if (row < 0) continue;
+        const w = await where('[class*="logRow"]', row); if (w.why) return `the entry (row ${row + 1} of the chronicle) is ${w.why}`;
+        await tap(w.x, w.y); await pause(800);
+        const got = await page.evaluate(() => { const s = __genesis.state; return s.whyEvent >= 0 && s.events[s.whyEvent] ? s.events[s.whyEvent].type : ''; });
+        if (k.why[0] === '*' ? got : k.why.includes(got)) return '';
+        return `a press on row ${row + 1} of the chronicle traced "${got || 'nothing'}" and not ${k.why.join(' or ')}`;
+      }
+      // (a world far into its history: the chronicle is full of the peoples' doings, and a new species or a dying is
+      // in neither list. The same causes can be reached from the species itself: its card asks "why did it appear?",
+      // and the field guide's memorial opens the causes of each dying. The play says which way it went.)
+      const traced = async () => page.evaluate(() => { const s = __genesis.state; return s.whyEvent >= 0 && s.events[s.whyEvent] ? s.events[s.whyEvent].type : ''; });
+      const none = `the chronicle lists none of ${k.why.join(', ')} (neither among the last 160 entries nor among the great events)`;
+      await page.evaluate(() => __genesis.update({ panel: 'none', whyEvent: -1 })); await pause(300);
+      if (k.why.includes('speciation')) {
+        const sp = await pressSpecies();
+        if (!sp) {
+          const link = await stable(() => page.evaluate(async () => { const el = [...document.querySelectorAll('button')].find((x) => /why did it appear/i.test(x.textContent || '')); if (!el) return null; el.scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 450)); const b = el.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2, t = document.elementFromPoint(x, y); return t && (t === el || el.contains(t)) ? { x, y } : { why: 'under something' }; }));
+          if (link && !link.why) { await tap(link.x, link.y); await pause(800); if (k.why.includes(await traced())) { byAnotherWay.push(`"${t.title}": by the species' own card ("why did it appear?"); ${none}`); return ''; } }
+        }
+        await page.evaluate(() => __genesis.update({ panel: 'none', whyEvent: -1 })); await pause(300);
+      }
+      if (k.why.includes('extinction')) {
+        const m = await menuLine('[data-rail="more"]', () => __genesis.state.panel === 'guide');
+        if (!m) {
+          const gone = await stable(() => page.evaluate(async () => { const el = [...document.querySelectorAll('button[class*="entry"]')].find((x) => /†/.test(x.textContent || '')); if (!el) return null; el.scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 450)); const b = el.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2, t = document.elementFromPoint(x, y); return t && (t === el || el.contains(t)) ? { x, y } : { why: 'under something' }; }));
+          if (gone && !gone.why) { await tap(gone.x, gone.y); await pause(800); if (k.why.includes(await traced())) { byAnotherWay.push(`"${t.title}": by the field guide's memorial; ${none}`); return ''; } }
+        }
+      }
+      return none;
+    }
+    if (k.tools.length) {
+      const p = await press('[data-rail="tools"]'); if (p) return p;
+      const said = [];
+      for (const tool of k.tools) {
+        const tile = await stable(() => page.evaluate(async (name) => { const el = [...document.querySelectorAll('button[class*="labTile"]')].find((x) => ((x.querySelector('b') || {}).textContent || '') === name); if (!el) return { why: 'not in the Lab' }; if (el.disabled) return { why: 'locked or too dear' }; el.scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 450)); const b = el.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2, t = document.elementFromPoint(x, y); return t && (t === el || el.contains(t)) ? { x, y } : { why: 'under something' }; }, tool.name));
+        if (tile.why) { said.push(`${tool.name} (${tool.cost}): ${tile.why}`); continue; }
+        await tap(tile.x, tile.y); await pause(700);
+        const chosen = await page.evaluate(() => __genesis.state.tool);
+        if (chosen !== tool.id) { await page.evaluate(() => __genesis.update({ tool: '', predict: null })); return `a press on the tile "${tool.name}" chose "${chosen || 'nothing'}"`; }
+        if (k.predict) {
+          const radio = await stable(() => page.evaluate(async () => { const el = document.querySelector('[class*="predict"] [role="radio"]'); if (!el) return null; el.scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 450)); const b = el.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2, t = document.elementFromPoint(x, y); return t && (t === el || el.contains(t)) ? { x, y } : { why: 'under something' }; }));
+          if (!radio) { said.push(`${tool.name}: it asks no question to predict`); await page.evaluate(() => __genesis.update({ tool: '', predict: null })); continue; }
+          if (radio.why) return `the answers to "what will happen" are ${radio.why}`;
+          await tap(radio.x, radio.y); await pause(500);
+        }
+        const at = await planetPoint('pick');
+        if (!at) return `with the Lab open no part of the planet is left to tap`;
+        await tap(at.x, at.y); await pause(900);
+        const used = await page.evaluate((id) => __genesis.state.trials.some((x) => x.tool === id), tool.id);
+        return used ? '' : `a tap on the planet with "${tool.name}" chosen made no experiment (Insight ${(await S()).insight}, it costs ${tool.cost})`;
+      }
+      return `no experiment it accepts can be chosen: ${said.join('; ')}; Insight ${(await S()).insight}`;
+    }
+    if (k.creature) {
+      const st = await S();
+      if (st.stage !== 'animals') return `there are no animals yet (the world is at "${st.stage}")`;
+      const m = await menuLine('[data-rail="go to"]', `(() => true)()`);
+      // (the first line that can be pressed is the herd where there is no town; with towns it is the city: the herd is asked for by name)
+      await page.evaluate(() => __genesis.actions.goTo('herd')); await pause(9000);
+      for (let k2 = 0; k2 < 5; k2++) { const at = await planetPoint('pickCreature'); if (at) { await tap(at.x, at.y); await pause(900); if (await page.evaluate(() => !!__genesis.state.creature)) return ''; } await pause(2500); }
+      return `no animal could be found under any point of the screen after "Go to: a herd of animals"${m ? ` (${m})` : ''}`;
+    }
+    if (k.species) return pressSpecies();
+    if (k.sky) {
+      await page.evaluate(() => __genesis.actions.goTo('space')); await pause(6000);
+      for (let turn = 0; turn < 8; turn++) {
+        const at = await planetPoint('pickSky');
+        if (at) { await tap(at.x, at.y); await pause(900); if (await page.evaluate(() => !!__genesis.state.skyThing)) return ''; }
+        await page.mouse.move(size[0] / 2, size[1] / 2); await page.mouse.down(); await page.mouse.move(size[0] / 2 - 140, size[1] / 2 + (turn % 2 ? 40 : -40), { steps: 6 }); await page.mouse.up(); await pause(2500);
+      }
+      return `nothing in the sky could be found to tap (the sky has ${await page.evaluate(() => __genesis.actions.skyThings().join(', '))})`;
+    }
+    return 'this play does not know how the task is done';
+  };
+
+  let lastCh = -1, verdict = '', tasksDone = 0, waited = 0, skipAt = 0;
+  for (;;) {
+    if (Date.now() - t0 > LIMIT) { verdict = `THE TIME ALLOWED RAN OUT (${mins()} minutes)`; break; }
+    const end = await settle();
+    let s = await S();
+    if (end === 'fail') { verdict = `THE MISSION FAILED in chapter ${s.ch + 1} (year ${s.year}): the world died`; await shot('failed'); break; }
+    if (end === 'end' || s.ch >= s.chapters.length) { verdict = 'THE MISSION WAS PLAYED TO ITS END'; await shot('end'); break; }
+    if (s.ch !== lastCh) { lastCh = s.ch; skipAt = 0; console.log(`${mins().padStart(5)} min  chapter ${s.ch + 1} "${s.chapters[s.ch]}" begins: year ${s.year.toLocaleString('en')}, the world at "${s.stage}", ${s.species} species, ${s.towns} towns, ${s.nations} nations, Insight ${s.insight}`); await shot(`ch${s.ch + 1}`); }
+    const chId = s.chapters[s.ch];
+    const left = await page.evaluate(({ chId, done }) => __genesis.bank.FIELDWORK[chId].filter((t) => !done.includes(t.id)).map((t) => ({ id: t.id, title: t.title, how: t.how })), { chId, done: s.done });
+    if (left.length) {
+      const t = left[0], began = Date.now(); let why = '', tries = 0, firstWhy = '', interrupted = 0;
+      for (;;) {
+        tries++;
+        if (await settle()) break;
+        why = await attempt(chId, t);
+        let ticked = false;
+        for (let k = 0; k < 8 && !ticked; k++) { await pause(600); ticked = (await S()).done.includes(t.id); }
+        if (ticked) { why = ''; break; }
+        // (a question, a crisis or an alert that came up in the middle of it is the game's right, and not the
+        // task's fault: it is answered and the task is tried again at once)
+        const mid = await S();
+        if ((mid.card || mid.quiz || mid.crisis || mid.stuck || await page.evaluate(() => !!__genesis.state.catastrophe || !!__genesis.state.visit)) && interrupted < 6) { interrupted++; tries--; continue; }
+        if (!why) why = 'everything it asks for was pressed, and the task was not ticked';
+        if (!firstWhy) { firstWhy = why; await shot(`cannot-${t.id}`); }
+        if (Date.now() - began > WAIT || Date.now() - t0 > LIMIT) break;
+        // as a player would wait: time runs at the pace allowed, and the task is tried again
+        await tidy(); await page.evaluate(() => { const g = __genesis; if (g.state.speedIndex < 3) g.setSpeed(6); });
+        for (let k = 0; k < 5; k++) { await pause(4000); if (await settle()) break; }
+      }
+      const s2 = await S();
+      if (!why) { tasksDone++; console.log(`${mins().padStart(5)} min     "${t.title}": done${tries > 1 ? ` at try ${tries}, after ${((Date.now() - began) / 60000).toFixed(1)} minutes and ${(s2.year - s.year).toLocaleString('en')} years of waiting. AT FIRST: ${firstWhy}` : ''}`); if (tries > 1) waited++; }
+      else { console.log(`${mins().padStart(5)} min     "${t.title}" CANNOT BE DONE (${tries} tries over ${((Date.now() - began) / 60000).toFixed(1)} minutes, ${(s2.year - s.year).toLocaleString('en')} years): ${why}\n               its line says: ${t.how}`); verdict = `THE MISSION STOPS AT CHAPTER ${s.ch + 1}, "${t.title}"`; await shot(`stops-${t.id}`); break; }
+      await tidy();
+      continue;
+    }
+    // the fieldwork is done: on to the objective, by the mission's own "skip ahead" where it is offered
+    if (s.skip === null && Date.now() - skipAt > 30000) {
+      const sk = await where('[class*="campSkip"]');
+      if (!sk.why && !sk.off) { await tap(sk.x, sk.y); skipAt = Date.now(); }
+      else await page.evaluate(() => { const g = __genesis; if (g.state.speedIndex !== 6) g.setSpeed(6); });
+    }
+    await pause(4000);
+  }
+  const s = await S();
+  if (visits) console.log(`   (${visits} ship${visits > 1 ? 's' : ''} from another world asked what to do, and the people kept still)`);
+  if (alerts) console.log(`   (${alerts} mass extinction${alerts > 1 ? 's' : ''} stopped the world on the way and were let happen)`);
+  for (const w of byAnotherWay) console.log(`   NOT BY THE WAY ITS LINE NAMES: ${w}`);
+  console.log(`${verdict || 'ENDED'}: ${tasksDone} tasks done by pressing${waited ? `, ${waited} of them only after waiting` : ''}; at the end chapter ${Math.min(s.ch + 1, s.chapters.length)} of ${s.chapters.length}, year ${s.year.toLocaleString('en')}, ${mins()} minutes`);
+  const errors = [...new Set(h.log)].filter((x) => !x.includes('ReadPixels'));
+  if (errors.length) console.log('   console:', errors.slice(0, 4).join(' | '));
+  await h.browser.close();
+})().catch((e) => { console.error(String(e).slice(0, 900)); process.exit(1); });

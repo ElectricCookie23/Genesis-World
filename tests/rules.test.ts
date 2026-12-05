@@ -175,6 +175,8 @@ describe('counts written in the panels', () => {
     expect(years(0)).toBe('0 years');
     expect(years(2)).toBe('2 years');
     expect(years(1200)).toBe('1,200 years');
+    expect(years(35296193.75)).toBe('35,296,194 years');
+    expect(years(0.6)).toBe('1 year');
     expect(years(21)).toBe('21 years');
     expect(yearsAgo(0)).toBe('this year');
     expect(yearsAgo(1)).toBe('1 year ago');

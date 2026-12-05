@@ -237,9 +237,11 @@ export function TrialCard() {
   }
   return (
     <section class={`${css.panel} ${css.trial}`} aria-label="Your experiment">
+      {/* (a span of years is told whole, and a long one in round figures: the card of an experiment made on a young
+          world read "35,296,193.75 YEARS AGO" forty million years on) */}
       <div class={css.trialHead}>
         <i aria-hidden="true"><Icon name="experiments" /></i>
-        <div><div class={css.feedKick}>Your experiment · {since < 1 ? 'JUST NOW' : `${years(since).toUpperCase()} AGO`}</div><b>{info.name}</b></div>
+        <div><div class={css.feedKick}>Your experiment · {since < 1 ? 'JUST NOW' : `${(since >= 1e5 ? `${bigNumber(since)} years` : years(Math.round(since))).toUpperCase()} AGO`}</div><b>{info.name}</b></div>
         <button class={css.close} aria-label={open ? 'Fold' : 'Unfold'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '–' : '+'}</button>
         <button class={css.close} aria-label="Close" onClick={() => update({ trials: [] })}>✕</button>
       </div>

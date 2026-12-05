@@ -1,5 +1,5 @@
 import { Fragment, type ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Nation } from '../render/gfx/nations';
 import { CreatureSketch } from './sketch';
 import { ART_NAMES, Portrait, artStyle } from './portrait';
@@ -82,11 +82,16 @@ export function Chronicle() {
   const secret = s.hiddenIds.filter((id) => s.truth || out.has(id)).slice(-80);
   const nation = typeof show === 'number' ? s.realms.find((r) => r.id === show) : undefined;
   const about = (e: SimEvent) => !!nation && (e.data?.nation === nation.id || e.title.includes(nation.name) || e.description.includes(nation.name));
-  const pool = show === 'all' ? s.chronicle.slice(-160) : s.chronicle;
-  const ids = [...pool, ...secret]
-    .filter((id) => { const e = s.events[id]; return !!e && (show === 'all' || (show === 'great' ? e.importance >= 2 : about(e))); })
-    .sort((a, b) => b - a).slice(0, 220);
-  const parts = chapters(s.events, s.chronicle);
+  // (the list and the ages are worked out again only when an entry has come in or the choice has changed, not at
+  // every reading of the world: a late world has tens of thousands of entries, and this panel was copying,
+  // filtering and sorting all of them ten times a second while it stood open)
+  const ids = useMemo(() => {
+    const pool = show === 'all' ? s.chronicle.slice(-160) : s.chronicle;
+    return [...pool, ...secret]
+      .filter((id) => { const e = s.events[id]; return !!e && (show === 'all' || (show === 'great' ? e.importance >= 2 : about(e))); })
+      .sort((a, b) => b - a).slice(0, 220);
+  }, [show, s.chronicle, s.chronicle.length, s.events, secret.length, secret[secret.length - 1], s.revealed.length, s.truth, nation?.id, nation?.name]);
+  const parts = useMemo(() => chapters(s.events, s.chronicle), [s.events, s.chronicle, s.chronicle.length]);
   const chapterOf = (year: number) => { let name = parts.length ? 'Before history' : ''; for (const c of parts) if (c.year <= year) name = c.name; return name; };
   // the countries there have been, the living first, then the largest
   const countries = [...s.realms].sort((a, b) => (a.ended < 0 ? 0 : 1) - (b.ended < 0 ? 0 : 1) || b.pop - a.pop);
@@ -799,13 +804,14 @@ export function Guide() {
   const all = [...s.species.values()];
   const living = all.filter((x) => x.extinctYear < 0).sort((a, b) => b.pop - a.pop);
   const gone = all.filter((x) => x.extinctYear >= 0 && x.peakPop > 2e4).sort((a, b) => b.extinctYear - a.extinctYear).slice(0, 80);
-  const lastWords = (id: number) => {
-    for (let i = s.chronicle.length - 1; i >= 0; i--) {
-      const e = s.events[s.chronicle[i]!]!;
-      if (e.type === 'extinction' && e.speciesIds?.[0] === id) return e;
-    }
-    return undefined;
-  };
+  // (the dying of each kind, found by one reading of the chronicle when an entry comes in: this was a reading of the
+  // whole chronicle for each of the eighty in the memorial, at every reading of the world)
+  const dyings = useMemo(() => {
+    const by = new Map<number, SimEvent>();
+    for (const id of s.chronicle) { const e = s.events[id]; if (e && e.type === 'extinction' && e.speciesIds?.[0] !== undefined) by.set(e.speciesIds[0], e); }
+    return by;
+  }, [s.events, s.chronicle, s.chronicle.length]);
+  const lastWords = (id: number) => dyings.get(id);
   return (
     <div class={`${css.panel} ${css.side}`}>
       <div class={css.head} data-tag="FIE-14"><h2>Field guide</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
@@ -922,7 +928,7 @@ export function NationLabels({ faint = false }: { faint?: boolean }) {
   return (
     <div ref={ref} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
       {top.map((n) => (
-        <div key={n.capital} style={{ position: 'absolute', left: 0, top: 0, opacity: 0, display: 'flex', alignItems: 'center', gap: '7px', whiteSpace: 'nowrap', fontFamily: 'var(--face)', fontSize: `${Math.round(15 + Math.min(9, Math.log10(1 + n.pop) * 2.2))}px`, color: '#f4efe2', textShadow: '0 1px 6px rgba(0,0,0,0.95), 0 0 2px rgba(0,0,0,0.9)', transition: 'opacity 0.4s' }}>
+        <div key={n.capital} data-capital={n.capital} data-name={n.name} style={{ position: 'absolute', left: 0, top: 0, opacity: 0, display: 'flex', alignItems: 'center', gap: '7px', whiteSpace: 'nowrap', fontFamily: 'var(--face)', fontSize: `${Math.round(15 + Math.min(9, Math.log10(1 + n.pop) * 2.2))}px`, color: '#f4efe2', textShadow: '0 1px 6px rgba(0,0,0,0.95), 0 0 2px rgba(0,0,0,0.9)', transition: 'opacity 0.4s' }}>
           <EmblemSvg nation={n} size={15} />
           <span>{n.name}</span>
         </div>
@@ -969,6 +975,21 @@ function niceStep(span: number, n: number): number {
   return [1, 2, 5, 10].map((m) => m * mag).find((x) => x >= raw) ?? 10 * mag;
 }
 
+// (the year each milestone was first reached, kept as the events come in: the strip asked for each stage's year by
+// reading the events from the first, and for a stage not yet reached that was every event there is, at every reading
+// of the world. Only the events not yet read are read; a new world has a new list and starts again.)
+let milestonesRead: { events: SimEvent[]; upto: number; by: Map<string, number> } | null = null;
+function milestoneYears(events: SimEvent[]): Map<string, number> {
+  if (!milestonesRead || milestonesRead.events !== events || events.length < milestonesRead.upto) milestonesRead = { events, upto: 0, by: new Map() };
+  const m = milestonesRead;
+  for (let i = m.upto; i < events.length; i++) {
+    const e = events[i];
+    if (e && e.type === 'milestone' && typeof e.data?.key === 'string' && !m.by.has(e.data.key)) m.by.set(e.data.key, e.simYear);
+  }
+  m.upto = events.length;
+  return m.by;
+}
+
 /**
  * The whole story of this world, from its first year to now, with where you are marked. Its stages are bands under
  * their names. Once there are people, their short history gets the right third of the strip to itself (a second scale,
@@ -977,7 +998,8 @@ function niceStep(span: number, n: number): number {
 export function TimelineStrip() {
   const s = useStore();
   const now = Math.max(1, s.stats?.simYear ?? 0);
-  const at = (key: string) => { if (!key) return 0; for (const e of s.events) if (e && e.type === 'milestone' && e.data?.key === key) return e.simYear; return -1; };
+  const reached = milestoneYears(s.events);
+  const at = (key: string) => (key ? reached.get(key) ?? -1 : 0);
   const starts = BANDS.map(([k]) => at(k));
   // the split: deep time on the left two thirds, the time since the first fire on the right third, if that is short
   const fire = starts[4]!, split = fire > 0 && fire < now && now - fire < now * 0.2 ? fire : -1, SPLIT = 66;
@@ -994,9 +1016,12 @@ export function TimelineStrip() {
   const deepEnd = split < 0 ? now : split, step = niceStep(deepEnd, 6);
   for (let y = step; y < deepEnd * 0.97; y += step) marks.push(y);
   if (split >= 0) { const st2 = niceStep(now - split, 3); for (let y = Math.ceil(split / st2) * st2 + st2; y < now - (now - split) * 0.12; y += st2) marks.push(y); }
-  const events = s.chronicle.map((id) => s.events[id]!).filter((e) => e && e.importance >= 2);
-  // keep the strip readable: at most a hundred ticks, the most important first
-  const shown = events.length > 100 ? [...events].sort((a, b) => b.importance - a.importance || b.simYear - a.simYear).slice(0, 100) : events;
+  // keep the strip readable: at most a hundred ticks, the most important first (chosen again only when an entry has
+  // come into the chronicle: the strip is always on the screen, and a late world's chronicle is tens of thousands long)
+  const shown = useMemo(() => {
+    const events = s.chronicle.map((id) => s.events[id]!).filter((e) => e && e.importance >= 2);
+    return events.length > 100 ? [...events].sort((a, b) => b.importance - a.importance || b.simYear - a.simYear).slice(0, 100) : events;
+  }, [s.events, s.chronicle, s.chronicle.length]);
   return (
     <div class={css.timeline} aria-label={`Timeline: now ${formatYear(now).toLowerCase()}${here ? `, in the age of ${here.name.toLowerCase()}` : ''}`}>
       <div class={css.tlBands}>
