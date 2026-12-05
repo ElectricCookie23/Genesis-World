@@ -1044,6 +1044,11 @@ body { font-weight: 500; }
   .modeButton { font-size: 0; gap: 0; padding: 7px 8px; }
   /* (five tabs to a row are 78 points each: at the wide screen's spacing "notebook" and "chronicle" ran together) */
   .railGroup > button, .railItem > button { font-size: 10px; letter-spacing: 0.05em; }
+  /* (a sheet lies over the speeds and the tabs, and at the wide screen's 94 in a hundred they showed through its
+     lower half as ghosts of words; and a great event's card came in on top of the goal's, the two titles through
+     one another: it comes in under the goal when there is one) */
+  .side, .sideLeft { background-color: rgb(6 8 12 / 0.985); }
+  .fade:has(.goalMarker) ~ .feed { top: calc(var(--strip) + 117px); }
 }
 /* Under a finger the three small buttons of the top of the screen answer to a touch a little way round them (the "?"
    was 28 points each way, the cross on the goal 14 by 18), with nothing drawn or moved. */

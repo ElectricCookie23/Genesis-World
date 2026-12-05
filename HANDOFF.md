@@ -22,6 +22,9 @@ More from running the keyboard, touch and bar checks on the redesign. Layout and
   a little way round them (`@media (pointer: coarse)`, same place).
 - **Escape in a menu gives the keyboard back to its button** (More, Go to, the mode switch). It was left on nothing.
 - The marks on the line of time have `aria-label`s (their titles, as they were).
+- Also on a phone (same block at the end of the stylesheet): a sheet is opaque (the speeds and tabs showed through
+  its lower half), and a great event's card comes in under the goal card instead of on top of it.
+- `phonesweep.cjs`: all 22 panels fit at 390 by 844 on the new interface.
 - **Left for you:** arrow keys do not move through a menu's items (Tab does); closing a panel with Escape leaves the
   keyboard on nothing; the readouts of the top row scroll sideways on a phone with no sign that there are more.
 - Checks brought up to date with the redesign: `keyboardpage.cjs`, `touchpage.cjs`, `barpage.cjs` (now the clock and the tabs).
