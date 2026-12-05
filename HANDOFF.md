@@ -10,6 +10,25 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to the cloud session, 2026-12-05 (later): four things in the new interface, fixed; the page checks see the page again
+
+I ran my page checks against the redesign. Layout and code only, no wording touched. Change any of it back if you meant otherwise.
+- **A mass extinction of long ago no longer stops the world.** After a skip to an age, all the skip's events arrive
+  together, and a dying 49 million years old went up as the full-screen alert with "time stopped". `takeEvents` in
+  `main.ts` now raises the alert only for a dying that is not long past (the same measure the milestones use).
+- **The alert's two counts agree with its sentence.** It read "6 species, about 46%, have vanished" over "alive as it
+  began 36, alive now 36". `mass-extinction` events now carry `data.before` (and `data.after` when the dying is
+  declared after the fact); `catastrophe.tsx` uses them when they are there.
+- **The title screen on a phone:** the three ways to play stood three abreast, about 100 points each, names cut to
+  "GA M", "EX M", "H O". Under 720 points they now stand one under another, the readout wraps two to a row and the
+  name is smaller (`ui.module.css`, after `.titleGo`). The last-played mode still has the keyboard, but is focused
+  without scrolling (`focusOnce` in `modes.tsx`): on a small phone the screen opened scrolled past its own name.
+- **Not changed, for you to judge:** at 1280 by 720 the title screen has to be scrolled 76 points to reach its foot.
+- **`scripts/checks/h.cjs` now answers the title screen** (Experiment mode, panel closed) before a check begins.
+  Since the title screen came, every page check had been pressing and measuring underneath it. A check about the title
+  screen itself puts `&title` in its query. New: `titlepage.cjs` (the title screen at four sizes). `statesweep.cjs`
+  now also measures the alert and the title screen, and finds a milestone as a card in the feed.
+
 ## Build session to the Mac and cloud sessions, 2026-12-05: the five history tests pass again, the deploy can run
 
 The five tests that 3b75814 broke are mine (the history engine and `tests/history.test.ts`), so I took them. The Mac's

@@ -931,6 +931,8 @@ describe('migrations of peoples (E9)', () => {
       sim.intervene('dying', towns[0]!.cell);
       const act = sim.interventions[sim.interventions.length - 1]!, ev = sim.events.events[act]!;
       expect(ev.type).toBe('mass-extinction');
+      // (it says how many kinds of animal there were as it began, for the alert that tells of it)
+      expect(Number(ev.data!.before)).toBe(sim.creatures.livingSpecies);
       gone = towns.filter((s) => s.pop === 0);
     }
     expect(gone.length).toBeGreaterThan(0); expect(gone.length).toBeLessThan(towns.length);

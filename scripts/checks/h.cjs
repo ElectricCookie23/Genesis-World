@@ -95,6 +95,13 @@ exports.open = async (backend = 'webgl', query = '', size = [640, 400]) => {
     await page.goto('http://localhost:' + (process.env.PORT || 4173) + '/?seed=' + (process.env.SEED || 'amber-reef-101') + '&skip' + (backend === 'webgl' ? '&webgl' : '') + q);
     await page.waitForFunction(() => window.__genesis && window.__genesis.scene && window.__genesis.scene.planet, null, { timeout: 300000 });
     await page.evaluate(() => { const g = __genesis; g.scene.cam.autoOrbit = 0; g.actions.setSlowOnEvents(false); });
+    // (since December 2026 every start opens on the title screen, which asks how to play and covers the interface
+    // until it is answered: the checks answer "Experiment", where every tool is free, and close the panel that
+    // choice opens. A check that is about the title screen itself puts `&title` in its query and is left on it.)
+    if (!/[&?]title\b/.test(q)) {
+      await page.waitForFunction(() => !__genesis.state.opening, null, { timeout: 300000 }).catch(() => {});
+      await page.evaluate(() => { const g = __genesis; if (g.state.welcome) { g.actions.setMode('experiment'); g.update({ panel: 'none' }); } });
+    }
   };
   if (query !== null) await go(query);
   const warp = async (my) => {

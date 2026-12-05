@@ -1241,7 +1241,7 @@ export class Simulation {
     ][how] as [string, string, number, number];
     if (how === 0) { c.greenhouse = Math.min(12, c.greenhouse + 2.5); c.aerosol += 6; } else if (how === 1) c.forced += 4; else c.forced -= 9;
     const hit = this.regionsOf(reg.centre as unknown as number[], (k) => Math.min(0.97, (reg.land[k]! > 0.3 ? land : sea) * r.range(0.6, 1.2)));
-    const ev = this.emit({ type: 'mass-extinction', cellId: reg.centre[r.int(reg.count)]!, title, description, importance: 3, data: { byHand: byHand ? 1 : 0 } });
+    const ev = this.emit({ type: 'mass-extinction', cellId: reg.centre[r.int(reg.count)]!, title, description, importance: 3, data: { byHand: byHand ? 1 : 0, before: this.creatures.livingSpecies } });
     for (const k of hit.regions) { this.regionEvent[k] = ev.id; if (reg.land[k]! > 0.3) this.plants.burn(k, 0.4); }
     this.creatures.disaster({ regions: hit.regions, kill: hit.kill, eventId: ev.id });
     this.civ.witness(this, ev.id, hit.regions, hit.kill);
@@ -1726,6 +1726,9 @@ export class Simulation {
         type: 'mass-extinction', title: `The ${placeName(this.nameRng)} extinction`,
         description: `${lost} species, about ${pct}% of all animal kinds, have vanished in a short span. The world is emptier, and full of openings.`,
         causes: top.map((t) => t[0]), causeWeights: top.map((t) => t[1] / lost), importance: 3,
+        // (the counts the sentence was made from, for whoever shows them: this dying is declared once the kinds are gone,
+        // so the number alive "now" is no guide to how many there were when it began)
+        data: { lost, before: cr.livingSpecies + lost, after: cr.livingSpecies },
       });
       this.lastMassExtinction = this.simYear;
       this.massEvent = ev.id;

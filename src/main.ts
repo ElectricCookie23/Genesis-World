@@ -1778,7 +1778,11 @@ async function boot(): Promise<void> {
         if (t) t.eventId = ev.id;
       }
       // a mass extinction stops the world and is told full screen (not as a banner); not while skipping to an age
-      if (ev.type === 'mass-extinction' && state.stats?.skipTo == null && !state.opening && !state.film && !state.catastrophe) {
+      // (and not one long past: the events of a skip arrive together when it ends, and a dying of fifty million years
+      // before stopped the world on arrival at an age, with the counts of the day beside it, 2026-12-05. The same
+      // measure of "long past" as a milestone's)
+      const longPast = (state.stats?.simYear ?? ev.simYear) - ev.simYear > Math.max(2e5, (state.stats?.yearsPerSecond ?? 0) * 20);
+      if (ev.type === 'mass-extinction' && !longPast && state.stats?.skipTo == null && !state.opening && !state.film && !state.catastrophe) {
         update({ catastrophe: { id: ev.id, resume: state.speedIndex, alive: state.stats?.livingSpecies ?? 0 } });
         setSpeed(0);
         if (ev.cellId >= 0) actions.flyToCell(ev.cellId, 1.1);

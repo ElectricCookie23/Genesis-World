@@ -27,6 +27,10 @@ export const MODES: { id: Exclude<Mode, ''>; name: string; mark: IconName; short
 export function ModeChooser() {
   const s = useStore();
   const last = s.mode || 'play';
+  // (the way played last has the keyboard from the start, without the screen being scrolled to it: on a small phone
+  // the title screen opened scrolled past its own name)
+  const focused = useRef(false);
+  const focusOnce = (el: HTMLButtonElement | null) => { if (el && !focused.current) { focused.current = true; el.focus({ preventScroll: true }); } };
   const k = worldRecipe(s.seed).starClass, st = s.stats;
   // (the readout: what is known of this world before it starts, as figures only)
   const read: [string, string][] = [['world', s.seed], ['star', `${k.spectral}-type · ${k.kelvin.toLocaleString('en-US')} K`], ...(st ? [['surface', `${st.meanTemp.toFixed(0)} °C`], ['moons', String(st.moons)]] as [string, string][] : [])];
@@ -46,7 +50,7 @@ export function ModeChooser() {
           <h2 id="mode-q" class={css.titleAsk}>How do you want to explore this world?</h2>
           <div class={css.titleRow}>
             {MODES.map((m, i) => (
-              <button key={m.id} class={`${css.titleMode} ${m.id === last ? css.titleModeLast : ''}`} onClick={() => actions.setMode(m.id)} autoFocus={m.id === last} style={{ animationDelay: `${0.5 + i * 0.1}s` }}>
+              <button key={m.id} class={`${css.titleMode} ${m.id === last ? css.titleModeLast : ''}`} onClick={() => actions.setMode(m.id)} ref={m.id === last ? focusOnce : undefined} style={{ animationDelay: `${0.5 + i * 0.1}s` }}>
                 <span class={css.titleModeNo}>0{i + 1}</span>
                 <i aria-hidden="true"><Icon name={m.mark} /></i>
                 <b>{m.name} mode</b>

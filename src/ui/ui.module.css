@@ -882,6 +882,18 @@ body { font-weight: 500; }
 .titleMode { min-height: 0; padding: 16px 18px 14px; }
 .titleModeLong { margin-top: 8px; }
 .titleGo { margin-top: 8px; }
+/* (on a phone the three ways to play stood side by side, each a hundred points wide: "GA M", "EX M", "H O", with the
+   third cut by the edge of the screen. One under another there; the readout wraps two to a row; the name fits) */
+@media (max-width: 720px) {
+  .splash { padding: 18px 16px 22px; }
+  .titleRead { flex-wrap: wrap; }
+  .titleRead > span { flex: 1 1 40%; padding: 6px 12px; }
+  .titleName { font-size: clamp(38px, 12.5vw, 54px); margin: 8px 0 12px; }
+  .titleLead { font-size: 15.5px; margin-bottom: 14px; }
+  .titleRow { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  /* (and the longest of the three names stops short of the number in the corner) */
+  .titleMode b { font-size: 19px; }
+}
 
 /* ---- The timeline (owner: "I can't tell where I am"). The stages as coloured bands under their names, the one now
    lit; a ruler of round years under them; a break where the scale changes for the age of people; and a flag at the

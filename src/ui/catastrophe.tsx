@@ -25,7 +25,11 @@ export function Catastrophe() {
     return () => { window.removeEventListener('keydown', key, true); if (t) window.clearTimeout(t); };
   }, [c?.id]);
   if (!c || !ev) return null;
-  const start = c.alive;
+  // (the event carries its own counts where it has them: a dying declared after the fact arrives when its kinds are
+  // already gone, and the page's last count, taken as the alert went up, was then the number left and not the number
+  // there had been: "6 species, about 46%, have vanished" over "alive as it began 36, alive now 36")
+  const start = typeof ev.data?.before === 'number' ? ev.data.before : c.alive;
+  const left = typeof ev.data?.after === 'number' ? Math.min(ev.data.after, s.stats?.livingSpecies ?? ev.data.after) : s.stats?.livingSpecies ?? start;
   const science = eventScience(ev.type, ev.data?.key as string | undefined);
   return (
     <div class={css.doom} role="alertdialog" aria-modal="true" aria-labelledby="doom-title" aria-describedby="doom-text">
@@ -38,7 +42,7 @@ export function Catastrophe() {
         <p id="doom-text" class={css.doomText}><Gloss text={ev.description} /></p>
         <div class={css.doomStats}>
           <span><i>Species alive as it began</i><b>{start}</b></span>
-          <span><i>Alive now</i><b class={css.doomFall}>{s.stats?.livingSpecies ?? start}</b></span>
+          <span><i>Alive now</i><b class={css.doomFall}>{left}</b></span>
         </div>
         {science && <p class={css.doomEarth}><span>On Earth</span> {science}</p>}
         <div class={css.doomActions}>
