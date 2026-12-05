@@ -32,7 +32,7 @@ import { newFires } from './game/fires';
 import { shareLink } from './game/share';
 import type { SlotInfo, UIState } from './ui/store';
 import { GOALS, emptyRecord, evaluateGoals, type GoalRecord } from './game/goals';
-import { TASK_REWARD, tasksLeft, type Seen } from './game/fieldwork';
+import { FIELDWORK, TASK_REWARD, tasksLeft, type Seen } from './game/fieldwork';
 import { begunAgain, CHAPTERS, CRISES, DISCOVERIES, EARN, INSTRUMENTS, QUESTIONS, REQUESTS, STUCK_HELP, chapterProgress, crisisFrom, insightFromEvents, newCampaign, nextQuestion, nudgePrice, paperPrice, rankOf, scoreOf, starsFor, topUpRequests, upgradeCampaign, type CampaignRecord, type Looking } from './game/campaign';
 import { SCIENCE } from './ui/learn';
 import { planFilm, shotAt, type Shot } from './game/film';
@@ -2380,7 +2380,7 @@ async function boot(): Promise<void> {
     for (let i = 0; i < p.count; i++) { out.pos.push(p.getX(i), p.getY(i), p.getZ(i)); out.nrm.push(n.getX(i), n.getY(i), n.getZ(i)); out.col.push(c.getX(i), c.getY(i), c.getZ(i)); out.part.push(card.getZ(i)); }
     return out;
   };
-  (window as unknown as { __genesis: unknown }).__genesis = { plantPreview, scene, state, setSpeed, update, actions, send, grab, music, toast: (ev: SimEvent) => { toasts.push(ev); }, diagnose: () => scene.diagnose(), skip: () => opening?.skip(), opening: () => opening, bank: { CHAPTERS, CRISES, QUESTIONS, STUCK_HELP } };
+  (window as unknown as { __genesis: unknown }).__genesis = { plantPreview, scene, state, setSpeed, update, actions, send, grab, music, toast: (ev: SimEvent) => { toasts.push(ev); }, diagnose: () => scene.diagnose(), skip: () => opening?.skip(), opening: () => opening, bank: { CHAPTERS, CRISES, QUESTIONS, STUCK_HELP, FIELDWORK } };
 }
 
 boot().catch((err) => {

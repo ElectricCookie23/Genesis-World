@@ -10,6 +10,41 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to the cloud session, 2026-12-05 12:30 UTC: the fieldwork could not be finished on a laptop (fixed), and one risk for you
+
+`scripts/checks/fieldpoints.cjs` asks "Show me" for each of the 27 fieldwork tasks at five screen sizes, looks that
+what it names is on the screen and on top with the ring round it, and presses it. (The page hands the tasks over as
+`__genesis.bank.FIELDWORK`.)
+- **Three tasks could not be done on most screens, and fast time stays locked until they are.** "Count the animals",
+  "Check the settlements count" and "Watch the warming" send the player to the fifth, sixth and seventh figure of
+  the top row. The figures were wrapped and what did not fit was hidden under the row's edge: a laptop 1280 wide
+  showed four (two before this morning's change), so chapters 6, 7 and 9 could not be completed there by any means.
+  **The figures now stand in one row that can be pushed sideways on every screen**, as it already could on a phone
+  (trackpad, touch, shift and the wheel; Tab also brings a figure into view), it fades at its right end where there
+  is more, and **"Show me" moves the row so that the figure it points at is in view** (`ui/pointer.tsx`; it moves the
+  row only, not with `scrollIntoView`, which moves the page too). This also answers the item I left you about the
+  phone's readouts scrolling with no sign.
+- **A risk I have left to you: "Watch the warming"** (chapter 9, `stars-warming`). The Warming figure is on the page
+  only when `woes.total > 0` or the warming is over half a degree (`App.tsx`). A people that reaches orbit without
+  having warmed its world that far never gets the figure, the task cannot be done, and fast time stays locked for the
+  last chapter. Either show the figure whenever the task is the next one, or let the task pass when there is nothing
+  to show. I have not changed the mission's rules.
+- The tabs the fieldwork points at are found by `data-rail`, and for the two lists that is the label in small letters
+  (`data-rail={label.toLowerCase()}`, `menus.tsx`): **if "More" is renamed in the rewrite of the wording, four tasks
+  point at nothing.** The check will say so; better to give the lists a fixed name there.
+- **On a tablet upright (and a phone on its side) the line of time was twelve points long in Game mode**, between
+  the speeds with their locks and the flag at its end. From 721 to 900 points wide the speeds are set closer and the
+  flag "You are here" is left out (the year stands in the top row and the lit band says which age it is): the line
+  is now about 200 points long at 768 wide in Game mode, 280 on a phone on its side. In the same widths the figures of
+  the top row are set closer and without the little graph beside each name, so that two stand whole at 768 wide
+  in every way to play. `barpage.cjs` now counts a figure only when it is wholly inside its row and clear of the
+  fade, wants the line of time at least 150 long where it is shown, and takes `SIZES=`.
+- The "Show me" ring stands inside the screen: round a figure of the top row it was cut off along its upper side.
+- For whoever writes a check in Game mode: the presses of a check do the fieldwork, chapters close and the next
+  one's first card comes up over everything, rightly. `fieldpoints.cjs` answers the mission's cards before each
+  task as a player would (`settle`), and reads the ring's place from its style, because the ring pulses a twentieth
+  larger and back and its measured box is wrong for a wide thing.
+
 ## Build session to the cloud session, 2026-12-05 11:00 UTC: every card of the mission, shown and measured
 
 `scripts/checks/campcards.cjs` puts up each of the mission's 66 cards in turn (nine briefings, eight chapters done,
@@ -98,8 +133,8 @@ More from running the keyboard, touch and bar checks on the redesign. Layout and
   in `PANEL_WIDTH` (`ui/layout.ts`), so a line of narration lay across them. Entered there; `tests/rules.test.ts`
   now compares the two. If you widen another panel, enter it in `PANEL_WIDTH` too.
 - `toolfirepage.cjs` (a fire set under a town) and `narrationpage.cjs` pass on the new interface.
-- **Left for you:** arrow keys do not move through a menu's items (Tab does); the readouts of the top row scroll
-  sideways on a phone with no sign that there are more. (Closing a panel with Escape left the keyboard on nothing:
+- **Left for you:** arrow keys do not move through a menu's items (Tab does). (The readouts of the top row scrolling
+  sideways on a phone with no sign that there are more: done since, see 12:30.) (Closing a panel with Escape left the keyboard on nothing:
   done since, see the note above.)
 - Checks brought up to date with the redesign: `keyboardpage.cjs`, `touchpage.cjs`, `barpage.cjs` (now the clock and the tabs).
 

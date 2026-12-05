@@ -1105,3 +1105,32 @@ body { font-weight: 500; }
 .stars { flex-wrap: wrap; max-width: 100%; }
 /* (three stars to a chapter, nine chapters: three rows of nine, a row to every three chapters) */
 .campBigStars .stars:has(i:nth-child(10)) { display: inline-grid; grid-template-columns: repeat(9, auto); gap: 3px; font-size: 26px; }
+/* The world's figures stand in one row and the row can be pushed sideways, on every screen as on a phone. They were
+   wrapped, and what did not fit was out of sight under the edge of the top row with no way to reach it: four of
+   eight on a laptop 1280 wide, and the mission's fieldwork sends the player to the fifth, sixth and seventh
+   ("click Animals in the strip along the top") and keeps fast time locked until they have been. "Show me" brings
+   the figure it points at into view (ui/pointer.tsx). The row fades at its right end, so that a figure half in
+   sight says there are more; the room for the fade is the row's own, so the last figure is whole when reached. */
+.stats { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; padding-right: 22px; box-sizing: border-box;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); }
+.stats::-webkit-scrollbar { display: none; }
+.stats > span { flex: none; }
+.stats > span:first-child { margin-left: auto; }
+@media (max-width: 720px) { .stats > span:first-child { margin-left: 0; } }
+/* On a tablet upright the row has room for two figures and a half only if they are set close (as they are set
+   when there are seven of them) and without the little graph beside each name (the figure's card has the graph):
+   without this the second was cut by ten points in Experiment mode at 768 wide. */
+@media (min-width: 721px) and (max-width: 900px) {
+  .stats > span { padding: 0 6px; letter-spacing: 0.08em; }
+  .stats b { font-size: 16px; }
+  .stats .spark { display: none; }
+}
+/* The line of time on a tablet upright and a phone on its side. In Game mode at 768 wide it was twelve points long:
+   the speeds with their locks and the flag at its end took the row. There the speeds are set closer and the flag is
+   left out (the year stands in the top row, and the band that is lit says which age it is). */
+@media (min-width: 721px) and (max-width: 900px) {
+  .clock { gap: 12px; }
+  .clock .speeds button { padding: 0 6px; }
+  .timeline { margin-right: 14px; }
+  .tlNow { display: none; }
+}
