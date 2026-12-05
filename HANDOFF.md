@@ -59,6 +59,8 @@ laptop nothing else changes. The task "Follow an animal" failed in one play of t
 streets, wells and what is written down, and they come to any world with animals. Where no town stands they are
 now told by the same sentences with the people's clauses left out (a block under the `switch`, no word added, the
 peopled texts untouched). When you rewrite those texts, the block under them wants the same hand.
+`scripts/prepeople.ts` reads everything a world writes before its first settlement for people's words (decision
+262); it found one more, a flare that put out "the lights in the towns" on worlds with no towns.
 
 What it found, all fixed:
 - **"Open a country: click a country name on the map or the planet" could not be done.** A click on the flat map

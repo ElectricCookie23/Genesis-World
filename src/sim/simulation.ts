@@ -792,11 +792,13 @@ export class Simulation {
     const r = this.geoRng;
     const hit: number[] = [];
     for (let k = 0; k < 6; k++) hit.push(this.landRegion(r));
+    // (the lights of the towns go out only on a world that has a town: seven to ninety flares in a world's time
+    // before its people spoke of towns "where there are towns"; scan of 2026-12-05, decision 262)
     const ev = this.emit({
       type: 'flare', title: byHand ? 'The star flares' : 'Another flare',
       description: byHand
         ? `${this.cosmos.starName} throws off a storm of light. For a day the sky is white; on the lit side of the world leaves blacken and whatever was out in the open is burned. In the sea, and under the ground, life goes on.`
-        : this.say('flare', [`${this.cosmos.starName} flares again. Animals caught in the open die where they stand; those in burrows and under water live.`, 'The sky goes white at noon. Afterwards the young are born stranger than their parents.', 'A wave of hard light crosses the land. Lights in the towns, where there are towns, go out.'], [`${this.cosmos.starName} flares again. There is nothing on the land yet for it to burn.`, 'The sky goes white at noon, over rock that no one has ever seen.', 'A wave of hard light crosses the empty land.']),
+        : this.say('flare', [`${this.cosmos.starName} flares again. Animals caught in the open die where they stand; those in burrows and under water live.`, 'The sky goes white at noon. Afterwards the young are born stranger than their parents.', `A wave of hard light crosses the land.${this.civ.settlements.some((st) => st.ruined < 0) ? ' Lights in the towns, where there are towns, go out.' : ''}`], [`${this.cosmos.starName} flares again. There is nothing on the land yet for it to burn.`, 'The sky goes white at noon, over rock that no one has ever seen.', 'A wave of hard light crosses the empty land.']),
       importance: byHand ? 2 : 1, data: byHand ? { byHand: 1 } : undefined,
     });
     this.creatures.disaster({ regions: hit, kill: hit.map(() => 0.18), eventId: ev.id });
