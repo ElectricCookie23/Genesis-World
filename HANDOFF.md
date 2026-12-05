@@ -19,7 +19,8 @@ the kind asked for; an animal on the ground; a species in the tree; a country's 
 sky. After the tasks it presses the mission's own "skip ahead", answers every card, and goes on. A task that cannot
 be done ends the play with the reason. **Without options the play is of a new world, from the mission's first
 card to its last: all 27 tasks done by presses, the mission played to its end, 43 minutes here** (the last run,
-after the fixes below; `MINUTES=85` gives it the time). `ERA=9` first runs the world to its last age, so that the
+after the fixes below; `MINUTES=85` gives it the time). The same at `SIZE=1280x720` with the mouse: 27 tasks, the
+mission played to its end, no task tried twice (85 minutes: the larger picture is slower to draw here). `ERA=9` first runs the world to its last age, so that the
 objectives are met already and the fieldwork is tried in a world with a thousand towns; `FROM=5` takes the mission
 up at a chapter (it writes the record the page keeps in the browser's storage, and opens the page again): `ERA=9
 FROM=5` plays chapters 5 to 9 in 26 minutes. `NATION=small` makes "Open a country" go for the least peopled
