@@ -1033,3 +1033,23 @@ body { font-weight: 500; }
 .goalMarker b, .goalMarker > strong { font: 700 16px/1.2 var(--display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-strong); }
 .goalMeter { height: 5px; }
 .goalMarker > span:not([class]) { display: block; margin-top: 3px; font: 700 16px/1.2 var(--display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-strong); }
+
+/* ---- A phone, said last, so that a later restyle of the wide screen does not take it back (2026-12-05: the year had
+   been made 30 points for the wide screen further down the file than the phone's 16, and on a phone it was drawn
+   straight across the mode switch and the "?" beside it). The year is small and is cut where its room ends; the
+   mode switch is its mark and its arrow, the name of the mode being in the menu it opens. */
+@media (max-width: 720px) {
+  .year { font-size: 17px; line-height: 1.15; letter-spacing: 0.01em; }
+  .when2 { overflow: hidden; }
+  .modeButton { font-size: 0; gap: 0; padding: 7px 8px; }
+  /* (five tabs to a row are 78 points each: at the wide screen's spacing "notebook" and "chronicle" ran together) */
+  .railGroup > button, .railItem > button { font-size: 10px; letter-spacing: 0.05em; }
+}
+/* Under a finger the three small buttons of the top of the screen answer to a touch a little way round them (the "?"
+   was 28 points each way, the cross on the goal 14 by 18), with nothing drawn or moved. */
+@media (pointer: coarse) {
+  .helpBtn, .goalHide, .modeButton { position: relative; }
+  .helpBtn::after { content: ''; position: absolute; inset: -9px; }
+  .goalHide::after { content: ''; position: absolute; inset: -13px -12px; }
+  .modeButton::after { content: ''; position: absolute; inset: -7px -2px; }
+}

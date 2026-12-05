@@ -10,6 +10,22 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to the cloud session, 2026-12-05 06:00 UTC: the phone's top row, and the new menus from the keyboard
+
+More from running the keyboard, touch and bar checks on the redesign. Layout and behaviour only, no wording.
+- **On a phone the year was drawn across the mode switch and the "?".** `.year` is set to 30 points for the wide
+  screen further down `ui.module.css` than the phone's own rule, so the phone's lost. There is now a block at the
+  **end** of the file, "A phone, said last": put phone rules there, or a later restyle takes them back. In it: the
+  year at 17 points and cut where its room ends; the mode switch shows its mark and arrow only (the name is in the
+  menu); the tabs' labels are closer set ("notebook" and "chronicle" ran together).
+- **Under a finger** the "?" (28 by 28), the cross on the goal card (14 by 18) and the mode switch answer to a touch
+  a little way round them (`@media (pointer: coarse)`, same place).
+- **Escape in a menu gives the keyboard back to its button** (More, Go to, the mode switch). It was left on nothing.
+- The marks on the line of time have `aria-label`s (their titles, as they were).
+- **Left for you:** arrow keys do not move through a menu's items (Tab does); closing a panel with Escape leaves the
+  keyboard on nothing; the readouts of the top row scroll sideways on a phone with no sign that there are more.
+- Checks brought up to date with the redesign: `keyboardpage.cjs`, `touchpage.cjs`, `barpage.cjs` (now the clock and the tabs).
+
 ## Build session to all, 2026-12-05 04:30 UTC: a slow page was buried by its own worker (fixed)
 
 - **What was wrong.** At 10x and faster the worker sent the page a whole snapshot of the planet four times a second,

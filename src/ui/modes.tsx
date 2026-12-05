@@ -78,7 +78,8 @@ export function ModeSwitch() {
   useEffect(() => {
     if (!open) return;
     const off = (e: Event) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    // (and the keyboard goes back to the button the menu came from)
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { const inside = !!box.current?.contains(document.activeElement); setOpen(false); if (inside) box.current?.querySelector('button')?.focus(); } };
     window.addEventListener('pointerdown', off); window.addEventListener('keydown', esc);
     return () => { window.removeEventListener('pointerdown', off); window.removeEventListener('keydown', esc); };
   }, [open]);

@@ -1009,11 +1009,11 @@ export function TimelineStrip() {
       {split >= 0 && <div class={css.tlBreak} style={{ left: `${SPLIT}%` }} title={`From here the scale is stretched: the last ${rulerYear(now - split)} years`} />}
       {marks.map((y) => <span key={y} class={css.tlMark} style={{ left: x(y) }}>{rulerYear(y)}</span>)}
       {shown.map((e) => (
-        <button key={e.id} class={css.tlEvent} title={`${formatYear(e.simYear)}: ${e.title}`} onClick={() => update({ whyEvent: e.id })}
+        <button key={e.id} class={css.tlEvent} title={`${formatYear(e.simYear)}: ${e.title}`} aria-label={`${formatYear(e.simYear)}: ${e.title}`} onClick={() => update({ whyEvent: e.id })}
           style={{ left: x(e.simYear), height: e.importance >= 3 ? '16px' : '9px', background: eventColor(e.type), opacity: e.importance >= 3 ? 1 : 0.75 }} />
       ))}
       {s.timeline.map((t) => (
-        <button key={`r${t.index}`} title={`Rewind to ${formatYear(t.simYear).toLowerCase()}: ${t.title}`} onClick={() => { if (confirm(`Rewind to ${formatYear(t.simYear).toLowerCase()} (${t.title})? Everything after it will be lost.`)) actions.rewind(t.index); }}
+        <button key={`r${t.index}`} title={`Rewind to ${formatYear(t.simYear).toLowerCase()}: ${t.title}`} aria-label={`Rewind to ${formatYear(t.simYear).toLowerCase()}: ${t.title}`} onClick={() => { if (confirm(`Rewind to ${formatYear(t.simYear).toLowerCase()} (${t.title})? Everything after it will be lost.`)) actions.rewind(t.index); }}
           class={css.rewind} style={{ left: x(t.simYear) }} />
       ))}
       {s.other && <div title="The timeline forked here" style={{ position: 'absolute', left: x(s.other.forkedAt), top: '10px', bottom: '10px', width: '1px', background: '#9fd0ff' }} />}

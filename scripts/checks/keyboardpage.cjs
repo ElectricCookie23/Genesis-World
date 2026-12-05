@@ -46,18 +46,30 @@ const { open } = require('./h.cjs');
   say('Tab reaches a button and a ring is drawn round it', b.focus !== '' && b.ring === 'solid', `"${b.focus}", outline ${b.ring}`);
   const reached = b.focus;
   await key('Enter'); b = await st();
-  say('  and Enter presses it', b.panel !== 'none' || b.speed !== 0, `${reached}: panel ${b.panel}, speed ${b.speed}`);
+  // (since the interface of December 2026 the button Tab comes to first is "More", which opens a list and not a
+  // panel: pressed, it says it is open; Tab goes into its list; Enter on what is there opens that panel; and from the
+  // list Escape gives the keyboard back to the button)
+  const listOpen = () => h.page.evaluate(() => { const el = document.activeElement, m = document.querySelector('[role="menu"]'); return { open: !!m, on: el ? (el.textContent || '').trim().slice(0, 16) : '', inList: !!(m && el && m.contains(el)), expanded: el ? el.getAttribute('aria-expanded') : null }; });
+  let m = await listOpen();
+  say('  and Enter presses it', b.panel !== 'none' || b.speed !== 0 || m.open, `${reached}: panel ${b.panel}, speed ${b.speed}, list ${m.open ? 'open' : 'not open'}`);
+  if (m.open) {
+    await key('Tab'); m = await listOpen();
+    say('  Tab goes into the list it opened', m.inList, JSON.stringify(m));
+    await key('Escape'); m = await listOpen();
+    say('  Escape closes the list and gives the keyboard back to its button', !m.open && m.on === reached, JSON.stringify(m));
+    await key('Enter'); await key('Tab'); await key('Enter');
+  }
   // the keyboard goes into the panel it opened
   const inside = () => h.page.evaluate(() => { const el = document.activeElement; return { panel: __genesis.state.panel, label: el ? el.getAttribute('aria-label') || (el.textContent || '').trim().slice(0, 16) : '', inPanel: !!(el && el.closest('[class*="side"], [class*="card"]')), ring: el ? getComputedStyle(el).outlineStyle : '' }; });
   // (waited for, three seconds at most: it follows the press by a moment, and under the software renderer a moment is long)
   const arrive = async () => { let x = await inside(); for (let i = 0; i < 10 && x.label !== 'Close'; i++) { await h.page.waitForTimeout(300); x = await inside(); } return x; };
   let w = await arrive();
   say('  and the keyboard goes into the panel it opened', w.inPanel && w.label === 'Close' && w.ring === 'solid', JSON.stringify(w));
-  // (the Guide of a new world has nothing in it to go on to: the settings have)
-  await key('Escape');
-  await h.page.evaluate(() => [...document.querySelectorAll('#ui button')].find((x) => x.getAttribute('aria-label') === 'World and settings').focus());
+    await key('Escape');
+  // (the settings are in the list under "More" now; the Chronicle has a button of its own and things in it to go on to)
+  await h.page.evaluate(() => [...document.querySelectorAll('#ui button')].find((x) => (x.textContent || '').trim() === 'Chronicle').focus());
   await key('Enter'); w = await arrive();
-  say('the same from the settings button', w.inPanel && w.label === 'Close', JSON.stringify(w));
+  say('the same from the Chronicle button', w.inPanel && w.label === 'Close', JSON.stringify(w));
   await key('Tab'); w = await inside();
   say('  where the next Tab goes on inside the panel', w.inPanel && w.label !== 'Close', JSON.stringify(w));
   await h.page.screenshot({ path: `${out}/keyboard.png`, timeout: 120000 }).catch(() => {});

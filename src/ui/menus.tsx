@@ -14,7 +14,9 @@ function Menu({ label, title, items, icon }: { label: string; title: string; ico
   useEffect(() => {
     if (!open) return;
     const away = (e: Event) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); e.stopPropagation(); } };
+    // (Escape gives the keyboard back to the button the list came from: it used to be left on nothing, and the next
+    // Tab began again from the top of the page)
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { const inside = !!ref.current?.contains(document.activeElement); setOpen(false); e.stopPropagation(); if (inside) ref.current?.querySelector('button')?.focus(); } };
     window.addEventListener('pointerdown', away, true);
     window.addEventListener('keydown', esc, true);
     return () => { window.removeEventListener('pointerdown', away, true); window.removeEventListener('keydown', esc, true); };

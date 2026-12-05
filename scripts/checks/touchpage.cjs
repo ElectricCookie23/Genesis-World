@@ -92,11 +92,21 @@ const { open } = require('./h.cjs');
   await pause(800);
 
   // a tap on a button of the time bar
-  const help = await h.page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => (x.textContent || '').trim() === '?'); if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width, r.height]; });
-  if (help) { await h.page.touchscreen.tap(help[0], help[1]); await pause(1500); }
+  // (the "?" of December 2026 begins the tour, and the bar's own buttons are the tabs: a tap on "Tree" opens the tree.
+  // The "?" is 28 points each way and answers to a touch nine points round it: tapped at its very corner, outside
+  // what is drawn, it still begins the tour)
+  const at = (text) => h.page.evaluate((t) => { const b = [...document.querySelectorAll('#ui button')].find((x) => (x.textContent || '').trim() === t); if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width, r.height, r.left, r.top]; }, text);
+  const tab = await at('Tree');
+  if (tab) { await h.page.touchscreen.tap(tab[0], tab[1]); await pause(1500); }
   b = await cam();
-  say('a tap on the bar\'s "?" opens the controls', b.panel === 'help', help ? `${b.panel} (the button is ${Math.round(help[2])} by ${Math.round(help[3])})` : 'no such button');
+  say('a tap on the tab "Tree" opens the tree', b.panel === 'tree', tab ? `${b.panel} (the tab is ${Math.round(tab[2])} by ${Math.round(tab[3])})` : 'no such button');
   await h.page.evaluate(() => __genesis.update({ panel: 'none' }));
+  await pause(600);
+  const help = await at('?');
+  if (help) { await h.page.touchscreen.tap(help[4] - 5, help[5] - 5); await pause(1500); }
+  const tour = await h.page.evaluate(() => __genesis.state.tour);
+  say('a tap just outside the small "?" still begins the tour', tour >= 0, help ? `tour at step ${tour} (the button is ${Math.round(help[2])} by ${Math.round(help[3])})` : 'no such button');
+  await h.page.evaluate(() => { __genesis.actions.endTour(); __genesis.update({ panel: 'none' }); __genesis.setSpeed(0); });
 
   // a sheet: a finger dragged up inside it scrolls what is in it and does not turn the planet under it; a tap on its cross closes it
   await h.page.evaluate(() => __genesis.update({ panel: 'settings' }));
@@ -107,8 +117,10 @@ const { open } = require('./h.cjs');
     await gesture([[sheet[0], sheet[1]]], [[sheet[0], sheet[1] - sheet[2] * 0.5]]);
     const top = await h.page.evaluate(() => document.querySelector('[data-sheet]').scrollTop);
     b = await cam();
-    say('a finger dragged up inside a sheet scrolls it', top > 20, `scrolled ${Math.round(top)} of ${Math.round(sheet[3])}`);
-    say('  and does not turn the planet under it', Math.abs(b.lon - a.lon) < 1e-6 && Math.abs(b.lat - a.lat) < 1e-6 && Math.abs(b.dist - a.dist) < 1e-6, `longitude ${f(a.lon)} to ${f(b.lon)}`);
+    say('a finger dragged up inside a sheet scrolls it', top > 20, `scrolled ${Math.round(top)} of ${Math.round(sheet[3])}; under the finger ${await h.page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); let c = ''; for (let p = e, i = 0; p && i < 4; p = p.parentElement, i++) c += p.tagName.toLowerCase() + '.' + String(p.className).split(' ')[0].replace(/^_/, '').split('_')[0] + ' > '; return c; }, [sheet[0], sheet[1]])}`);
+    // (to within a hundredth of a turn sideways: left alone for six seconds the view drifts slowly round the planet by
+    // itself, and it has been left alone; a finger that turned the planet moved it fifty times as far)
+    say('  and does not turn the planet under it', Math.abs(b.lon - a.lon) < 0.01 && Math.abs(b.lat - a.lat) < 1e-6 && Math.abs(b.dist - a.dist) < 1e-6, `longitude ${f(a.lon)} to ${f(b.lon)}`);
     const cross = await h.page.evaluate(() => { const c = [...document.querySelectorAll('button')].filter((x) => (x.textContent || '').trim() === '✕' && x.getBoundingClientRect().height > 0).pop(); if (!c) return null; const r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width, r.height]; });
     if (cross) { await h.page.touchscreen.tap(cross[0], cross[1]); await pause(1200); }
     b = await cam();
