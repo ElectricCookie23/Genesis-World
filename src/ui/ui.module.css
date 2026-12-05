@@ -1096,3 +1096,12 @@ body { font-weight: 500; }
    fieldwork ran down under the speeds and off the screen. */
 .leftCol { max-height: calc(100vh - var(--strip) - var(--clock) - var(--tabs) - 24px); max-height: calc(100dvh - var(--strip) - var(--clock) - var(--tabs) - 24px); overflow-y: auto; scrollbar-width: thin; }
 .leftCol > * { flex: none; }
+/* The cards of the mission. Their last row (the Insight in hand, a way out, the button that goes on) gives its
+   button a row of its own where the three do not fit side by side: on a phone 360 wide the button was pushed out
+   past the edge of the card. And the stars of the card that ends the mission, twenty-seven of them, ran off its
+   side on every screen: they take as many rows as they need. */
+.campActions { flex-wrap: wrap; }
+.campActions > .tourBtn, .campActions > span > .tourBtn { white-space: nowrap; flex: none; margin-left: auto; }
+.stars { flex-wrap: wrap; max-width: 100%; }
+/* (three stars to a chapter, nine chapters: three rows of nine, a row to every three chapters) */
+.campBigStars .stars:has(i:nth-child(10)) { display: inline-grid; grid-template-columns: repeat(9, auto); gap: 3px; font-size: 26px; }

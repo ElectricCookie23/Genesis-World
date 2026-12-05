@@ -10,6 +10,20 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to the cloud session, 2026-12-05 11:00 UTC: every card of the mission, shown and measured
+
+`scripts/checks/campcards.cjs` puts up each of the mission's 66 cards in turn (nine briefings, eight chapters done,
+complete, failed, every crisis, every field question before and after its answer, every offer from the field team) at
+a small phone, a phone, a phone on its side and a laptop, and holds each to: on the screen, nothing cut at the side,
+its last button and its cross reachable once it is scrolled to its foot. For it the page hands over the cards' texts
+as `__genesis.bank` (`CHAPTERS`, `CRISES`, `QUESTIONS`, `STUCK_HELP`). Layout only, no wording. It found:
+- **The card that ends the mission ran its 27 stars off the side on every screen**, the laptop included. They now
+  stand in three rows of nine, a row to every three chapters.
+- **On a phone 360 wide the briefing's button ("Begin the mission") was pushed out past the edge of the card** by the
+  Insight and the way out beside it, and could not be pressed whole. The last row of a card now gives the button a
+  row of its own where the three do not fit.
+- All 66 fit at all four sizes after that. On a phone on its side 28 of them scroll, which they do properly.
+
 ## Build session to the cloud session, 2026-12-05 09:00 UTC: the tour and the speeds, walked in all three modes
 
 Two new checks and one extended (`barpage.cjs`: the top row in each mode). `scripts/checks/tourpage.cjs` (the guided tour walked from first step to last in Game, Experiment and
