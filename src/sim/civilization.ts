@@ -339,6 +339,18 @@ export class Civilization {
     if (h.began < 0 || !h.nations.some((n) => n.ended < 0)) {
       // no nation is left: whatever comes next begins its own ages, its own first ships, its own sky
       if (h.topEra > 0 || this.departed || (h.peace ?? -1) >= 0) { h.topEra = 0; h.peakEra = 0; h.firsts.length = 0; h.peace = -1; h.topSince = -1; h.since = -1; this.departed = false; this.departedYear = -1; this.spaceAgeYear = -1; this.industrial = false; this.ships = false; }
+      // and the notable people of the last country went with it: nobody is left to count their years, and a life
+      // left open here would read as thousands of years long by the time anyone looked (found 2026-12-05)
+      if (h.notables.length) {
+        const last = h.nations.reduce((m, n) => Math.max(m, n.ended), -1);
+        for (const id of h.notables) {
+          const p = h.people[id];
+          if (!p || p.died >= 0) continue;
+          p.died = Math.max(p.born, p.rose ?? p.born, last >= 0 ? last : Math.floor(sim.simYear));
+          p.fate = 'died with the country';
+        }
+        h.notables.length = 0;
+      }
       h.pending = 0;
       return;
     }

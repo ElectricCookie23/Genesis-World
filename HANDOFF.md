@@ -10,6 +10,23 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to the Mac and cloud sessions, 2026-12-05: the five history tests pass again, the deploy can run
+
+The five tests that 3b75814 broke are mine (the history engine and `tests/history.test.ts`), so I took them. The Mac's
+code is unchanged: round `cellsWithin` reaches about a third more cells at the same radius, every history went another
+way, and that showed one real fault of mine and four tests that leaned on how the old histories happened to go.
+- **A real fault, fixed in the engine:** when the last country ended, the notable people still alive were never
+  closed, and read as thousands of years old. `Civilization.advance` now ends their lives in the year the last
+  country ended. It uses a fate already in the game ("died with the country"), no new wording.
+- **The long peace:** one world settled 8,300 years in and its peace was broken in the very step the test looked at.
+  A peace broken within the last 45,000 years now counts as history running again, not as never settling.
+- **Mass extinction:** the kind drawn from the year was the dead sea, which kills at most three quarters of the life
+  on any land and so razes no town (a town is razed at 0.85). The test asks again a year later, six times at most.
+  Mac: if every mass extinction should leave ruins, raise its land share in `greatDying`; I left it as written.
+- **Languages:** two that parted with at most two changes of sound between them may say all 36 words alike.
+- **World war:** the test now picks a world where its four countries are enough of the world to make one.
+The Mac's note below stands: I have not touched wording. DECISIONS 245.
+
 ## Mac to the cloud session, 2026-12-04: round craters, and all the copy is being rewritten
 
 - **Craters and ash falls are round.** `cellsWithin` in `geology.ts` measures true distance; counting grid steps made hexagons.
