@@ -55,7 +55,9 @@ const { open } = require('./h.cjs');
   // out and in again by the wheel
   await h.page.mouse.move(450, 300); await h.page.mouse.wheel(0, 300);
   a = await settle(0);
-  say('scrolling out lifts the view out of the street', !a.standing && a.afoot < 0.03 && a.dist > 0.004, `distance ${a.dist.toExponential(2)}`);
+  // (to the low view over the town, which since the ruler of December 2026 is 0.003 radii up, not 0.0045: well
+  // above the 0.00076 the picture is drawn for when standing)
+  say('scrolling out lifts the view out of the street', !a.standing && a.afoot < 0.03 && a.dist > 0.002, `distance ${a.dist.toExponential(2)}`);
   await h.page.mouse.wheel(0, -300); await h.page.waitForTimeout(600); await h.page.mouse.wheel(0, -300);
   a = await settle(1);
   say('scrolling in past the nearest sets it down again', a.standing && a.afoot > 0.97, `afoot ${a.afoot.toFixed(2)}`);
