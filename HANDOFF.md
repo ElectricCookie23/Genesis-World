@@ -68,6 +68,21 @@ card and the first card of the feed are: for the nine seconds it shows, the note
 ages a ship from another world asks its question about once a minute; each stops time and covers the lower half of
 a phone, the speeds included, until it is answered.
 
+**For the cloud session, the pace of the cards and of the last three chapters, counted (yours to judge; not
+changed).** The play now counts the cards it answers beyond the briefings, by chapter. In a new world on a phone:
+chapter 4, eleven and a half minutes: 3 questions, 2 offers of help. Chapter 5: 1 question, 1 offer. Chapter 6,
+six minutes: 2 questions, 1 offer, 1 alert. **Chapter 7, six minutes: 4 crises, 1 question, 1 ship, 1 offer:
+a card every 50 seconds**, each stopping time and covering the screen; with them the three tasks of that chapter
+were begun fourteen times. Taken up at chapter 7 in a world just peopled (`ERA=2 FROM=7`), chapters 7 to 9 went by
+in 10.7 minutes with 5 crises, 3 questions and 8 ships. And the last three objectives are met while their own
+fieldwork is being done, because history walks at about twenty years a second and a task takes a minute: chapter 7
+began with 6 towns and 2 nations; chapter 8 began 4,061 years on with 33 towns and 7 nations, and by the time its
+three tasks were done (2.4 minutes) there were 904 towns and 24 nations, so "10 nations at once" was never
+waited for; in the first play chapters 8 and 9 began one year apart. That is not the skip overshooting (there is
+no "skip ahead" once there are people; I looked): it is how fast a history goes beside how long a task takes.
+The check itself now answers a card that comes up while it is measuring a place and measures again (it had
+given up on "Meet the peoples" after seven tries in a row were each cut short by a card).
+
 What it found, all fixed:
 - **"Open a country: click a country name on the map or the planet" could not be done.** A click on the flat map
   flies there; the names on the planet take no pointer (so the planet can be turned from anywhere); the country's

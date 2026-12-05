@@ -64,7 +64,7 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
     if (s.campaignCard === 'brief') { a.campaignBegin(); return 'brief'; }
     if (s.campaignCard === 'done') { a.campaignNext(); return 'done'; }
     if (s.campaignCard === 'end' || s.campaignCard === 'fail') return s.campaignCard;
-    if (s.quiz) { if (s.quiz.picked < 0) a.campaignAnswer(s.quiz.q.answer); else a.campaignDismiss(); return 'quiz'; }
+    if (s.quiz) { if (s.quiz.picked < 0) { a.campaignAnswer(s.quiz.q.answer); return 'quiz'; } a.campaignDismiss(); return 'closed'; }
     if (s.stuck) { a.campaignDismiss(); return 'offer'; }
     if (s.crisis) { const o = s.crisis.options.map((x, i) => [x.cost, i]).filter(([cost]) => cost <= (c ? c.insight : 0)).sort((x, y) => x[0] - y[0])[0]; a.campaignChoose(o ? o[1] : s.crisis.options.length - 1); return 'crisis'; }
     return '';
@@ -77,12 +77,14 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
   // (what was answered is kept, and said when one settling takes many answers: a card that comes back as often as
   // it is answered holds the game, and is a thing to report)
   const answered = [];
+  // (and counted by chapter, said at the end: how often the play was stopped to answer something is the mission's pace)
+  const tally = {}; let chNow = 0;
   const settle = async () => {
     const mine = [];
     for (let k = 0, quiet = 0; k < 24 && quiet < 2; k++) {
       const r = (await alertUp()) ? 'alert' : (await visitUp()) ? 'ship' : await answer();
       if (r === 'end' || r === 'fail') return r;
-      if (r) { mine.push(r); answered.push(r); }
+      if (r) { mine.push(r); answered.push(r); const t = (tally[chNow] = tally[chNow] || {}); t[r] = (t[r] || 0) + 1; }
       quiet = r ? 0 : quiet + 1; await pause(350);
     }
     if (mine.length >= 8) console.log(`${mins().padStart(5)} min     (${mine.length} cards answered one after another: ${mine.join(', ')}; now ${JSON.stringify(await page.evaluate(() => { const s = __genesis.state; return { card: s.campaignCard, quiz: !!s.quiz, crisis: s.crisis ? s.crisis.title : '', offer: !!s.stuck, alert: !!s.catastrophe, ship: s.visit ? s.visit.title : '' }; }))})`);
@@ -92,7 +94,7 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
   // Where a thing is, if it is on the screen and on top (after bringing it into the window of whatever it scrolls in).
   // (a thing is measured a moment after it is scrolled to: measured at once, while its panel was still moving, a
   // press meant for "Wildfire" in the Lab landed on "Mass extinction" four tiles on)
-  const where = (sel, nth = 0) => stable(() => page.evaluate(async ({ sel, nth }) => {
+  const whereNow = (sel, nth = 0) => stable(() => page.evaluate(async ({ sel, nth }) => {
     const el = document.querySelectorAll(sel)[nth]; if (!el) return { why: 'not on the page' };
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     await new Promise((r) => setTimeout(r, 350));
@@ -102,6 +104,10 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
     if (!t || !(t === el || el.contains(t) || t.contains(el))) return { why: `under ${t ? t.tagName.toLowerCase() + '.' + String(t.className && t.className.baseVal !== undefined ? t.className.baseVal : t.className).split(' ')[0].replace(/^_/, '').split('_')[0] : 'nothing'}` };
     return { x, y, off: !!el.disabled, open: el.getAttribute('aria-expanded') };
   }, { sel, nth }));
+  // (a card of the mission that comes up while a thing is being found lies on it: the card is answered, as a player
+  // would answer it, and the thing is looked for again. In the first towns' chapter a card came every 47 seconds.)
+  const cardUp = () => page.evaluate(() => { const s = __genesis.state; return !!(s.campaignCard || s.quiz || s.crisis || s.stuck || s.visit || s.catastrophe); });
+  const where = async (sel, nth = 0) => { let w = await whereNow(sel, nth); for (let k = 0; k < 3 && w.why && w.why !== 'not on the page' && await cardUp(); k++) { await settle(); w = await whereNow(sel, nth); } return w; };
   const press = async (sel, nth = 0) => { const w = await where(sel, nth); if (w.why) return `${sel} is ${w.why}`; if (w.off) return `${sel} cannot be pressed`; await tap(w.x, w.y); await pause(600); return ''; };
   // A point of the planet that nothing lies on and that `test` (a method of the scene) answers for.
   const planetPoint = (test) => page.evaluate((test) => {
@@ -311,7 +317,7 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
     let s = await S();
     if (end === 'fail') { verdict = `THE MISSION FAILED in chapter ${s.ch + 1} (year ${s.year}): the world died`; await shot('failed'); break; }
     if (end === 'end' || s.ch >= s.chapters.length) { verdict = 'THE MISSION WAS PLAYED TO ITS END'; await shot('end'); break; }
-    if (s.ch !== lastCh) { lastCh = s.ch; skipAt = 0; console.log(`${mins().padStart(5)} min  chapter ${s.ch + 1} "${s.chapters[s.ch]}" begins: year ${s.year.toLocaleString('en')}, the world at "${s.stage}", ${s.species} species, ${s.towns} towns, ${s.nations} nations, Insight ${s.insight}`); await shot(`ch${s.ch + 1}`); }
+    if (s.ch !== lastCh) { lastCh = s.ch; chNow = s.ch; skipAt = 0; console.log(`${mins().padStart(5)} min  chapter ${s.ch + 1} "${s.chapters[s.ch]}" begins: year ${s.year.toLocaleString('en')}, the world at "${s.stage}", ${s.species} species, ${s.towns} towns, ${s.nations} nations, Insight ${s.insight}`); await shot(`ch${s.ch + 1}`); }
     const chId = s.chapters[s.ch];
     const left = await page.evaluate(({ chId, done }) => __genesis.bank.FIELDWORK[chId].filter((t) => !done.includes(t.id)).map((t) => ({ id: t.id, title: t.title, how: t.how })), { chId, done: s.done });
     if (left.length) {
@@ -326,7 +332,7 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
         // (a question, a crisis or an alert that came up in the middle of it is the game's right, and not the
         // task's fault: it is answered and the task is tried again at once)
         const mid = await S();
-        if ((mid.card || mid.quiz || mid.crisis || mid.stuck || await page.evaluate(() => !!__genesis.state.catastrophe || !!__genesis.state.visit)) && interrupted < 6) { interrupted++; tries--; continue; }
+        if ((mid.card || mid.quiz || mid.crisis || mid.stuck || await page.evaluate(() => !!__genesis.state.catastrophe || !!__genesis.state.visit)) && interrupted < 14) { interrupted++; tries--; continue; }
         if (!why) why = 'everything it asks for was pressed, and the task was not ticked';
         if (!firstWhy) { firstWhy = why; await shot(`cannot-${t.id}`); }
         if (Date.now() - began > WAIT || Date.now() - t0 > LIMIT) break;
@@ -335,7 +341,7 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
         for (let k = 0; k < 5; k++) { await pause(4000); if (await settle()) break; }
       }
       const s2 = await S();
-      if (!why) { tasksDone++; console.log(`${mins().padStart(5)} min     "${t.title}": done${tries > 1 ? ` at try ${tries}, after ${((Date.now() - began) / 60000).toFixed(1)} minutes and ${(s2.year - s.year).toLocaleString('en')} years of waiting. AT FIRST: ${firstWhy}` : ''}`); if (tries > 1) waited++; }
+      if (!why) { tasksDone++; console.log(`${mins().padStart(5)} min     "${t.title}": done${interrupted > 2 ? ` (begun again ${interrupted} times for a card that came up)` : ''}${tries > 1 ? ` at try ${tries}, after ${((Date.now() - began) / 60000).toFixed(1)} minutes and ${(s2.year - s.year).toLocaleString('en')} years of waiting. AT FIRST: ${firstWhy}` : ''}`); if (tries > 1) waited++; }
       else { console.log(`${mins().padStart(5)} min     "${t.title}" CANNOT BE DONE (${tries} tries over ${((Date.now() - began) / 60000).toFixed(1)} minutes, ${(s2.year - s.year).toLocaleString('en')} years): ${why}\n               its line says: ${t.how}`); verdict = `THE MISSION STOPS AT CHAPTER ${s.ch + 1}, "${t.title}"`; await shot(`stops-${t.id}`); break; }
       await tidy();
       continue;
@@ -351,6 +357,7 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
   const s = await S();
   if (visits) console.log(`   (${visits} ship${visits > 1 ? 's' : ''} from another world asked what to do, and the people kept still)`);
   if (alerts) console.log(`   (${alerts} mass extinction${alerts > 1 ? 's' : ''} stopped the world on the way and were let happen)`);
+  { const lines = Object.keys(tally).sort((a, b) => a - b).map((k) => `chapter ${Number(k) + 1}: ${Object.entries(tally[k]).filter(([n]) => n !== 'brief' && n !== 'done' && n !== 'closed').map(([n, v]) => `${v} ${n}`).join(', ')}`).filter((l) => !/: $/.test(l)); if (lines.length) console.log(`   cards answered on the way (beyond the briefings): ${lines.join('; ')}`); }
   for (const w of byAnotherWay) console.log(`   NOT BY THE WAY ITS LINE NAMES: ${w}`);
   console.log(`${verdict || 'ENDED'}: ${tasksDone} tasks done by pressing${waited ? `, ${waited} of them only after waiting` : ''}; at the end chapter ${Math.min(s.ch + 1, s.chapters.length)} of ${s.chapters.length}, year ${s.year.toLocaleString('en')}, ${mins()} minutes`);
   const errors = [...new Set(h.log)].filter((x) => !x.includes('ReadPixels'));
