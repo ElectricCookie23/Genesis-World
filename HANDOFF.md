@@ -72,8 +72,7 @@ a phone, the speeds included, until it is answered.
 changed).** The play now counts the cards it answers beyond the briefings, by chapter. In a new world on a phone:
 chapter 4, eleven and a half minutes: 3 questions, 2 offers of help. Chapter 5: 1 question, 1 offer. Chapter 6,
 six minutes: 2 questions, 1 offer, 1 alert. **Chapter 7, six minutes: 4 crises, 1 question, 1 ship, 1 offer:
-a card every 50 seconds**, each stopping time and covering the screen; with them the three tasks of that chapter
-were begun fourteen times. Taken up at chapter 7 in a world just peopled (`ERA=2 FROM=7`), chapters 7 to 9 went by
+a card every 50 seconds**, each stopping time and covering the screen. Taken up at chapter 7 in a world just peopled (`ERA=2 FROM=7`), chapters 7 to 9 went by
 in 10.7 minutes with 5 crises, 3 questions and 8 ships. And the last three objectives are met while their own
 fieldwork is being done, because history walks at about twenty years a second and a task takes a minute: chapter 7
 began with 6 towns and 2 nations; chapter 8 began 4,061 years on with 33 towns and 7 nations, and by the time its
