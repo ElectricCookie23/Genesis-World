@@ -62,6 +62,12 @@ peopled texts untouched). When you rewrite those texts, the block under them wan
 `scripts/prepeople.ts` reads everything a world writes before its first settlement for people's words (decision
 262); it found one more, a flare that put out "the lights in the towns" on worlds with no towns.
 
+**For the cloud session, small, from pictures of "Go to" on a phone (not changed):** the note for a new idea
+("Discovery logged") and the line of notice are centred under the top row, and on a phone that is where the goal's
+card and the first card of the feed are: for the nine seconds it shows, the note lies over both. And in the last
+ages a ship from another world asks its question about once a minute; each stops time and covers the lower half of
+a phone, the speeds included, until it is answered.
+
 What it found, all fixed:
 - **"Open a country: click a country name on the map or the planet" could not be done.** A click on the flat map
   flies there; the names on the planet take no pointer (so the planet can be turned from anywhere); the country's
