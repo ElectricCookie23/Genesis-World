@@ -46,6 +46,17 @@ and the field guide's memorial. They now read only what is new (`seenIdeas` in `
 failed, the chronicle open, took two minutes; on the new one the whole task, done the second way, took one. If you add something to the page that reads
 `s.events` or `s.chronicle` whole on every render, a late world will pay for it ten times a second.
 
+**For the cloud session: "Go to: a herd of animals" changed (decision 260).** It now ends on an animal (the view
+moves on from the middle of the region to the nearest of the kind once the animals are drawn), and on a screen
+narrow enough for sheets it no longer opens the species' card, which covered the half of the screen the animals
+are on; the kind is named in the line of notice. The species card's "go down to them" ends on an animal too. On a
+laptop nothing else changes. The task "Follow an animal" failed in one play of three before this.
+
+**For the Mac: bad years in a world without people (decision 261).** The texts of `climatewoes.ts` speak of crops,
+streets, wells and what is written down, and they come to any world with animals. Where no town stands they are
+now told by the same sentences with the people's clauses left out (a block under the `switch`, no word added, the
+peopled texts untouched). When you rewrite those texts, the block under them wants the same hand.
+
 What it found, all fixed:
 - **"Open a country: click a country name on the map or the planet" could not be done.** A click on the flat map
   flies there; the names on the planet take no pointer (so the planet can be turned from anywhere); the country's

@@ -265,7 +265,7 @@ export function SpeciesCard() {
       <Traits genes={sp.genes} />
       {sp.extinctYear < 0 && (
         <div class={css.cardActions}>
-          <button class={css.btn} title="Go down to the ground where most of them live" onClick={() => actions.flyToCell(sp.homeCell, 0.03)}>go down to them</button>
+          <button class={css.btn} title="Go down to the ground where most of them live" onClick={() => actions.goToHerd(sp.id, sp.homeCell)}>go down to them</button>
           <button class={css.btn} onClick={() => actions.flyToCell(sp.homeCell, 0.5)}>show where</button>
         </div>
       )}

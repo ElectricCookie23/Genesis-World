@@ -172,12 +172,40 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
     if (k.panels.includes('nation')) {
       // "click a country name on the map or the planet": out to space, and a name that is showing is tapped
       await tidy(); await page.evaluate(() => __genesis.actions.goTo('space')); await pause(5000);
-      for (let turn = 0; turn < 6; turn++) {
-        const at = await page.evaluate(() => { for (const el of document.querySelectorAll('[data-capital]')) { if (!(Number(el.style.opacity) > 0.5)) continue; const b = el.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2; const t = document.elementFromPoint(x, y); if (t && t.tagName === 'CANVAS') return { x, y, name: el.dataset.name }; } return null; });
+      // (a player sees the countries' colours on the planet and turns it until one faces them: the play turns the
+      // planet towards the capital of a country, the most peopled first, a drag at a time, and taps the first name
+      // that comes up. NATION=small: towards the least peopled of them, and only its name will do.)
+      const small = process.env.NATION === 'small';
+      const want = await page.evaluate((small) => { const ns = [...__genesis.state.nations].sort((a, b) => b.pop - a.pop).slice(0, 72); const n = small ? ns[ns.length - 1] : ns[0]; return n ? { name: n.name, capital: n.capital } : null; }, small);
+      let seen = '';
+      for (let turn = 0; turn < 16; turn++) {
+        const at = await page.evaluate((only) => { for (const el of document.querySelectorAll('[data-capital]')) { if (only !== null && Number(el.dataset.capital) !== only) continue; if (!(Number(el.style.opacity) > 0.35)) continue; const b = el.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2; const t = document.elementFromPoint(x, y); if (t && t.tagName === 'CANVAS') return { x, y, name: el.dataset.name }; } return null; }, small && want ? want.capital : null);
         if (at) { await tap(at.x, at.y); await pause(900); return ''; }
-        await page.mouse.move(size[0] / 2, size[1] / 2); await page.mouse.down(); await page.mouse.move(size[0] / 2 - 120, size[1] / 2, { steps: 6 }); await page.mouse.up(); await pause(2500);
+        // where the wanted capital is on the screen, and a drag that brings it towards the middle of the planet
+        const to = await page.evaluate((cap) => { const g = __genesis, n = g.state.nations.find((x) => x.capital === cap); if (!n) return null; const [x, y, vis] = g.actions.project(n.dir[0], n.dir[1], n.dir[2]); const [dx, dy, r] = g.actions.disc(); const els = [...document.querySelectorAll('[data-capital]')]; return { x, y, vis, dx, dy, r, labels: els.length, showing: els.filter((el) => Number(el.style.opacity) > 0.05).length }; }, want ? want.capital : -1);
+        if (!to) break;
+        seen = `the planet's disc is ${Math.round(to.r * 2)} points across, ${to.labels} names are on the page and ${to.showing} showing; the capital of ${want.name} ${to.vis > 0 ? `is ${Math.round(Math.hypot(to.x - to.dx, to.y - to.dy))} points from the middle` : 'is on the far side'}`;
+        // (the finger goes down on a free point of the planet's disc, the nearest to its middle: on a phone the
+        // mission's card and the notes of the day lie over part of it)
+        const free = await page.evaluate(({ dx, dy, r }) => {
+          const name = (t) => (t ? `${t.tagName.toLowerCase()}.${String(t.className && t.className.baseVal !== undefined ? t.className.baseVal : t.className).split(' ')[0].replace(/^_/, '').split('_')[0]}` : 'nothing');
+          let best = null, over = name(document.elementFromPoint(dx, dy));
+          for (let ry = -0.7; ry <= 0.71; ry += 0.14) for (let rx = -0.7; rx <= 0.71; rx += 0.14) {
+            const x = dx + rx * r, y = dy + ry * r; if (Math.hypot(rx, ry) > 0.75 || x < 8 || y < 8 || x > innerWidth - 8 || y > innerHeight - 8) continue;
+            const t = document.elementFromPoint(x, y); if (!t || t.tagName !== 'CANVAS') continue;
+            const d = Math.hypot(rx, ry); if (!best || d < best.d) best = { x, y, d };
+          }
+          return { best, over };
+        }, to);
+        if (!free.best) return `the planet cannot be turned: no point of its disc is free (${free.over} lies on its middle)`;
+        const cx = free.best.x, cy = free.best.y;
+        let mx = to.vis > 0 ? to.dx - to.x : 150, my = to.vis > 0 ? to.dy - to.y : 0;
+        const len = Math.hypot(mx, my); if (len < 6) { await pause(2500); continue; } if (len > 150) { mx *= 150 / len; my *= 150 / len; }
+        if (process.env.TOUCH) { const cdp = await page.context().newCDPSession(page); const pt = (x, y) => [{ x: Math.round(x), y: Math.round(y), id: 1 }]; await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(cx, cy) }); for (let i = 1; i <= 6; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(cx + mx * i / 6, cy + my * i / 6) }); await pause(60); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await cdp.detach().catch(() => {}); }
+        else { await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + mx, cy + my, { steps: 6 }); await page.mouse.up(); }
+        await pause(2500);
       }
-      return `no country's name shows on the planet that could be tapped (${await page.evaluate(() => __genesis.state.nations.length)} nations)`;
+      return `no country's name shows on the planet that could be tapped, after turning it sixteen times towards ${want ? want.name : 'a country'} (${await page.evaluate(() => __genesis.state.nations.length)} nations; ${seen})`;
     }
     if (k.panels.length) {
       const w = await where(k.point); if (w.why) return `${k.point} is ${w.why}`;

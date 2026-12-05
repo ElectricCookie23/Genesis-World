@@ -202,6 +202,46 @@ async function boot(): Promise<void> {
     scene.cam.flyTo(grid.lon[cell]!, grid.lat[cell]!, dist ?? Math.min(scene.cam.dist, 1.2));
     scene.cam.idle = 0;
   };
+  // "Go to: a herd of animals" and a species' "go down to them" end on an animal. The flight goes to the middle of
+  // the region where most of the kind live, and the animals of a region are spread over it: on a phone's narrow
+  // view the nearest stood two or three hundred points from the middle, under the cards at its edges, and the
+  // mission's task "click any animal on the planet" found none to click (the play check, 2026-12-05). Once the view
+  // has come down and the animals of the place are drawn, it moves on to the nearest of the kind, or of any kind if
+  // none of it is near. Not if the view has been taken elsewhere meanwhile.
+  let herdAim = 0;
+  actions.goToHerd = (species, cell) => {
+    if (cell < 0) return;
+    actions.flyToCell(cell, 0.03);
+    const mine = ++herdAim, there = new Vector3();
+    let lon0 = 0, lat0 = 0, tries = 0, hops = 0;
+    const mark = (): void => { [lon0, lat0] = scene.cam.aim; there.set(Math.cos(lat0) * Math.cos(lon0), Math.sin(lat0), Math.cos(lat0) * Math.sin(lon0)); };
+    mark();
+    const look = (): void => {
+      const [lon, lat, dist] = scene.cam.aim;
+      // (taken elsewhere: by more than the slow turn an idle view makes by itself)
+      if (mine !== herdAim || Math.abs(lon - lon0) > 2e-3 || Math.abs(lat - lat0) > 2e-3 || dist > 0.05) return;
+      const f = scene.cam.focusDir(new Vector3());
+      const animals = scene.creatures?.individuals ?? [];
+      if (scene.cam.dist < 0.045 && f.dot(there) > 1 - 2.5e-7 && animals.length > 0) {
+        let best: Vector3 | null = null, bd = -2, own = false;
+        for (const a of animals) {
+          const mineKind = a.species === species;
+          if (own && !mineKind) continue;
+          const d = a.pos.dot(f) / (a.pos.length() || 1);
+          if ((mineKind && !own) || d > bd) { bd = d; best = a.pos; own = mineKind; }
+        }
+        // (one is within forty points of the middle of a phone's screen: there. Else on to the nearest, and again if
+        // the animals drawn have changed on the way, as they do when the view crosses into another region.)
+        if (!best || bd > 1 - 8e-7 || ++hops > 4) return;
+        const len = best.length() || 1;
+        scene.cam.flyTo(Math.atan2(best.z, best.x), Math.asin(Math.max(-1, Math.min(1, best.y / len))), 0.03);
+        scene.cam.idle = 0;
+        mark();
+      }
+      if (++tries < 90) window.setTimeout(look, 400);
+    };
+    window.setTimeout(look, 800);
+  };
   actions.goTo = (what) => {
     const cells = scene.vegetationCells();
     update({ panel: 'none' });
@@ -213,7 +253,15 @@ async function boot(): Promise<void> {
     }
     if (what === 'herd') {
       const sp = [...state.species.values()].filter((x) => x.extinctYear < 0 && x.land > 0.5).sort((a, b) => b.pop - a.pop)[0] ?? [...state.species.values()].filter((x) => x.extinctYear < 0).sort((a, b) => b.pop - a.pop)[0];
-      if (sp) { actions.flyToCell(sp.homeCell, 0.03); update({ selectedSpecies: sp.id, whyEvent: -1 }); }
+      // (on a phone the species' card is a sheet over the lower half of the screen, which is where the ground under
+      // the view is drawn: "a herd of animals" showed a card and no animals. There the card stays shut and the
+      // kind is named in the line of notice; a tap on an animal brings its own card.)
+      if (sp) {
+        const sheet = window.innerWidth <= 720;
+        actions.goToHerd(sp.id, sp.homeCell);
+        update({ selectedSpecies: sheet ? -1 : sp.id, whyEvent: -1, ...(sheet ? { notice: sp.name } : {}) });
+        if (sheet) fadeNotice(5000);
+      }
       return;
     }
     if (what === 'event') {

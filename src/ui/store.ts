@@ -409,6 +409,8 @@ export const actions = {
   togglePause: () => {},
   skipOpening: () => {},
   flyToCell: (_cell: number, _dist?: number) => {},
+  /** Down to the ground where most of a kind of animal live, ending on one of them (the page's main sets it). */
+  goToHerd: (_species: number, _cell: number) => {},
   selectSpecies: (_id: number) => {},
   setSlowOnEvents: (_on: boolean) => {},
   copySeedLink: () => {},
