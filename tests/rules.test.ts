@@ -1,4 +1,5 @@
 // Small rules of the first build that were looked at again after the review of November 2026.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PG, PLANT_GENES } from '../src/sim/genetics';
 import { POOR_SOIL, eatsMeat } from '../src/sim/plants';
@@ -106,6 +107,11 @@ describe('the narration and what else is on the screen', () => {
     expect(narrationPlace('map', LEFT_REACH.card, 1280)).toBeNull();
     // 1920 wide: an ordinary panel does not reach the narration at all
     expect(narrationPlace('peoples', 0, 1920)).toEqual({ centre: 960, width: 760 });
+    // the Experiments are as wide here as the stylesheet makes them (they were widened there and not here, and the
+    // narration lay across them, 2026-12-05)
+    const lab = /\.side\.lab \{ width: min\((\d+)px/.exec(readFileSync(new URL('../src/ui/ui.module.css', import.meta.url), 'utf8'));
+    expect(lab).not.toBeNull();
+    expect(PANEL_WIDTH.tools).toBe(Number(lab![1]));
     // an animal's card alone at 1280: moved right of the card
     const beside = narrationPlace('none', LEFT_REACH.card, 1280)!;
     expect(beside.centre - beside.width / 2).toBe(LEFT_REACH.card + 12);

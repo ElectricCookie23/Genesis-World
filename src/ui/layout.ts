@@ -2,7 +2,9 @@
 
 /** How wide each side panel is on a computer, in pixels (those not named are the ordinary 380). */
 export const PANEL_WIDTH: Record<string, number> = {
-  nation: 560, legends: 560, ages: 600, site: 620, dynasty: 680, market: 700,
+  // (the Experiments, `.side.lab` in the stylesheet, were made 600 wide in December 2026 and not entered here: the
+  // narration took the panel for 380 and lay across it)
+  nation: 560, legends: 560, ages: 600, tools: 600, site: 620, dynasty: 680, market: 700,
   diplomacy: 720, gallery: 720, tongues: 720, tree: 720, section: 720, map: 720, archive: 720, ground: 720,
 };
 
