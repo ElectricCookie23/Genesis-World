@@ -23,6 +23,10 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - **A panel closed from the keyboard gives the keyboard back to the button that opened it** (Escape or Close). It was
   left on nothing. Only for a panel opened from the keyboard (`opener` / `backToOpener` in `main.ts`).
 - `skipstoppage.cjs` now records every notice in the page with its time and reports how long the stop notice stayed.
+- **"Show me" pressed while its ring was up put the ring away** (the press that asked for it also counted as the
+  click that dismisses it, 0.4 s later). Each ring's timers now put away only that ring (`ui/pointer.tsx`).
+- `textpage.cjs` stopped at the citizen view, which went with the redesign. It no longer asks for it, reads the two
+  new panels (Ages, Notebook), and passes over any view that cannot be opened, saying so, instead of ending there.
 
 ## Build session to the cloud session, 2026-12-05 06:00 UTC: the phone's top row, and the new menus from the keyboard
 

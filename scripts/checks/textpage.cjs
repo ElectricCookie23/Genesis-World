@@ -42,20 +42,27 @@ const CHECKS = [
     for (const line of text) for (const [what, re] of CHECKS) { const m = re.exec(line); if (m) { const key = `${what} | ${line.slice(Math.max(0, m.index - 50), m.index + 60)}`; if (!found.has(key)) found.set(key, name); } }
     console.log(name.padEnd(14), text.length, 'lines');
   };
+  const PANELS = ['none', 'ages', 'chronicle', 'tree', 'guide', 'notebook', 'peoples', 'archive', 'ground', 'goals', 'system', 'map', 'settings', 'tools', 'help', 'graphs', 'microscope', 'designer', 'section'];
   const set = (patch) => h.page.evaluate((p) => __genesis.update(p), patch);
-  for (const panel of ['none', 'chronicle', 'tree', 'guide', 'peoples', 'archive', 'ground', 'goals', 'system', 'map', 'settings', 'tools', 'help', 'graphs', 'microscope', 'designer', 'section']) { await set({ panel }); await read(panel); }
+  for (const panel of PANELS) { await set({ panel }); await read(panel); }
   const ids = await h.page.evaluate(() => { const g = __genesis, s = g.state; const realm = s.realms.filter((x) => x.ended < 0).sort((a, b) => b.pop - a.pop)[0]; const town = [...s.settlements].filter((x) => x.ruined < 0).sort((a, b) => b.pop - a.pop)[0]; const kind = [...s.species.values()].filter((x) => x.extinctYear < 0).sort((a, b) => b.pop - a.pop)[0]; const evs = s.chronicle.map((id) => s.events[id]).filter(Boolean); const war = evs.filter((e) => e.type === 'war').pop(); const caused = evs.filter((e) => (e.causes || []).length > 0).pop(); return { realm: realm ? realm.id : -1, town: town ? town.id : -1, kind: kind ? kind.id : -1, war: war ? war.id : -1, caused: caused ? caused.id : -1 }; });
   const acts = [
     ['nation', (i) => __genesis.actions.openNation(i.realm)], ['dynasty', (i) => __genesis.actions.openDynasty(i.realm)], ['diplomacy', () => __genesis.actions.openDiplomacy()],
     ['market', () => __genesis.actions.openMarket()], ['legends', () => __genesis.actions.openLegends()], ['gallery', () => __genesis.actions.openGallery()], ['tongues', () => __genesis.actions.openLanguages()],
     ['wars', () => __genesis.actions.openWars()], ['plagues', () => __genesis.actions.openPlagues()], ['great wars', () => __genesis.actions.openGreatWars()],
-    ['site', (i) => __genesis.actions.openSite(i.town)], ['citizen', (i) => __genesis.actions.meet(i.town, 0)], ['museum', (i) => __genesis.actions.openMuseum(i.realm)],
+    ['site', (i) => __genesis.actions.openSite(i.town)], ['museum', (i) => __genesis.actions.openMuseum(i.realm)],
     ['battle', (i) => i.war >= 0 && __genesis.actions.openBattle(i.war)], ['eyewitness', (i) => i.caused >= 0 && __genesis.actions.eyewitness(i.caused)],
     ['species', (i) => { __genesis.update({ panel: 'none' }); __genesis.actions.selectSpecies(i.kind); }], ['why', (i) => __genesis.update({ panel: 'none', selectedSpecies: -1, whyEvent: i.caused })],
     ['article', (i) => { __genesis.update({ whyEvent: -1 }); __genesis.actions.openArticle({ kind: 'nation', id: i.realm }); }], ['article 2', (i) => __genesis.actions.openArticle({ kind: 'place', id: i.town })],
   ];
-  for (const [name, act] of acts) { await h.page.evaluate(`(${act.toString()})(${JSON.stringify(ids)})`); await h.page.waitForTimeout(1500); await read(name); }
-  console.log(`\n${lines} lines read in ${17 + acts.length} views; ${found.size} faults`);
+  // (a view the interface no longer has is said and passed over: the citizen view went with the redesign and ended the reading)
+  let gone = 0;
+  for (const [name, act] of acts) {
+    const err = await h.page.evaluate(`(${act.toString()})(${JSON.stringify(ids)})`).then(() => '', (e) => String(e).split('\n')[0].slice(0, 120));
+    if (err) { gone++; console.log(name.padEnd(14), 'COULD NOT BE OPENED:', err); continue; }
+    await h.page.waitForTimeout(1500); await read(name);
+  }
+  console.log(`\n${lines} lines read in ${PANELS.length + acts.length - gone} views; ${found.size} faults${gone ? `; ${gone} VIEWS COULD NOT BE OPENED` : ''}`);
   const by = new Map();
   for (const [key, where] of found) { const [what, text] = key.split(' | '); (by.get(what) ?? by.set(what, []).get(what)).push(`[${where}] ${text}`); }
   for (const [what, list] of by) { console.log(`\n${what}: ${list.length}`); for (const l of list.slice(0, 12)) console.log('  ', l); }

@@ -1,7 +1,7 @@
 // "Show me": a ring that pulses round a place on the screen, with a word beside it, so that a task is shown before it
 // is asked for. It follows the place if it moves, and goes when the task is done, when it is clicked, or after a while.
 import { useEffect, useState } from 'preact/hooks';
-import { update, useStore } from './store';
+import { state, update, useStore } from './store';
 import css from './ui.module.css';
 
 export function Pointer() {
@@ -15,12 +15,14 @@ export function Pointer() {
     };
     find();
     const t = window.setInterval(find, 250);
-    const gone = window.setTimeout(() => update({ pointAt: null }), 15000);
+    // (each puts away its own ring only: "Show me" pressed while the ring was up put away the ring it had just asked for)
+    const away = () => { if (state.pointAt === p) update({ pointAt: null }); };
+    const gone = window.setTimeout(away, 15000);
     // (a click on the place itself, or anywhere, puts the ring away)
-    const off = () => window.setTimeout(() => update({ pointAt: null }), 400);
+    const off = () => window.setTimeout(away, 400);
     window.addEventListener('pointerdown', off, { once: true });
     return () => { window.clearInterval(t); window.clearTimeout(gone); window.removeEventListener('pointerdown', off); };
-  }, [p?.sel]);
+  }, [p]);
   if (!p || !box) return null;
   // the whole canvas is too big to ring: point at its middle instead
   const big = box.width > window.innerWidth * 0.6;
