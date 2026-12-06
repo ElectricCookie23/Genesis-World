@@ -88,7 +88,7 @@ const { open } = require('./h.cjs');
     // 4. back at the head and left alone (time is held meanwhile, so that "the newest" stays the same entry)
     await page.evaluate(() => { const g = __genesis; if (g.state.visit) g.actions.answerVisit(''); g.setSpeed(0); const el = document.querySelector('[class*="logRow"]'); if (el && el.parentElement) el.parentElement.scrollTop = 0; });
     if (!touch) await page.mouse.move(size[0] / 3, 300);
-    await pause(phone ? 9500 : 18500);
+    await pause(23500);
     const after = await page.evaluate(() => { const s = __genesis.state; const row = document.querySelector('[class*="logRow"]'); const shown = s.chronicle.filter((id) => s.events[id]); return { first: row ? row.getAttribute('data-id') : '', newest: String(shown[shown.length - 1]), behind: row ? shown.length - 1 - shown.indexOf(Number(row.getAttribute('data-id'))) : -1 }; });
     console.log(`   4. back at the head of the list and left alone: ${after.first === after.newest ? 'the newest entry is at its head' : `THE LIST IS ${after.behind} ENTRIES BEHIND`}`);
     if (after.first !== after.newest) wrong('THE LIST DID NOT TAKE THE NEW ENTRIES AFTER IT WAS READ');

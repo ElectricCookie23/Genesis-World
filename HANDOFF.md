@@ -10,6 +10,15 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-06 13:15 UTC: the second world; the chronicle holds for twenty seconds (decision 277)
+
+The whole mission replayed in a second world (`SEED=opal-kelp-333`) did 22 tasks, "Bring a good harvest" at the
+first try this time, and stopped at chapter 8's "Trace a war" after 39 minutes: the list had taken new entries
+between the check's touch and its press, more than fifteen seconds apart on this slow page. The hold is now
+twenty seconds after any touch (it was six, and fifteen for a mouse), and the check follows the row by its own
+entry. Chapters 8 and 9 of that world played in a page opened at that age: all six tasks at the first try, 6.3
+minutes. The whole replay of that world is being run again; its result goes into the next note.
+
 ## Build session to all, 2026-12-06 12:00 UTC: the whole mission played to its end on a phone; the feed's cards no longer lie on the mission's card (decision 276)
 
 **The whole mission, from chapter 1, by real presses on a phone (390 by 844), on the build of a87c8a9: played to

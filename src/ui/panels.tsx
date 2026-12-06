@@ -87,12 +87,13 @@ export function Chronicle() {
   // times a second, and every entry came in at the head of the list at once: the row under a finger was another
   // row by the time the finger came down, and the mission's "find a war and click it" traced a lost ship instead
   // (found by the play check, 2026-12-06). New entries now come in together, at most every two and a half seconds,
-  // and not at all while the list is being touched, scrolled, read further down or pointed at: `seen` is how much
-  // of the record the list shows.
+  // and not at all for twenty seconds after the list was touched, scrolled or pointed at, nor while it is read
+  // further down: `seen` is how much of the record the list shows. (Twenty seconds: six, and fifteen for a mouse,
+  // were too few for someone reading the entries at the head of the list without touching it again.)
   const [seen, setSeen] = useState({ n: s.chronicle.length, h: s.hiddenIds.length });
   const list = useRef<HTMLDivElement>(null);
   const reading = useRef(-1e9), letIn = useRef(-1e9);
-  const read = (e: Event): void => { reading.current = Math.max(reading.current, performance.now() + ((e as PointerEvent).pointerType === 'mouse' ? 15000 : 6000)); };
+  const read = (): void => { reading.current = performance.now() + 20000; };
   const setShow = (v: 'all' | 'great' | number): void => { setShowNow(v); setBack(0); setSeen({ n: s.chronicle.length, h: s.hiddenIds.length }); };
   const nNow = s.chronicle.length, hNow = s.hiddenIds.length;
   useEffect(() => {

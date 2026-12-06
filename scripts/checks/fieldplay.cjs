@@ -291,7 +291,8 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
         // further back: pressed up to eight times, as a player looking for a war would press it)
         const lst = await page.evaluate(() => { const r0 = document.querySelector('[class*="logRow"]'), el = r0 ? r0.parentElement : null; if (!el) return null; const r = el.getBoundingClientRect(); return { x: (r.left + r.right) / 2, y: r.top + Math.min(200, r.height / 2) }; });
         if (lst && !(await cardUp())) { await stroke(lst.x, lst.y, 24); await pause(300); }
-        const find = () => page.evaluate((kinds) => [...document.querySelectorAll('[class*="logRow"]')].findIndex((el) => kinds[0] === '*' || kinds.includes(el.getAttribute('data-kind') || '')), k.why);
+        // (the row is followed by its own entry, as a reader's eye follows it, not by its place in the list)
+        const find = async () => { const id = await page.evaluate((kinds) => { const el = [...document.querySelectorAll('[class*="logRow"]')].find((x) => kinds[0] === '*' || kinds.includes(x.getAttribute('data-kind') || '')); return el ? el.getAttribute('data-id') : null; }, k.why); return id === null ? -1 : Number(id); };
         let row = await find();
         for (let further = 0; row < 0 && further < 8; further++) {
           const m = await stable(() => page.evaluate(async () => { const el = document.querySelector('[data-more="chronicle"]'); if (!el) return null; el.scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 450)); const b = el.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2, t = document.elementFromPoint(x, y); return t && (t === el || el.contains(t)) ? { x, y } : null; }));
@@ -300,13 +301,13 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
           row = await find();
         }
         if (row < 0) continue;
-        const w = await where('[class*="logRow"]', row); if (w.why) return `the entry (row ${row + 1} of the chronicle) is ${w.why}`;
-        const under = await page.evaluate(({ x, y }) => { const el = document.elementFromPoint(x, y), r = el ? el.closest('[data-kind]') : null; return r ? r.getAttribute('data-kind') || '' : ''; }, w);
-        if (k.why[0] !== '*' && !k.why.includes(under)) return `THE CHRONICLE MOVED UNDER THE FINGER: row ${row + 1} was ${k.why.join(' or ')} when it was found and "${under || 'no entry'}" when the finger came down`;
+        const w = await where(`[class*="logRow"][data-id="${row}"]`); if (w.why) return `the entry (number ${row} of the record) is ${w.why}`;
+        const under = await page.evaluate(({ x, y }) => { const el = document.elementFromPoint(x, y), r = el ? el.closest('[data-id]') : null; return r ? `${r.getAttribute('data-id')} (${r.getAttribute('data-kind') || ''})` : ''; }, w);
+        if (!under.startsWith(`${row} `)) return `THE CHRONICLE MOVED UNDER THE FINGER: the entry ${row} was looked at, and "${under || 'no entry'}" lay there when the finger came down`;
         await tap(w.x, w.y); await pause(800);
         const got = await page.evaluate(() => { const s = __genesis.state; return s.whyEvent >= 0 && s.events[s.whyEvent] ? s.events[s.whyEvent].type : ''; });
         if (k.why[0] === '*' ? got : k.why.includes(got)) return '';
-        return `a press on row ${row + 1} of the chronicle traced "${got || 'nothing'}" and not ${k.why.join(' or ')}`;
+        return `a press on the entry ${row} of the chronicle traced "${got || 'nothing'}" and not ${k.why.join(' or ')}`;
       }
       // (a world far into its history: the chronicle is full of the peoples' doings, and a new species or a dying is
       // in neither list. The same causes can be reached from the species itself: its card asks "why did it appear?",
