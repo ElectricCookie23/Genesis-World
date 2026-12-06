@@ -21,6 +21,11 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
   countries were a step apart (40 of 1,536 names looked at). The name is asked for first now, and opens the
   country that holds the town under it. `scripts/checks/namespage.cjs` (new) presses every name that shows for
   four minutes: 55 of 55 open a country.
+- **After the day's changes to the interface (decisions 276 to 284), six of the standing page checks run again
+  on the build of 45ea82d, all passing:** `tourpage` (the tour walked in three modes at five sizes),
+  `fieldpoints` (24 of the fieldwork's places found and pressed at each of five sizes, 3 not yet in that
+  world), `menuspage`, `campcards` (264 cards shown), `asidepage`, `feedplace`. The whole suite of tests: 381
+  passing.
 - **For the Mac, in `render/gfx/nations.ts`, yours to judge:** `deriveNations` gives a group of towns a made-up
   name (`nationName`) when the simulation's country of its first town is not in the list it was handed. In a
   late world such a name was on the planet for a look or two at a time (the probe's "no country of that name on
