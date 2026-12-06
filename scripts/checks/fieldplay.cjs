@@ -45,6 +45,15 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
   // the browser itself, which a browser without a screen never closes, held a play for ever)
   const tap = async (x, y) => { let timer; const go = process.env.TOUCH ? page.touchscreen.tap(x, y).catch(() => page.mouse.click(x, y)) : page.mouse.click(x, y); await Promise.race([go, new Promise((_, no) => { timer = setTimeout(() => no(new Error(`THE PAGE DID NOT TAKE A PRESS AT ${Math.round(x)},${Math.round(y)} IN A MINUTE (while: ${doing})`)), 60000); })]).finally(() => clearTimeout(timer)); };
   let doing = 'beginning';
+  // (a finger laid on a list, drawn up it and lifted, or the wheel turned with the pointer on it: what a person
+  // reading a list does, and what the chronicle holds still for, decision 274)
+  const cdp = process.env.TOUCH ? await page.context().newCDPSession(page) : null;
+  const stroke = async (x, y, dy) => {
+    if (!cdp) { await page.mouse.move(x, y); await page.mouse.wheel(0, dy); return; }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let n = 1; n <= 6; n++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - (dy * n) / 6 }] }); await pause(30); }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
   // A place to press, asked for until two answers running agree: a sheet rises into place and a list scrolls, and
   // where the page draws a frame a second a place measured once is not where the thing will be when the press comes.
   const stable = async (get) => { let a = await get(); for (let k = 0; k < 8; k++) { if (!a || a.why) return a; await pause(450); const b = await get(); if (b && !b.why && Math.abs(b.x - a.x) < 1.5 && Math.abs(b.y - a.y) < 1.5) return b; a = b; } return a; };
@@ -168,8 +177,14 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
       const text = await page.evaluate((k) => { const el = document.querySelectorAll('[role="menu"] [role="menuitem"]')[k]; return el && el.firstChild ? el.firstChild.textContent : '?'; }, k);
       tried.push(text + (line.off ? ' (off)' : ''));
       if (line.why || line.off) continue;
-      await tap(line.x, line.y); await pause(700);
-      if (await page.evaluate(okFn)) return '';
+      // (what the press does is waited for, four seconds at most: late in a world of a thousand towns the page
+      // took longer than the 0.7 seconds this allowed, the panel was shut by the check as it opened, and every
+      // line of "More" was "pressed" without one of them counting)
+      await tap(line.x, line.y);
+      let did = false;
+      for (let i = 0; i < 10 && !did; i++) { await pause(400); did = await page.evaluate(okFn); if (!did && i >= 1 && await page.evaluate(() => __genesis.state.panel !== 'none' || !document.querySelector('[role="menu"]'))) { await pause(400); did = await page.evaluate(okFn); break; } }
+      if (did) return '';
+      if (process.env.DEBUG) console.log(`${mins().padStart(5)} min         the line "${text}" was pressed: panel "${await page.evaluate(() => __genesis.state.panel)}", list ${await listed() ? 'still open' : 'closed'}`);
       await page.evaluate(() => __genesis.update({ panel: 'none' })); await pause(200);
     }
     return `no line of the list does it (${tried.join(', ') || 'the list did not open'})`;
@@ -274,6 +289,8 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
         if (great) { const b = await stable(() => page.evaluate(() => { const el = [...document.querySelectorAll('[class*="chronicleFilter"] button')].find((x) => /great/i.test(x.textContent || '')); if (!el) return null; const r = el.getBoundingClientRect(); return { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 }; })); if (!b) break; await tap(b.x, b.y); await pause(600); }
         // (the rows say their kind; where the list holds none of the kind, its foot has "More", which takes the list
         // further back: pressed up to eight times, as a player looking for a war would press it)
+        const lst = await page.evaluate(() => { const r0 = document.querySelector('[class*="logRow"]'), el = r0 ? r0.parentElement : null; if (!el) return null; const r = el.getBoundingClientRect(); return { x: (r.left + r.right) / 2, y: r.top + Math.min(200, r.height / 2) }; });
+        if (lst && !(await cardUp())) { await stroke(lst.x, lst.y, 24); await pause(300); }
         const find = () => page.evaluate((kinds) => [...document.querySelectorAll('[class*="logRow"]')].findIndex((el) => kinds[0] === '*' || kinds.includes(el.getAttribute('data-kind') || '')), k.why);
         let row = await find();
         for (let further = 0; row < 0 && further < 8; further++) {
@@ -284,6 +301,8 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
         }
         if (row < 0) continue;
         const w = await where('[class*="logRow"]', row); if (w.why) return `the entry (row ${row + 1} of the chronicle) is ${w.why}`;
+        const under = await page.evaluate(({ x, y }) => { const el = document.elementFromPoint(x, y), r = el ? el.closest('[data-kind]') : null; return r ? r.getAttribute('data-kind') || '' : ''; }, w);
+        if (k.why[0] !== '*' && !k.why.includes(under)) return `THE CHRONICLE MOVED UNDER THE FINGER: row ${row + 1} was ${k.why.join(' or ')} when it was found and "${under || 'no entry'}" when the finger came down`;
         await tap(w.x, w.y); await pause(800);
         const got = await page.evaluate(() => { const s = __genesis.state; return s.whyEvent >= 0 && s.events[s.whyEvent] ? s.events[s.whyEvent].type : ''; });
         if (k.why[0] === '*' ? got : k.why.includes(got)) return '';

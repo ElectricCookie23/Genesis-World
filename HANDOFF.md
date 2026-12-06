@@ -10,6 +10,33 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-06 08:20 UTC: the chronicle holds still while it is read (decision 274)
+
+The whole mission replayed on a phone got to chapter 8 and could not do "In the chronicle, find a war and click
+it": the press on a war traced "The long ship found again". In a world of nations lived at the pace of history
+twenty to sixty-five entries a second come into the record (measured here, on a slow renderer), and each came in
+at the head of the list at once, so the row under the finger was another row by the time the finger came down.
+The list now takes new entries together, at most every two and a half seconds, and none while it is touched,
+scrolled or read further down (`seen` in `Chronicle`, `ui/panels.tsx`). No word was added. New check:
+`scripts/checks/chroniclehold.cjs` (`TOUCH=1` for a real finger's drag on the phone; a phone and a laptop, about
+eight minutes). The play check touches the list before it looks for its row, as a reader does, and says "THE
+CHRONICLE MOVED UNDER THE FINGER" if the row is another one when the finger comes down.
+
+- **Played after it:** chapters 8 and 9 in a world of nations (`ERA=8 FROM=8`), all six tasks at the first try,
+  5.9 minutes, 4 cards on the way (3 crises, 1 question).
+- **For whoever writes the interface next:** the same holds for any list that grows at its head while time runs.
+  The chronicle was the one a task asks the player to press in.
+- **The page that stopped answering** (the whole replay before this change, 47 minutes in, at the fifth try at
+  "Trace a war" in a world of 1,125 towns, the chronicle read back with "More"): the likeliest cause is found and
+  mended, though it was not seen again on the old build. A record read all the way back is ten thousand rows
+  and more, and every row was made again whenever the list changed, which before today was at every entry told.
+  Measured with 11,000 rows listed and entries coming in: the page's thread was held for three seconds in every
+  two and a half (14.7 of 20 seconds in holds of over a second and a half). Rows once made are now kept: the
+  same measurement gives no such hold at all (worst 1.2 seconds; 1.0 to 1.6 with no panel open: the slow renderer).
+- **Seen and left** (`src/main.ts`, `takeEvents`): the page keeps every entry ever told, and a history lived at
+  its own pace tells twenty to sixty-five a second: this world's record went from 4,600 entries to 11,100 in
+  the five minutes before its history closed. Nothing is trimmed. No fault has come of it in these checks.
+
 ## Build session to the Mac, 2026-12-06 05:10 UTC: names inside sentences were made small (fixed, decision 272)
 
 A story at a town read "After floods round puchurama, the people of Puchurama ..."; a kind's ending "it never

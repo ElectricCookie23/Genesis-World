@@ -1,4 +1,4 @@
-import { Fragment, type ComponentChildren } from 'preact';
+import { Fragment, type ComponentChildren, type VNode } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Nation } from '../render/gfx/nations';
 import { CreatureSketch } from './sketch';
@@ -83,10 +83,35 @@ export function Chronicle() {
   // mission's "find a war in the chronicle" could not be done (found by the play check, 2026-12-06). The button at
   // the list's foot takes it twice as far back each time.
   const [back, setBack] = useState(0);
-  const setShow = (v: 'all' | 'great' | number): void => { setShowNow(v); setBack(0); };
+  // The list holds still while it is read (decision 274). In a world of twenty nations something is told several
+  // times a second, and every entry came in at the head of the list at once: the row under a finger was another
+  // row by the time the finger came down, and the mission's "find a war and click it" traced a lost ship instead
+  // (found by the play check, 2026-12-06). New entries now come in together, at most every two and a half seconds,
+  // and not at all while the list is being touched, scrolled, read further down or pointed at: `seen` is how much
+  // of the record the list shows.
+  const [seen, setSeen] = useState({ n: s.chronicle.length, h: s.hiddenIds.length });
+  const list = useRef<HTMLDivElement>(null);
+  const reading = useRef(-1e9), letIn = useRef(-1e9);
+  const read = (e: Event): void => { reading.current = Math.max(reading.current, performance.now() + ((e as PointerEvent).pointerType === 'mouse' ? 15000 : 6000)); };
+  const setShow = (v: 'all' | 'great' | number): void => { setShowNow(v); setBack(0); setSeen({ n: s.chronicle.length, h: s.hiddenIds.length }); };
+  const nNow = s.chronicle.length, hNow = s.hiddenIds.length;
+  useEffect(() => {
+    if (nNow === seen.n && hNow === seen.h) return;
+    // (a world begun again or taken back in time has a shorter record: shown at once)
+    if (nNow < seen.n || hNow < seen.h) { setSeen({ n: nNow, h: hNow }); return; }
+    let timer = 0;
+    const look = (): void => {
+      const now = performance.now(), wait = Math.max(reading.current, letIn.current + 2500) - now;
+      if (list.current && list.current.scrollTop > 8) timer = window.setTimeout(look, 1000);
+      else if (wait > 0) timer = window.setTimeout(look, wait + 30);
+      else { letIn.current = now; setSeen({ n: nNow, h: hNow }); }
+    };
+    look();
+    return () => window.clearTimeout(timer);
+  }, [nNow, hNow, seen.n, seen.h]);
   // what was kept secret is listed only with the Truth switch on, or once it has come out (system E39)
   const out = new Set(s.revealed);
-  const secret = s.hiddenIds.filter((id) => s.truth || out.has(id)).slice(-80);
+  const secret = s.hiddenIds.slice(0, seen.h).filter((id) => s.truth || out.has(id)).slice(-80);
   const nation = typeof show === 'number' ? s.realms.find((r) => r.id === show) : undefined;
   const about = (e: SimEvent) => !!nation && (e.data?.nation === nation.id || e.title.includes(nation.name) || e.description.includes(nation.name));
   // (the list and the ages are worked out again only when an entry has come in or the choice has changed, not at
@@ -95,35 +120,47 @@ export function Chronicle() {
   const [ids, further] = useMemo((): [number[], boolean] => {
     // (twice as far each time: six presses reach the first entry of a record of ten thousand)
     const reach = 160 * 2 ** back, most = 220 * 2 ** back;
-    const pool = show === 'all' ? s.chronicle.slice(-reach) : s.chronicle;
+    const pool = show === 'all' ? s.chronicle.slice(Math.max(0, seen.n - reach), seen.n) : s.chronicle.slice(0, seen.n);
     const all = [...pool, ...secret]
       .filter((id) => { const e = s.events[id]; return !!e && (show === 'all' || (show === 'great' ? e.importance >= 2 : about(e))); })
       .sort((a, b) => b - a);
-    return [all.slice(0, most), all.length > most || (show === 'all' && s.chronicle.length > reach)];
-  }, [show, back, s.chronicle, s.chronicle.length, s.events, secret.length, secret[secret.length - 1], s.revealed.length, s.truth, nation?.id, nation?.name]);
-  const parts = useMemo(() => chapters(s.events, s.chronicle), [s.events, s.chronicle, s.chronicle.length]);
+    return [all.slice(0, most), all.length > most || (show === 'all' && seen.n > reach)];
+  }, [show, back, s.chronicle, seen.n, s.events, secret.length, secret[secret.length - 1], s.revealed.length, s.truth, nation?.id, nation?.name]);
+  const parts = useMemo(() => chapters(s.events, s.chronicle), [s.events, s.chronicle, seen.n]);
   const chapterOf = (year: number) => { let name = parts.length ? 'Before history' : ''; for (const c of parts) if (c.year <= year) name = c.name; return name; };
   // the countries there have been, the living first, then the largest
   const countries = [...s.realms].sort((a, b) => (a.ended < 0 ? 0 : 1) - (b.ended < 0 ? 0 : 1) || b.pop - a.pop);
   // (the rows are made again only when the list or what it shows of an entry changes: a list read far back has
   // thousands of rows, and the panel is drawn at every reading of the world)
+  // (and a row once made is kept, all but the newest 160, whose dates may still change as their countries come
+  // in: a record read all the way back is ten thousand rows and more, and making them all again each time the
+  // list took new entries held the page for three seconds in every two and a half, measured 2026-12-06)
+  const kept = useRef<{ sig: string; rows: Map<string, VNode> }>({ sig: '', rows: new Map() });
   const rows = useMemo(() => {
+    const sig = `${s.revealed.length}|${s.truth}`;
+    if (kept.current.sig !== sig || kept.current.rows.size > ids.length + 4000) kept.current = { sig, rows: new Map() };
+    const made = kept.current.rows;
     let lastChapter = '';
-    return ids.map((id) => {
+    return ids.map((id, i) => {
       const e = s.events[id]!;
       const ch = chapterOf(e.simYear);
       const head = ch && ch !== lastChapter;
       lastChapter = ch;
-      return (
+      const key = `${id}|${head ? ch : ''}`;
+      const old = i >= 160 ? made.get(key) : undefined;
+      if (old) return old;
+      const row = (
         <Fragment key={id}>
           {head && <div class={css.chapter}>{ch}</div>}
-          <button class={`${css.entry} ${css.logRow}`} data-kind={e.type} onClick={() => update({ whyEvent: id })} style={{ color: eventColor(e.type) }}>
+          <button class={`${css.entry} ${css.logRow}`} data-kind={e.type} data-id={id} onClick={() => update({ whyEvent: id })} style={{ color: eventColor(e.type) }}>
             <i class={css.dot} />
             <div class={css.when} style={{ color: 'var(--ink)' }}>{formatYear(e.simYear)}{(() => { const own = localDate(s.realms, e); return own ? ` · ${own}` : ''; })()}</div>
             <div class={`${css.what} ${e.importance >= 3 ? css.big : ''}`} style={{ color: e.hidden ? 'var(--secret)' : 'var(--ink)' }}>{e.hidden && <span style={{ color: 'var(--secret)' }}>{out.has(e.id) ? 'kept secret, and since come out: ' : 'kept secret: '}</span>}{e.importance >= 3 ? e.title : <Gloss text={e.description} focus={false} />}</div>
           </button>
         </Fragment>
       );
+      if (i >= 160) made.set(key, row);
+      return row;
     });
   }, [ids, parts, s.realms.length, s.revealed.length, s.truth]);
   return (
@@ -145,7 +182,7 @@ export function Chronicle() {
           {nation.capital >= 0 && <button class={css.link} onClick={() => actions.openNation(nation.id)}>about it</button>}
         </div>
       )}
-      <div class={css.scroll}>
+      <div class={css.scroll} ref={list} onPointerDown={read} onPointerMove={read} onTouchMove={read} onWheel={read} onKeyDown={read}>
         {ids.length === 0 && <p class={css.sub}>{show === 'all' ? 'Nothing has happened yet. Give it time.' : 'Nothing of that kind yet.'}</p>}
         {rows}
         {/* (its word is the menu's: no new wording while the texts are being rewritten) */}
