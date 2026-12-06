@@ -4,7 +4,7 @@ import type { Nation } from '../render/gfx/nations';
 import { CreatureSketch } from './sketch';
 import { ART_NAMES, Portrait, artStyle } from './portrait';
 import { G, GENE_NAMES, HUNTER_DIET } from '../sim/genetics';
-import type { SimEvent } from '../sim/events';
+import { inSentence, type SimEvent } from '../sim/events';
 import type { NationDetail, NationInfo, PersonInfo, SettlementInfo, SpeciesInfo, WonderInfo } from '../shared/protocol';
 import { dateIn } from '../sim/history/calendar';
 import { describeRuin } from '../sim/history/decay';
@@ -1333,7 +1333,7 @@ export function Peoples() {
               {scarLines(st, s.stats?.simYear ?? 0).map((line, i) => <div key={`scar${i}`} class={css.when} style={{ color: '#e8b49a' }}>{line}</div>)}
               <WonderLines st={st} year={s.stats?.simYear ?? 0} />
               {(st.monuments ?? 0) > 0 && <div class={css.when} style={{ color: '#ffd76a' }}>{st.monuments} great {st.monuments === 1 ? 'work stands' : 'works stand'} here from a golden age.</div>}
-              {lore && <div class={css.when} style={{ color: 'var(--ink)' }}>The story it tells of itself: {lore.title.toLowerCase()}.</div>}
+              {lore && <div class={css.when} style={{ color: 'var(--ink)' }}>The story it tells of itself: {inSentence(lore.title)}.</div>}
               </details>
               <button class={css.link} onClick={() => actions.flyToCell(st.cell, 0.25)}>fly there</button>
               {st.tech >= 0.3 && <button class={css.link} title="Fly down and replay this town from its first huts to what it is now" onClick={() => actions.timelapse(st.id, st.cell)}>watch it grow</button>}

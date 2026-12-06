@@ -37,7 +37,7 @@ import { stillCleared } from './history/decay';
 import { answer, damage, hazards, type CalamityKind, type Ground, type Rebuild, type Scar } from './history/calamity';
 import { NETWORKS, emptyHistory, type Link, type Culture, type Dynasty, type HistoryState, type Nation, type Person, type Role, type Wonder, type WonderKind } from './history/model';
 import { SLOT_INDEX, WEB, borrowable, chooseNext, copyKnowledge, forget, levelOf, newKnowledge, shed, wayFor, type Land, type Leaning } from './history/tech';
-import { one, upperFirst } from './events';
+import { inSentence, one, upperFirst } from './events';
 
 /** One layer in the ground of a town site (system E17). */
 /** One of the names a place has had (system E22). */
@@ -1417,7 +1417,7 @@ export class Civilization {
     const because = cause >= 0 && sim.events.events[cause] ? sim.events.events[cause]!.title : '';
     const ev = sim.emit({
       type: 'peace-broken', year, cellId: lead ? lead.cell : -1, title: 'The long peace ends',
-      description: `${because ? `After ${because.charAt(0).toLowerCase()}${because.slice(1)}, m` : 'M'}ost of the people are gone, and with them most of what was known. The survivors need leaders again, and granaries, and walls. Their years are worth counting once more.`,
+      description: `${because ? `After ${inSentence(because)}, m` : 'M'}ost of the people are gone, and with them most of what was known. The survivors need leaders again, and granaries, and walls. Their years are worth counting once more.`,
       causes: [cause].filter((x) => x >= 0), importance: 3, speciesIds: lead ? [lead.species] : [], data: {},
     });
     for (const n of h.nations) {

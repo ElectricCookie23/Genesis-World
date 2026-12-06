@@ -5,7 +5,7 @@ import { driftPlatesMoving } from './tectonics';
 import { dustFall, shapeLandforms } from './landforms';
 import { carveFjords, computeConvergence, computeDrainage, countContinents, erode, erupt, uplift, generateTerrain, impact, type GeologyState, type VolcanoSite } from './geology';
 import { classifyBiomes, createClimate, updateMoisture, updateSnow, updateTemperature, type ClimateState, computeCurrents } from './climate';
-import { EventLog, one, upperFirst, type SimEvent } from './events';
+import { EventLog, inSentence, one, upperFirst, type SimEvent } from './events';
 import { buildRegions, updateRegions, type Regions } from './regions';
 import { Plants, type PlantSpecies, eatsMeat } from './plants';
 import { Creatures, type Species } from './creatures';
@@ -1769,7 +1769,7 @@ export class Simulation {
       const parts: { w: number; cause: number; text: string }[] = [];
       const era = this.era.eventId;
       const regionEv = this.regionEvent[s.home]!;
-      if (s.lossDisaster / total > 0.08 && s.disasterEvent >= 0) parts.push({ w: s.lossDisaster / total, cause: s.disasterEvent, text: `it never recovered from ${this.events.get(s.disasterEvent)!.title.toLowerCase()}` });
+      if (s.lossDisaster / total > 0.08 && s.disasterEvent >= 0) parts.push({ w: s.lossDisaster / total, cause: s.disasterEvent, text: `it never recovered from ${inSentence(this.events.get(s.disasterEvent)!.title)}` });
       if (s.lossThermal / total > 0.08) parts.push({ w: s.lossThermal / total, cause: era >= 0 ? era : this.rootClimateCause(), text: this.era.kind === 'warm' ? 'the heat was more than it could bear' : 'the cold was more than it could bear' });
       if (s.lossStarve / total > 0.08) parts.push({ w: s.lossStarve / total, cause: regionEv >= 0 ? regionEv : era, text: 'there was no longer enough to eat' });
       if (s.lossPredation / total > 0.08 && s.topPredator >= 0) {
@@ -1951,9 +1951,9 @@ export class Simulation {
       this.emit({
         type: 'story', cellId: cell, title: `A story takes root at ${st!.name}`,
         description: this.say('story', [
-          `The people of ${st!.name} saw ${src.title.toLowerCase()}. They tell the story to their children, and it becomes the story of who they are.`,
-          `At ${st!.name} they remember ${src.title.toLowerCase()} in song. The song will outlast everyone who was there.`,
-          `After ${src.title.toLowerCase()}, the people of ${st!.name} began marking the day each year. They still do.`,
+          `The people of ${st!.name} saw ${inSentence(src.title)}. They tell the story to their children, and it becomes the story of who they are.`,
+          `At ${st!.name} they remember ${inSentence(src.title)} in song. The song will outlast everyone who was there.`,
+          `After ${inSentence(src.title)}, the people of ${st!.name} began marking the day each year. They still do.`,
         ]),
         causes: [cause, st!.eventId].filter((x) => x >= 0), importance: 1, speciesIds: [speciesId],
       });

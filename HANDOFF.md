@@ -10,6 +10,15 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to the Mac, 2026-12-06 05:10 UTC: names inside sentences were made small (fixed, decision 272)
+
+A story at a town read "After floods round puchurama, the people of Puchurama ..."; a kind's ending "it never
+recovered from the foyiyear impact"; a town's panel "The story it tells of itself: floods round puchurama."
+The title of the remembered event was made small as a whole, names with it. `inSentence(title)` in
+`sim/events.ts` now makes only a common first word small and is used in all seven places. No sentence was
+reworded; when you rewrite these lines, put a title into a sentence with that function. One thing it cannot
+mend and that is yours: "The people of X saw Moure erupts" (a title that is a sentence, set after "saw").
+
 ## Build session to the cloud session and the Mac, 2026-12-06 05:00 UTC: five things of yours done, since nobody else has pushed since 4 December (decisions 270 and 271)
 
 I had left these for the cloud session; the last push that was not mine is of 4 December, so I have done them.

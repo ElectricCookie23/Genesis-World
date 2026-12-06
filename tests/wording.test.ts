@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { inSentence } from '../src/sim/events';
 
 function files(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -30,5 +31,21 @@ describe('wording', () => {
       });
     }
     expect(found).toEqual([]);
+  });
+});
+
+// An event's title set inside a sentence keeps its names: a story at a town read "After floods round puchurama",
+// and a kind's ending "it never recovered from the foyiyear impact" (found 2026-12-06 in a world's first camps).
+describe('a title inside a sentence', () => {
+  it('begins small where its first word is a common one, and keeps every name', () => {
+    expect(inSentence('Floods round Puchurama')).toBe('floods round Puchurama');
+    expect(inSentence('The Yearayan earthquake')).toBe('the Yearayan earthquake');
+    expect(inSentence('A heatwave round La')).toBe('a heatwave round La');
+    expect(inSentence('Impact winter')).toBe('impact winter');
+  });
+  it('is left as it is where it begins with a name, or with a word it does not know', () => {
+    expect(inSentence('Moure erupts')).toBe('Moure erupts');
+    expect(inSentence('Puchurama falls silent')).toBe('Puchurama falls silent');
+    expect(inSentence('')).toBe('');
   });
 });

@@ -11,7 +11,7 @@
 //   E50 through their eyes  what a species' senses, read from its genes, make of the world
 // Ordinary people are never stored (history/citizens.ts): a citizen is the same person every time they are asked for.
 import type { Simulation } from './simulation';
-import { one, type SimEvent } from './events';
+import { inSentence, one, type SimEvent } from './events';
 import { BIOME_NAMES } from './world';
 import { Log } from './history/celllog';
 import { citizen } from './history/citizens';
@@ -124,7 +124,7 @@ export function citizenLife(sim: Simulation, town: number, index: number): Citiz
   }
   const told = sim.forecast.list.filter((f) => f.outcome === 'open' && f.nation === st.nation).pop();
   if (told) thoughts.push({ text: `${told.by} says: "${told.text}" ${told.basis === 'reckoned' ? 'They showed the reckoning. I could not fault it.' : 'People say all sorts of things.'}`, eventId: ev[told.eventId] ? told.eventId : undefined });
-  if (ev[st.lore]) thoughts.push({ text: `My grandmother told the story of how ${ev[st.lore]!.title.charAt(0).toLowerCase()}${ev[st.lore]!.title.slice(1)} better than the teacher does.`, eventId: st.lore });
+  if (ev[st.lore]) thoughts.push({ text: `My grandmother told the story of how ${inSentence(ev[st.lore]!.title)} better than the teacher does.`, eventId: st.lore });
   const plain = [
     { text: `${household[0]?.name ?? 'The little one'} was coughing in the night. It is nothing. It is probably nothing.` },
     { text: 'If the weather holds I will mend the roof before the cold.' },
@@ -308,7 +308,7 @@ export function witness(sim: Simulation, eventId: number): Witness | null {
             : e.type === 'comet' ? 'It hung over the roofs for nine nights, tail up, like something pinned there.'
               : e.type === 'eclipse' ? 'The birds stopped. The light went the colour of old metal, and for a hundred heartbeats there was a hole where the sun is.'
                 : e.type === 'tsunami' || e.type.includes('flood') ? 'The sea went out first, further than anyone had seen it. The children ran down to look.'
-                  : `I was there for it: ${e.title.charAt(0).toLowerCase()}${e.title.slice(1)}.`;
+                  : `I was there for it: ${inSentence(e.title)}.`;
     return { eventId, cell: best.cell, target: e.cellId, km: Math.round(bestA * KM), who, kind: 'citizen', line: `${saw} ${far(bestA)}`, ref: { kind: 'place', id: best.id } };
   }
   // no town: an animal that lives there, and what its senses would have made of it
