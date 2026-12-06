@@ -161,6 +161,21 @@ describe('a world emptied of life', () => {
     expect(sim.events.events.slice(from).filter((e) => e.data?.all === 1).length).toBe(1);
   });
 
+  it('with a people on it, ends too: towns do not outlive everything else, and the record closes once', () => {
+    const sim = new Simulation(SEED, 17);
+    for (let t = 0; t < 400e6 && !sim.civ.historyActive; t += 15000) sim.step(15000);
+    for (let y = 0; y < 3000; y += 25) sim.step(25);
+    const towns = (): number => sim.civ.settlements.filter((st) => st.ruined < 0).length;
+    expect(towns()).toBeGreaterThan(3);
+    const last = sim.emit({ type: 'seas-boil', title: 'The last sea', description: '', importance: 3 });
+    sim.cosmos.starPhase = 2; sim.cosmos.seaLoss = 6;
+    for (let k = 0; k < 400 && sim.stage !== 'barren'; k++) { sim.wither(1, last.id); sim.step(k < 100 ? 100 : 5000); }
+    expect(sim.stage).toBe('barren');
+    expect(towns()).toBe(0);
+    expect(sim.civ.historyActive).toBe(false);
+    expect(sim.events.events.filter((e) => e.data?.all === 1).length).toBe(1);
+  }, 240000);
+
   it('is kept as it is: a bare world saved and loaded begins again in the same year, and remembers that it was emptied', () => {
     const a = grown();
     meteors(a, 20);

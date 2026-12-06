@@ -33,7 +33,9 @@ that answers it.
 **A world with only its microbes ends too (decision 269).** A world emptied shortly before its star's last age
 began again as microbes and stood as "microbes" for ever with its seas gone; `Simulation.wither` now makes it
 bare rock when everything else would be dead. A new test also saves a bare world, loads it, and sees it begin
-again in the same year and wait twice as long the second time (`tests/emptied.test.ts`, eleven tests).
+again in the same year and wait twice as long the second time, and another sees the towns of a people end
+within a century or so of everything else, so that no town keeps a dead world from ending (`tests/emptied.test.ts`,
+twelve tests).
 
 **For the Mac, for the rewriting of the texts (no wording was changed by me):** three worlds were run sixty
 million years past their end (bare rock under a red giant, no sea, about 50 degrees). Their records go on with
