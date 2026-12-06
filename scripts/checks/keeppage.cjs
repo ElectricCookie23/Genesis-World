@@ -44,7 +44,10 @@ const SEED = process.env.SEED || 'amber-reef-101';
   await page.waitForTimeout(4000);
   const b = await shown();
   console.log(`2. opened again: year ${Math.round(b.year).toLocaleString('en')}, the mission at chapter ${b.chapter + 1} with Insight ${b.insight} (it was chapter ${a.chapter + 1}, Insight ${a.insight})`);
-  // (time runs behind the title screen until the way to play is chosen: some years on, never back)
+  // (the checks open the page with "&skip", and then time runs behind the title screen until the way to play is
+  // chosen: some years on, never back. A player's page holds time there, `finishOpening` in src/main.ts: opened
+  // without "&skip" a kept world came back at the very year it was kept and stood still for twenty seconds behind
+  // the title screen, measured 2026-12-06.)
   if (b.year < a.year || b.year - a.year > 5000) wrong('THE PAGE CAME BACK AT ANOTHER YEAR');
   if (b.mode !== 'play' || b.chapter !== a.chapter || b.insight < a.insight) wrong('THE MISSION IS NOT WHERE IT WAS');
 

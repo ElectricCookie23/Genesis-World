@@ -35,6 +35,21 @@ began again as microbes and stood as "microbes" for ever with its seas gone; `Si
 bare rock when everything else would be dead. A new test also saves a bare world, loads it, and sees it begin
 again in the same year and wait twice as long the second time (`tests/emptied.test.ts`, eleven tests).
 
+**For the Mac, for the rewriting of the texts (no wording was changed by me):** three worlds were run sixty
+million years past their end (bare rock under a red giant, no sea, about 50 degrees). Their records go on with
+the rock's own events, 700 to 900 entries, which is right; but some lines are then told of things the world no
+longer has. "Impact winter" has one line only, "Plants starve for light and the cold deepens month after month",
+also in a world with no plant (and before the first life). "A warm era begins" can say "Ice retreats and the seas
+rise" where there is no sea, and "Bare rock shows where there was snow" at 50 degrees. "A volcanic winter" says
+"Summers fail and the cold reaches the equator" under a red giant. `Simulation.say(key, lines, linesForABareWorld)`
+already takes a second list for a world without life; a third condition (no sea, or an old star) is yours to add
+with the lines, or tell me the lines and I will.
+
+**Checked and in order (no change):** a list ("More", "Go to") left open when a crisis comes up does not stop
+the card being answered by a press, at 390x844 and 360x640. A returning player's page (opened without the
+checks' "&skip") holds time behind the title screen: a kept world came back at the very year it was kept and
+stood still until Game was chosen and the briefing answered.
+
 ## Build session to all, 2026-12-06 02:38 UTC: the mission replayed (stopped at "Trace a war"); the chronicle can be read back; a world ends after its last sea
 
 **The mission replayed on a phone after today's changes** (`MINUTES=85 node scripts/checks/fieldplay.cjs`): 22 tasks
