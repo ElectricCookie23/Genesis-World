@@ -460,19 +460,20 @@ async function boot(): Promise<void> {
       gain(bonus, held ? 'life came through' : 'crisis report');
     }
     // life, kept and lost
-    if (st.stage !== 'barren') { camp.lifeEver = true; camp.seeding = false; }
+    if (st.stage !== 'barren') camp.lifeEver = true;
     camp.minHealth = Math.min(camp.minHealth, st.health ?? 1);
     if (camp.lifeEver && st.stage === 'barren' && has('seedbank') && !camp.seedbankUsed) {
       // the seed bank brings life back once
-      // (the seeds take with the world's next step: until life shows, the world is still bare and is not judged.
-      // It was: the seed bank opened and the mission failed a moment after, which no play could find while no
-      // world ever went bare again)
-      camp.seedbankUsed = true; camp.seeding = true; send({ type: 'tool', tool: 'life', cell: 0, power: 0.8 });
+      // (the seeds take with the world's next step, which at the pace of ages is fifteen thousand years long: for
+      // two such steps after the seeding the world may still be bare and is not judged. It was: the seed bank
+      // opened and the mission failed a moment after, which no play could find while no world ever went bare
+      // again. A year and not a flag: a flag waits to be cleared by a mission that may be looking away)
+      camp.seedbankUsed = true; camp.seeding = st.simYear; send({ type: 'tool', tool: 'life', cell: 0, power: 0.8 });
       const text = 'Every living thing died, and the seed bank was opened: life is seeded again. The mission goes on.';
       update({ notice: text }); window.setTimeout(() => { if (state.notice === text) update({ notice: '' }); }, 9000);
       saveCamp(); showCamp(); return;
     }
-    if (camp.lifeEver && st.stage === 'barren' && !camp.seeding) { camp.failed = true; if (st.skipTo === NEXT_CHAPTER) send({ type: 'warp', stop: true }); hold(); update({ campaignCard: 'fail' }); saveCamp(); showCamp(); return; }
+    if (camp.lifeEver && st.stage === 'barren' && !(typeof camp.seeding === 'number' && st.simYear <= camp.seeding + 30000)) { camp.failed = true; if (st.skipTo === NEXT_CHAPTER) send({ type: 'warp', stop: true }); hold(); update({ campaignCard: 'fail' }); saveCamp(); showCamp(); return; }
     // objectives the world meets ahead of the mission are kept for when the mission gets there
     const goals = goalMap();
     // bonus discoveries, once each

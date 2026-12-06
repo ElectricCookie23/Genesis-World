@@ -198,8 +198,8 @@ export interface CampaignRecord {
   chapterYear?: number;
   /** The seed bank has already brought life back once. */
   seedbankUsed?: boolean;
-  /** The seed bank has been opened and its life has not shown yet: the bare world is not a mission failed. */
-  seeding?: boolean;
+  /** The year the seed bank was opened: for a moment after it the world is still bare, and that is not a mission failed. */
+  seeding?: number;
   /** Bonus discoveries made (see DISCOVERIES). */
   found?: string[];
   /** Seconds of running time spent in the chapter now under way, and in each chapter finished. */

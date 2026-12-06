@@ -43,6 +43,12 @@ let lastSpecies = 0;
 // the page takes longer to take one in than the worker takes to make the next, they queue without limit (it reached
 // gigabytes). So the next is not sent until the page says it has the last (or eight seconds have gone by).
 let pageHas = true, sentLists = 0;
+/**
+ * The stage of the world when the kinds, and the herds, were last sent. They are sent while the world is one of
+ * animals; a world that has lost its last animal is no longer that (it is bare again, or a world of plants), and
+ * the page is told once more, or it keeps the last kinds as living and draws their herds on the rock for ever.
+ */
+let listedStage = '', herdStage = '';
 // The same for the planet itself and the herds near the view (found 2026-12-05). A snapshot of the planet went out
 // four times a second at the fast speeds whether or not the page had taken the last. A page that draws a frame in
 // less than a quarter of a second never noticed. One that does not (a weak phone in a late, crowded age; the
@@ -91,7 +97,7 @@ function comeBack(): void {
   owed += x.years + x.owed;
   sim.events.drainFresh();
   sentExtinct.clear();
-  plantVersion = -1; lastSpecies = 0; pageHas = true; cellsRequested = true;
+  plantVersion = -1; lastSpecies = 0; pageHas = true; cellsRequested = true; listedStage = ''; herdStage = '';
   snapshotEra = sim.civ.h.topEra; wasHistory = sim.civ.historyLive;
   post({ type: 'resync', events: x.events });
 }
@@ -673,8 +679,8 @@ function tick(): void {
     post({ type: 'stats', stats: stats(s) });
     lastStats = now;
   }
-  if (now - lastSpecies > listInterval && s.stage === 'animals' && (pageHas || now - sentLists > 8000)) {
-    lastSpecies = now;
+  if (now - lastSpecies > listInterval && (s.stage === 'animals' || (s.creatures.species.length > 0 && listedStage !== s.stage)) && (pageHas || now - sentLists > 8000)) {
+    lastSpecies = now; listedStage = s.stage;
     post({ type: 'species', species: speciesList(s) });
     if (s.civ.settlements.length) {
       pageHas = false; sentLists = now;
@@ -692,8 +698,8 @@ function tick(): void {
     plantVersion = s.plants.version;
     post({ type: 'plants', plants: plantList(s) });
   }
-  if (focus && focus.altitude < 1.3 && now - lastHerds > 600 && s.stage === 'animals' && (!herdsOut || now - herdsSent > PAGE_WAIT)) {
-    lastHerds = now;
+  if (focus && focus.altitude < 1.3 && now - lastHerds > 600 && (s.stage === 'animals' || herdStage === 'animals') && (!herdsOut || now - herdsSent > PAGE_WAIT)) {
+    lastHerds = now; herdStage = s.stage;
     const h = herds(s, focus);
     post({ type: 'herds', herds: h.herds }, h.transfer);
     herdsOut = true; herdsSent = now;
@@ -763,6 +769,7 @@ ctx.onmessage = (e: MessageEvent<ToWorker>) => {
         sim.events.drainFresh();
         sentExtinct.clear();
         speciesVersion = -1;
+        listedStage = ''; herdStage = '';
         plantVersion = -1;
         lastSpecies = 0;
         const { cells, transfer } = snapshotCells(sim);

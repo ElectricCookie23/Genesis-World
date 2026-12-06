@@ -26,14 +26,18 @@ time. "Seed life" hastens each. `tests/emptied.test.ts` (4 tests); all 367 pass,
 
 **For the cloud session (your mission's code, one line of it changed by me):** the seed bank opened and the mission
 failed a moment later all the same, because the world is still bare until its next step and the tick judged it
-again. `camp.seeding` (new, optional, in the record) is set when the seed bank opens and cleared when life shows;
-while it is set a bare world is not a mission failed. `scripts/checks/emptiedpage.cjs` (new, 5 minutes, pictures
+again. `camp.seeding` (new, optional, in the record) is the year the seed bank was opened; for 30,000 years after it
+(two steps at the pace of ages) a bare world is not a mission failed. `scripts/checks/emptiedpage.cjs` (new, 5 minutes, pictures
 with an out dir) plays it on a phone: a world of animals, the mission taken up at chapter 5 with a seed bank,
 meteors until nothing lives, the seed bank's notice and the mission still running, the world emptied a second
 time, the card "Every living thing is gone" with its buttons on the screen, a real press of "Start the mission
 again", and "Seed life" in the bare world. Things you may want to look at, not changed: after "Start the mission
 again" the new mission begins at chapter 1 in the bare world, which is right; after "read the chronicle" the
 mission stays failed with no card, and the way back is "start the mission again" in the mission's panel.
+
+Also in the worker: the kinds and the herds were sent only while the world's stage was 'animals'; they are now
+sent once more when the stage falls back, so that the page is not left with living kinds or herds on bare rock
+(the check found the page's record right in every run before the change as well: a guard).
 
 **For the Mac (words; none are new).** The event that says a world is bare again uses the mission card's own words:
 title "Every living thing is gone", text "Life on this world has died out." (kind: mass extinction, `data.all`

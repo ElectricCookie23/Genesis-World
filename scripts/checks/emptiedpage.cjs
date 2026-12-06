@@ -62,6 +62,13 @@ const Q = '&noadapt&dsize=128&esize=128&eiter=60';
   console.log(`2. after the meteors: stage "${s.stage}", ${s.kinds} kinds, ${s.plants} plants; the chronicle: ${t1.length ? '"' + t1.join('", "') + '"' : 'NOTHING'}`);
   if (s.stage !== 'barren') wrong('THE WORLD IS NOT BARE');
   if (t1.length !== 1) wrong('IT IS NOT TOLD ONCE THAT EVERY LIVING THING IS GONE');
+  // (the page's own record of the kinds, and the animals it draws: the worker sent both only while the world was
+  // one of animals, and the page kept the last kinds as living and their herds on the rock)
+  await pause(4000);
+  const kept = await page.evaluate(() => { const g = __genesis; return { living: [...g.state.species.values()].filter((x) => x.extinctYear < 0).length, known: g.state.species.size, drawn: g.scene.creatures && g.scene.creatures.individuals ? g.scene.creatures.individuals.length : 0 }; });
+  console.log(`   the page's record: ${kept.living} of ${kept.known} kinds living, ${kept.drawn} animals drawn`);
+  if (kept.living > 0) wrong('THE PAGE STILL HAS KINDS AS LIVING IN A BARE WORLD');
+  if (kept.drawn > 0) wrong('ANIMALS ARE STILL DRAWN IN A BARE WORLD');
   if (out) await page.screenshot({ path: `${out}/emptied-bare.png`, timeout: 120000 }).catch(() => {});
   await page.evaluate(() => __genesis.setSpeed(0));
   await mode('play'); await begin();
