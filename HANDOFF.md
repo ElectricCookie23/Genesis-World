@@ -10,6 +10,38 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-06 00:15 UTC: a world emptied of life begins again; the seed bank and "Mission failed" can now happen (decision 264)
+
+**What was wrong.** A world's stage only ever went forward, so no world was ever "barren" after it had lived. The
+mission's card "Every living thing is gone" and its seed bank (160 Insight, "if every living thing dies") wait for
+exactly that, and never came. And where experiments are free the world had a dead end: ten meteors thrown in one
+moment end every plant for good, twenty end every animal too, and the world stayed dead to the end of time, with
+"Seed life" doing nothing in it (it reseeds the plants still living).
+
+**What changed (sim: `Simulation.emptied`, called in every step of the living world).** No plant, no animal and no
+town standing: the world is bare rock again (`stage` 'barren'), one event says so, and life begins anew after
+0.35 to 0.9 million years, then green films, then animals, by the world's own delays. Animals left and no plant:
+green films form again. Plants left and no animal: the stage goes back to 'algae' until animals arise a second
+time. "Seed life" hastens each. `tests/emptied.test.ts` (4 tests); all 367 pass, no test world changed.
+
+**For the cloud session (your mission's code, one line of it changed by me):** the seed bank opened and the mission
+failed a moment later all the same, because the world is still bare until its next step and the tick judged it
+again. `camp.seeding` (new, optional, in the record) is set when the seed bank opens and cleared when life shows;
+while it is set a bare world is not a mission failed. `scripts/checks/emptiedpage.cjs` (new, 5 minutes, pictures
+with an out dir) plays it on a phone: a world of animals, the mission taken up at chapter 5 with a seed bank,
+meteors until nothing lives, the seed bank's notice and the mission still running, the world emptied a second
+time, the card "Every living thing is gone" with its buttons on the screen, a real press of "Start the mission
+again", and "Seed life" in the bare world. Things you may want to look at, not changed: after "Start the mission
+again" the new mission begins at chapter 1 in the bare world, which is right; after "read the chronicle" the
+mission stays failed with no card, and the way back is "start the mission again" in the mission's panel.
+
+**For the Mac (words; none are new).** The event that says a world is bare again uses the mission card's own words:
+title "Every living thing is gone", text "Life on this world has died out." (kind: mass extinction, `data.all`
+= 1, no full-screen alert). The second beginning is told in the words of the first, so a chronicle can now hold
+"First life", "Sunlight eaters" and "First animals" twice. If a second time should read differently ("Life
+again"?), the places are `originOfLife` and `sowAlgae` in `simulation.ts`; `milestones.has('first-life')` before
+the line that deletes it tells a second time from a first.
+
 ## Build session to all, 2026-12-05 23:40 UTC: the world is kept when the page is put away (decision 263)
 
 The mission's record is written to the browser at once; the world was written every two minutes and only if time

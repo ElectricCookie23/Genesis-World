@@ -75,6 +75,8 @@ export class Simulation {
   private algaeDelay: number;
   private animalDelay: number;
   private algaeYear = -1;
+  /** In a world that has lost every plant and kept some animal: the year green films form again, or -1. */
+  private greenYear = -1;
   private lifeEvent = -1;
   private algaeEvent = -1;
   private animalEvent = -1;
@@ -884,6 +886,7 @@ export class Simulation {
     else if (tool === 'life') {
       if (this.stage === 'barren') this.lifeYear = this.simYear;
       else if (this.stage === 'microbes') this.algaeYear = this.simYear;
+      else if (this.plants.living === 0) this.greenYear = this.simYear;
       else for (const sp of this.plants.species) { if (sp.extinctYear < 0 && sp.cover > 1) for (let k = 0; k < 12; k++) this.plants.seed(this.lifeRng.int(this.regions.count), sp.id, 0.03); }
       ev = note('Life is seeded', 'Spores and seeds are scattered onto every shore and plain. Most will find nowhere to grow. Some will.');
     }
@@ -1471,10 +1474,74 @@ export class Simulation {
     return best;
   }
 
+  /** Green films in the richest shallows: the first plant of a world, or the first after every plant was lost. */
+  private sowAlgae(): void {
+    const reg = this.regions;
+    const genes = new Float32Array(PLANT_GENES);
+    genes[PG.Height] = 0.03; genes[PG.Leaf] = 0.55; genes[PG.LeafHue] = 0.36; genes[PG.FlowerHue] = 0.5; genes[PG.Fruit] = 0.05;
+    genes[PG.Thorns] = 0; genes[PG.Toxicity] = 0.05; genes[PG.Growth] = 0.8; genes[PG.Dispersal] = 0.1; genes[PG.WaterNeed] = 1;
+    genes[PG.Glow] = 0.05; genes[PG.FireResist] = 0;
+    const sp = this.plants.addSpecies(genes, -1, this.simYear);
+    const r0 = this.bestSeaRegion();
+    this.plants.seed(r0, sp.id, 0.05);
+    for (let k = 0; k < reg.grid.ncount[r0]!; k++) this.plants.seed(reg.grid.neighbors[r0 * 6 + k]!, sp.id, 0.03);
+    sp.name = plantName(genes, true, this.nameRng, this.taken);
+    sp.established = true;
+    const ev = this.emit({
+      type: 'milestone', title: 'Sunlight eaters', cellId: reg.centre[r0]!,
+      description: `Green films spread across the shallows. ${sp.name} feeds on light itself and breathes out oxygen.`,
+      causes: [this.lifeEvent], importance: 3, data: { key: 'first-algae' },
+    });
+    sp.eventId = ev.id;
+    this.algaeEvent = ev.id;
+    this.milestones.set('first-algae', ev.id);
+  }
+
+  /**
+   * A world emptied of life begins again. Nothing here used to look back: a world that had reached its animals was
+   * a world of animals for ever, and when a player threw twenty meteors at it in one moment (ten are enough to end
+   * every plant) it stayed dead to the end of time, "Seed life" scattered the seeds of plants that no longer were,
+   * and the mission's "every living thing is gone" could never come. Now: with no plant and no animal left (and no
+   * town standing) the world is bare rock again and life begins anew after as long as it took the first time;
+   * with animals left and no plant, green films form in the shallows again; with plants left and no animal, the
+   * world is a world of plants until animals arise from it a second time.
+   */
+  private emptied(): void {
+    if (this.stage !== 'algae' && this.stage !== 'animals') return;
+    if (this.civ.settlements.some((st) => st.ruined < 0)) return;
+    const animals = this.stage === 'animals' && this.creatures.livingSpecies > 0;
+    if (this.plants.living > 0) {
+      this.greenYear = -1;
+      if (this.stage === 'animals' && !animals) { this.stage = 'algae'; this.algaeYear = this.simYear; }
+      return;
+    }
+    if (animals) {
+      if (this.greenYear < 0) this.greenYear = this.simYear + this.algaeDelay;
+      else if (this.simYear >= this.greenYear) { this.greenYear = -1; this.sowAlgae(); }
+      return;
+    }
+    // what did it, as far as the record shows: the blows of the last half million years
+    const causes: number[] = [], all = this.events.events;
+    for (let i = all.length - 1; i >= 0 && causes.length < 4; i--) {
+      const e = all[i];
+      if (!e) continue;
+      if (e.simYear < this.simYear - 5e5) break;
+      if (e.importance >= 2 && (e.type === 'impact' || e.type === 'mass-extinction' || e.type.startsWith('tool-'))) causes.push(e.id);
+    }
+    this.stage = 'barren';
+    this.greenYear = -1;
+    this.lifeYear = this.simYear + this.lifeRng.range(0.35e6, 0.9e6);
+    // (the words are the mission's own, from its card for this: no new wording while the texts are being rewritten)
+    this.emit({ type: 'mass-extinction', title: 'Every living thing is gone', description: 'Life on this world has died out.', causes, importance: 3, data: { before: 0, all: 1 } });
+  }
+
   private originOfLife(): void {
     const reg = this.regions;
+    this.emptied();
     if (this.stage === 'barren' && this.simYear >= this.lifeYear) {
       this.stage = 'microbes';
+      // (in a world that was emptied and begins again, this is told a second time, in the same words for now)
+      this.milestones.delete('first-life');
       const r = this.bestSeaRegion();
       this.milestone('first-life', 'First life',
         'In a warm, shallow sea, chemistry becomes biology. Something tiny copies itself, and then does it again.', reg.centre[r]!, [0]);
@@ -1482,24 +1549,7 @@ export class Simulation {
       this.algaeYear = this.simYear + this.algaeDelay;
     } else if (this.stage === 'microbes' && this.simYear >= this.algaeYear) {
       this.stage = 'algae';
-      const genes = new Float32Array(PLANT_GENES);
-      genes[PG.Height] = 0.03; genes[PG.Leaf] = 0.55; genes[PG.LeafHue] = 0.36; genes[PG.FlowerHue] = 0.5; genes[PG.Fruit] = 0.05;
-      genes[PG.Thorns] = 0; genes[PG.Toxicity] = 0.05; genes[PG.Growth] = 0.8; genes[PG.Dispersal] = 0.1; genes[PG.WaterNeed] = 1;
-      genes[PG.Glow] = 0.05; genes[PG.FireResist] = 0;
-      const sp = this.plants.addSpecies(genes, -1, this.simYear);
-      const r0 = this.bestSeaRegion();
-      this.plants.seed(r0, sp.id, 0.05);
-      for (let k = 0; k < reg.grid.ncount[r0]!; k++) this.plants.seed(reg.grid.neighbors[r0 * 6 + k]!, sp.id, 0.03);
-      sp.name = plantName(genes, true, this.nameRng, this.taken);
-      sp.established = true;
-      const ev = this.emit({
-        type: 'milestone', title: 'Sunlight eaters', cellId: reg.centre[r0]!,
-        description: `Green films spread across the shallows. ${sp.name} feeds on light itself and breathes out oxygen.`,
-        causes: [this.lifeEvent], importance: 3, data: { key: 'first-algae' },
-      });
-      sp.eventId = ev.id;
-      this.algaeEvent = ev.id;
-      this.milestones.set('first-algae', ev.id);
+      this.sowAlgae();
     } else if (this.stage === 'algae' && this.simYear >= this.algaeYear + this.animalDelay && this.plants.totalSeaCover > this.regions.count * 0.04) {
       this.stage = 'animals';
       const g = new Float32Array(GENE_COUNT).fill(0.2);
