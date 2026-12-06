@@ -1314,6 +1314,8 @@ export class Simulation {
 
   /** After the last sea (called by the cosmos): this share of every plant and every animal dies, everywhere. */
   wither(share: number, eventId: number): void {
+    // (a world that has only its microbes loses them when all else would be gone: bare rock, as any world ends)
+    if (share >= 1 && this.stage === 'microbes') { this.bare(); return; }
     if (share <= 0 || (this.plants.living === 0 && this.creatures.livingSpecies === 0)) return;
     const p = this.plants;
     for (let i = 0; i < p.slotCover.length; i++) if (p.slotSp[i]! >= 0) p.slotCover[i] = p.slotCover[i]! * (1 - share);
@@ -1546,6 +1548,11 @@ export class Simulation {
       else if (this.simYear >= this.greenYear && this.bearable()) { this.greenYear = -1; this.sowAlgae(); }
       return;
     }
+    this.bare();
+  }
+
+  /** Nothing lives: the world is bare rock again, and says so. */
+  private bare(): void {
     // what did it, as far as the record shows: the blows of the last half million years
     const causes: number[] = [], all = this.events.events;
     for (let i = all.length - 1; i >= 0 && causes.length < 4; i--) {

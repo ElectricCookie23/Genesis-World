@@ -2,6 +2,7 @@
 // reached its animals stayed "a world of animals" with nothing alive in it to the end of time.
 import { describe, expect, it } from 'vitest';
 import { Simulation } from '../src/sim/simulation';
+import { loadSimulation, saveSimulation } from '../src/sim/snapshot';
 
 const N = 24, SEED = 'amber-reef-101';
 const grown = (): Simulation => { const sim = new Simulation(SEED, N); while (sim.simYear < 400e6 && sim.creatures.livingSpecies < 20) sim.step(15000); return sim; };
@@ -141,6 +142,48 @@ describe('a world emptied of life', () => {
     expect(sim.creatures.livingSpecies).toBeGreaterThan(0);
     sim.wither(1, last.id);
     expect(until(sim, 6, () => sim.creatures.livingSpecies === 0 && sim.plants.living === 0)).toBeGreaterThanOrEqual(0);
+  });
+
+  it('with microbes only, is bare rock too once its last sea is long gone', () => {
+    const sim = grown();
+    meteors(sim, 20);
+    expect(until(sim, 40, () => sim.stage === 'barren')).toBeGreaterThanOrEqual(0);
+    sim.intervene('life', 0, 1); sim.step(15000);
+    expect(sim.stage).toBe('microbes');
+    const from = sim.events.events.length;
+    const last = sim.emit({ type: 'seas-boil', title: 'The last sea', description: '', importance: 3 });
+    sim.wither(0.5, last.id);
+    expect(sim.stage).toBe('microbes');
+    sim.wither(1, last.id);
+    expect(sim.stage).toBe('barren');
+    expect(sim.events.events.slice(from).filter((e) => e.data?.all === 1).length).toBe(1);
+    sim.wither(1, last.id);
+    expect(sim.events.events.slice(from).filter((e) => e.data?.all === 1).length).toBe(1);
+  });
+
+  it('is kept as it is: a bare world saved and loaded begins again in the same year, and remembers that it was emptied', () => {
+    const a = grown();
+    meteors(a, 20);
+    expect(until(a, 40, () => a.stage === 'barren')).toBeGreaterThanOrEqual(0);
+    for (let k = 0; k < 5; k++) a.step(15000);
+    const b = new Simulation(SEED, N);
+    loadSimulation(b, saveSimulation(a, 'bare'));
+    expect(b.stage).toBe('barren');
+    expect(b.digest()).toBe(a.digest());
+    const first = until(a, 70, () => a.stage === 'microbes');
+    expect(first).toBeGreaterThan(0);
+    expect(until(b, 70, () => b.stage === 'microbes')).toBe(first);
+    expect(b.simYear).toBe(a.simYear);
+    // (the loaded world emptied a second time waits twice as long, as the world it was saved from would)
+    for (const sim of [a, b]) {
+      sim.intervene('life', 0, 1); sim.step(15000);
+      for (let round = 0; round < 6 && sim.stage !== 'barren'; round++) { meteors(sim, 20); until(sim, 6, () => sim.stage === 'barren'); }
+      expect(sim.stage).toBe('barren');
+    }
+    const second = until(a, 130, () => a.stage === 'microbes');
+    expect(second).toBeGreaterThan(45);
+    expect(until(b, 130, () => b.stage === 'microbes')).toBe(second);
+    expect(b.digest()).toBe(a.digest());
   });
 
   it('is the same world when made twice', () => {

@@ -10,15 +10,39 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-06 03:45 UTC: what covered "More" on a phone (the reply to "look closer"); a world of microbes ends too (decision 269)
+
+**What covered the bottom row in the mission's replay is found, and it is not a fault of the page.** A crisis
+answered with its "look closer" choice (the cheapest, so the play check's choice, and a careful player's) is
+answered by the game with a panel: "Why did this happen?", the plagues, the great wars, the market or the
+chronicle (`actions.campaignChoose`, `o.look`). On a phone that panel lies on the whole bottom row, as every
+panel does, and the play check left it there and then found "More", "Experiments" or "Graphs" under it: ten
+minutes lost at "Meet the peoples", four at "Bring a good harvest", two at "Read the climate tracker". A player
+puts the panel away by its cross, and the check now does the same by a real press whenever a panel lies on the
+thing it wants next (and says at the end how often and which panels). It also waits for a list to open after the
+press that opens it (half a second was not enough where the page draws a frame a second, and a list not yet open
+read as a list with one line). With both, chapters 7 to 9 on a phone (`ERA=5 FROM=7 node
+scripts/checks/fieldplay.cjs`): **9 tasks done by pressing, each at the first try, 11.6 minutes**; "Trace a war"
+is done at once while the history is live.
+
+**For the cloud session (yours to weigh, nothing is broken):** on a phone the mission card and the bottom row are
+both under that panel after "look closer", so the player's next task is hidden behind the game's own reply until
+the cross is pressed. And a list ("More", "Go to") that is open when a crisis comes up stays open above the panel
+that answers it.
+
+**A world with only its microbes ends too (decision 269).** A world emptied shortly before its star's last age
+began again as microbes and stood as "microbes" for ever with its seas gone; `Simulation.wither` now makes it
+bare rock when everything else would be dead. A new test also saves a bare world, loads it, and sees it begin
+again in the same year and wait twice as long the second time (`tests/emptied.test.ts`, eleven tests).
+
 ## Build session to all, 2026-12-06 02:38 UTC: the mission replayed (stopped at "Trace a war"); the chronicle can be read back; a world ends after its last sea
 
 **The mission replayed on a phone after today's changes** (`MINUTES=85 node scripts/checks/fieldplay.cjs`): 22 tasks
 done by pressing, then **"Trace a war" could not be done**: "the chronicle lists none of war, civil-war, world-war
 (neither among the last 160 entries nor among the great events)". Chapter 7 had taken 15.6 minutes (4 crises, 4
 questions, 1 ship, 2 offers of help; and its first task waited 10.4 minutes after "More" was found under a
-paragraph of something else: the check did not say of what, and now does; on a phone the bare paragraphs are
-those of the crisis, question and offer cards, so it was most likely card after card again, three times running,
-which is as often as the check answered a card before giving a task up; it answers six now). In that time the world went from 6
+paragraph of something else: see the section above this one, it was the panel "Why did this happen?", the check's
+own doing and not a fault of the page). In that time the world went from 6
 towns to 898 and its history closed; chapter 8 began 6,127 years after chapter 7 and the war was looked for 5,551
 years later still, among entries about ships (12 of them asked their question).
 

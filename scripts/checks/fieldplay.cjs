@@ -79,6 +79,33 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
   const answered = [];
   // (and counted by chapter, said at the end: how often the play was stopped to answer something is the mission's pace)
   const tally = {}; let chNow = 0;
+  // (the cheapest answer to a crisis is most often "look closer", and the game's reply to it is a panel: "Why did
+  // this happen?", the plagues, the great wars, the market or the chronicle, which on a phone lies on the whole
+  // bottom row. A player reads it and, when it lies on the thing wanted next, puts it away by its cross; so does
+  // the play, by a real press. Left open, "Why did this happen?" covered "More" at the start of chapter 7 for ten
+  // minutes, and a panel with a link "why" the Experiments for four. A list that was open when the crisis came
+  // lies on the panel in its turn, cross and all, and then there is nothing to put away: the list's line is pressed.)
+  let putAway = 0; const putAwayWhat = {};
+  const closeCover = async (sel, nth) => {
+    const find = () => page.evaluate(({ sel, nth }) => {
+      const el = document.querySelectorAll(sel)[nth]; if (!el) return { why: 'the thing is gone' };
+      const b = el.getBoundingClientRect(), t = document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2);
+      let pan = t ? t.closest('[class*="panel"]') : null;
+      // (the panel that has the cross: a part of a panel may carry the word in its own class)
+      while (pan && !pan.querySelector('button[aria-label="Close"]') && pan.parentElement && pan.parentElement.closest('[class*="panel"]')) pan = pan.parentElement.closest('[class*="panel"]');
+      if (!pan) return { why: 'no panel lies on it' };
+      const name = ((pan.querySelector('h2') || {}).textContent || '?').trim().slice(0, 40);
+      const cross = pan.querySelector('button[aria-label="Close"]'); if (!cross) return { name, why: 'the panel has no cross' };
+      const r = cross.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, top = document.elementFromPoint(x, y);
+      return top && (top === cross || cross.contains(top)) ? { name, x, y } : { name, why: `its cross at ${Math.round(x)},${Math.round(y)} is under ${top ? top.tagName.toLowerCase() + ' "' + (top.textContent || '').trim().slice(0, 30) + '"' : 'nothing'}` };
+    }, { sel, nth });
+    const b = await stable(find);
+    if (!b || b.why) { if (b && b.name) console.log(`${mins().padStart(5)} min     THE PANEL "${b.name}" LAY ON ${sel} AND COULD NOT BE PUT AWAY: ${b.why}`); return false; }
+    await tap(b.x, b.y);
+    for (let k = 0; k < 10; k++) { await pause(500); const now = await page.evaluate(({ sel, nth }) => { const el = document.querySelectorAll(sel)[nth]; if (!el) return true; const r = el.getBoundingClientRect(), t = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return !(t && t.closest('[class*="panel"]')) || t === el || el.contains(t); }, { sel, nth }); if (now) { putAway++; putAwayWhat[b.name] = (putAwayWhat[b.name] || 0) + 1; return true; } }
+    console.log(`${mins().padStart(5)} min     THE PANEL "${b.name}" LAY ON ${sel}: ITS CROSS WAS PRESSED AND IT STAYED`);
+    return false;
+  };
   const settle = async () => {
     const mine = [];
     for (let k = 0, quiet = 0; k < 24 && quiet < 2; k++) {
@@ -101,13 +128,13 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
     const b = el.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2;
     if (b.width < 2 || x < 0 || y < 0 || x > innerWidth || y > innerHeight) return { why: `off the screen (${Math.round(b.left)},${Math.round(b.top)})` };
     const t = document.elementFromPoint(x, y);
-    if (!t || !(t === el || el.contains(t) || t.contains(el))) { const cls = (x) => String(x.className && x.className.baseVal !== undefined ? x.className.baseVal : x.className).split(' ')[0].replace(/^_/, '').split('_')[0]; let box = t; for (let k = 0; box && k < 6 && !/panel|card|sheet|menu|hud|feed|notice|tour/i.test(cls(box)); k++) box = box.parentElement; return { why: `under ${t ? `${t.tagName.toLowerCase()}.${cls(t)}${box && box !== t ? ` (in ${box.tagName.toLowerCase()}.${cls(box)})` : ''} "${(t.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40)}"` : 'nothing'}` }; }
+    if (!t || !(t === el || el.contains(t) || t.contains(el))) { const cls = (x) => String(x.className && x.className.baseVal !== undefined ? x.className.baseVal : x.className).split(' ')[0].replace(/^_/, '').split('_')[0]; let box = t; for (let k = 0; box && k < 6 && !/panel|card|sheet|menu|hud|feed|notice|tour/i.test(cls(box)); k++) box = box.parentElement; const pan = t ? t.closest('[class*="panel"]') : null; return { inPanel: !!pan && !pan.contains(el), why: `under ${t ? `${t.tagName.toLowerCase()}.${cls(t)}${box && box !== t ? ` (in ${box.tagName.toLowerCase()}.${cls(box)})` : ''} "${(t.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40)}"` : 'nothing'}` }; }
     return { x, y, off: !!el.disabled, open: el.getAttribute('aria-expanded') };
   }, { sel, nth }));
   // (a card of the mission that comes up while a thing is being found lies on it: the card is answered, as a player
   // would answer it, and the thing is looked for again. In the first towns' chapter a card came every 47 seconds.)
   const cardUp = () => page.evaluate(() => { const s = __genesis.state; return !!(s.campaignCard || s.quiz || s.crisis || s.stuck || s.visit || s.catastrophe); });
-  const where = async (sel, nth = 0) => { let w = await whereNow(sel, nth); for (let k = 0; k < 6 && w.why && w.why !== 'not on the page' && await cardUp(); k++) { await settle(); w = await whereNow(sel, nth); } return w; };
+  const where = async (sel, nth = 0) => { let w = await whereNow(sel, nth); for (let k = 0; k < 6 && w.why && w.why !== 'not on the page'; k++) { if (await cardUp()) await settle(); else if (w.inPanel && k < 3) { if (!(await closeCover(sel, nth))) break; } else break; w = await whereNow(sel, nth); } return w; };
   const press = async (sel, nth = 0) => { const w = await where(sel, nth); if (w.why) return `${sel} is ${w.why}`; if (w.off) return `${sel} cannot be pressed`; await tap(w.x, w.y); await pause(600); return ''; };
   // A point of the planet that nothing lies on and that `test` (a method of the scene) answers for.
   const planetPoint = (test) => page.evaluate((test) => {
@@ -123,9 +150,14 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
   const menuLine = async (tabSel, okFn) => {
     // the lines of a list pressed in turn until one does what is wanted
     const tried = [];
-    for (let k = 0; k < 10; k++) {
+    // (the list is waited for after the press that opens it: where the page draws a frame a second it is not there
+    // half a second later, and a list not yet open read as a list with no more lines; a card that comes up in
+    // between closes it, and it is opened again)
+    const listed = () => page.evaluate(() => document.querySelectorAll('[role="menu"] [role="menuitem"]').length);
+    for (let k = 0, again = 0; k < 10; k++) {
       const w = await where(tabSel); if (w.why) return `${tabSel} is ${w.why}`;
-      if (w.open !== 'true') { await tap(w.x, w.y); await pause(500); }
+      if (w.open !== 'true') { await tap(w.x, w.y); for (let i = 0; i < 12 && !(await listed()); i++) await pause(400); }
+      if (!(await listed()) && again < 4) { again++; k--; await settle(); continue; }
       const line = await where('[role="menu"] [role="menuitem"]', k);
       if (line.why === 'not on the page') break;
       const text = await page.evaluate((k) => { const el = document.querySelectorAll('[role="menu"] [role="menuitem"]')[k]; return el && el.firstChild ? el.firstChild.textContent : '?'; }, k);
@@ -369,6 +401,7 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
   if (alerts) console.log(`   (${alerts} mass extinction${alerts > 1 ? 's' : ''} stopped the world on the way and were let happen)`);
   { const lines = Object.keys(tally).sort((a, b) => a - b).map((k) => `chapter ${Number(k) + 1}: ${Object.entries(tally[k]).filter(([n]) => n !== 'brief' && n !== 'done' && n !== 'closed').map(([n, v]) => `${v} ${n}`).join(', ')}`).filter((l) => !/: $/.test(l)); if (lines.length) console.log(`   cards answered on the way (beyond the briefings): ${lines.join('; ')}`); }
   for (const w of byAnotherWay) console.log(`   NOT BY THE WAY ITS LINE NAMES: ${w}`);
+  if (putAway) console.log(`   (a panel lay on the thing to press next ${putAway} times, most often the reply to a crisis answered with a closer look, and was put away by its cross: ${Object.entries(putAwayWhat).map(([k, v]) => `"${k}" ${v}`).join(', ')})`);
   if (pagedBack) console.log(`   (the chronicle's "More" was pressed ${pagedBack} times to find an entry of the kind a task asked for)`);
   console.log(`${verdict || 'ENDED'}: ${tasksDone} tasks done by pressing${waited ? `, ${waited} of them only after waiting` : ''}; at the end chapter ${Math.min(s.ch + 1, s.chapters.length)} of ${s.chapters.length}, year ${s.year.toLocaleString('en')}, ${mins()} minutes`);
   const errors = [...new Set(h.log)].filter((x) => !x.includes('ReadPixels'));
