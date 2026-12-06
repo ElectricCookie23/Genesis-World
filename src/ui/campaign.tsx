@@ -22,6 +22,10 @@ export function CampaignHud() {
   if (!c || s.welcome) return null;
   const ch = CHAPTERS[Math.min(c.chapter, CHAPTERS.length - 1)]!;
   const finished = c.chapter >= CHAPTERS.length;
+  // (on a phone, while an experiment is chosen and waits to be placed, the card is its head alone: the Lab's
+  // sheet covers the lower three fifths of the screen and this card most of the rest, and the planet the change
+  // is to be placed on showed in a margin twelve points wide; found by the whole mission replayed, 2026-12-06)
+  const placing = s.mobile && !!s.tool;
   return (
     <div class={`${css.panel} ${css.campHud}`} role="button" tabIndex={0} data-tour="mission" onClick={() => togglePanel('goals')} onKeyDown={(e) => { if (e.key === 'Enter') togglePanel('goals'); }} title="The mission (J)">
       <div class={css.campTop}>
@@ -31,13 +35,13 @@ export function CampaignHud() {
       <b>{finished ? 'The mission report' : ch.title}</b>
       <span class={css.goalMeter}><i style={{ width: `${Math.round(c.progress * 100)}%` }} /></span>
       <span class={css.sub}>{finished ? `${c.stars.reduce((a, b) => a + (b ?? 0), 0)} stars of ${CHAPTERS.length * 3}` : c.note || ch.objective}</span>
-      {!finished && <Fieldwork chapter={ch.id} done={c.tasksDone ?? []} aside={c.tasksAside ?? []} objectiveMet={c.progress >= 1} />}
-      {!finished && !s.stats?.history && !c.locked && (
+      {!finished && !placing && <Fieldwork chapter={ch.id} done={c.tasksDone ?? []} aside={c.tasksAside ?? []} objectiveMet={c.progress >= 1} />}
+      {!finished && !placing && !s.stats?.history && !c.locked && (
         <button class={css.campSkip} disabled={s.stats?.skipTo != null} onClick={(e) => { e.stopPropagation(); actions.campaignSkip(); }} onKeyDown={(e) => e.stopPropagation()} title="Run time forward until this chapter's objective is met">
           {s.stats?.skipTo != null ? 'skipping ahead…' : 'Skip ahead to the objective'}
         </button>
       )}
-      {!finished && (() => {
+      {!finished && !placing && (() => {
         // what the Insight in hand can buy now, so that it is spent rather than hoarded
         const inst = INSTRUMENTS.find((it) => it.chapter <= c.chapter && !c.instruments?.includes(it.id) && it.cost <= c.insight);
         const paper = (c.paperPrice ?? 100) <= c.insight;

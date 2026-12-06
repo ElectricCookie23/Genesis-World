@@ -112,6 +112,8 @@ export function EventFeed() {
   // (seen in the pictures of the whole mission replayed, 2026-12-06). There they now come in under whatever stands
   // at the top left (the foot of that column, as it stands on the screen), in their short form where the room
   // down to the clock, or to an open sheet, is small, and not at all where there is no room for the short form.
+  // (and not while an experiment is chosen and waits to be placed: what is left of the planet is for the finger)
+  if (s.mobile && s.tool) return null;
   let place: { top: string } | undefined, short = false;
   if (s.mobile && typeof window !== 'undefined') {
     const rect = (c: string | undefined) => (c ? [...document.querySelectorAll(`.${c}`)].map((el) => el.getBoundingClientRect()).filter((r) => r.height > 2) : []);

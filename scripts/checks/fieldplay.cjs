@@ -151,15 +151,20 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
   const where = async (sel, nth = 0) => { let w = await whereNow(sel, nth); for (let k = 0; k < 6 && w.why && w.why !== 'not on the page'; k++) { if (await cardUp()) await settle(); else if (w.inPanel && k < 5) { if (!(await closeCover(sel, nth))) break; } else break; w = await whereNow(sel, nth); } return w; };
   const press = async (sel, nth = 0) => { const w = await where(sel, nth); if (w.why) return `${sel} is ${w.why}`; if (w.off) return `${sel} cannot be pressed`; await tap(w.x, w.y); await pause(600); return ''; };
   // A point of the planet that nothing lies on and that `test` (a method of the scene) answers for.
+  // (of all such points the one with the most free planet round it: a finger goes to the middle of what it can
+  // see of the planet, not to a margin twelve points wide beside a card)
   const planetPoint = (test) => page.evaluate((test) => {
-    const g = __genesis, W = innerWidth, H = innerHeight;
+    const g = __genesis, W = innerWidth, H = innerHeight, hits = [];
     for (let y = 70; y < H - 60; y += 9) for (let x = 12; x < W - 12; x += 9) {
       const t = document.elementFromPoint(x, y);
       if (!t || t.tagName !== 'CANVAS') continue;
       let hit = null; try { hit = g.scene[test](x, y); } catch { hit = null; }
-      if (hit) return { x, y };
+      if (hit) hits.push({ x, y });
     }
-    return null;
+    if (!hits.length) return null;
+    let best = hits[0], most = -1;
+    for (const a of hits) { let n = 0; for (const b of hits) if (Math.abs(a.x - b.x) <= 45 && Math.abs(a.y - b.y) <= 45) n++; if (n > most) { most = n; best = a; } }
+    return { x: best.x, y: best.y, free: hits.length, round: most };
   }, test);
   const menuLine = async (tabSel, okFn) => {
     // the lines of a list pressed in turn until one does what is wanted
@@ -355,7 +360,7 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
         await tap(at.x, at.y);
         let used = false;
         for (let n = 0; n < 6 && !used; n++) { await pause(600); used = await page.evaluate(({ id, had }) => __genesis.state.trials.some((x) => x.tool === id && !had.includes(x.key)), { id: tool.id, had }); }
-        return used ? '' : `a tap on the planet at ${Math.round(at.x)},${Math.round(at.y)} with "${tool.name}" chosen made no experiment${under ? `: THE TAP FELL ON ${under}` : ''} (Insight ${(await S()).insight}, it costs ${tool.cost})`;
+        return used ? '' : `a tap on the planet at ${Math.round(at.x)},${Math.round(at.y)} (${at.free} free points of it on the screen, ${at.round} of them round this one) with "${tool.name}" chosen made no experiment${under ? `: THE TAP FELL ON ${under}` : ''} (Insight ${(await S()).insight}, it costs ${tool.cost})`;
       }
       return `no experiment it accepts can be chosen: ${said.join('; ')}; Insight ${(await S()).insight}`;
     }
@@ -382,13 +387,17 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
   };
 
   let lastCh = -1, verdict = '', tasksDone = 0, waited = 0, skipAt = 0; const stoodAside = new Set();
+  // (how the page keeps up, at each chapter's beginning: how many times in four seconds its own thread came round
+  // to a timer of no length, the longest wait between two, and what it holds: an hour's play was seen to take
+  // three to six times as long over a task as a page opened at the same age, 2026-12-06)
+  const pace = async () => { const p = await page.evaluate(() => new Promise((res) => { let worst = 0, last = performance.now(), n = 0; const end = last + 4000; const tick = () => { const now = performance.now(); worst = Math.max(worst, now - last); last = now; n++; if (now < end) setTimeout(tick, 0); else { const s = __genesis.state; res({ worst: Math.round(worst), n, events: s.events.length, nodes: document.getElementsByTagName('*').length, heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1 }); } }; setTimeout(tick, 0); })); return `the page: ${p.n} turns in 4 s, ${p.worst} ms the longest; ${p.events.toLocaleString('en')} events, ${p.nodes} elements${p.heap >= 0 ? `, ${p.heap} MB` : ''}`; };
   for (;;) {
     if (Date.now() - t0 > LIMIT) { verdict = `THE TIME ALLOWED RAN OUT (${mins()} minutes)`; break; }
     const end = await settle();
     let s = await S();
     if (end === 'fail') { verdict = `THE MISSION FAILED in chapter ${s.ch + 1} (year ${s.year}): the world died`; await shot('failed'); break; }
     if (end === 'end' || s.ch >= s.chapters.length) { verdict = 'THE MISSION WAS PLAYED TO ITS END'; await shot('end'); break; }
-    if (s.ch !== lastCh) { lastCh = s.ch; chNow = s.ch; skipAt = 0; console.log(`${mins().padStart(5)} min  chapter ${s.ch + 1} "${s.chapters[s.ch]}" begins: year ${s.year.toLocaleString('en')}, the world at "${s.stage}", ${s.species} species, ${s.towns} towns, ${s.nations} nations, Insight ${s.insight}`); await shot(`ch${s.ch + 1}`); }
+    if (s.ch !== lastCh) { lastCh = s.ch; chNow = s.ch; skipAt = 0; console.log(`${mins().padStart(5)} min  chapter ${s.ch + 1} "${s.chapters[s.ch]}" begins: year ${s.year.toLocaleString('en')}, the world at "${s.stage}", ${s.species} species, ${s.towns} towns, ${s.nations} nations, Insight ${s.insight}; ${await pace()}`); await shot(`ch${s.ch + 1}`); }
     const chId = s.chapters[s.ch];
     // (a task whose subject is not in the world stands aside, decision 275: the game does not ask for it, and
     // neither does this play; said once for each)

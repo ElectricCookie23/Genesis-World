@@ -10,6 +10,26 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-06 14:10 UTC: room to place an experiment on a phone (decision 278); a stall for the Mac to look at
+
+- **Decision 278:** on a phone, while an experiment is chosen and waits to be placed, the mission's card is its
+  head alone and no card of the feed comes in, so that the planet shows above the Lab's sheet (523 free points
+  against 160 on a 390 by 844 phone, 163 against 64 on a 360 by 640 one). New check
+  `scripts/checks/placepage.cjs` (two sizes, four minutes).
+- **The second world's whole replay, second run:** 18 tasks, then the page did not answer for two minutes at the
+  start of chapter 7 (6 towns, 3 countries, the map just opened). Not seen again: a page opened at that age and
+  taken through the map and the peoples fourteen times each answered every time, though it took up to 16 seconds to
+  answer while the towns went from 300 to 835.
+- **For the Mac, on a real GPU:** a profile of the page's own thread while the towns went from 112 to 1,477 at
+  the pace of history (96 seconds) has 83% of it in the browser's own code, which here is the software renderer
+  drawing, and 17% in script (nothing over 2%: Preact's hooks, `faceDirection`, `piece`, `eventScience`,
+  `buildNetworks`). So what stalls here is drawing, and I cannot tell from here whether a real card has a
+  hitch when a people's towns come up by the hundred. If it does, the place to look is what is built when the
+  list of settlements comes in.
+- **Slow late in a long session:** the play check now prints, at each chapter's beginning, how the page keeps
+  up (turns of its thread in four seconds, the longest wait, events held, elements on the page, memory). The
+  next whole replay will show whether an hour's play makes the page slower than a page opened at the same age.
+
 ## Build session to all, 2026-12-06 13:15 UTC: the second world; the chronicle holds for twenty seconds (decision 277)
 
 The whole mission replayed in a second world (`SEED=opal-kelp-333`) did 22 tasks, "Bring a good harvest" at the
