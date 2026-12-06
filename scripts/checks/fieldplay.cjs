@@ -100,9 +100,14 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
       return top && (top === cross || cross.contains(top)) ? { name, x, y } : { name, why: `its cross at ${Math.round(x)},${Math.round(y)} is under ${top ? top.tagName.toLowerCase() + ' "' + (top.textContent || '').trim().slice(0, 30) + '"' : 'nothing'}` };
     }, { sel, nth });
     const b = await stable(find);
+    // (a card of the mission that was answered a moment ago may still be drawn, where the page draws a frame a
+    // second: it has no cross and needs none, and the thing is looked for again after a moment)
+    if (b && b.why === 'the panel has no cross') { await pause(1500); return true; }
     if (!b || b.why) { if (b && b.name) console.log(`${mins().padStart(5)} min     THE PANEL "${b.name}" LAY ON ${sel} AND COULD NOT BE PUT AWAY: ${b.why}`); return false; }
     await tap(b.x, b.y);
-    for (let k = 0; k < 10; k++) { await pause(500); const now = await page.evaluate(({ sel, nth }) => { const el = document.querySelectorAll(sel)[nth]; if (!el) return true; const r = el.getBoundingClientRect(), t = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return !(t && t.closest('[class*="panel"]')) || t === el || el.contains(t); }, { sel, nth }); if (now) { putAway++; putAwayWhat[b.name] = (putAwayWhat[b.name] || 0) + 1; return true; } }
+    for (let k = 0; k < 10; k++) { await pause(500); // (put away means that this panel is gone: another may lie under it, the reply to the crisis before, and is
+      // put away in its turn by the next look)
+      const now = await page.evaluate((name) => ![...document.querySelectorAll('[class*="panel"] h2')].some((h) => (h.textContent || '').trim().slice(0, 40) === name && h.getBoundingClientRect().width > 2), b.name); if (now) { putAway++; putAwayWhat[b.name] = (putAwayWhat[b.name] || 0) + 1; return true; } }
     console.log(`${mins().padStart(5)} min     THE PANEL "${b.name}" LAY ON ${sel}: ITS CROSS WAS PRESSED AND IT STAYED`);
     return false;
   };
@@ -134,7 +139,7 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
   // (a card of the mission that comes up while a thing is being found lies on it: the card is answered, as a player
   // would answer it, and the thing is looked for again. In the first towns' chapter a card came every 47 seconds.)
   const cardUp = () => page.evaluate(() => { const s = __genesis.state; return !!(s.campaignCard || s.quiz || s.crisis || s.stuck || s.visit || s.catastrophe); });
-  const where = async (sel, nth = 0) => { let w = await whereNow(sel, nth); for (let k = 0; k < 6 && w.why && w.why !== 'not on the page'; k++) { if (await cardUp()) await settle(); else if (w.inPanel && k < 3) { if (!(await closeCover(sel, nth))) break; } else break; w = await whereNow(sel, nth); } return w; };
+  const where = async (sel, nth = 0) => { let w = await whereNow(sel, nth); for (let k = 0; k < 6 && w.why && w.why !== 'not on the page'; k++) { if (await cardUp()) await settle(); else if (w.inPanel && k < 5) { if (!(await closeCover(sel, nth))) break; } else break; w = await whereNow(sel, nth); } return w; };
   const press = async (sel, nth = 0) => { const w = await where(sel, nth); if (w.why) return `${sel} is ${w.why}`; if (w.off) return `${sel} cannot be pressed`; await tap(w.x, w.y); await pause(600); return ''; };
   // A point of the planet that nothing lies on and that `test` (a method of the scene) answers for.
   const planetPoint = (test) => page.evaluate((test) => {

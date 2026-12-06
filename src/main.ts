@@ -186,9 +186,16 @@ async function boot(): Promise<void> {
   // time to a year a second for three quarters of a minute with no one there to answer.)
   let visitTimer = 0, visitAnsweredAt = -1e9;
   const VISIT_REST = 180000;
+  // (And one breath for all of them. A crisis, a field question, an offer of help and a ship each kept their own
+  // time, so they came in clumps: a question half a minute after a crisis, a ship on top. In the chapter of the
+  // first city a phone's player was stopped thirteen times in twelve minutes. No card of these four kinds comes
+  // within a minute and a half of the last one's answer, whatever its kind.)
+  let lastCardAt = -1e9;
+  const CARD_REST = 90000;
+  const rested = (): boolean => performance.now() - lastCardAt > CARD_REST;
   const askVisit = (title: string, kind: string, cell: number): void => {
     if (state.film || state.postcard || state.speedIndex === 0) return;
-    if (state.mode === 'watch' || (!state.visit && performance.now() - visitAnsweredAt < VISIT_REST)) return;
+    if (state.mode === 'watch' || (!state.visit && (performance.now() - visitAnsweredAt < VISIT_REST || !rested()))) return;
     update({ visit: { title, kind, cell, back: state.visit?.back ?? state.speedIndex } });
     if (state.speedIndex > 1) setSpeed(1);
     window.clearTimeout(visitTimer);
@@ -198,7 +205,7 @@ async function boot(): Promise<void> {
     const v = state.visit;
     if (!v) return;
     window.clearTimeout(visitTimer);
-    visitAnsweredAt = performance.now();
+    visitAnsweredAt = lastCardAt = performance.now();
     update({ visit: null });
     if (how) send({ type: 'answerVisit', how });
     // (unless the player has chosen another speed, or a pause, since)
@@ -521,19 +528,19 @@ async function boot(): Promise<void> {
     const help = STUCK_HELP[ch.id];
     // (not while the air is still too thin for an ozone layer: no nudge makes land plants grow before it forms)
     const useless = ch.id === 'green' && (st.oxygen ?? 0) < 0.07;
-    if (help && !useless && st.skipTo == null && now - stuckAt > 300000 && now - movedAt > 180000 && state.speedIndex > 0) {
+    if (help && !useless && st.skipTo == null && now - stuckAt > 300000 && now - movedAt > 180000 && state.speedIndex > 0 && rested()) {
       stuckAt = now; camp.discount = help.tool; hold();
       update({ stuck: { tool: help.tool, says: help.says, price: nudgePrice(camp, help.tool) } });
       saveCamp(); showCamp(); return;
     }
     // a field question now and then
-    if (now - lastQuizAt > 240000 && now - lastCrisisAt > 30000 && st.skipTo == null) {
+    if (now - lastQuizAt > 240000 && now - lastCrisisAt > 30000 && st.skipTo == null && rested()) {
       const q = nextQuestion(camp);
       lastQuizAt = now;
       if (q) { camp.asked!.push(q.id); hold(); update({ quiz: { q, picked: -1 } }); saveCamp(); showCamp(); return; }
     }
     // a crisis, at most one a minute and a quarter after the last was answered, never during a skip
-    if (now - lastCrisisAt > 75000 && st.skipTo == null) {
+    if (now - lastCrisisAt > 75000 && st.skipTo == null && rested()) {
       // (each kind once a chapter, nothing older than a few seconds of play, and no plague in crowded towns before there are towns)
       const c = crisisFrom(state.events, crisisFrom0, camp.crisesSeen, new Set([...crisisKinds, ...(st.history ? [] : ['plague'])]), st.simYear - Math.max(50, 5 * st.yearsPerSecond));
       if (c) {
@@ -546,7 +553,7 @@ async function boot(): Promise<void> {
     saveCamp(); showCamp();
   };
   window.setInterval(campaignTick, 1000);
-  actions.campaignBegin = () => { camp.briefed = camp.chapter; lastCrisisAt = performance.now() - 30000; movedAt = performance.now(); if (camp.chapter === 0) lastQuizAt = performance.now(); saveCamp(); update({ campaignCard: '' }); release(); showCamp(); };
+  actions.campaignBegin = () => { camp.briefed = camp.chapter; lastCrisisAt = performance.now() - 30000; lastCardAt = performance.now() - (CARD_REST - 45000); movedAt = performance.now(); if (camp.chapter === 0) lastQuizAt = performance.now(); saveCamp(); update({ campaignCard: '' }); release(); showCamp(); };
   /** Runs time on until the chapter's objective is met (`campaignTick` stops it), or history begins. */
   actions.campaignSkip = () => fastLocked() ? setSpeed(SPEEDS.length - 1) : send({ type: 'warp', years: 1.5e9, untilMark: ['first-life', 'first-algae'][camp.chapter] ?? NEXT_CHAPTER });
   actions.campaignNext = () => { update({ campaignCard: '' }); if (camp.chapter >= CHAPTERS.length) release(); showCamp(); };
@@ -571,7 +578,7 @@ async function boot(): Promise<void> {
     // (the minute and a quarter before the next crisis is counted from this answer, not from when the card came up:
     // a player who read a card for longer than that had the next one the moment this one closed, and in the age of
     // nations the cards came one upon another)
-    lastCrisisAt = performance.now();
+    lastCrisisAt = lastCardAt = performance.now();
     saveCamp(); update({ crisis: null, notice: o.says }); window.setTimeout(() => { if (state.notice === o.says) update({ notice: '' }); }, 9000); release(); showCamp();
   };
   actions.campaignAnswer = (i) => {
@@ -581,7 +588,7 @@ async function boot(): Promise<void> {
     gain(right ? 15 : 3, right ? 'right answer' : 'a thing learned');
     update({ quiz: { ...z, picked: i } }); saveCamp(); showCamp();
   };
-  actions.campaignDismiss = () => { update({ quiz: null, stuck: null }); release(); showCamp(); };
+  actions.campaignDismiss = () => { lastCardAt = performance.now(); update({ quiz: null, stuck: null }); release(); showCamp(); };
   actions.campaignEscape = () => {
     if (state.quiz || state.stuck) { actions.campaignDismiss(); return; }
     const k = state.crisis;
@@ -589,7 +596,7 @@ async function boot(): Promise<void> {
       let i = k.options.findIndex((o) => !o.cost && !o.tool && !o.look);
       if (i < 0) i = k.options.findIndex((o) => !o.cost);
       if (i >= 0) { actions.campaignChoose(i); return; }
-      lastCrisisAt = performance.now(); update({ crisis: null }); release(); showCamp(); return;
+      lastCrisisAt = lastCardAt = performance.now(); update({ crisis: null }); release(); showCamp(); return;
     }
     const card = state.campaignCard;
     if (card === 'brief') actions.campaignBegin();
@@ -598,7 +605,7 @@ async function boot(): Promise<void> {
   };
   actions.campaignHelp = () => {
     const k = state.stuck; if (!k) return;
-    update({ stuck: null, panel: 'tools', tool: k.tool }); release(); showCamp();
+    lastCardAt = performance.now(); update({ stuck: null, panel: 'tools', tool: k.tool }); release(); showCamp();
   };
   actions.campaignBuy = (id) => {
     const it = INSTRUMENTS.find((x) => x.id === id);

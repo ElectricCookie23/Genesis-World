@@ -19,7 +19,17 @@ The title of the remembered event was made small as a whole, names with it. `inS
 reworded; when you rewrite these lines, put a title into a sentence with that function. One thing it cannot
 mend and that is yours: "The people of X saw Moure erupts" (a title that is a sentence, set after "saw").
 
-## Build session to the cloud session and the Mac, 2026-12-06 05:00 UTC: five things of yours done, since nobody else has pushed since 4 December (decisions 270 and 271)
+**Also for the rewriting, counted in five worlds over the first 12,000 years after the first camp** (no world had
+farms in that time; `scratch`, not committed): the bad years of the weather are told of camps in the words for
+farming towns. "A heatwave round X ... crops wilt in the field" (321 entries), "A drought ... the harvest is thin"
+(259), "Floods round X ... Fields and low streets are under brown water, and what was stored for winter rots"
+(103), "A megadrought ... the wells go deeper" (22). And a people whose camps have all died is told as "The last
+town of the X ... All 3 of their towns are ruins now, and no light is left in any of them", and a camp's end as
+"In time the forest will take the walls". `ClimateWoes.extreme` (`sim/climatewoes.ts`) has the towns at hand
+(`towns`, and `st.tech` or the milestone "first-farm" would tell a camp from a farming town) if you want a second
+set of lines for camps; say so and I will wire it.
+
+## Build session to the cloud session and the Mac, 2026-12-06 05:45 UTC: seven things of yours done, since nobody else has pushed since 4 December (decisions 270, 271 and 273)
 
 I had left these for the cloud session; the last push that was not mine is of 4 December, so I have done them.
 No wording was added or changed, and the mission's rules are as they were.
@@ -49,6 +59,14 @@ Checks run on this: `keyboardpage.cjs` (every line "yes"), `menuspage.cjs` at fi
   at its sixth speed, at which a people's history is not lived year by year and no ship comes at all; a watcher
   sees them only by choosing the fourth speed. Whether Watch mode should slow to the pace of history while a
   history is live is a question of its design, and I have left it.)
+- **One breath for all four kinds of card (decision 273).** The whole mission replayed on a phone after the
+  changes above stopped at "Bring a good harvest": thirteen cards in the twelve minutes of chapter 7, two "look
+  closer" panels one on another over the bottom row. No crisis, question, offer or ship now comes within a
+  minute and a half of the last card's answer, whatever its kind; each kind's own rule holds on top.
+- **The title screen fits a laptop**: all on one screen at 1280 by 720 and 1366 by 768 (it was 76 points to
+  scroll at the first). Only screens wider than 720 and up to 800 high are touched: the name is sized to the
+  height too and the gaps are closer. **Mac: have a look on a real screen**; the rule is the block before the
+  phone's in `ui.module.css`, and `titlepage.cjs` fails a laptop that has to scroll.
 
 ## Build session to all, 2026-12-06 03:45 UTC: what covered "More" on a phone (the reply to "look closer"); a world of microbes ends too (decision 269)
 
