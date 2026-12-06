@@ -77,6 +77,8 @@ export class Simulation {
   private algaeYear = -1;
   /** In a world that has lost every plant and kept some animal: the year green films form again, or -1. */
   private greenYear = -1;
+  /** How many times the world has lost everything that lived on it. */
+  private emptyings = 0;
   private lifeEvent = -1;
   private algaeEvent = -1;
   private animalEvent = -1;
@@ -1506,6 +1508,16 @@ export class Simulation {
    * with animals left and no plant, green films form in the shallows again; with plants left and no animal, the
    * world is a world of plants until animals arise from it a second time.
    */
+  /**
+   * Whether life could begin in this world again. Asked only of a second beginning: under a red giant, or with
+   * the seas gone, a world that has died stays dead (it used not to matter, as nothing began twice; without this
+   * the star's old age could be told as a round of beginnings and endings). Only what lasts is asked: the winter
+   * after the blows that emptied the world passes, and seeds sown into it by hand take.
+   */
+  private bearable(): boolean {
+    return this.cosmos.starPhase < 2 && this.cosmos.seaLoss < 5.5;
+  }
+
   private emptied(): void {
     if (this.stage !== 'algae' && this.stage !== 'animals') return;
     if (this.civ.settlements.some((st) => st.ruined < 0)) return;
@@ -1517,7 +1529,7 @@ export class Simulation {
     }
     if (animals) {
       if (this.greenYear < 0) this.greenYear = this.simYear + this.algaeDelay;
-      else if (this.simYear >= this.greenYear) { this.greenYear = -1; this.sowAlgae(); }
+      else if (this.simYear >= this.greenYear && this.bearable()) { this.greenYear = -1; this.sowAlgae(); }
       return;
     }
     // what did it, as far as the record shows: the blows of the last half million years
@@ -1530,7 +1542,9 @@ export class Simulation {
     }
     this.stage = 'barren';
     this.greenYear = -1;
-    this.lifeYear = this.simYear + this.lifeRng.range(0.35e6, 0.9e6);
+    // (each time it takes twice as long: a world that kills what begins on it does not fill its record with beginnings)
+    this.lifeYear = this.simYear + this.lifeRng.range(0.35e6, 0.9e6) * 2 ** Math.min(12, this.emptyings);
+    this.emptyings++;
     // (the words are the mission's own, from its card for this: no new wording while the texts are being rewritten)
     this.emit({ type: 'mass-extinction', title: 'Every living thing is gone', description: 'Life on this world has died out.', causes, importance: 3, data: { before: 0, all: 1 } });
   }
@@ -1538,7 +1552,9 @@ export class Simulation {
   private originOfLife(): void {
     const reg = this.regions;
     this.emptied();
-    if (this.stage === 'barren' && this.simYear >= this.lifeYear) {
+    // (a first beginning asks nothing of the world, as before; a second one asks that it can bear life)
+    const may = this.emptyings === 0 || this.bearable();
+    if (this.stage === 'barren' && this.simYear >= this.lifeYear && may) {
       this.stage = 'microbes';
       // (in a world that was emptied and begins again, this is told a second time, in the same words for now)
       this.milestones.delete('first-life');
@@ -1547,7 +1563,7 @@ export class Simulation {
         'In a warm, shallow sea, chemistry becomes biology. Something tiny copies itself, and then does it again.', reg.centre[r]!, [0]);
       this.lifeEvent = this.milestones.get('first-life')!;
       this.algaeYear = this.simYear + this.algaeDelay;
-    } else if (this.stage === 'microbes' && this.simYear >= this.algaeYear) {
+    } else if (this.stage === 'microbes' && this.simYear >= this.algaeYear && may) {
       this.stage = 'algae';
       this.sowAlgae();
     } else if (this.stage === 'algae' && this.simYear >= this.algaeYear + this.animalDelay && this.plants.totalSeaCover > this.regions.count * 0.04) {

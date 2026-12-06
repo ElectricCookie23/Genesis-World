@@ -35,6 +35,12 @@ again", and "Seed life" in the bare world. Things you may want to look at, not c
 again" the new mission begins at chapter 1 in the bare world, which is right; after "read the chronicle" the
 mission stays failed with no card, and the way back is "start the mission again" in the mission's panel.
 
+**A second beginning asks that the world can still bear life (decision 265):** not under a red giant, and only
+while there is a sea; and each emptying doubles the wait for the next beginning, so that a world which kills what
+begins on it does not fill its chronicle with beginnings. Seen on the way, not changed, for whoever writes the
+last ages: under an old star one world kept 17 kinds, 82 plants and 642 towns standing for 55 million years
+after "The last sea", at 49 degrees, with 85 mass extinctions told in 135 million years.
+
 Also in the worker: the kinds and the herds were sent only while the world's stage was 'animals'; they are now
 sent once more when the stage falls back, so that the page is not left with living kinds or herds on bare rock
 (the check found the page's record right in every run before the change as well: a guard).

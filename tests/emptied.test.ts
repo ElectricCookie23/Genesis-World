@@ -64,6 +64,36 @@ describe('a world emptied of life', () => {
     expect(sown.plants.living).toBeGreaterThan(0);
   });
 
+  it('stays dead under a red giant, whatever is seeded, and begins again when the world can bear life', () => {
+    const sim = grown();
+    meteors(sim, 20);
+    expect(until(sim, 40, () => sim.stage === 'barren')).toBeGreaterThanOrEqual(0);
+    const from = sim.events.events.length;
+    sim.cosmos.starPhase = 2;
+    sim.intervene('life', 0, 1);
+    for (let k = 0; k < 140; k++) sim.step(15000);
+    expect(sim.stage).toBe('barren');
+    expect(sim.events.events.slice(from).some((e) => e.type === 'milestone')).toBe(false);
+    sim.cosmos.starPhase = 0;
+    sim.step(15000); sim.step(15000);
+    expect(sim.stage).toBe('microbes');
+  });
+
+  it('takes twice as long to begin a second time as a first', () => {
+    const sim = grown();
+    meteors(sim, 20);
+    expect(until(sim, 40, () => sim.stage === 'barren')).toBeGreaterThanOrEqual(0);
+    const first = until(sim, 70, () => sim.stage === 'microbes');
+    expect(first).toBeGreaterThan(20); expect(first).toBeLessThanOrEqual(62);
+    sim.intervene('life', 0, 1); sim.step(15000);
+    expect(sim.stage).toBe('algae');
+    // (green films only: a few meteors end them, and with no animal the world is bare again)
+    for (let round = 0; round < 6 && sim.stage !== 'barren'; round++) { meteors(sim, 20); until(sim, 6, () => sim.stage === 'barren'); }
+    expect(sim.stage).toBe('barren');
+    const second = until(sim, 130, () => sim.stage === 'microbes');
+    expect(second).toBeGreaterThan(45); expect(second).toBeLessThanOrEqual(122);
+  });
+
   it('is the same world when made twice', () => {
     const tell = (): string => { const sim = grown(); meteors(sim, 20); for (let k = 0; k < 700; k++) sim.step(15000); return `${sim.stage} ${sim.creatures.livingSpecies} ${sim.plants.living} ${sim.events.events.length} ${sim.simYear}`; };
     expect(tell()).toBe(tell());
