@@ -24,7 +24,19 @@ mission, and both are layout only: no word changed.
   points of card in a window of 138), so the answers to "what will happen" could not be scrolled to. On low
   screens the card scrolls with the list, and the list goes to its head when a change is chosen.
 - `scripts/checks/placepage.cjs` now runs at 390x844, 360x640, 844x390 and 932x430 and presses the last answer
-  at each. The replay at 844 by 390 is being run again; its result goes into the next note.
+  at each.
+- **The replay at 844 by 390, run again on the build of d0d7351: played to its end**, 27 of 27 tasks, 60
+  minutes (3 crises, 10 questions, 2 offers on the way; both offers in chapters the world had yet to meet, as
+  279 has it). That is the mission played through by real presses on an upright phone (two worlds), a laptop
+  and a phone on its side.
+- **The page that stops answering (see 14:10 below): a third time, and still not caught.** In the run before
+  this one the page gave no answer for two minutes in chapter 7, just after the map was opened, and the play
+  ended there. Tried since, all without a stall: the map and the peoples open while towns begin (from space;
+  from the ground beside a herd; upright and on its side), and towns growing from 6 to 1,144 with the camera
+  on the ground (the slowest answer 4.2 s). In all three the play was over half an hour old, in Game mode, in
+  chapter 7 or 8. The play check no longer ends on it: it waits up to ten minutes more, says how long the page
+  was away and prints the long turns of the page's own thread (the browser's `longtask` record), then goes
+  on. The next time it happens there will be that to read. The last whole replay had none.
 - **For the Mac, on a real phone held sideways:** the Lab's list window there is 138 points tall (the head, two
   rows of tabs and the Insight line take the rest of 256). It works, by scrolling; whether it should be roomier
   is a matter of looks, yours.
