@@ -1240,7 +1240,10 @@ export class Simulation {
   /** A mass extinction. Its cause is one of three that emptied the Earth's seas and land, drawn at random. Some regions come through. */
   greatDying(byHand: boolean): SimEvent {
     const r = new RNG(hashSeed(`dying-how:${this.seed}:${Math.floor(this.simYear)}`)), c = this.climate, reg = this.regions;
-    const how = r.int(3), name = placeName(r);
+    // (a sea that is gone cannot stop turning over, and ice does not come down from the poles under a red giant:
+    // in a world's last ages those two were told all the same. There it is the lava.)
+    const drawn = r.int(3), name = placeName(r);
+    const how = (drawn === 1 && this.cosmos.seaLoss > 5.5) || (drawn === 2 && this.cosmos.starPhase >= 2) ? 0 : drawn;
     const [title, description, land, sea] = [
       [`The ${name} lava floods`, 'The ground opens along a crack a thousand kilometres long, and lava runs from it for thousands of years. The gas that comes with it sours the rain, warms the air and turns the sea acid.', 0.82, 0.85],
       [`The ${name} dead sea`, 'The sea has stopped turning over, and its deep water has run out of oxygen. Poisonous gas from the rot below rises to the surface and drifts over the coasts.', 0.62, 0.95],

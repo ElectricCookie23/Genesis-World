@@ -94,6 +94,23 @@ describe('a world emptied of life', () => {
     expect(second).toBeGreaterThan(45); expect(second).toBeLessThanOrEqual(122);
   });
 
+  it('is not told a dead sea where there is no sea, nor a great cold under a red giant', () => {
+    const titles = (set: (sim: Simulation) => void): string[] => {
+      const sim = new Simulation(SEED, 15);
+      set(sim);
+      const out: string[] = [];
+      for (let k = 0; k < 40; k++) { sim.step(1); out.push(sim.greatDying(true).title); }
+      return out;
+    };
+    const kinds = (t: string[]) => ({ sea: t.filter((x) => x.endsWith('dead sea')).length, cold: t.filter((x) => x.endsWith('great cold')).length, lava: t.filter((x) => x.endsWith('lava floods')).length });
+    const usual = kinds(titles(() => {}));
+    expect(usual.sea).toBeGreaterThan(3); expect(usual.cold).toBeGreaterThan(3); expect(usual.lava).toBeGreaterThan(3);
+    const dry = kinds(titles((sim) => { sim.cosmos.seaLoss = 6; }));
+    expect(dry.sea).toBe(0); expect(dry.cold).toBe(usual.cold); expect(dry.lava).toBe(usual.lava + usual.sea);
+    const old = kinds(titles((sim) => { sim.cosmos.starPhase = 2; }));
+    expect(old.cold).toBe(0); expect(old.sea).toBe(usual.sea);
+  });
+
   it('is the same world when made twice', () => {
     const tell = (): string => { const sim = grown(); meteors(sim, 20); for (let k = 0; k < 700; k++) sim.step(15000); return `${sim.stage} ${sim.creatures.livingSpecies} ${sim.plants.living} ${sim.events.events.length} ${sim.simYear}`; };
     expect(tell()).toBe(tell());
