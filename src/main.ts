@@ -2262,6 +2262,30 @@ async function boot(): Promise<void> {
   actions.skyThings = () => [...new Set(scene.skyThings().map((t) => t.id.replace(/^fleet:.*/, 'fleet:0')))];
   scene.cam.onTap = (x, y, double) => {
     if (!state.tool) {
+      // A country's name on the planet opens the country. (The mission's fieldwork asks for it, "click a country
+      // name on the map or the planet", and until 2026-12-05 nothing answered: the names take no pointer of their
+      // own, so that the planet can be turned from anywhere on it, and a tap looked only for animals and the sky.
+      // The tap is looked up among the names that are showing. And before anything else: the name is drawn over
+      // the planet and the sky, and a moon, a ship or the ring of works behind it took one press in eleven meant
+      // for the name, 5 of 55 in a late world, decision 284.)
+      const named = [...document.querySelectorAll<HTMLElement>('[data-capital]')].find((el) => {
+        if (!(Number(el.style.opacity) > 0.3)) return false;
+        const r = el.getBoundingClientRect();
+        return x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4;
+      });
+      if (named) {
+        const capital = Number(named.dataset.capital);
+        // (The names are drawn from the towns as the scene last grouped them, and the countries are listed by the
+        // simulation: for a moment, or for minutes where time runs slowly, a name is drawn whose country has
+        // just ended, or over a town whose new country the scene has not yet been told the name of: 40 of 1,536
+        // names looked at in a world of 298 countries had no living country by their capital or their name, and
+        // a press on such a name does nothing. It opens the country that the town under the name belongs to
+        // now, decision 284.)
+        const live = state.realms.filter((r) => r.ended < 0);
+        const holder = state.settlements.find((t) => t.id === capital)?.nation ?? -1;
+        const realm = live.find((r) => r.capital === capital) ?? live.find((r) => r.id === holder) ?? live.find((r) => r.name === named.dataset.name);
+        if (realm) { actions.openNation(realm.id); return; }
+      }
       const ind = scene.pickCreature(x, y);
       const info = ind ? state.species.get(ind.species) : undefined;
       if (ind && info) {
@@ -2273,20 +2297,6 @@ async function boot(): Promise<void> {
       }
       const thing = scene.pickSky(x, y);
       if (thing) { update({ skyThing: thing, creature: null, selectedSpecies: -1, whyEvent: -1, panel: 'none' }); return; }
-      // A country's name on the planet opens the country. (The mission's fieldwork asks for it, "click a country
-      // name on the map or the planet", and until 2026-12-05 nothing answered: the names take no pointer of their
-      // own, so that the planet can be turned from anywhere on it, and a tap looked only for animals and the sky.
-      // The tap is looked up among the names that are showing.)
-      const named = [...document.querySelectorAll<HTMLElement>('[data-capital]')].find((el) => {
-        if (!(Number(el.style.opacity) > 0.3)) return false;
-        const r = el.getBoundingClientRect();
-        return x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4;
-      });
-      if (named) {
-        const capital = Number(named.dataset.capital);
-        const realm = state.realms.find((r) => r.ended < 0 && r.capital === capital) ?? state.realms.find((r) => r.ended < 0 && r.name === named.dataset.name);
-        if (realm) { actions.openNation(realm.id); return; }
-      }
     }
     if (state.tool && !state.handsOff) {
       const hit = scene.pick(x, y);

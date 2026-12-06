@@ -266,7 +266,14 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
       let seen = '';
       for (let turn = 0; turn < 16; turn++) {
         const at = await page.evaluate((only) => { for (const el of document.querySelectorAll('[data-capital]')) { if (only !== null && Number(el.dataset.capital) !== only) continue; if (!(Number(el.style.opacity) > 0.35)) continue; const b = el.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2; const t = document.elementFromPoint(x, y); if (t && t.tagName === 'CANVAS') return { x, y, name: el.dataset.name }; } return null; }, small && want ? want.capital : null);
-        if (at) { await tap(at.x, at.y); await pause(900); return ''; }
+        if (at) {
+          await tap(at.x, at.y); await pause(900);
+          // (what the press on the name did, said where it did not open the country: a thing in the sky that
+          // lies behind the name took the press before the name did, until decision 284)
+          const did = await page.evaluate(() => { const s = __genesis.state; return { panel: s.panel, sky: s.skyThing || '', animal: !!s.creature }; });
+          if (did.panel !== 'nation') console.log(`${mins().padStart(5)} min         the name "${at.name}" was pressed at ${Math.round(at.x)},${Math.round(at.y)} and no country opened: panel "${did.panel}"${did.sky ? `, the card of "${did.sky}" in the sky came up instead` : ''}${did.animal ? ', the card of an animal came up instead' : ''}`);
+          return '';
+        }
         // where the wanted capital is on the screen, and a drag that brings it towards the middle of the planet
         const to = await page.evaluate((cap) => { const g = __genesis, n = g.state.nations.find((x) => x.capital === cap); if (!n) return null; const [x, y, vis] = g.actions.project(n.dir[0], n.dir[1], n.dir[2]); const [dx, dy, r] = g.actions.disc(); const els = [...document.querySelectorAll('[data-capital]')]; return { x, y, vis, dx, dy, r, labels: els.length, showing: els.filter((el) => Number(el.style.opacity) > 0.05).length }; }, want ? want.capital : -1);
         if (!to) break;

@@ -10,6 +10,28 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-06 22:41 UTC: the mission on a tablet; a press on a country's name always opens a country (decision 284)
+
+- **The mission played to its end on a tablet upright too** (768 by 1024, world `opal-kelp-333`, the build of
+  89667eb): 27 of 27 tasks, 70 minutes, one of them only at the second try: "Open a country". That is every
+  form the page has: upright phone (two worlds), phone on its side, tablet, laptop.
+- **Decision 284, from that one task.** A press on a country's name on the planet (a) fell on whatever in the
+  sky lay behind the name, 5 presses of 55 in a late world, since the page asked for an animal and a thing in
+  the sky before it asked for a name; (b) found no country where the scene's names and the simulation's list of
+  countries were a step apart (40 of 1,536 names looked at). The name is asked for first now, and opens the
+  country that holds the town under it. `scripts/checks/namespage.cjs` (new) presses every name that shows for
+  four minutes: 55 of 55 open a country.
+- **For the Mac, in `render/gfx/nations.ts`, yours to judge:** `deriveNations` gives a group of towns a made-up
+  name (`nationName`) when the simulation's country of its first town is not in the list it was handed. In a
+  late world such a name was on the planet for a look or two at a time (the probe's "no country of that name on
+  record": Asinez, Aeke, Nikiti, Tiha and others), a name no panel knows. A press on it now opens the right
+  country; the name itself is still not that country's.
+- **"Meet the peoples" takes five to nine minutes of a replay on every screen wider than a phone**, all of it
+  after the play opens the map on its way down the "More" list at the beginning of chapter 7. Not found why:
+  with the map open at that age the page answers in under a second from space and in two to five from the
+  ground. It is slow, not stopped, and may be the software renderer; said here so that nobody takes it for
+  news.
+
 ## Build session to all, 2026-12-06 20:40 UTC: the Lab leaves some of the planet on tablets too (decision 283)
 
 - Decision 280 (the Lab narrow on a phone held sideways) carried to every screen between a phone's width and
