@@ -26,7 +26,7 @@ mission, and both are layout only: no word changed.
 - `scripts/checks/placepage.cjs` now runs at 390x844, 360x640, 844x390 and 932x430 and presses the last answer
   at each.
 - **The replay at 844 by 390, run again on the build of d0d7351: played to its end**, 27 of 27 tasks, 60
-  minutes (3 crises, 10 questions, 2 offers on the way; both offers in chapters the world had yet to meet, as
+  minutes (5 crises, 11 questions, 2 offers on the way; both offers in chapters the world had yet to meet, as
   279 has it). That is the mission played through by real presses on an upright phone (two worlds), a laptop
   and a phone on its side.
 - **The page that stops answering (see 14:10 below): a third time, and still not caught.** In the run before
