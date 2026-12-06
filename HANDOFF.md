@@ -10,6 +10,16 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-06 20:40 UTC: the Lab leaves some of the planet on tablets too (decision 283)
+
+- Decision 280 (the Lab narrow on a phone held sideways) carried to every screen between a phone's width and
+  about 1170 points: on a tablet upright the Lab at six hundred wide left a strip of planet sixty points wide to
+  place an experiment on. Its width now follows the screen (`.side.lab` in `ui.module.css`: six hundred where
+  that leaves 480 beside it, down to three hundred). Points of the planet free with an experiment chosen,
+  before and after: 229 and 1,970 at 768 by 1024; 208 and 1,181 at 1024 by 768; a laptop at 1280 as it was.
+- `PANEL_WIDTH.tools` in `ui/layout.ts` stays 600, the most the Lab is: the narration and the feed's card
+  keep clear of the widest it can be.
+
 ## Build session to all, 2026-12-06 20:20 UTC: a great event's card beside an open panel (decision 282)
 
 - Seen in the picture for decision 280: beside an open panel on a phone held sideways, the card of a great event

@@ -810,7 +810,10 @@ body { font-weight: 500; }
 
 /* ---- Experiments as tiles (owner: no list). A wider panel; each kind of change under its drawn mark; each change a
    chamfered tile with a survey code, its name in heavy caps and one line; the chosen one opened in full above. */
-.side.lab { width: min(600px, calc(100vw - var(--rail) - 40px)); }
+/* (six hundred wide where the screen has room for that beside the mission's column and some of the planet: an
+   experiment is placed by a press on the planet, and on a screen under some 1170 wide the Lab at its full width
+   left a strip of it or none, decisions 280 and 283) */
+.side.lab { width: min(600px, max(300px, calc(100vw - var(--rail) - 480px))); }
 .labLead { margin: 0 0 10px; font-size: 14px; color: var(--ink); }
 .labGroup { margin: 4px 0 14px; }
 .labGroupHead { display: flex; align-items: center; gap: 9px; margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid color-mix(in oklab, var(--accent) 30%, transparent); }
@@ -1156,11 +1159,6 @@ body { font-weight: 500; }
    reaches from the top of the screen to the bottom, and its first line was under the figures and its last under
    the line of time. (Under the cards that stop the game, which begin at 10.) */
 .rail:has(.menu) { z-index: 8; }
-/* The Lab on a wide screen that is short (a phone on its side). An experiment is chosen in the Lab and placed by a
-   press on the planet; there the Lab, six hundred wide, lay over the whole planet from the mission's card to the
-   tabs, and no experiment could be placed: the mission stopped at its second chapter (decision 280). It is as
-   narrow there as leaves the planet's near half between the mission's card and itself. */
-@media (min-width: 721px) and (max-height: 520px) { .side.lab { width: min(600px, max(300px, calc(100vw - var(--rail) - 480px))); } }
 /* The chosen change's card in the Lab holds its place at the head of the list only where the list's window is
    taller than the card. On a low screen (a phone on its side, a small phone) the card was taller than the window,
    and since it held its place its lower part, the answers to "what will happen", could not be scrolled to: no
