@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS, NUDGE_COST, unlockedGroups } from '../src/game/campaign';
-import { FIELDWORK, tasksLeft, type Seen } from '../src/game/fieldwork';
+import { FIELDWORK, tasksLeft, type Seen, type World } from '../src/game/fieldwork';
 import { TOOL_GROUPS } from '../src/ui/panels';
 
 const NOTHING: Seen = { panel: 'none', figure: '', whyType: '', tried: [], species: false, creature: false, sky: '', overlay: 'none' };
@@ -85,3 +85,51 @@ describe('the fieldwork', () => {
     expect(panels).toBeGreaterThanOrEqual(8);
   });
 });
+
+// A task whose subject is not in the world (decision 275). The whole mission replayed on a phone stopped at "Open a
+// country": the people had gone from 958 towns and 24 countries to 2 towns and no country in under six thousand years,
+// the task could not be done and fast time stayed locked behind it.
+describe('a task whose subject is not in the world', () => {
+  const EMPTY: World = { animals: false, kinds: 0, towns: 0, nations: 0, told: new Set() };
+  const FULL: World = { animals: true, kinds: 12, towns: 40, nations: 6, told: new Set(['speciation', 'extinction', 'mass-extinction', 'war']) };
+  const ids = (ch: string, done: string[], w?: World) => tasksLeft(ch, done, w).map((x) => x.id);
+
+  it('stands aside, and comes back with its subject', () => {
+    expect(ids('nations', ['nations-map', 'nations-war'], { ...FULL, nations: 0 })).toEqual([]);
+    expect(ids('nations', ['nations-map', 'nations-war'], FULL)).toEqual(['nations-one']);
+    expect(ids('nations', [], { ...FULL, told: new Set(['speciation']) })).toEqual(['nations-map', 'nations-one']);
+    expect(ids('city', [], { ...FULL, towns: 0 })).toEqual(['city-harvest']);
+    expect(ids('ashore', [], EMPTY)).toEqual(['ashore-tree']);
+    expect(ids('fires', [], { ...FULL, told: new Set() })).toEqual(['fires-animals', 'fires-ages']);
+    // (without a world given, every task not done: what the card lists)
+    expect(ids('nations', ['nations-map'])).toEqual(['nations-war', 'nations-one']);
+  });
+
+  it('is no task at all where the world has everything', () => {
+    for (const c of CHAPTERS) expect(ids(c.id, [], FULL), c.id).toEqual(FIELDWORK[c.id]!.map((x) => x.id));
+  });
+
+  it('is every task that is done on something the page shows only sometimes', () => {
+    // the figures of the top row that stand under a condition, and the lines of "More" that do
+    const sometimes = [...app.matchAll(/&& <Figure k="([a-z]+)"/g)].map((m) => m[1]!);
+    expect(sometimes).toContain('towns');
+    const lines = [...menus.matchAll(/\? \[item\('([a-z]+)'/g)].map((m) => m[1]!);
+    expect(lines).toContain('peoples');
+    for (const { t } of all) {
+      for (const k of sometimes) {
+        if (!t.check({ ...NOTHING, figure: k })) continue;
+        // (the Warming figure is shown whenever its task is the next one: decision 270)
+        if (k === 'warming') expect(app.includes('warmingAsked')).toBe(true);
+        else { expect(t.needs, t.id).toBeDefined(); expect(t.needs!(EMPTY), t.id).toBe(false); expect(t.needs!(FULL), t.id).toBe(true); }
+      }
+      for (const p of lines) if (t.check({ ...NOTHING, panel: p })) { expect(t.needs, t.id).toBeDefined(); expect(t.needs!(EMPTY), t.id).toBe(false); expect(t.needs!(FULL), t.id).toBe(true); }
+      // and every task that asks for an entry of a kind in the chronicle, or for a country
+      for (const ty of ['speciation', 'extinction', 'mass-extinction', 'war', 'civil-war', 'world-war']) {
+        if (!t.check({ ...NOTHING, whyType: ty }) || t.check({ ...NOTHING, whyType: 'no such kind' })) continue;
+        expect(t.needs, t.id).toBeDefined(); expect(t.needs!(EMPTY), t.id).toBe(false); expect(t.needs!({ ...EMPTY, told: new Set([ty]) }), `${t.id}: ${ty}`).toBe(true);
+      }
+      if (t.check({ ...NOTHING, panel: 'nation' })) { expect(t.needs!(EMPTY), t.id).toBe(false); expect(t.needs!({ ...EMPTY, nations: 1 }), t.id).toBe(true); }
+    }
+  });
+});
+

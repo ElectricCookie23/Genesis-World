@@ -32,7 +32,7 @@ import { newFires } from './game/fires';
 import { shareLink } from './game/share';
 import type { SlotInfo, UIState } from './ui/store';
 import { GOALS, emptyRecord, evaluateGoals, type GoalRecord } from './game/goals';
-import { FIELDWORK, TASK_REWARD, tasksLeft, type Seen } from './game/fieldwork';
+import { FIELDWORK, TASK_REWARD, tasksLeft, type Seen, type World } from './game/fieldwork';
 import { begunAgain, CHAPTERS, CRISES, DISCOVERIES, EARN, INSTRUMENTS, QUESTIONS, REQUESTS, STUCK_HELP, chapterProgress, crisisFrom, insightFromEvents, newCampaign, nextQuestion, nudgePrice, paperPrice, rankOf, scoreOf, starsFor, topUpRequests, upgradeCampaign, type CampaignRecord, type Looking, NUDGE_COST } from './game/campaign';
 import { SCIENCE } from './ui/learn';
 import { planFilm, shotAt, type Shot } from './game/film';
@@ -164,6 +164,8 @@ async function boot(): Promise<void> {
 
   /** In Game mode, the fast speeds wait for the chapter's fieldwork (src/game/fieldwork.ts); set by the campaign below. */
   let fastLocked = (): boolean => false;
+  /** The kinds of event the chronicle has an entry of: what a task "find a war in the chronicle" can be done with. */
+  const toldKinds = new Set<string>();
   const setSpeed = (index: number) => {
     let i = Math.max(0, Math.min(SPEEDS.length - 1, index));
     if (i > HISTORY_SPEED && fastLocked()) {
@@ -399,7 +401,21 @@ async function boot(): Promise<void> {
   const hold = () => { if (campHeld < 0 && state.speedIndex > 0) { campHeld = state.speedIndex; setSpeed(0); } };
   const release = () => { if (campHeld > 0 && state.speedIndex === 0) setSpeed(campHeld); campHeld = -1; };
   const goalMap = () => new Map(state.goals.map((g) => [g.goal.id, g.result]));
-  const fieldLeft = () => camp.chapter < CHAPTERS.length ? tasksLeft(CHAPTERS[camp.chapter]!.id, camp.tasks ?? []) : [];
+  // (the tasks that can be done in the world as it is: one whose subject is gone stands aside, decision 275)
+  const worldNow = (): World => ({ animals: state.stats?.stage === 'animals', kinds: state.species.size, towns: state.stats?.settlements ?? 0, nations: state.nations.length, told: toldKinds });
+  // (and only once what it needs has been missing for a quarter of a minute: a page just opened has its mission
+  // before it has its countries, and a chapter with its objective reached would close without the task)
+  const ASIDE_AFTER = 15000, missingSince = new Map<string, number>();
+  const fieldLeft = () => {
+    if (camp.chapter >= CHAPTERS.length) return [];
+    const w = worldNow(), now = performance.now();
+    return tasksLeft(CHAPTERS[camp.chapter]!.id, camp.tasks ?? []).filter((x) => {
+      if (!x.needs || x.needs(w)) { missingSince.delete(x.id); return true; }
+      if (!missingSince.has(x.id)) missingSince.set(x.id, now);
+      return now - missingSince.get(x.id)! < ASIDE_AFTER;
+    });
+  };
+  const fieldAside = (): string[] => { if (camp.chapter >= CHAPTERS.length) return []; const open = new Set(fieldLeft().map((x) => x.id)); return tasksLeft(CHAPTERS[camp.chapter]!.id, camp.tasks ?? []).filter((x) => !open.has(x.id)).map((x) => x.id); };
   fastLocked = () => state.mode === 'play' && !camp.failed && fieldLeft().length > 0;
   const showCamp = (extra: Partial<CampaignView> = {}) => {
     const ch = CHAPTERS[Math.min(camp.chapter, CHAPTERS.length - 1)]!;
@@ -410,7 +426,7 @@ async function boot(): Promise<void> {
       chapter: camp.chapter, insight: camp.insight, earned: camp.earned, stars: [...camp.stars], progress: camp.chapter >= CHAPTERS.length || banked ? 1 : p.progress, note: banked ? 'already reached: the world got here first' : p.note,
       minHealth: camp.minHealth, studiedHere: camp.studiedHere, failed: camp.failed, briefed: camp.briefed, lastStars: state.campaign?.lastStars ?? 0, lastReward: state.campaign?.lastReward ?? 0,
       lastHealthy: state.campaign?.lastHealthy, lastStudied: state.campaign?.lastStudied, instruments: [...(camp.instruments ?? [])], requests: [...(camp.requests ?? [])], requestsDone: camp.requestsDone?.length ?? 0,
-      tasksDone: [...(camp.tasks ?? [])], locked: fastLocked(),
+      tasksDone: [...(camp.tasks ?? [])], tasksAside: fieldAside(), locked: fastLocked(),
       right: camp.right ?? 0, asked: camp.asked?.length ?? 0, discount: camp.discount ?? '', score, best: Math.max(camp.best ?? 0, score), rank: rankOf(score), banked: [...(camp.banked ?? [])], papers: [...(camp.papers ?? [])], paperPrice: paperPrice(camp), seedbankUsed: !!camp.seedbankUsed, found: [...(camp.found ?? [])], times: [...(camp.times ?? [])], bestTimes: bestTimes(), lastTime: state.campaign?.lastTime, lastBest: state.campaign?.lastBest, ...extra,
     } });
   };
@@ -1833,6 +1849,7 @@ async function boot(): Promise<void> {
   const resetHistory = () => {
     state.events = [];
     state.chronicle = [];
+    toldKinds.clear();
     state.hiddenIds = [];
     state.revealed = [];
     state.species = new Map();
@@ -1852,7 +1869,7 @@ async function boot(): Promise<void> {
         const cause = state.events[c];
         if (cause && !cause.effects.includes(ev.id)) cause.effects.push(ev.id);
       }
-      if (ev.importance >= 1 && ev.id > 0) state.chronicle.push(ev.id);
+      if (ev.importance >= 1 && ev.id > 0) { state.chronicle.push(ev.id); toldKinds.add(ev.type); }
       // what was kept secret, and what has since come out (system E39)
       if (ev.hidden) state.hiddenIds.push(ev.id);
       if (ev.type === 'secret-revealed' && ev.data) state.revealed.push(Number(ev.data.secret));
@@ -2177,6 +2194,7 @@ async function boot(): Promise<void> {
         state.events = state.events.slice(0, n);
         for (const e of state.events) if (e && e.effects.some((x) => x >= n)) e.effects = e.effects.filter((x) => x < n);
         state.chronicle = state.chronicle.filter((id) => id < n);
+        toldKinds.clear(); for (const id of state.chronicle) { const e = state.events[id]; if (e) toldKinds.add(e.type); }
         state.hiddenIds = state.hiddenIds.filter((id) => id < n);
         state.revealed = state.revealed.filter((id) => id < n);
         state.species = new Map();

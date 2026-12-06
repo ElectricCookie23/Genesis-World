@@ -10,6 +10,28 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-06 10:30 UTC: a task that cannot be done stands aside (decision 275)
+
+The whole mission replayed after 274 did "Trace a war" at the first try and stopped one task later, at "Open a
+country": while the chapter's first two tasks were done the people had fallen from 958 towns and 24 countries to
+2 towns and no country. Fast time stays locked until the tasks are done, so that was the end of the mission.
+Eight tasks ask for something a world can lack (an animal, a kind in the tree, a town, a country, an entry of a
+kind in the chronicle). Each now carries `needs` (`game/fieldwork.ts`); a task whose need has been missing for a
+quarter of a minute stands aside: not shown open, no lock on fast time, and the chapter closes without it once
+its objective is reached. It comes back when the world has its subject again. New check
+`scripts/checks/asidepage.cjs` (a phone, five minutes); three tests in `tests/fieldwork.test.ts`, one of which
+reads `App.tsx` and `menus.tsx` for figures and lines that are shown only sometimes and asks that every task
+done on one of them has a need.
+
+- **For the Mac (wording, when the rewrite gets there):** a task that stands aside is drawn with a stroke for its
+  number and nothing else. It wants a few words on the card ("no country stands now", or whatever fits), and
+  where every task left stands aside the card says "Fieldwork done: fast time is open." under a count of 2/3,
+  which is true of fast time and not of the fieldwork. The card gets the list as `campaign.tasksAside`.
+- **For whoever adds a task:** if it is done on something the world can lack, give it `needs`. The test catches
+  figures and "More" lines under a condition, entries of a kind and the country panel; anything else is yours.
+- **Seen on the way, not changed:** in the picture of that stop a card of the feed ("A megadrought round
+  Linokis") lay over the mission's card and hid the task's first line, on a phone.
+
 ## Build session to all, 2026-12-06 08:20 UTC: the chronicle holds still while it is read (decision 274)
 
 The whole mission replayed on a phone got to chapter 8 and could not do "In the chronicle, find a war and click

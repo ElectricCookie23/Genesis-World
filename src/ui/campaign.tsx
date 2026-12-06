@@ -31,7 +31,7 @@ export function CampaignHud() {
       <b>{finished ? 'The mission report' : ch.title}</b>
       <span class={css.goalMeter}><i style={{ width: `${Math.round(c.progress * 100)}%` }} /></span>
       <span class={css.sub}>{finished ? `${c.stars.reduce((a, b) => a + (b ?? 0), 0)} stars of ${CHAPTERS.length * 3}` : c.note || ch.objective}</span>
-      {!finished && <Fieldwork chapter={ch.id} done={c.tasksDone ?? []} objectiveMet={c.progress >= 1} />}
+      {!finished && <Fieldwork chapter={ch.id} done={c.tasksDone ?? []} aside={c.tasksAside ?? []} objectiveMet={c.progress >= 1} />}
       {!finished && !s.stats?.history && !c.locked && (
         <button class={css.campSkip} disabled={s.stats?.skipTo != null} onClick={(e) => { e.stopPropagation(); actions.campaignSkip(); }} onKeyDown={(e) => e.stopPropagation()} title="Run time forward until this chapter's objective is met">
           {s.stats?.skipTo != null ? 'skipping ahead…' : 'Skip ahead to the objective'}
@@ -49,9 +49,11 @@ export function CampaignHud() {
 }
 
 /** The chapter's three field tasks: the one in hand opened (how, why it matters, and Show me), the rest as lines. */
-function Fieldwork({ chapter, done, objectiveMet }: { chapter: string; done: string[]; objectiveMet: boolean }) {
+function Fieldwork({ chapter, done, aside, objectiveMet }: { chapter: string; done: string[]; aside: string[]; objectiveMet: boolean }) {
   const tasks = FIELDWORK[chapter] ?? [];
-  const next = tasks.find((t) => !done.includes(t.id));
+  // (a task whose subject is not in the world stands aside, with a stroke for its number: the next one that can be
+  // done is the one shown open, and with none left fast time is open; decision 275)
+  const next = tasks.find((t) => !done.includes(t.id) && !aside.includes(t.id));
   const stop = (e: Event) => e.stopPropagation();
   return (
     <div class={css.field} onClick={stop} onKeyDown={stop}>
@@ -60,8 +62,8 @@ function Fieldwork({ chapter, done, objectiveMet }: { chapter: string; done: str
         {tasks.map((t, i) => {
           const isDone = done.includes(t.id), isNext = t === next;
           return (
-            <li key={t.id} class={isDone ? css.fieldDone : isNext ? css.fieldNext : css.fieldLater}>
-              <span class={css.fieldNo}>{isDone ? '✓' : String(i + 1).padStart(2, '0')}</span>
+            <li key={t.id} class={isDone ? css.fieldDone : isNext ? css.fieldNext : css.fieldLater} data-aside={!isDone && aside.includes(t.id) ? '' : undefined} style={!isDone && aside.includes(t.id) ? { opacity: 0.45 } : undefined}>
+              <span class={css.fieldNo}>{isDone ? '✓' : aside.includes(t.id) ? '–' : String(i + 1).padStart(2, '0')}</span>
               <div>
                 <b>{t.title}</b>
                 {isNext && <>

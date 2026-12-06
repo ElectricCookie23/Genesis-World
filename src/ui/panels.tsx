@@ -135,10 +135,12 @@ export function Chronicle() {
   // (and a row once made is kept, all but the newest 160, whose dates may still change as their countries come
   // in: a record read all the way back is ten thousand rows and more, and making them all again each time the
   // list took new entries held the page for three seconds in every two and a half, measured 2026-12-06)
-  const kept = useRef<{ sig: string; rows: Map<string, VNode> }>({ sig: '', rows: new Map() });
+  // (a world begun again or taken back in time gives its entries' numbers out anew: nothing is kept across that,
+  // which shows as another list, the page's record being added to in place otherwise)
+  const kept = useRef<{ sig: string; of: number[]; rows: Map<string, VNode> }>({ sig: '', of: s.chronicle, rows: new Map() });
   const rows = useMemo(() => {
     const sig = `${s.revealed.length}|${s.truth}`;
-    if (kept.current.sig !== sig || kept.current.rows.size > ids.length + 4000) kept.current = { sig, rows: new Map() };
+    if (kept.current.sig !== sig || kept.current.of !== s.chronicle || kept.current.rows.size > ids.length + 4000) kept.current = { sig, of: s.chronicle, rows: new Map() };
     const made = kept.current.rows;
     let lastChapter = '';
     return ids.map((id, i) => {

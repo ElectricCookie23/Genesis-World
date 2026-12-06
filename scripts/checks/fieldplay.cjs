@@ -64,7 +64,7 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
   const t0 = Date.now(), mins = () => ((Date.now() - t0) / 60000).toFixed(1);
   const S = () => page.evaluate(() => {
     const g = __genesis, s = g.state, c = s.campaign, st = s.stats;
-    return { card: s.campaignCard, quiz: !!s.quiz, crisis: s.crisis ? s.crisis.title : '', stuck: !!s.stuck, ch: c ? c.chapter : -1, done: c ? [...(c.tasksDone || [])] : [], locked: c ? !!c.locked : false, insight: c ? Math.round(c.insight) : 0, progress: c ? c.progress : 0, note: c ? c.note : '', year: st ? Math.round(st.simYear) : 0, stage: st ? st.stage : '', skip: st ? st.skipTo ?? null : null, history: st ? !!st.history : false, towns: st ? st.settlements : 0, nations: s.nations.length, species: s.species.size, speed: s.speedIndex, chapters: g.bank.CHAPTERS.map((x) => x.id) };
+    return { card: s.campaignCard, quiz: !!s.quiz, crisis: s.crisis ? s.crisis.title : '', stuck: !!s.stuck, ch: c ? c.chapter : -1, done: c ? [...(c.tasksDone || [])] : [], aside: c ? [...(c.tasksAside || [])] : [], locked: c ? !!c.locked : false, insight: c ? Math.round(c.insight) : 0, progress: c ? c.progress : 0, note: c ? c.note : '', year: st ? Math.round(st.simYear) : 0, stage: st ? st.stage : '', skip: st ? st.skipTo ?? null : null, history: st ? !!st.history : false, towns: st ? st.settlements : 0, nations: s.nations.length, species: s.species.size, speed: s.speedIndex, chapters: g.bank.CHAPTERS.map((x) => x.id) };
   });
   // One card of the mission answered as a player in no hurry would: the cheapest answer to a crisis, the right one
   // to a question, no to an offer.
@@ -376,7 +376,7 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
     return 'this play does not know how the task is done';
   };
 
-  let lastCh = -1, verdict = '', tasksDone = 0, waited = 0, skipAt = 0;
+  let lastCh = -1, verdict = '', tasksDone = 0, waited = 0, skipAt = 0; const stoodAside = new Set();
   for (;;) {
     if (Date.now() - t0 > LIMIT) { verdict = `THE TIME ALLOWED RAN OUT (${mins()} minutes)`; break; }
     const end = await settle();
@@ -385,7 +385,11 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
     if (end === 'end' || s.ch >= s.chapters.length) { verdict = 'THE MISSION WAS PLAYED TO ITS END'; await shot('end'); break; }
     if (s.ch !== lastCh) { lastCh = s.ch; chNow = s.ch; skipAt = 0; console.log(`${mins().padStart(5)} min  chapter ${s.ch + 1} "${s.chapters[s.ch]}" begins: year ${s.year.toLocaleString('en')}, the world at "${s.stage}", ${s.species} species, ${s.towns} towns, ${s.nations} nations, Insight ${s.insight}`); await shot(`ch${s.ch + 1}`); }
     const chId = s.chapters[s.ch];
-    const left = await page.evaluate(({ chId, done }) => __genesis.bank.FIELDWORK[chId].filter((t) => !done.includes(t.id)).map((t) => ({ id: t.id, title: t.title, how: t.how })), { chId, done: s.done });
+    // (a task whose subject is not in the world stands aside, decision 275: the game does not ask for it, and
+    // neither does this play; said once for each)
+    const all = await page.evaluate(({ chId, done }) => __genesis.bank.FIELDWORK[chId].filter((t) => !done.includes(t.id)).map((t) => ({ id: t.id, title: t.title, how: t.how })), { chId, done: s.done });
+    for (const t of all) if (s.aside.includes(t.id) && !stoodAside.has(t.id)) { stoodAside.add(t.id); console.log(`${mins().padStart(5)} min     "${t.title}" stands aside: what it asks for is not in the world (${s.stage}, ${await page.evaluate(() => { const st = __genesis.state.stats || {}; return `${st.settlements || 0} towns, ${__genesis.state.nations.length} countries`; })})`); }
+    const left = all.filter((t) => !s.aside.includes(t.id));
     if (left.length) {
       const t = left[0], began = Date.now(); let why = '', tries = 0, firstWhy = '', interrupted = 0;
       for (;;) {
@@ -398,6 +402,7 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
         // (a question, a crisis or an alert that came up in the middle of it is the game's right, and not the
         // task's fault: it is answered and the task is tried again at once)
         const mid = await S();
+        if (mid.aside.includes(t.id)) { why = 'ASIDE'; break; }
         if ((mid.card || mid.quiz || mid.crisis || mid.stuck || await page.evaluate(() => !!__genesis.state.catastrophe || !!__genesis.state.visit)) && interrupted < 14) { interrupted++; tries--; continue; }
         if (!why) why = 'everything it asks for was pressed, and the task was not ticked';
         if (!firstWhy) { firstWhy = why; await shot(`cannot-${t.id}`); }
@@ -407,6 +412,7 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
         for (let k = 0; k < 5; k++) { await pause(4000); if (await settle()) break; }
       }
       const s2 = await S();
+      if (why === 'ASIDE') { console.log(`${mins().padStart(5)} min     "${t.title}": what it asks for left the world while it was tried (${tries} tries); it stands aside`); await tidy(); continue; }
       if (!why) { tasksDone++; console.log(`${mins().padStart(5)} min     "${t.title}": done${interrupted > 2 ? ` (begun again ${interrupted} times for a card that came up)` : ''}${tries > 1 ? ` at try ${tries}, after ${((Date.now() - began) / 60000).toFixed(1)} minutes and ${(s2.year - s.year).toLocaleString('en')} years of waiting. AT FIRST: ${firstWhy}` : ''}`); if (tries > 1) waited++; }
       else { console.log(`${mins().padStart(5)} min     "${t.title}" CANNOT BE DONE (${tries} tries over ${((Date.now() - began) / 60000).toFixed(1)} minutes, ${(s2.year - s.year).toLocaleString('en')} years): ${why}\n               its line says: ${t.how}`); verdict = `THE MISSION STOPS AT CHAPTER ${s.ch + 1}, "${t.title}"`; await shot(`stops-${t.id}`); break; }
       await tidy();
@@ -424,6 +430,7 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
   if (visits) console.log(`   (${visits} ship${visits > 1 ? 's' : ''} from another world asked what to do, and the people kept still)`);
   if (alerts) console.log(`   (${alerts} mass extinction${alerts > 1 ? 's' : ''} stopped the world on the way and were let happen)`);
   { const lines = Object.keys(tally).sort((a, b) => a - b).map((k) => `chapter ${Number(k) + 1}: ${Object.entries(tally[k]).filter(([n]) => n !== 'brief' && n !== 'done' && n !== 'closed').map(([n, v]) => `${v} ${n}`).join(', ')}`).filter((l) => !/: $/.test(l)); if (lines.length) console.log(`   cards answered on the way (beyond the briefings): ${lines.join('; ')}`); }
+  if (stoodAside.size) console.log(`   (${stoodAside.size} task${stoodAside.size > 1 ? 's' : ''} stood aside for a time or for good, what they ask for not being in the world: ${[...stoodAside].join(', ')})`);
   for (const w of byAnotherWay) console.log(`   NOT BY THE WAY ITS LINE NAMES: ${w}`);
   if (putAway) console.log(`   (a panel lay on the thing to press next ${putAway} times, most often the reply to a crisis answered with a closer look, and was put away by its cross: ${Object.entries(putAwayWhat).map(([k, v]) => `"${k}" ${v}`).join(', ')})`);
   if (pagedBack) console.log(`   (the chronicle's "More" was pressed ${pagedBack} times to find an entry of the kind a task asked for)`);
