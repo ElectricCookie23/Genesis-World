@@ -26,11 +26,11 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
   late world such a name was on the planet for a look or two at a time (the probe's "no country of that name on
   record": Asinez, Aeke, Nikiti, Tiha and others), a name no panel knows. A press on it now opens the right
   country; the name itself is still not that country's.
-- **"Meet the peoples" takes five to nine minutes of a replay on every screen wider than a phone**, all of it
-  after the play opens the map on its way down the "More" list at the beginning of chapter 7. Not found why:
-  with the map open at that age the page answers in under a second from space and in two to five from the
-  ground. It is slow, not stopped, and may be the software renderer; said here so that nobody takes it for
-  news.
+- **"Meet the peoples" takes five to nine minutes of a replay on every screen wider than a phone.** That is
+  the play check and not the page: it does not know the line's name, walks down the "More" list a line at a
+  time (the map opens on the way), and every line it looks at costs it several answers of a page that draws a
+  frame in two seconds here. With the map open at that age the page itself answers in under a second from
+  space and in two to five from the ground. Said here so that nobody takes the minutes for a finding.
 
 ## Build session to all, 2026-12-06 20:40 UTC: the Lab leaves some of the planet on tablets too (decision 283)
 
