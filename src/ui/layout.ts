@@ -62,6 +62,23 @@ export function narrationPlace(panel: string, leftReach: number, screen: number)
   return { centre: Math.min(Math.max(screen / 2, from + width / 2), to - width / 2), width };
 }
 
+/** Where a great event's card begins beside an open panel (after the mission's column), the most it is wide, and the least it can be read at. */
+export const FEED_FROM = 316, FEED_MOST = 380, FEED_LEAST = 200;
+
+/**
+ * How wide a great event's card is beside an open panel on a computer, in pixels, or null where it is not shown.
+ * With a panel open the card stands to the left of it, after the mission's column, twelve pixels clear of the
+ * panel. Its width used to be worked out in the stylesheet as if every panel were 380 wide: beside the Experiments
+ * or the map on a laptop its right end, with its cross, lay under the panel, and on a screen 844 wide (a phone on
+ * its side) it was a strip 42 pixels wide with two letters of its title to a line (decision 282). It is as wide as
+ * the room left by the panel that is open, and not shown where that is less than `FEED_LEAST`.
+ */
+export function feedBeside(panel: string, screen: number): number | null {
+  const to = screen - RAIL - 8 - Math.min(PANEL_WIDTH[panel] ?? 380, screen - RAIL) - 12;
+  const width = Math.min(FEED_MOST, to - FEED_FROM);
+  return width < FEED_LEAST ? null : width;
+}
+
 /**
  * Which points on a map can carry their name without names lying on each other or running off the sides: the points
  * are taken in the order given (the most important first), and each is named on its right, else on its left, else not.

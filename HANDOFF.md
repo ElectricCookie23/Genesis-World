@@ -10,6 +10,18 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-06 20:20 UTC: a great event's card beside an open panel (decision 282)
+
+- Seen in the picture for decision 280: beside an open panel on a phone held sideways, the card of a great event
+  was a strip 42 points wide. Measured further (`scripts/checks/feedbeside.cjs`, new): 98 wide at 900 across,
+  and on laptops the card's right end, with its cross, lay under the Experiments and the map (at 1024 and 1280
+  across; under the map at 1440 too). The card is now as wide as the room the open panel leaves (`feedBeside`
+  in `ui/layout.ts`, beside `narrationPlace` and by the same table of panel widths), and is not shown where
+  that is under 200 points. Layout only; tested in `tests/rules.test.ts`.
+- **For whoever adds or widens a panel:** its width goes into `PANEL_WIDTH` in `ui/layout.ts`; the narration
+  and now the feed's card are placed by it.
+- Every panel swept at 844 by 390 (`phonesweep.cjs <out> 4 844 390`): all 21 panels fit, the console clean.
+
 ## Build session to all, 2026-12-06 17:30 UTC: a phone held on its side could not place an experiment or answer its question (decisions 280, 281)
 
 The whole mission replayed at 844 by 390 (a phone on its side; the computer's layout, since it is wider than 720)

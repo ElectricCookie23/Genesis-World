@@ -12,6 +12,7 @@ import { FIGURE_HELP, SCIENCE, eventScience } from './learn';
 import { Gloss } from './glossary';
 import { Icon, type IconName } from './icons';
 import { ColourKey } from './system';
+import { feedBeside } from './layout';
 import { worldRecipe } from '../shared/recipe';
 import css from './ui.module.css';
 
@@ -114,7 +115,14 @@ export function EventFeed() {
   // down to the clock, or to an open sheet, is small, and not at all where there is no room for the short form.
   // (and not while an experiment is chosen and waits to be placed: what is left of the planet is for the finger)
   if (s.mobile && s.tool) return null;
-  let place: { top: string } | undefined, short = false;
+  let place: { top?: string; width?: string } | undefined, short = false;
+  // (on a computer, beside an open panel: as wide as the room that panel leaves, and not shown where a card could
+  // not be read in it, `feedBeside`)
+  if (!s.mobile && left) {
+    const width = feedBeside(s.panel, typeof window !== 'undefined' ? window.innerWidth : 1600);
+    if (width === null) return null;
+    place = { width: `${width}px` };
+  }
   if (s.mobile && typeof window !== 'undefined') {
     const rect = (c: string | undefined) => (c ? [...document.querySelectorAll(`.${c}`)].map((el) => el.getBoundingClientRect()).filter((r) => r.height > 2) : []);
     // the foot of the column at the top left as it is on the screen now, and the head of whatever stands below:

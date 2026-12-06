@@ -9,7 +9,7 @@ import { FIRE_NEWS_YEARS, newFires } from '../src/game/fires';
 import { years, yearsAgo } from '../src/ui/words';
 import { shareLink } from '../src/game/share';
 import { fadeNotice, newest, state, update } from '../src/ui/store';
-import { LEFT_REACH, NARRATION_LEAST, PANEL_WIDTH, RAIL, hueOf, placeNames, narrationPlace, narrationWidth } from '../src/ui/layout';
+import { FEED_FROM, FEED_LEAST, FEED_MOST, LEFT_REACH, NARRATION_LEAST, PANEL_WIDTH, RAIL, feedBeside, hueOf, placeNames, narrationPlace, narrationWidth } from '../src/ui/layout';
 
 describe('meat-eating plants (feature 129)', () => {
   const genes = (over: Partial<Record<number, number>>): Float32Array => { const g = new Float32Array(PLANT_GENES).fill(0.3); for (const [k, v] of Object.entries(over)) g[Number(k)] = v!; return g; };
@@ -79,6 +79,28 @@ describe('the narration and what else is on the screen', () => {
     const a = { x: 50, y: 50, name: 'aaaaaaaaaa' }, b = { x: 60, y: 52, name: 'bbbb' }, c = { x: 195, y: 90, name: 'cccccccccc' }, d = { x: 55, y: 51, name: 'dddddddddd' };
     const at = placeNames([a, b, c, d], 200, 6, 11);
     expect([at.get(a), at.get(b), at.get(c), at.get(d)]).toEqual(['start', 'end', 'end', undefined]);
+  });
+  it('a great event\'s card beside a panel ends clear of that panel, whichever it is, and is never a strip', () => {
+    let shown = 0, left = 0, narrowed = 0;
+    for (const w of [760, 844, 900, 1024, 1180, 1280, 1440, 1920, 2560]) for (const p of PANELS) {
+      if (p === 'none') continue;
+      const width = feedBeside(p, w);
+      if (width === null) { left++; continue; }
+      shown++;
+      if (width < FEED_MOST) narrowed++;
+      expect(width, `${p} ${w}`).toBeGreaterThanOrEqual(FEED_LEAST);
+      expect(width).toBeLessThanOrEqual(FEED_MOST);
+      // (the panel stands eight pixels in from the rail)
+      expect(FEED_FROM + width, `${p} ${w} right`).toBeLessThanOrEqual(w - RAIL - 8 - wide(p, w) - 12 + 1e-9);
+    }
+    expect(shown).toBeGreaterThan(0); expect(left).toBeGreaterThan(0); expect(narrowed).toBeGreaterThan(0);
+    // a phone on its side and a small tablet: no room beside any panel (it was a strip 42 and 98 pixels wide)
+    for (const p of PANELS) if (p !== 'none') { expect(feedBeside(p, 844)).toBeNull(); expect(feedBeside(p, 900)).toBeNull(); }
+    // a laptop: whole beside an ordinary panel, narrower beside the Experiments (its end and its cross lay under them)
+    expect(feedBeside('chronicle', 1280)).toBe(380);
+    expect(feedBeside('tools', 1280)).toBe(1280 - RAIL - 8 - 600 - 12 - FEED_FROM);
+    expect(feedBeside('map', 1280)).toBeNull();
+    expect(feedBeside('map', 1440)).toBe(1440 - RAIL - 8 - 720 - 12 - FEED_FROM);
   });
   it('with nothing open it is in the middle at its full width, on any screen', () => {
     for (const w of [390, 844, 1280, 1920, 2560]) expect(narrationPlace('none', 0, w)).toEqual({ centre: w / 2, width: narrationWidth(w) });
