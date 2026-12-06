@@ -449,6 +449,9 @@
 @keyframes feedInTop { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .feedCard { animation: none; } }
 @media (max-width: 720px) { .feed, .feedLeft { left: 12px; right: 12px; width: auto; transform: none; top: calc(var(--strip) + 12px); bottom: auto; } .feedCard p { -webkit-line-clamp: 2; } }
+/* (on a phone, under a tall card at the top left: the kind, the title and one line; modes.tsx sets where) */
+.feedShort .feedCard p { -webkit-line-clamp: 1; }
+.feedShort .feedCard .learn { display: none; }
 
 /* ---- after an experiment: what was done, what to expect, and how the world is answering */
 .trial { position: absolute; left: 12px; top: calc(var(--top-bottom, 164px) + 8px); width: min(340px, calc(100vw - 32px)); max-height: calc(100vh - var(--top-bottom, 164px) - var(--clock) - 40px); display: flex; flex-direction: column; z-index: 3; animation: feedInLeft 0.5s ease both; }

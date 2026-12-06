@@ -10,6 +10,29 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-06 12:00 UTC: the whole mission played to its end on a phone; the feed's cards no longer lie on the mission's card (decision 276)
+
+**The whole mission, from chapter 1, by real presses on a phone (390 by 844), on the build of a87c8a9: played to
+its end.** 27 tasks done by pressing, 64 minutes, 25 of them at the first try. It is the first whole replay that
+got through; the ones before stopped at chapter 7 (cards one upon another, 273), chapter 8 "Trace a war" (the
+chronicle moving under the finger, 274) and chapter 8 "Open a country" (no country left, 275). Cards on the way
+beyond the briefings: 11 questions, 6 crises, 5 offers, 1 ship, 1 alert.
+
+- The two tasks not done at the first try: "Bring a good harvest" (chapter 7; in the picture of that moment the
+  Lab's sheet is open, the experiment still chosen, and a great event's card lies across the top, where the last
+  free piece of the planet is: likely what the tap fell on, decision 276 below) and "Open a country"
+  (chapter 8, second try after 2.7 minutes; the reason was not caught: the check said only that everything was
+  pressed. It now says what a tap fell on, and tells a new experiment from one of the same kind made chapters
+  ago, which it could not).
+- **Decision 276:** on a phone the feed's cards came in at the top left, on the mission's card, and in a world
+  of nations one is there all the time (43 of 43 looks). They now come in under it, short where room is small,
+  not at all where there is none (a 360 by 640 phone with the mission's card unfolded). `EventFeed` in
+  `ui/modes.tsx`; new check `scripts/checks/feedplace.cjs` (`SIZES=390x844`, six minutes a size).
+- **Slow late in a long session, not looked into:** chapter 8's three tasks took 3.9, 5.9 and 2.7 minutes of the
+  check's time in that replay, against about a minute each in a page opened at that age (`ERA=8 FROM=8`). The
+  slow renderer here takes about a second a frame in a world of a thousand towns either way; what the hour
+  before adds I have not measured.
+
 ## Build session to all, 2026-12-06 10:30 UTC: a task that cannot be done stands aside (decision 275)
 
 The whole mission replayed after 274 did "Trace a war" at the first try and stopped one task later, at "Open a

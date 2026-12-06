@@ -107,8 +107,26 @@ export function EventFeed() {
   const s = useStore();
   if (!s.feed.length) return null;
   const left = s.panel !== 'none';
+  // On a phone the cards came in at the top left, where the mission's card is: each stays twenty seconds, a world
+  // of nations has a great event more often than that, and the task to do next lay under one most of the time
+  // (seen in the pictures of the whole mission replayed, 2026-12-06). There they now come in under whatever stands
+  // at the top left (the foot of that column, as it stands on the screen), in their short form where the room
+  // down to the clock, or to an open sheet, is small, and not at all where there is no room for the short form.
+  let place: { top: string } | undefined, short = false;
+  if (s.mobile && typeof window !== 'undefined') {
+    const rect = (c: string | undefined) => (c ? [...document.querySelectorAll(`.${c}`)].map((el) => el.getBoundingClientRect()).filter((r) => r.height > 2) : []);
+    // the foot of the column at the top left as it is on the screen now, and the head of whatever stands below:
+    // the clock, an experiment's card, or a sheet (sheets are of different heights)
+    const foot = s.uiHidden ? 0 : Math.max(0, ...rect(css.leftCol).map((r) => r.bottom));
+    const top = Math.max(100, foot + 8);
+    const floor = Math.min(window.innerHeight - 50 - 104, ...[css.side, css.card, css.short, css.trial].flatMap(rect).map((r) => r.top));
+    const room = floor - top - 8;
+    if (room < 96) return null;
+    short = room < 215;
+    place = { top: `${top}px` };
+  }
   return (
-    <div class={`${css.feed} ${left ? css.feedLeft : ''}`} aria-label="Great events">
+    <div class={`${css.feed} ${left ? css.feedLeft : ''} ${short ? css.feedShort : ''}`} style={place} aria-label="Great events">
       {s.feed.slice(0, left || s.mobile ? 1 : 4).map((f, i) => (
         <div class={`${css.panel} ${css.feedCard} ${f.kind === 'age' ? css.feedAge : ''} ${(s.events[f.eventId]?.type ?? '').startsWith('climate-') ? css.feedClimate : ''}`} key={f.key}>
           <div class={css.feedKick}>{f.kind === 'age' ? 'A new age' : (s.events[f.eventId]?.type ?? '').startsWith('climate-') ? 'Climate' : 'Great event'} · {formatYear(f.year).toLowerCase()}</div>

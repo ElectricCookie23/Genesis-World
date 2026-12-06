@@ -348,9 +348,13 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
         }
         const at = await planetPoint('pick');
         if (!at) return `with the Lab open no part of the planet is left to tap`;
-        await tap(at.x, at.y); await pause(900);
-        const used = await page.evaluate((id) => __genesis.state.trials.some((x) => x.tool === id), tool.id);
-        return used ? '' : `a tap on the planet with "${tool.name}" chosen made no experiment (Insight ${(await S()).insight}, it costs ${tool.cost})`;
+        // (an experiment made by this press, not one of the same kind made chapters ago: the page keeps the last four)
+        const had = await page.evaluate(() => __genesis.state.trials.map((x) => x.key));
+        const under = await page.evaluate(({ x, y }) => { const el = document.elementFromPoint(x, y); if (!el || el.tagName === 'CANVAS') return ''; let box = el; const cls = (n) => String(n.className && n.className.baseVal !== undefined ? n.className.baseVal : n.className).split(' ')[0].replace(/^_/, '').split('_')[0]; for (let k = 0; box && k < 6 && !/panel|card|sheet|menu|hud|feed|notice|tour/i.test(cls(box)); k++) box = box.parentElement; return `${cls(box || el)} "${(el.textContent || '').trim().slice(0, 30)}"`; }, at);
+        await tap(at.x, at.y);
+        let used = false;
+        for (let n = 0; n < 6 && !used; n++) { await pause(600); used = await page.evaluate(({ id, had }) => __genesis.state.trials.some((x) => x.tool === id && !had.includes(x.key)), { id: tool.id, had }); }
+        return used ? '' : `a tap on the planet at ${Math.round(at.x)},${Math.round(at.y)} with "${tool.name}" chosen made no experiment${under ? `: THE TAP FELL ON ${under}` : ''} (Insight ${(await S()).insight}, it costs ${tool.cost})`;
       }
       return `no experiment it accepts can be chosen: ${said.join('; ')}; Insight ${(await S()).insight}`;
     }
