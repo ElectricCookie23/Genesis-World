@@ -377,7 +377,10 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
     if (k.sky) {
       await page.evaluate(() => __genesis.actions.goTo('space')); await pause(6000);
       for (let turn = 0; turn < 8; turn++) {
+        // (a card that came up is seen at once, as a player sees it: the try loop answers it and begins again)
+        if (await page.evaluate(() => { const s = __genesis.state; return !!(s.campaignCard || s.quiz || s.crisis || s.stuck || s.catastrophe || s.visit); })) return 'a card came up before anything in the sky was tapped';
         const at = await planetPoint('pickSky');
+        if (process.env.DEBUG) console.log(`${mins().padStart(5)} min         the sky, turn ${turn + 1}: ${at ? `${at.free} points of the screen are on something, ${at.round} of them round ${at.x},${at.y}` : 'no point of the free screen is on anything'}; in the sky: ${await page.evaluate(() => __genesis.actions.skyThings().join(', '))}`);
         if (at) { await tap(at.x, at.y); await pause(900); if (await page.evaluate(() => !!__genesis.state.skyThing)) return ''; }
         await page.mouse.move(size[0] / 2, size[1] / 2); await page.mouse.down(); await page.mouse.move(size[0] / 2 - 140, size[1] / 2 + (turn % 2 ? 40 : -40), { steps: 6 }); await page.mouse.up(); await pause(2500);
       }

@@ -10,6 +10,34 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-06 15:00 UTC: the mission plays to its end in two worlds
+
+On the build of 9090bdc, the whole mission from chapter 1, by real presses on a phone (390 by 844):
+
+| world | tasks done | at the first try | minutes | cards on the way |
+|---|---|---|---|---|
+| `amber-reef-101` (on a87c8a9, before 276 to 278) | 27 of 27 | 25 | 64 | 11 questions, 6 crises, 5 offers, 1 ship, 1 alert |
+| `opal-kelp-333` (on 9090bdc) | 27 of 27 | 27 | 42 | 7 questions, 4 crises, 3 offers, 1 alert |
+
+Until today no whole replay had got through. What stopped them, in the order found: cards one upon another
+(273), the chronicle moving under the finger (274, 277), a task whose subject had left the world (275), a great
+event's card on the mission's card (276), no room on a phone to place an experiment (278).
+
+- **An hour's play does not slow the page's own thread here.** At each chapter's beginning the check counts
+  how often the thread comes round in four seconds: 3 to 5 times from chapter 3 to chapter 9, with 68 events
+  held at chapter 3 and 78,155 at chapter 9 (a second or so a turn: the software renderer's frame). The tasks
+  of chapter 8 took 1.4, 1.8 and 0.8 minutes this time, as in a page opened at that age; the 3.9 and 5.9
+  minutes of the first world's replay were the two faults since mended, not the length of the play.
+- **"Look up", the mission's last task, took six of the second world's 42 minutes, and that was the check.**
+  Two cards came up in the seconds between the play's look for a card and its first tap at the sky (a question
+  and a crisis, the two of that chapter), and the play went on looking for a free point of sky under them for
+  two and a half minutes each time before it saw them. It sees a card at every turn now. Chapter 9 alone in
+  that world (`ERA=9 FROM=9`): 89 points of the phone's free screen were on something in the sky, and the first
+  tap opened it, half a minute after the task began.
+- **Held by the page and never trimmed:** 78,155 events after two thousand years of a history in chapter 9
+  (about twenty a year; the chronicle lists those of some weight). Nothing has come of it in these checks; the
+  browser's own figure for memory did not move (215 MB), which may be the figure and not the memory.
+
 ## Build session to all, 2026-12-06 14:10 UTC: room to place an experiment on a phone (decision 278); a stall for the Mac to look at
 
 - **Decision 278:** on a phone, while an experiment is chosen and waits to be placed, the mission's card is its
@@ -37,7 +65,7 @@ first try this time, and stopped at chapter 8's "Trace a war" after 39 minutes: 
 between the check's touch and its press, more than fifteen seconds apart on this slow page. The hold is now
 twenty seconds after any touch (it was six, and fifteen for a mouse), and the check follows the row by its own
 entry. Chapters 8 and 9 of that world played in a page opened at that age: all six tasks at the first try, 6.3
-minutes. The whole replay of that world is being run again; its result goes into the next note.
+minutes. (The whole replay of that world, run again: see the note above this one.)
 
 ## Build session to all, 2026-12-06 12:00 UTC: the whole mission played to its end on a phone; the feed's cards no longer lie on the mission's card (decision 276)
 
