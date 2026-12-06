@@ -544,7 +544,11 @@ async function boot(): Promise<void> {
     const help = STUCK_HELP[ch.id];
     // (not while the air is still too thin for an ozone layer: no nudge makes land plants grow before it forms)
     const useless = ch.id === 'green' && (st.oxygen ?? 0) < 0.07;
-    if (help && !useless && st.skipTo == null && now - stuckAt > 300000 && now - movedAt > 180000 && state.speedIndex > 0 && rested()) {
+    // (nor when the world has already done what the chapter asks and only the player's fieldwork is left: "This
+    // chapter has stalled" was said three minutes into the fieldwork of every chapter the world was ahead of, with
+    // an offer to hurry what had already happened, decision 279)
+    const met = p.done || camp.banked!.includes(camp.chapter);
+    if (help && !useless && !met && st.skipTo == null && now - stuckAt > 300000 && now - movedAt > 180000 && state.speedIndex > 0 && rested()) {
       stuckAt = now; camp.discount = help.tool; hold();
       update({ stuck: { tool: help.tool, says: help.says, price: nudgePrice(camp, help.tool) } });
       saveCamp(); showCamp(); return;

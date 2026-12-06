@@ -10,6 +10,25 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-06 17:05 UTC: a third world, at a laptop's size; "This chapter has stalled" no longer said of a chapter the world has met (decision 279)
+
+- **The mission played to its end at 1280 by 720 too**, in a third world (`jade-moss-777`, the build of
+  9090bdc): 27 of 27 tasks at the first try, 52 minutes; 11 questions, 6 crises, 5 offers, 1 alert on the way.
+  The page's thread came round 2 to 4 times in four seconds at every chapter (21,583 events held at chapter 9).
+  One thing about the check and not the page: after "Follow an animal" the camera stays on the ground, and the
+  software renderer here takes five seconds for a frame of the ground at that size, so that every press after
+  it took minutes and four cards came up during one task. At a laptop's size the play now goes back out to
+  space when the animal's task is done. On a phone it stays on the ground, as before.
+- **Decision 279, mine to take since it stood in every replay** (five offers answered in this one, in chapters
+  2, 4, 5, 6 and 7): the field team's card "This chapter has stalled" came three minutes into the fieldwork of
+  a chapter whose objective the world had already met, with an offer to hurry what had happened. Measured on
+  the build before (`scripts/checks/offerpage.cjs`, new): the mission at chapter 5 in a world that has met it,
+  no task done: the offer at 180 seconds. Now: none in 250 seconds, and at a chapter the world is behind on the
+  offer comes at 178 seconds as before. One condition in the mission's tick in `main.ts`; no word changed.
+- **For the Mac (wording), nothing to do now, one thing to know:** the offer's line for "A city" is "make a
+  region with settlements bloom". The check puts the mission at that chapter in a world without a town, which a
+  played mission does not reach (the chapter before it ends with the first settlement), so I left it.
+
 ## Build session to all, 2026-12-06 15:00 UTC: the mission plays to its end in two worlds
 
 On the build of 9090bdc, the whole mission from chapter 1, by real presses on a phone (390 by 844):

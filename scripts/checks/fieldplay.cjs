@@ -430,6 +430,10 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
       }
       const s2 = await S();
       if (why === 'ASIDE') { console.log(`${mins().padStart(5)} min     "${t.title}": what it asks for left the world while it was tried (${tries} tries); it stands aside`); await tidy(); continue; }
+      // (after an animal has been followed the camera stays on the ground beside it. At a laptop's size the
+      // software renderer here takes five seconds for a frame of the ground, 2026-12-06, and every press after it
+      // some minutes: the play goes back out to space, as a player may by the "Go to" list. On a phone it stays.)
+      if (!why && size[0] >= 1000 && await page.evaluate(() => !!__genesis.state.creature || __genesis.scene.cam.dist < 0.2).catch(() => false)) { await tidy(); await page.evaluate(() => __genesis.actions.goTo('space')); await pause(6000); }
       if (!why) { tasksDone++; console.log(`${mins().padStart(5)} min     "${t.title}": done${interrupted > 2 ? ` (begun again ${interrupted} times for a card that came up)` : ''}${tries > 1 ? ` at try ${tries}, after ${((Date.now() - began) / 60000).toFixed(1)} minutes and ${(s2.year - s.year).toLocaleString('en')} years of waiting. AT FIRST: ${firstWhy}` : ''}`); if (tries > 1) waited++; }
       else { console.log(`${mins().padStart(5)} min     "${t.title}" CANNOT BE DONE (${tries} tries over ${((Date.now() - began) / 60000).toFixed(1)} minutes, ${(s2.year - s.year).toLocaleString('en')} years): ${why}\n               its line says: ${t.how}`); verdict = `THE MISSION STOPS AT CHAPTER ${s.ch + 1}, "${t.title}"`; await shot(`stops-${t.id}`); break; }
       await tidy();
