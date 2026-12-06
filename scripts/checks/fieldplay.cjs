@@ -107,7 +107,7 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
   // (a card of the mission that comes up while a thing is being found lies on it: the card is answered, as a player
   // would answer it, and the thing is looked for again. In the first towns' chapter a card came every 47 seconds.)
   const cardUp = () => page.evaluate(() => { const s = __genesis.state; return !!(s.campaignCard || s.quiz || s.crisis || s.stuck || s.visit || s.catastrophe); });
-  const where = async (sel, nth = 0) => { let w = await whereNow(sel, nth); for (let k = 0; k < 3 && w.why && w.why !== 'not on the page' && await cardUp(); k++) { await settle(); w = await whereNow(sel, nth); } return w; };
+  const where = async (sel, nth = 0) => { let w = await whereNow(sel, nth); for (let k = 0; k < 6 && w.why && w.why !== 'not on the page' && await cardUp(); k++) { await settle(); w = await whereNow(sel, nth); } return w; };
   const press = async (sel, nth = 0) => { const w = await where(sel, nth); if (w.why) return `${sel} is ${w.why}`; if (w.off) return `${sel} cannot be pressed`; await tap(w.x, w.y); await pause(600); return ''; };
   // A point of the planet that nothing lies on and that `test` (a method of the scene) answers for.
   const planetPoint = (test) => page.evaluate((test) => {

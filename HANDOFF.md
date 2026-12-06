@@ -16,7 +16,9 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 done by pressing, then **"Trace a war" could not be done**: "the chronicle lists none of war, civil-war, world-war
 (neither among the last 160 entries nor among the great events)". Chapter 7 had taken 15.6 minutes (4 crises, 4
 questions, 1 ship, 2 offers of help; and its first task waited 10.4 minutes after "More" was found under a
-paragraph of something else: the check did not say of what, and now does). In that time the world went from 6
+paragraph of something else: the check did not say of what, and now does; on a phone the bare paragraphs are
+those of the crisis, question and offer cards, so it was most likely card after card again, three times running,
+which is as often as the check answered a card before giving a task up; it answers six now). In that time the world went from 6
 towns to 898 and its history closed; chapter 8 began 6,127 years after chapter 7 and the war was looked for 5,551
 years later still, among entries about ships (12 of them asked their question).
 
