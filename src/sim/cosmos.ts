@@ -339,6 +339,13 @@ export class Cosmos {
         sim.scorch(Math.min(0.5, 0.04 * (dt / 1e6) * Math.min(3, (hot - 50) / 10)), boil);
         if (this.seaLoss > 5.5) once('dry', () => sim.emit({ type: 'seas-boil', title: 'The last sea', description: 'The deepest basin holds a salt lake, and then a white plain. There is no more sea anywhere on the world.', causes: [boil], importance: 3 }));
       }
+      // After the last sea the world does not go on as it was. It did: at forty-nine degrees, under a star that
+      // filled the sky, with no water anywhere, seventeen kinds of animal and eighty of plant lived on unchanged
+      // for as long as the world was run (the burning above stops below fifty degrees, where the heat settles).
+      // Now what still lives dies back, a little at first and all of it within four hundred thousand years, and
+      // the world's record closes with the bare rock it began with (`Simulation.emptied`).
+      const dry = this.noted.dry;
+      if (dry !== undefined) sim.wither(Math.min(1, (year - sim.events.events[dry]!.simYear) / 4e5), dry);
     }
   }
 

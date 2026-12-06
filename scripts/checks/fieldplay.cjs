@@ -101,7 +101,7 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
     const b = el.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2;
     if (b.width < 2 || x < 0 || y < 0 || x > innerWidth || y > innerHeight) return { why: `off the screen (${Math.round(b.left)},${Math.round(b.top)})` };
     const t = document.elementFromPoint(x, y);
-    if (!t || !(t === el || el.contains(t) || t.contains(el))) return { why: `under ${t ? t.tagName.toLowerCase() + '.' + String(t.className && t.className.baseVal !== undefined ? t.className.baseVal : t.className).split(' ')[0].replace(/^_/, '').split('_')[0] : 'nothing'}` };
+    if (!t || !(t === el || el.contains(t) || t.contains(el))) { const cls = (x) => String(x.className && x.className.baseVal !== undefined ? x.className.baseVal : x.className).split(' ')[0].replace(/^_/, '').split('_')[0]; let box = t; for (let k = 0; box && k < 6 && !/panel|card|sheet|menu|hud|feed|notice|tour/i.test(cls(box)); k++) box = box.parentElement; return { why: `under ${t ? `${t.tagName.toLowerCase()}.${cls(t)}${box && box !== t ? ` (in ${box.tagName.toLowerCase()}.${cls(box)})` : ''} "${(t.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40)}"` : 'nothing'}` }; }
     return { x, y, off: !!el.disabled, open: el.getAttribute('aria-expanded') };
   }, { sel, nth }));
   // (a card of the mission that comes up while a thing is being found lies on it: the card is answered, as a player
@@ -157,6 +157,7 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
   // One try at a task. '' when everything asked for could be pressed; else what stood in the way.
   // tasks done by another way than the one their own line names (said at the end)
   const byAnotherWay = [];
+  let pagedBack = 0;
   // a species in the tree of life, pressed: its card comes up
   const pressSpecies = async () => {
     const p = await press('[data-rail="tree"]'); if (p) return p;
@@ -234,7 +235,16 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
       // the entry of the kind asked for, where the chronicle lists it: under "Everything" (the last 160), else under "Great events"
       for (const great of [false, true]) {
         if (great) { const b = await stable(() => page.evaluate(() => { const el = [...document.querySelectorAll('[class*="chronicleFilter"] button')].find((x) => /great/i.test(x.textContent || '')); if (!el) return null; const r = el.getBoundingClientRect(); return { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 }; })); if (!b) break; await tap(b.x, b.y); await pause(600); }
-        const row = await page.evaluate(({ kinds, great }) => { const s = __genesis.state; const ids = (great ? s.chronicle : s.chronicle.slice(-160)).filter((id) => s.events[id] && (!great || s.events[id].importance >= 2)).sort((a, b) => b - a).slice(0, 220); return ids.findIndex((id) => kinds[0] === '*' || kinds.includes(s.events[id].type)); }, { kinds: k.why, great });
+        // (the rows say their kind; where the list holds none of the kind, its foot has "More", which takes the list
+        // further back: pressed up to eight times, as a player looking for a war would press it)
+        const find = () => page.evaluate((kinds) => [...document.querySelectorAll('[class*="logRow"]')].findIndex((el) => kinds[0] === '*' || kinds.includes(el.getAttribute('data-kind') || '')), k.why);
+        let row = await find();
+        for (let further = 0; row < 0 && further < 8; further++) {
+          const m = await stable(() => page.evaluate(async () => { const el = document.querySelector('[data-more="chronicle"]'); if (!el) return null; el.scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 450)); const b = el.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2, t = document.elementFromPoint(x, y); return t && (t === el || el.contains(t)) ? { x, y } : null; }));
+          if (!m) break;
+          await tap(m.x, m.y); await pause(900); pagedBack++;
+          row = await find();
+        }
         if (row < 0) continue;
         const w = await where('[class*="logRow"]', row); if (w.why) return `the entry (row ${row + 1} of the chronicle) is ${w.why}`;
         await tap(w.x, w.y); await pause(800);
@@ -359,6 +369,7 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
   if (alerts) console.log(`   (${alerts} mass extinction${alerts > 1 ? 's' : ''} stopped the world on the way and were let happen)`);
   { const lines = Object.keys(tally).sort((a, b) => a - b).map((k) => `chapter ${Number(k) + 1}: ${Object.entries(tally[k]).filter(([n]) => n !== 'brief' && n !== 'done' && n !== 'closed').map(([n, v]) => `${v} ${n}`).join(', ')}`).filter((l) => !/: $/.test(l)); if (lines.length) console.log(`   cards answered on the way (beyond the briefings): ${lines.join('; ')}`); }
   for (const w of byAnotherWay) console.log(`   NOT BY THE WAY ITS LINE NAMES: ${w}`);
+  if (pagedBack) console.log(`   (the chronicle's "More" was pressed ${pagedBack} times to find an entry of the kind a task asked for)`);
   console.log(`${verdict || 'ENDED'}: ${tasksDone} tasks done by pressing${waited ? `, ${waited} of them only after waiting` : ''}; at the end chapter ${Math.min(s.ch + 1, s.chapters.length)} of ${s.chapters.length}, year ${s.year.toLocaleString('en')}, ${mins()} minutes`);
   const errors = [...new Set(h.log)].filter((x) => !x.includes('ReadPixels'));
   if (errors.length) console.log('   console:', errors.slice(0, 4).join(' | '));

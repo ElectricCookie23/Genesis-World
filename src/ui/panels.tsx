@@ -76,7 +76,14 @@ function chapters(events: SimEvent[], ids: number[]): { year: number; name: stri
 export function Chronicle() {
   const s = useStore();
   // what to list: everything, only the great events, or one country's story
-  const [show, setShow] = useState<'all' | 'great' | number>('all');
+  const [show, setShowNow] = useState<'all' | 'great' | number>('all');
+  // How far back the list reaches. It holds the newest 160 entries (220 of the great ones, or of a country's), and
+  // that was all of a world's record that could be read: in a world some thousand years past the end of its
+  // history the wars, and everything else its peoples did, lay behind entries about ships and weather, and the
+  // mission's "find a war in the chronicle" could not be done (found by the play check, 2026-12-06). The button at
+  // the list's foot takes it twice as far back each time.
+  const [back, setBack] = useState(0);
+  const setShow = (v: 'all' | 'great' | number): void => { setShowNow(v); setBack(0); };
   // what was kept secret is listed only with the Truth switch on, or once it has come out (system E39)
   const out = new Set(s.revealed);
   const secret = s.hiddenIds.filter((id) => s.truth || out.has(id)).slice(-80);
@@ -85,17 +92,40 @@ export function Chronicle() {
   // (the list and the ages are worked out again only when an entry has come in or the choice has changed, not at
   // every reading of the world: a late world has tens of thousands of entries, and this panel was copying,
   // filtering and sorting all of them ten times a second while it stood open)
-  const ids = useMemo(() => {
-    const pool = show === 'all' ? s.chronicle.slice(-160) : s.chronicle;
-    return [...pool, ...secret]
+  const [ids, further] = useMemo((): [number[], boolean] => {
+    // (twice as far each time: six presses reach the first entry of a record of ten thousand)
+    const reach = 160 * 2 ** back, most = 220 * 2 ** back;
+    const pool = show === 'all' ? s.chronicle.slice(-reach) : s.chronicle;
+    const all = [...pool, ...secret]
       .filter((id) => { const e = s.events[id]; return !!e && (show === 'all' || (show === 'great' ? e.importance >= 2 : about(e))); })
-      .sort((a, b) => b - a).slice(0, 220);
-  }, [show, s.chronicle, s.chronicle.length, s.events, secret.length, secret[secret.length - 1], s.revealed.length, s.truth, nation?.id, nation?.name]);
+      .sort((a, b) => b - a);
+    return [all.slice(0, most), all.length > most || (show === 'all' && s.chronicle.length > reach)];
+  }, [show, back, s.chronicle, s.chronicle.length, s.events, secret.length, secret[secret.length - 1], s.revealed.length, s.truth, nation?.id, nation?.name]);
   const parts = useMemo(() => chapters(s.events, s.chronicle), [s.events, s.chronicle, s.chronicle.length]);
   const chapterOf = (year: number) => { let name = parts.length ? 'Before history' : ''; for (const c of parts) if (c.year <= year) name = c.name; return name; };
   // the countries there have been, the living first, then the largest
   const countries = [...s.realms].sort((a, b) => (a.ended < 0 ? 0 : 1) - (b.ended < 0 ? 0 : 1) || b.pop - a.pop);
-  let lastChapter = '';
+  // (the rows are made again only when the list or what it shows of an entry changes: a list read far back has
+  // thousands of rows, and the panel is drawn at every reading of the world)
+  const rows = useMemo(() => {
+    let lastChapter = '';
+    return ids.map((id) => {
+      const e = s.events[id]!;
+      const ch = chapterOf(e.simYear);
+      const head = ch && ch !== lastChapter;
+      lastChapter = ch;
+      return (
+        <Fragment key={id}>
+          {head && <div class={css.chapter}>{ch}</div>}
+          <button class={`${css.entry} ${css.logRow}`} data-kind={e.type} onClick={() => update({ whyEvent: id })} style={{ color: eventColor(e.type) }}>
+            <i class={css.dot} />
+            <div class={css.when} style={{ color: 'var(--ink)' }}>{formatYear(e.simYear)}{(() => { const own = localDate(s.realms, e); return own ? ` · ${own}` : ''; })()}</div>
+            <div class={`${css.what} ${e.importance >= 3 ? css.big : ''}`} style={{ color: e.hidden ? 'var(--secret)' : 'var(--ink)' }}>{e.hidden && <span style={{ color: 'var(--secret)' }}>{out.has(e.id) ? 'kept secret, and since come out: ' : 'kept secret: '}</span>}{e.importance >= 3 ? e.title : <Gloss text={e.description} focus={false} />}</div>
+          </button>
+        </Fragment>
+      );
+    });
+  }, [ids, parts, s.realms.length, s.revealed.length, s.truth]);
   return (
     <div class={`${css.panel} ${css.side}`}>
       <div class={css.head} data-tag="CHR-10"><h2>Chronicle</h2>{s.hiddenIds.length > 0 && <button class={css.link} style={{ marginRight: 0, color: s.truth ? 'var(--secret)' : undefined }} title="Show what was kept secret when it happened: thefts, killings and unread treaties" onClick={() => update({ truth: !s.truth })}>◈ Truth: {s.truth ? 'on' : 'off'}</button>}<button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
@@ -117,22 +147,9 @@ export function Chronicle() {
       )}
       <div class={css.scroll}>
         {ids.length === 0 && <p class={css.sub}>{show === 'all' ? 'Nothing has happened yet. Give it time.' : 'Nothing of that kind yet.'}</p>}
-        {ids.map((id) => {
-          const e = s.events[id]!;
-          const ch = chapterOf(e.simYear);
-          const head = ch && ch !== lastChapter;
-          lastChapter = ch;
-          return (
-            <Fragment key={id}>
-              {head && <div class={css.chapter}>{ch}</div>}
-              <button class={`${css.entry} ${css.logRow}`} onClick={() => update({ whyEvent: id })} style={{ color: eventColor(e.type) }}>
-                <i class={css.dot} />
-                <div class={css.when} style={{ color: 'var(--ink)' }}>{formatYear(e.simYear)}{(() => { const own = localDate(s.realms, e); return own ? ` · ${own}` : ''; })()}</div>
-                <div class={`${css.what} ${e.importance >= 3 ? css.big : ''}`} style={{ color: e.hidden ? 'var(--secret)' : 'var(--ink)' }}>{e.hidden && <span style={{ color: 'var(--secret)' }}>{out.has(e.id) ? 'kept secret, and since come out: ' : 'kept secret: '}</span>}{e.importance >= 3 ? e.title : <Gloss text={e.description} focus={false} />}</div>
-              </button>
-            </Fragment>
-          );
-        })}
+        {rows}
+        {/* (its word is the menu's: no new wording while the texts are being rewritten) */}
+        {further && <button class={css.link} data-more="chronicle" style={{ display: 'block', margin: '6px 16px 14px', padding: '10px 0', minHeight: '40px' }} onClick={() => setBack(back + 1)}>More</button>}
       </div>
     </div>
   );

@@ -1312,6 +1312,17 @@ export class Simulation {
   /** Heat from a swollen star: plants and animals die back everywhere. */
   scorch(fraction: number, eventId: number): void { if (fraction > 0) this.globalDieback(fraction, eventId); }
 
+  /** After the last sea (called by the cosmos): this share of every plant and every animal dies, everywhere. */
+  wither(share: number, eventId: number): void {
+    if (share <= 0 || (this.plants.living === 0 && this.creatures.livingSpecies === 0)) return;
+    const p = this.plants;
+    for (let i = 0; i < p.slotCover.length; i++) if (p.slotSp[i]! >= 0) p.slotCover[i] = p.slotCover[i]! * (1 - share);
+    this.regionEvent.fill(eventId);
+    const all: number[] = [], kill: number[] = [];
+    for (let r = 0; r < this.regions.count; r++) { all.push(r); kill.push(share); }
+    this.creatures.disaster({ regions: all, kill, eventId });
+  }
+
   /**
    * A first look at another world: the planet a different seed makes, as a ship arriving there would see it. A real
    * world, built small, so the seed code in a report opens the same planet.
@@ -1541,7 +1552,14 @@ export class Simulation {
       const e = all[i];
       if (!e) continue;
       if (e.simYear < this.simYear - 5e5) break;
-      if (e.importance >= 2 && (e.type === 'impact' || e.type === 'mass-extinction' || e.type.startsWith('tool-'))) causes.push(e.id);
+      if (e.importance >= 2 && (e.type === 'impact' || e.type === 'mass-extinction' || e.type === 'seas-boil' || e.type.startsWith('tool-'))) causes.push(e.id);
+    }
+    // (and under a red giant, the star: the boiling of the seas if it has begun, whenever that was)
+    if (this.cosmos.starPhase >= 2) {
+      for (let i = all.length - 1, found = -1; i >= 0 && found < 0; i--) {
+        const e = all[i];
+        if (e && (e.type === 'seas-boil' || e.type === 'red-giant')) { found = e.id; if (!causes.includes(found)) causes.push(found); }
+      }
     }
     this.stage = 'barren';
     this.greenYear = -1;

@@ -10,6 +10,40 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-06 02:38 UTC: the mission replayed (stopped at "Trace a war"); the chronicle can be read back; a world ends after its last sea
+
+**The mission replayed on a phone after today's changes** (`MINUTES=85 node scripts/checks/fieldplay.cjs`): 22 tasks
+done by pressing, then **"Trace a war" could not be done**: "the chronicle lists none of war, civil-war, world-war
+(neither among the last 160 entries nor among the great events)". Chapter 7 had taken 15.6 minutes (4 crises, 4
+questions, 1 ship, 2 offers of help; and its first task waited 10.4 minutes after "More" was found under a
+paragraph of something else: the check did not say of what, and now does). In that time the world went from 6
+towns to 898 and its history closed; chapter 8 began 6,127 years after chapter 7 and the war was looked for 5,551
+years later still, among entries about ships (12 of them asked their question).
+
+**For the cloud session, measured (pace; yours):** at the pace of history a world goes from its fifth age (59
+towns) to its last (1,023 towns) in one minute: 1,353 years at 22 years a second. While a history is live the
+chronicle's 160 newest entries are its last hundred years or so and the 220 newest great ones its last two to four
+hundred; in its last age a world has 4,500 to 9,600 entries, 200 to 700 of them wars.
+
+**The chronicle can be read back (decision 268; `panels.tsx`, `Chronicle`).** At the foot of its list there is a
+button that takes the list twice as far back each time; changing what is listed sets it back. **For the Mac: its
+word is "More"**, the menu's own word, so that nothing new was written; yours to reword. Rows carry `data-kind`
+(the event's kind) and the button `data-more="chronicle"`, for checks. The rows are made again only when the list
+changes (a list read far back has thousands, and the panel was drawing all of them at every reading of the
+world). `scripts/checks/chronicleback.cjs` (new) runs a world past the end of its history until no war is in
+either list, and presses its way back to one: in a world of 9,146 entries whose last war lay 2,887 entries back, five presses under "Everything" (28 seconds here) and one under "Great events"; the press on the war's row opens its causes. The play check presses the same button when a task
+asks for a kind of entry the list does not hold, and says at its end how often.
+
+**A world ends (decisions 266, 267).** A great dying that comes by itself was one of three kinds drawn at random,
+also where the kind could not be: "The sea has stopped turning over" after the last sea, "Ice comes down from
+the poles" under a red giant. Those two are no longer drawn there (it is the lava then). That turned out to be
+what kept a world alive under its old star for ever: each "great cold" took nine degrees out of the air, and with
+a people standing there is a great dying every fifty thousand years. Without them the world reaches about 80
+degrees and everything dies, 77 million years after the star began to swell. And so that it is sure: after "The
+last sea" what still lives dies back, all of it within four hundred thousand years (`Simulation.wither`). The
+world is then bare for good, its record closing with "Every living thing is gone" (cause: the star's work). In
+Game mode that is the card for a mission failed, unless the people have left.
+
 ## Build session to all, 2026-12-06 00:15 UTC: a world emptied of life begins again; the seed bank and "Mission failed" can now happen (decision 264)
 
 **What was wrong.** A world's stage only ever went forward, so no world was ever "barren" after it had lived. The

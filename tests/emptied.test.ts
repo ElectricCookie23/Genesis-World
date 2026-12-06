@@ -111,6 +111,38 @@ describe('a world emptied of life', () => {
     expect(old.cold).toBe(0); expect(old.sea).toBe(usual.sea);
   });
 
+  it('comes to every world in the end: under a red giant nothing is left alive, and nothing begins again', () => {
+    const sim = grown();
+    // (the star's old age is brought forward, as in the test of the red giant, rather than run for 700 million years)
+    sim.cosmos.giantAt = sim.simYear;
+    const from = sim.events.events.length;
+    for (let k = 0; k < 1500 && sim.stage !== 'barren'; k++) sim.step(100000);
+    expect(sim.stage).toBe('barren');
+    expect(sim.cosmos.starPhase).toBe(2);
+    expect(sim.creatures.livingSpecies).toBe(0);
+    expect(sim.plants.living).toBe(0);
+    expect(sim.civ.settlements.some((st) => st.ruined < 0)).toBe(false);
+    const told = sim.events.events.slice(from).filter((e) => e.data?.all === 1);
+    expect(told.length).toBe(1);
+    // (it is the star's doing, and says so)
+    expect(told[0]!.causes.map((c) => sim.events.events[c]!.type).some((t) => t === 'seas-boil' || t === 'red-giant')).toBe(true);
+    // and that is the end: no second beginning, whatever is seeded
+    const end = sim.events.events.length;
+    sim.intervene('life', 0, 1);
+    for (let k = 0; k < 60; k++) sim.step(100000);
+    expect(sim.stage).toBe('barren');
+    expect(sim.events.events.slice(end).some((e) => e.type === 'milestone')).toBe(false);
+  });
+
+  it('after the last sea, what still lives dies back to nothing', () => {
+    const sim = grown();
+    const last = sim.emit({ type: 'seas-boil', title: 'The last sea', description: '', importance: 3 });
+    sim.wither(0.5, last.id); sim.step(15000);
+    expect(sim.creatures.livingSpecies).toBeGreaterThan(0);
+    sim.wither(1, last.id);
+    expect(until(sim, 6, () => sim.creatures.livingSpecies === 0 && sim.plants.living === 0)).toBeGreaterThanOrEqual(0);
+  });
+
   it('is the same world when made twice', () => {
     const tell = (): string => { const sim = grown(); meteors(sim, 20); for (let k = 0; k < 700; k++) sim.step(15000); return `${sim.stage} ${sim.creatures.livingSpecies} ${sim.plants.living} ${sim.events.events.length} ${sim.simYear}`; };
     expect(tell()).toBe(tell());
