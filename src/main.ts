@@ -178,9 +178,17 @@ async function boot(): Promise<void> {
   };
   actions.setSpeed = setSpeed;
   // a ship from another world waits three quarters of a minute for an answer, while time goes at a year a second
-  let visitTimer = 0;
+  // (Ships come every century or so of a people's time in space, and at the pace of history that is one every few
+  // seconds: each asked its question, stopped time and covered the lower half of a phone, fifteen times in thirteen
+  // minutes of the mission's last chapters. Now the player is asked at most once in three minutes, counted from
+  // the last answer; the ships between are seen over their towns and told in the chronicle, and the people keep
+  // still, as when a question is let pass. And nobody is asked who is only watching: in Watch mode each ship slowed
+  // time to a year a second for three quarters of a minute with no one there to answer.)
+  let visitTimer = 0, visitAnsweredAt = -1e9;
+  const VISIT_REST = 180000;
   const askVisit = (title: string, kind: string, cell: number): void => {
     if (state.film || state.postcard || state.speedIndex === 0) return;
+    if (state.mode === 'watch' || (!state.visit && performance.now() - visitAnsweredAt < VISIT_REST)) return;
     update({ visit: { title, kind, cell, back: state.visit?.back ?? state.speedIndex } });
     if (state.speedIndex > 1) setSpeed(1);
     window.clearTimeout(visitTimer);
@@ -190,6 +198,7 @@ async function boot(): Promise<void> {
     const v = state.visit;
     if (!v) return;
     window.clearTimeout(visitTimer);
+    visitAnsweredAt = performance.now();
     update({ visit: null });
     if (how) send({ type: 'answerVisit', how });
     // (unless the player has chosen another speed, or a pause, since)
@@ -523,7 +532,7 @@ async function boot(): Promise<void> {
       lastQuizAt = now;
       if (q) { camp.asked!.push(q.id); hold(); update({ quiz: { q, picked: -1 } }); saveCamp(); showCamp(); return; }
     }
-    // a crisis, at most one a minute and a quarter, never during a skip
+    // a crisis, at most one a minute and a quarter after the last was answered, never during a skip
     if (now - lastCrisisAt > 75000 && st.skipTo == null) {
       // (each kind once a chapter, nothing older than a few seconds of play, and no plague in crowded towns before there are towns)
       const c = crisisFrom(state.events, crisisFrom0, camp.crisesSeen, new Set([...crisisKinds, ...(st.history ? [] : ['plague'])]), st.simYear - Math.max(50, 5 * st.yearsPerSecond));
@@ -559,6 +568,10 @@ async function boot(): Promise<void> {
     else if (o.look === 'chronicle') update({ panel: 'chronicle' });
     gain(o.gain, o.look ? 'looked closer' : 'watched and learned');
     if (state.stats) outcome = { at: performance.now() + 90000, species: state.stats.livingSpecies, health: state.stats.health ?? 1, title: c.title };
+    // (the minute and a quarter before the next crisis is counted from this answer, not from when the card came up:
+    // a player who read a card for longer than that had the next one the moment this one closed, and in the age of
+    // nations the cards came one upon another)
+    lastCrisisAt = performance.now();
     saveCamp(); update({ crisis: null, notice: o.says }); window.setTimeout(() => { if (state.notice === o.says) update({ notice: '' }); }, 9000); release(); showCamp();
   };
   actions.campaignAnswer = (i) => {
@@ -576,7 +589,7 @@ async function boot(): Promise<void> {
       let i = k.options.findIndex((o) => !o.cost && !o.tool && !o.look);
       if (i < 0) i = k.options.findIndex((o) => !o.cost);
       if (i >= 0) { actions.campaignChoose(i); return; }
-      update({ crisis: null }); release(); showCamp(); return;
+      lastCrisisAt = performance.now(); update({ crisis: null }); release(); showCamp(); return;
     }
     const card = state.campaignCard;
     if (card === 'brief') actions.campaignBegin();

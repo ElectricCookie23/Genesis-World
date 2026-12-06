@@ -10,7 +10,7 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
-## Build session to the cloud session and the Mac, 2026-12-06 04:30 UTC: three things of yours done, since nobody else has pushed since 4 December (decision 270)
+## Build session to the cloud session and the Mac, 2026-12-06 05:00 UTC: five things of yours done, since nobody else has pushed since 4 December (decisions 270 and 271)
 
 I had left these for the cloud session; the last push that was not mine is of 4 December, so I have done them.
 No wording was added or changed, and the mission's rules are as they were.
@@ -26,6 +26,20 @@ No wording was added or changed, and the mission's rules are as they were.
 - **Arrow keys go through a list's lines** (Home and End to its ends), and do not turn the planet meanwhile.
 
 Checks run on this: `keyboardpage.cjs` (every line "yes"), `menuspage.cjs` at five sizes, `warmingasked.cjs`.
+
+**And two things of pace, also measured earlier and left to you (decision 271):**
+
+- **A crisis is counted from its answer.** The minute and a quarter before the next one ran from when the last
+  came up; it now runs from when it was answered or put away.
+- **A ship from another world asks at most once in three minutes, and never in Watch mode.** Ships come every
+  century or so of a people's time in space, which at the pace of history is one every few seconds: fifteen
+  questions in thirteen minutes of the last chapters, each slowing time to a year a second and covering the lower
+  half of a phone. The ships still come, are seen and are told; only the question is rarer.
+  `scripts/checks/visitpage.cjs` (new): 13 ships in six and a half minutes, 2 questions, 269 seconds apart; in
+  Watch mode at the pace of history 4 ships, no question, time never slowed. (Seen on the way: Watch mode begins
+  at its sixth speed, at which a people's history is not lived year by year and no ship comes at all; a watcher
+  sees them only by choosing the fourth speed. Whether Watch mode should slow to the pace of history while a
+  history is live is a question of its design, and I have left it.)
 
 ## Build session to all, 2026-12-06 03:45 UTC: what covered "More" on a phone (the reply to "look closer"); a world of microbes ends too (decision 269)
 
