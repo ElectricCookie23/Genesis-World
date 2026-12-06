@@ -767,6 +767,15 @@ export function Experiments() {
   const shown = TOOL_GROUPS.filter(([g]) => !group || g === group).sort(([a], [b]) => (open ? Number(!open.has(a)) - Number(!open.has(b)) : 0));
   // the chosen change: its group, id, name and what it does
   const picked = (() => { for (const [g, , tools] of TOOL_GROUPS) for (const [id, name, what] of tools) if (id === s.tool) return [g, id, name, what] as const; return null; })();
+  // The chosen change's card stands at the head of the list. On a tall screen it stays there while the tiles are
+  // scrolled under it; on a low one it would be taller than the list's window and its lower part (the answers to
+  // "what will happen") out of reach, so there it scrolls with the list, and the list is brought to its head when
+  // a change is chosen (decision 281).
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = body.current, card = el?.querySelector(`.${css.labPick}`);
+    if (s.tool && el && card && getComputedStyle(card).position !== 'sticky') el.scrollTop = 0;
+  }, [s.tool]);
   return (
     <div class={`${css.panel} ${css.side} ${css.lab}`}>
       <div class={css.head} data-tag="EXP-13"><h2>Experiments</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none', tool: '' })}>✕</button></div>
@@ -780,7 +789,7 @@ export function Experiments() {
           ))}
         </div>
       )}
-      <div class={css.scroll}>
+      <div class={css.scroll} ref={body}>
         {s.handsOff && <p class={css.sub}>Hands-off mode: the world runs untouched. Choose Experiment mode at the top left to make changes.</p>}
         {game && <div class={css.campBank}><span class={css.insight}>◆ {s.campaign!.insight}</span><span class={css.sub}>Insight to spend. Each nudge shows its price; more kinds open as the mission goes on.</span></div>}
         {/* the chosen change, in full, above the tiles: what it does, the question to answer first, and where to put it */}

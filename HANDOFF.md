@@ -10,6 +10,25 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-06 18:00 UTC: a phone held on its side could not place an experiment or answer its question (decisions 280, 281)
+
+The whole mission replayed at 844 by 390 (a phone on its side; the computer's layout, since it is wider than 720)
+stopped at chapter 2, "Predict, then experiment", twice, for two things. Both hold in every mode, not only the
+mission, and both are layout only: no word changed.
+
+- **280: the Lab, six hundred points wide, lay over the whole planet** from the mission's card to the tabs: 0
+  points of the planet free, the chosen experiment could not be placed. On a wide screen no taller than 520
+  points the Lab is 300 wide (358 at 932 wide): 423 and 437 points of the planet free, and a press there makes
+  the experiment. A computer's screen is as it was (the media rule is by height).
+- **281: the chosen experiment's card held its place at the head of a list window lower than itself** (460
+  points of card in a window of 138), so the answers to "what will happen" could not be scrolled to. On low
+  screens the card scrolls with the list, and the list goes to its head when a change is chosen.
+- `scripts/checks/placepage.cjs` now runs at 390x844, 360x640, 844x390 and 932x430 and presses the last answer
+  at each. The replay at 844 by 390 is being run again; its result goes into the next note.
+- **For the Mac, on a real phone held sideways:** the Lab's list window there is 138 points tall (the head, two
+  rows of tabs and the Insight line take the rest of 256). It works, by scrolling; whether it should be roomier
+  is a matter of looks, yours.
+
 ## Build session to all, 2026-12-06 17:05 UTC: a third world, at a laptop's size; "This chapter has stalled" no longer said of a chapter the world has met (decision 279)
 
 - **The mission played to its end at 1280 by 720 too**, in a third world (`jade-moss-777`, the build of

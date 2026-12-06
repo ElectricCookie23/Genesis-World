@@ -9,9 +9,11 @@
 //   2. "Make it bloom" chosen by a real press on its tile: the mission's card is its head, a card of the feed put
 //      up now does not show, and there is room for a finger (at least forty such points round one);
 //   3. a real press there: an experiment is made, and the mission's card is whole again.
+// And on a phone held on its side (844 by 390, 932 by 430), where the Lab lay over the whole planet (decision 280):
+// the same press, with the mission's card whole.
 // Usage: node placepage.cjs <out dir>      (SIZES=390x844)
 const { open } = require('./h.cjs');
-const SIZES = (process.env.SIZES || '390x844,360x640').split(',').map((s) => s.split('x').map(Number));
+const SIZES = (process.env.SIZES || '390x844,360x640,844x390,932x430').split(',').map((s) => s.split('x').map(Number));
 (async () => {
   const out = process.argv[2];
   let bad = 0;
@@ -45,13 +47,32 @@ const SIZES = (process.env.SIZES || '390x844,360x640').split(',').map((s) => s.s
     if (!tile || !tile.ok || tile.off) { wrong(`"Make it bloom" CANNOT BE PRESSED IN THE LAB (${JSON.stringify(tile)})`); await h.browser.close(); continue; }
     await page.mouse.click(tile.x, tile.y); await pause(1200);
     const chosen = await page.evaluate(() => __genesis.state.tool);
+    // (the answers to "what will happen" stand in the chosen change's card: the list alone is scrolled, as a
+    // finger scrolls it, as far as brings the last of them into the list's window, and it is pressed. Where the
+    // card held its place at the head of a window lower than itself they could not be reached, decision 281.)
+    const ans = await page.evaluate(async () => {
+      const els = [...document.querySelectorAll('[class*="predictChoices"] [role="radio"]')], el = els[els.length - 1]; if (!el) return null;
+      const sc = el.closest('[class*="scroll"]'); if (!sc) return null;
+      for (let n = 0; n < 6; n++) { const r = el.getBoundingClientRect(), w = sc.getBoundingClientRect(); if (r.bottom > w.bottom - 4) sc.scrollTop += r.bottom - w.bottom + 14; else if (r.top < w.top + 4) sc.scrollTop -= w.top - r.top + 14; else break; await new Promise((f) => setTimeout(f, 250)); }
+      const r = el.getBoundingClientRect(), w = sc.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, top = document.elementFromPoint(x, y);
+      return { x, y, text: (el.textContent || '').trim(), ok: r.top >= w.top - 1 && r.bottom <= w.bottom + 1 && !!top && (top === el || el.contains(top)), card: Math.round(el.closest('[class*="labPick"]').getBoundingClientRect().height), window: Math.round(w.height) };
+    });
+    if (!ans) wrong('THE CHOSEN EXPERIMENT ASKS NO QUESTION');
+    else {
+      if (ans.ok) { await page.mouse.click(ans.x, ans.y); await pause(700); }
+      const said = await page.evaluate(() => { const p = __genesis.state.predict; return p ? p.dir : null; });
+      console.log(`${size.join('x')}    its card is ${ans.card} points tall in a list window of ${ans.window}; the last answer, "${ans.text}": ${!ans.ok ? 'CANNOT BE REACHED' : said === -1 ? 'reached and pressed, the prediction is noted' : 'PRESSED, AND NO PREDICTION NOTED'}`);
+      if (!ans.ok || said !== -1) wrong('THE ANSWERS TO "WHAT WILL HAPPEN" CANNOT BE GIVEN');
+    }
     await page.evaluate(() => __genesis.update({ feed: [{ key: 'check', kind: 'moment', title: 'A card of the feed', text: 'Put up by the check.', year: 1, eventId: -1, until: performance.now() + 60000 }] }));
     await pause(1200);
     const b = await room();
     console.log(`${size.join('x')} 2. "${chosen}" chosen: the mission's card from ${b.hud} with ${b.tasks} tasks listed; ${b.free} points of the planet free, at most ${b.round} round one (at ${b.x},${b.y}); cards of the feed on the page: ${b.feed}`);
     if (chosen !== 'bloom') wrong('THE PRESS ON THE TILE DID NOT CHOOSE THE EXPERIMENT');
-    if (b.tasks > 0) wrong('THE MISSION\'S CARD STILL LISTS ITS TASKS WHILE AN EXPERIMENT WAITS TO BE PLACED');
-    if (b.feed > 0) wrong('A CARD OF THE FEED SHOWS WHILE AN EXPERIMENT WAITS TO BE PLACED');
+    // (a phone on its side has the mission's card down its left side and the Lab narrow at its right, decision
+    // 280: the card stays whole there, and the room is between the two)
+    if (size[0] <= 720 && b.tasks > 0) wrong('THE MISSION\'S CARD STILL LISTS ITS TASKS WHILE AN EXPERIMENT WAITS TO BE PLACED');
+    if (size[0] <= 720 && b.feed > 0) wrong('A CARD OF THE FEED SHOWS WHILE AN EXPERIMENT WAITS TO BE PLACED');
     if (b.round < 40) wrong('THERE IS NO ROOM FOR A FINGER ON THE PLANET');
     if (out) await page.screenshot({ path: `${out}/place-${size[0]}.png`, timeout: 120000 }).catch(() => {});
 
