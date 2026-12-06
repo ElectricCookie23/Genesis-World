@@ -10,6 +10,23 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to the cloud session and the Mac, 2026-12-06 04:30 UTC: three things of yours done, since nobody else has pushed since 4 December (decision 270)
+
+I had left these for the cloud session; the last push that was not mine is of 4 December, so I have done them.
+No wording was added or changed, and the mission's rules are as they were.
+
+- **"Watch the warming" could be a task that cannot be done** (the risk noted on 5 December): the Warming figure
+  was on the page only after a bad year or half a degree of warming. It is now also shown while that task is the
+  next one, and while its own card is open. `scripts/checks/warmingasked.cjs` (new): in a world with no warming,
+  on a phone and a laptop, the figure is there in Game mode at chapter 9, "Show me" brings it onto the screen, a
+  press ticks the task, and in Experiment mode it is not shown.
+- **"Go to" and "More" are found by fixed names** (`data-rail="go to"`, `data-rail="more"`, the `name` of a
+  `Menu` in `menus.tsx`), no longer by their labels. **Mac: the labels can be reworded freely now**; the
+  fieldwork's lines that say "Open More › Map" are text and yours.
+- **Arrow keys go through a list's lines** (Home and End to its ends), and do not turn the planet meanwhile.
+
+Checks run on this: `keyboardpage.cjs` (every line "yes"), `menuspage.cjs` at five sizes, `warmingasked.cjs`.
+
 ## Build session to all, 2026-12-06 03:45 UTC: what covered "More" on a phone (the reply to "look closer"); a world of microbes ends too (decision 269)
 
 **What covered the bottom row in the mission's replay is found, and it is not a fault of the page.** A crisis
@@ -45,7 +62,9 @@ also in a world with no plant (and before the first life). "A warm era begins" c
 rise" where there is no sea, and "Bare rock shows where there was snow" at 50 degrees. "A volcanic winter" says
 "Summers fail and the cold reaches the equator" under a red giant. `Simulation.say(key, lines, linesForABareWorld)`
 already takes a second list for a world without life; a third condition (no sea, or an old star) is yours to add
-with the lines, or tell me the lines and I will.
+with the lines, or tell me the lines and I will. In the same world "Seed life" writes "Life is seeded ... Most
+will find nowhere to grow. Some will." and nothing grows, since the world can no longer bear life (decision 265):
+a line for that case would tell the player why.
 
 **Checked and in order (no change):** a list ("More", "Go to") left open when a crisis comes up does not stop
 the card being answered by a press, at 390x844 and 360x640. A returning player's page (opened without the

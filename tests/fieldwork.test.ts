@@ -15,8 +15,9 @@ const app = read('App.tsx'), menus = read('menus.tsx'), store = read('store.ts')
 const PANELS = [...(/export type Panel = ([^;]+);/.exec(store)?.[1] ?? '').matchAll(/'([a-z]+)'/g)].map((m) => m[1]!);
 /** The tabs of the rail that open a panel, by panel. */
 const TABS = new Set([...app.matchAll(/<RailButton panel="([a-z]+)"/g)].map((m) => m[1]!));
-/** The lists of the rail: the name each is found by on the page, and the panels its lines open. */
-const LISTS = new Map([...menus.matchAll(/<Menu label="([^"]+)"([\s\S]*?)\]\} \/>/g)].map((m) => [m[1]!.toLowerCase(), [...m[2]!.matchAll(/item\('([a-z]+)'/g)].map((x) => x[1]!)] as const));
+/** The lists of the rail: the name each is found by on the page (its own fixed name, whatever its label says:
+ *  decision 270), and the panels its lines open. */
+const LISTS = new Map([...menus.matchAll(/<Menu name="([^"]+)"([\s\S]*?)\]\} \/>/g)].map((m) => [m[1]!, [...m[2]!.matchAll(/item\('([a-z]+)'/g)].map((x) => x[1]!)] as const));
 /** The figures of the top row. */
 const FIGURES = new Set([...app.matchAll(/<Figure k="([a-z]+)"/g)].map((m) => m[1]!));
 const all = Object.entries(FIELDWORK).flatMap(([ch, tasks]) => tasks.map((t) => ({ ch, t })));
@@ -26,6 +27,8 @@ describe('the fieldwork', () => {
     expect(PANELS.length).toBeGreaterThan(10);
     expect(TABS.has('chronicle')).toBe(true);
     expect(LISTS.has('more')).toBe(true);
+    // (a list is found by its name, not by its label: a label reworded must not leave a task pointing at nothing)
+    expect(menus.includes('data-rail={name}')).toBe(true);
     expect(FIGURES.has('temp')).toBe(true);
   });
 

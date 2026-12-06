@@ -55,6 +55,18 @@ const { open } = require('./h.cjs');
   if (m.open) {
     await key('Tab'); m = await listOpen();
     say('  Tab goes into the list it opened', m.inList, JSON.stringify(m));
+    // (the arrow keys go through the list's lines and do not turn the planet meanwhile; Home and End go to its ends)
+    const first = m.on, cam0 = await st();
+    await key('ArrowDown'); const second = await listOpen();
+    say('  the down arrow goes to the next line of the list', second.inList && second.on !== first, `"${first}" to "${second.on}"`);
+    await key('ArrowUp'); let back = await listOpen();
+    say('  and the up arrow back to the one before', back.inList && back.on === first, `"${back.on}"`);
+    await key('End'); const last = await listOpen();
+    await key('ArrowDown'); const round = await listOpen();
+    say('  End goes to the last line, and the down arrow from there round to the first', last.inList && last.on !== first && last.on !== second.on && round.on === first, `last "${last.on}", then "${round.on}"`);
+    await key('End'); await key('Home'); back = await listOpen();
+    const cam1 = await st();
+    say('  Home goes to the first; the planet has not turned meanwhile', back.on === first && Math.abs(cam1.lat - cam0.lat) < 1e-6 && Math.abs(cam1.lon - cam0.lon) < 0.01, `"${back.on}", latitude ${cam0.lat.toFixed(3)} to ${cam1.lat.toFixed(3)}`);
     await key('Escape'); m = await listOpen();
     say('  Escape closes the list and gives the keyboard back to its button', !m.open && m.on === reached, JSON.stringify(m));
     await key('Enter'); await key('Tab'); await key('Enter');

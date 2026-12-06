@@ -8,15 +8,29 @@ import { Icon, type IconName } from './icons';
 import css from './ui.module.css';
 
 /** A button that opens a small list beside the rail; the list closes on a choice, on Escape and on a click elsewhere. */
-function Menu({ label, title, items, icon }: { label: string; title: string; icon: IconName; items: { key: string; text: string; sub?: string; on: () => void; active?: boolean; disabled?: boolean }[] }) {
+function Menu({ name, label, title, items, icon }: { name: string; label: string; title: string; icon: IconName; items: { key: string; text: string; sub?: string; on: () => void; active?: boolean; disabled?: boolean }[] }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
     const away = (e: Event) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
     // (Escape gives the keyboard back to the button the list came from: it used to be left on nothing, and the next
     // Tab began again from the top of the page)
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { const inside = !!ref.current?.contains(document.activeElement); setOpen(false); e.stopPropagation(); if (inside) ref.current?.querySelector('button')?.focus(); } };
+    // (and the arrow keys go through the lines, round and round, Home and End to the first and the last: they did
+    // nothing, and only Tab moved through a list. Not while the keyboard is somewhere else on the page.)
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { const inside = !!ref.current?.contains(document.activeElement); setOpen(false); e.stopPropagation(); if (inside) ref.current?.querySelector('button')?.focus(); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+        const at = document.activeElement;
+        if (at && at !== document.body && !ref.current?.contains(at)) return;
+        const lines = [...(list.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [])];
+        if (!lines.length) return;
+        const i = lines.indexOf(at as HTMLButtonElement);
+        lines[e.key === 'Home' ? 0 : e.key === 'End' ? lines.length - 1 : e.key === 'ArrowDown' ? (i + 1) % lines.length : i <= 0 ? lines.length - 1 : i - 1]!.focus();
+        e.preventDefault(); e.stopPropagation();
+      }
+    };
     window.addEventListener('pointerdown', away, true);
     window.addEventListener('keydown', esc, true);
     return () => { window.removeEventListener('pointerdown', away, true); window.removeEventListener('keydown', esc, true); };
@@ -25,7 +39,6 @@ function Menu({ label, title, items, icon }: { label: string; title: string; ico
   // phone held sideways, 390 points high, the last line of "Go to" was under the screen's edge and the first two of
   // "More" over it. It is made no taller than the screen (it scrolls inside itself) and pushed back in by what it
   // stands out. (In the page's own points: the interface may be drawn enlarged.)
-  const list = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = list.current;
     if (!open || !el) return;
@@ -38,7 +51,9 @@ function Menu({ label, title, items, icon }: { label: string; title: string; ico
   }, [open, items.length]);
   return (
     <div ref={ref} class={css.railItem}>
-      <button data-rail={label.toLowerCase()} class={open || items.some((i) => i.active) ? css.active : ''} onClick={() => setOpen(!open)} title={title} aria-haspopup="menu" aria-expanded={open}><Icon name={icon} />{label}</button>
+      {/* (`data-rail` is the list's own fixed name, not its label: the mission's fieldwork and the checks find the
+          list by it, and a label reworded would have left four tasks pointing at nothing) */}
+      <button data-rail={name} class={open || items.some((i) => i.active) ? css.active : ''} onClick={() => setOpen(!open)} title={title} aria-haspopup="menu" aria-expanded={open}><Icon name={icon} />{label}</button>
       {open && (
         <div ref={list} class={`${css.panel} ${css.menu}`} role="menu">
           {items.map((i) => (
@@ -58,7 +73,7 @@ export function GoToMenu() {
   const towns = st ? st.settlements > 0 : false;
   const animals = st?.stage === 'animals';
   return (
-    <Menu label="Go to" icon="goto" title="Fly to something worth seeing" items={[
+    <Menu name="go to" label="Go to" icon="goto" title="Fly to something worth seeing" items={[
       { key: 'city', text: 'The greatest city', sub: towns ? 'the largest town there is' : 'no one has built one yet', on: () => actions.goTo('city'), disabled: !towns },
       { key: 'herd', text: 'A herd of animals', sub: animals ? 'down to the ground among them' : 'there are no animals yet', on: () => actions.goTo('herd'), disabled: !animals },
       { key: 'event', text: 'The latest great event', sub: 'where the chronicle last had news', on: () => actions.goTo('event') },
@@ -76,7 +91,7 @@ export function MoreMenu() {
   // chapter could not be finished. tests/fieldwork.test.ts holds the two together.)
   const towns = !!s.stats && s.stats.settlements > 0;
   return (
-    <Menu label="More" icon="more" title="More panels and settings" items={[
+    <Menu name="more" label="More" icon="more" title="More panels and settings" items={[
       item('map', 'Map', 'the whole world, flat (M)'),
       ...(towns ? [item('peoples', 'Peoples', 'every settlement and what it knows')] : []),
       item('guide', 'Field guide', 'every living species, and a memorial'),

@@ -15,6 +15,7 @@ import { FilmOverlay, Memory } from './memory';
 import { Ground, GroundHud } from './ground';
 import { Ages } from './ages';
 import { GoToMenu, MoreMenu } from './menus';
+import { CHAPTERS } from '../game/campaign';
 import { VisitCard } from './visit';
 import { EventFeed, GAME_NAME, ModeChooser, ModeSwitch, TrialCard } from './modes';
 import { bigNumber, exactYear, formatYear } from './format';
@@ -116,6 +117,11 @@ export function App() {
   const zoom = s.uiScale <= 1 ? s.uiScale : sw <= 720 ? 1 : Math.max(1, Math.min(s.uiScale, sw / (sw > 1240 ? 1080 : 760)));
   const tTemp = useTrend(st?.meanTemp, 0.002), tOx = useTrend(st?.oxygen), tIce = useTrend(st?.iceFraction, 0.02);
   const tSp = useTrend(st?.livingSpecies, 0.01), tPop = useTrend(st?.population, 0.01), tTowns = useTrend(st?.settlements, 0.01);
+  // (the mission's task "Watch the warming" is a press on the Warming figure, which was on the page only once a
+  // world had a bad year or half a degree of warming: a people that came to its last chapter without either had a
+  // task that could not be done, and fast time locked behind it. The figure is shown while that task is the next.)
+  const warmingAsked = s.mode === 'play' && !!s.campaign && CHAPTERS[s.campaign.chapter]?.id === 'stars' && !(s.campaign.tasksDone ?? []).includes('stars-warming');
+  // (and while its own card is open: the press that does the task must not take the figure away under the finger)
   // the narration is set in the room left between whatever stands on the left and the open panel (`narrationPlace`);
   // on a phone, where each of those is a sheet across the bottom, it is shown only with none of them open
   const leftReach = s.whyEvent >= 0 ? LEFT_REACH.why : s.selectedSpecies >= 0 || s.creature || s.skyThing ? LEFT_REACH.card : s.other && s.panel === 'none' ? LEFT_REACH.futures : 0;
@@ -161,7 +167,7 @@ export function App() {
                 <Figure k="pop" title={FIGURE_HELP.pop}><i class={css.figHead}>Animals<Spark of="pop" /></i><b><Num value={st.population} format={bigNumber} /><Trend dir={tPop} /></b></Figure>
                 {st.settlements > 0 && <Figure k="towns" title={FIGURE_HELP.towns}>Settlements<b><Num value={st.settlements} format={(n) => n.toFixed(0)} /><Trend dir={tTowns} /></b></Figure>}
                 {/* the climate and orbit trackers: their headline here, the rest in the graphs */}
-                {st.woes && (st.woes.total > 0 || Math.abs(st.woes.warming) > 0.5) && <Figure k="warming" title={FIGURE_HELP.extremes}>Warming<b class={st.woes.warming > 2 ? css.hot : ''}>{st.woes.warming >= 0 ? '+' : '−'}{Math.abs(st.woes.warming).toFixed(1)} °C</b></Figure>}
+                {st.woes && (st.woes.total > 0 || Math.abs(st.woes.warming) > 0.5 || warmingAsked || s.figure?.key === 'warming') && <Figure k="warming" title={FIGURE_HELP.extremes}>Warming<b class={st.woes.warming > 2 ? css.hot : ''}>{st.woes.warming >= 0 ? '+' : '−'}{Math.abs(st.woes.warming).toFixed(1)} °C</b></Figure>}
                 {s.industry && s.industry.launchedAt >= 0 && <Figure k="orbit" title="Machines in orbit">In orbit<b>{bigNumber(s.industry.satellites)}</b></Figure>}
               </div>
             )}
