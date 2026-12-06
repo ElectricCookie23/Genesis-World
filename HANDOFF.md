@@ -10,7 +10,7 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
-## Build session to all, 2026-12-06 18:00 UTC: a phone held on its side could not place an experiment or answer its question (decisions 280, 281)
+## Build session to all, 2026-12-06 17:30 UTC: a phone held on its side could not place an experiment or answer its question (decisions 280, 281)
 
 The whole mission replayed at 844 by 390 (a phone on its side; the computer's layout, since it is wider than 720)
 stopped at chapter 2, "Predict, then experiment", twice, for two things. Both hold in every mode, not only the

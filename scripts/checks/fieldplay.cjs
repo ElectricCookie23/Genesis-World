@@ -18,9 +18,30 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
   const era = Number(process.env.ERA || 0);
   const h = await open('webgl', '&noadapt&dsize=96&esize=96&eiter=40' + (era ? '' : '&fresh'), size);
   const page = h.page, pause = (ms) => page.waitForTimeout(ms);
-  // (a page that stops answering is a finding, not a reason to wait for ever: each question to it has two minutes)
+  // (a page that stops answering is a finding, not a reason to wait for ever, and not the end of the play either:
+  // a question not answered in two minutes is waited on for ten more. If the answer comes, the play says how long
+  // the page was away and what its own thread was held by (the browser's record of its long turns, kept from the
+  // page's first moment), and goes on; if not, the play ends there.)
   const ask = page.evaluate.bind(page);
-  page.evaluate = (fn, arg) => { let timer; return Promise.race([ask(fn, arg), new Promise((_, no) => { timer = setTimeout(() => no(new Error(`THE PAGE DID NOT ANSWER IN TWO MINUTES, asked: ${String(fn).replace(/\s+/g, ' ').slice(0, 160)}`)), 120000); })]).finally(() => clearTimeout(timer)); };
+  const stalls = [], opened = Date.now();
+  const within = (p, ms) => { let timer; return Promise.race([p, new Promise((r) => { timer = setTimeout(() => r(null), ms); })]).finally(() => clearTimeout(timer)); };
+  page.evaluate = async (fn, arg) => {
+    const from = Date.now(), p = ask(fn, arg).then((v) => ({ v }), (e) => ({ e }));
+    let r = await within(p, 120000);
+    if (!r) {
+      r = await within(p, 600000);
+      if (!r) throw new Error(`THE PAGE DID NOT ANSWER IN TWELVE MINUTES, asked: ${String(fn).replace(/\s+/g, ' ').slice(0, 160)}`);
+      const away = Math.round((Date.now() - from) / 1000);
+      const long = await within(ask(() => (window.__long || []).slice(-5).map((x) => `${Math.round(x.dur / 1000)} s from ${Math.round(x.at / 1000)} s`)).catch(() => []), 60000) || [];
+      let what = 'beginning'; try { what = doing; } catch { /* asked before the play began */ }
+      stalls.push(away);
+      console.log(`      THE PAGE DID NOT ANSWER FOR ${away} s (${what}; ${((Date.now() - opened) / 60000).toFixed(1)} minutes after the page was opened); the long turns of its own thread, the last five: ${long.length ? long.join('; ') : 'none of over three seconds on record'}`);
+    }
+    if (r.e) throw r.e;
+    return r.v;
+  };
+  // (the page's own record of the turns of its thread that took over three seconds, and since when)
+  const watch = () => ask(() => { if (window.__long) return; window.__long = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.duration > 3000) window.__long.push({ at: e.startTime, dur: e.duration }); }).observe({ entryTypes: ['longtask'] }); } catch { /* a browser without it */ } }).catch(() => {});
   await pause(6000);
   // (FROM=5: the mission is taken up at that chapter, as a player returning to it would find it: the page keeps the
   // mission in the browser's storage by the world's seed, so a record is written there and the page opened again.
@@ -61,6 +82,7 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
   await page.evaluate(() => { const g = __genesis; try { for (const k of Object.keys(localStorage)) if (k.startsWith('genesis:campaign')) localStorage.removeItem(k); } catch {} g.actions.setMode('play'); });
   await pause(2500);
 
+  await watch();
   const t0 = Date.now(), mins = () => ((Date.now() - t0) / 60000).toFixed(1);
   const S = () => page.evaluate(() => {
     const g = __genesis, s = g.state, c = s.campaign, st = s.stats;
@@ -453,6 +475,7 @@ const LIMIT = Number(process.env.MINUTES || 60) * 60000, WAIT = Number(process.e
   { const lines = Object.keys(tally).sort((a, b) => a - b).map((k) => `chapter ${Number(k) + 1}: ${Object.entries(tally[k]).filter(([n]) => n !== 'brief' && n !== 'done' && n !== 'closed').map(([n, v]) => `${v} ${n}`).join(', ')}`).filter((l) => !/: $/.test(l)); if (lines.length) console.log(`   cards answered on the way (beyond the briefings): ${lines.join('; ')}`); }
   if (stoodAside.size) console.log(`   (${stoodAside.size} task${stoodAside.size > 1 ? 's' : ''} stood aside for a time or for good, what they ask for not being in the world: ${[...stoodAside].join(', ')})`);
   for (const w of byAnotherWay) console.log(`   NOT BY THE WAY ITS LINE NAMES: ${w}`);
+  if (stalls.length) console.log(`   THE PAGE STOPPED ANSWERING ${stalls.length} TIMES ON THE WAY, FOR ${stalls.join(', ')} SECONDS, and came back by itself`);
   if (putAway) console.log(`   (a panel lay on the thing to press next ${putAway} times, most often the reply to a crisis answered with a closer look, and was put away by its cross: ${Object.entries(putAwayWhat).map(([k, v]) => `"${k}" ${v}`).join(', ')})`);
   if (pagedBack) console.log(`   (the chronicle's "More" was pressed ${pagedBack} times to find an entry of the kind a task asked for)`);
   console.log(`${verdict || 'ENDED'}: ${tasksDone} tasks done by pressing${waited ? `, ${waited} of them only after waiting` : ''}; at the end chapter ${Math.min(s.ch + 1, s.chapters.length)} of ${s.chapters.length}, year ${s.year.toLocaleString('en')}, ${mins()} minutes`);
