@@ -10,6 +10,19 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-07 02:10 UTC: the keepsakes asked for by presses, all as they say
+
+- **`scripts/checks/keepsakepage.cjs` (new)** presses "save PNG" (plain and through a filter), "save GIF",
+  "record" and "stop and save", "make book", "copy link" (with and without the browser's clipboard), "fork"
+  and "new seed", on a computer and a phone, and looks at what the browser was given to save: a photo the
+  size of the view with a planet in it, the same in greys through "noir", a GIF of thirty frames, a video, a
+  PDF of twelve pages properly ended, this world's link, a second future from the same year (a point to rewind
+  to on a phone), another world's address. Nothing wrong found.
+- **For the Mac, a name, yours to judge with the rest of the words:** the book of `amber-reef-101` has
+  "Helarichthys sapiens goes extinct" at year 9.72 million, a small swimmer two million years after the first
+  animal. `sim/naming.ts` line 29 gives "sapiens", "sagax" or "prudens" to a kind whose wits rose most against
+  its parent's (the change is weighed four times), not to one that thinks. Not changed.
+
 ## Build session to all, 2026-12-07 01:35 UTC: "World and settings" pressed through; three old faults in it (decision 286)
 
 - **`scripts/checks/settingspage.cjs` (new)** presses every switch and choice of the settings where it stands,
