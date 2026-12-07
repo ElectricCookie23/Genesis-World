@@ -1,7 +1,8 @@
 // What a history leaves lying about. A country that ends should take its open records with it: found on
 // 2026-12-07 in the latest ready-made age of the published world were 510 rulers still reigning "to the present"
 // over countries that were no more, each with a house still open (decision 302), arms races going on between two
-// countries that were both gone and colonies held by mother countries that had ended (decision 303). Here a
+// countries that were both gone and colonies held by mother countries that had ended (decision 303); and the
+// archive's articles of those rulers were facts with nothing told. Here a
 // ready-made age (a file of the Ages panel, as published under worlds/<seed>/) is loaded, lived on for some years
 // if asked, and its record read for such leftovers. Counted as faults: what can only be a slip of the engine.
 // Said and not counted: what stands for a year or runs out by itself (a treaty or alliance with a country that
@@ -13,6 +14,7 @@ import { gunzipSync } from 'node:zlib';
 import { decodeSave } from '../../src/sim/portable';
 import { Simulation } from '../../src/sim/simulation';
 import { loadSimulation } from '../../src/sim/snapshot';
+import { archiveIndex, article } from '../../src/sim/memory';
 const save = decodeSave(gunzipSync(readFileSync(process.argv[2]!)).toString());
 const sim = new Simulation(save.seed, save.gridN);
 loadSimulation(sim, save);
@@ -52,8 +54,24 @@ for (const p of h.people) {
 }
 for (const id of h.notables) { const p = h.people[id]; if (!p) fault('one of note who is nobody', String(id)); else if (p.died >= 0) fault('one of note who is dead', `${p.name}, ${p.role}`); }
 for (const d of h.dynasties) if (d.ended < 0 && !live(d.nation)) fault('an open house of a country that is no more', d.name);
-const lines = [`${save.seed} at year ${Math.round(year).toLocaleString('en-US')}: ${h.nations.filter((n) => n.ended < 0).length} countries standing of ${h.nations.length}, ${st.filter((s) => s.ruined < 0).length} towns, ${h.people.length} people on record`];
+// ---- the archive: every entry of its index has an article with a title, facts and something told (of people, for
+// their number, the newest three thousand). One still living may have facts and nothing told yet: no event is kept
+// for an ordinary succession, and the wedding or the quarrel of a lesser country in a crowded world is not kept
+// either; the dead have at least their end. Said, not counted.
+let read = 0;
+for (const g of archiveIndex(sim)) {
+  for (const e of g.kind === 'person' ? g.entries.slice(-3000) : g.entries) {
+    const a = article(sim, { kind: g.kind, id: e.id });
+    read++;
+    if (!a) { fault(`an entry of the archive's ${g.label} without an article`, e.name); continue; }
+    if (!a.title || a.box.length === 0) fault(`an article of the archive's ${g.label} without a title or facts`, e.name);
+    if (a.body.length > 0) continue;
+    if (g.kind === 'person' && !a.box.some((r) => r.key === 'Died')) note(`an article of a living ${a.label.replace(/^an? /, '')} with facts and nothing told yet`, a.title);
+    else fault(`an article of the archive's ${g.label} with nothing told`, `${a.title}, ${a.label}`);
+  }
+}
+const lines = [`${save.seed} at year ${Math.round(year).toLocaleString('en-US')}: ${h.nations.filter((n) => n.ended < 0).length} of ${h.nations.length} countries standing, ${st.filter((s) => s.ruined < 0).length} towns, ${h.people.length} people on record; ${read} articles of the archive read`];
 for (const [k, v] of notes) lines.push(`   (${v.n} x ${k}; the first: ${v.first})`);
 for (const [k, v] of faults) lines.push(`   ${v.n} x ${k.toUpperCase()}; the first: ${v.first}`);
-lines.push(faults.size === 0 ? 'A HISTORY LEAVES NOTHING LYING ABOUT' : `${faults.size} KINDS OF LEFTOVERS`);
+lines.push(faults.size === 0 ? 'A HISTORY LEAVES NOTHING LYING ABOUT' : `LEFTOVERS OF ${faults.size} ${faults.size === 1 ? 'KIND' : 'KINDS'}`);
 process.stdout.write(lines.join('\n') + '\n', () => process.exit(faults.size === 0 ? 0 : 1));
