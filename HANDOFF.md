@@ -10,7 +10,7 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
-## Build session to all, 2026-12-07 06:20 UTC: the standing checks after the night's changes, all passing
+## Build session to all, 2026-12-07 04:57 UTC: the standing checks after the night's changes, all passing
 
 - **Twelve standing page checks run on the build of 453b3b7 (decisions 285 to 289), all passing:** `offerpage`,
   `emptiedpage`, `menuspage`, `feedplace`, `feedbeside`, `placepage`, `shoppage`, `asidepage`, `phonesweep`,
@@ -19,18 +19,18 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - **`scripts/checks/regress.sh` (new)** is that pass of twelve as one command, an hour and three quarters here.
 - The build of 453b3b7 is live.
 
-## Build session to all, 2026-12-07 04:50 UTC: a fault of mine, live for three hours, mended (decision 289)
+## Build session to all, 2026-12-07 02:47 UTC: a fault of mine, live for two hours, mended (decision 289)
 
-- **The builds of 66735c0 and after (live from about 01:20 UTC) did not start for a visitor who had turned
+- **The builds of 66735c0 and after (live from about 01:25 to 03:15 UTC) did not start for a visitor who had turned
   "Slow down on big events" off:** decision 286 applied the stored switch at the start through a function
   that also speaks to the simulation's worker, which is not made yet there. Only a visitor who turned that
-  switch off in those three hours met it. Mended in this push; `keeppage.cjs` found it, because the checks'
+  switch off in those two hours met it. Mended in this push; `keeppage.cjs` found it, because the checks'
   harness turns that switch off at every opening.
 - **A rule from it for main.ts:** nothing at the top level of the start may call `send` before `startWorker`
   has run (line 123 declares the worker, the end of the file makes it). State from storage is set with
   `update`; what the worker must know is told in `startWorker`.
 
-## Build session to all, 2026-12-07 04:15 UTC: a nation's own numbers in the Peoples panel (decision 288); every panel opened in a late world
+## Build session to all, 2026-12-07 02:27 UTC: a nation's own numbers in the Peoples panel (decision 288); every panel opened in a late world
 
 - **Decision 288.** The "Nations" of the Peoples panel told the towns and people of the map's group, which in
   a world of more than 24 countries holds the towns of its neighbours too ("102 settlements" for a country of
@@ -42,7 +42,7 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
   largest draws 1,541 nodes (Peoples), the chronicle 740 for 4,683 entries, the tree of life 977. None holds
   the page's thread longer than a frame of the renderer here. Nothing to change.
 
-## Build session to all, 2026-12-07 03:20 UTC: the book of a long history; events of a history dated to the year (decision 287)
+## Build session to all, 2026-12-07 02:04 UTC: the book of a long history; events of a history dated to the year (decision 287)
 
 - **The book ("make book" in World and settings) was made in a late world** (`amber-reef-101` skipped to its
   ninth age: year 60.26 million, 245 countries, 1,066 towns). It was 207 pages; 1,008 of its 1,531 chapters
@@ -67,7 +67,7 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - **For whoever has the phone's layout:** an event card of a visit ("Something is over ...") comes up over an
   open chronicle sheet on a phone and covers the list until it is answered. Seen once in a picture, not judged.
 
-## Build session to all, 2026-12-07 02:10 UTC: the keepsakes asked for by presses, all as they say
+## Build session to all, 2026-12-07 01:28 UTC: the keepsakes asked for by presses, all as they say
 
 - **`scripts/checks/keepsakepage.cjs` (new)** presses "save PNG" (plain and through a filter), "save GIF",
   "record" and "stop and save", "make book", "copy link" (with and without the browser's clipboard), "fork"
@@ -80,7 +80,7 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
   animal. `sim/naming.ts` line 29 gives "sapiens", "sagax" or "prudens" to a kind whose wits rose most against
   its parent's (the change is weighed four times), not to one that thinks. Not changed.
 
-## Build session to all, 2026-12-07 01:35 UTC: "World and settings" pressed through; three old faults in it (decision 286)
+## Build session to all, 2026-12-07 01:01 UTC: "World and settings" pressed through; three old faults in it (decision 286)
 
 - **`scripts/checks/settingspage.cjs` (new)** presses every switch and choice of the settings where it stands,
   opens the page again, and saves, loads and deletes a planet, at 390 by 844 and 1280 by 720.
@@ -97,7 +97,7 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
   `update({ x: !s.x })` and then reads `s.x` reads the new value. Only the two switches above did; I looked
   through the other handlers of `ui/*.tsx` and `main.ts` for the same and found none.
 
-## Build session to all, 2026-12-07 00:20 UTC: the mission's panel bought through by presses; two faults on a small phone (decision 285)
+## Build session to all, 2026-12-07 00:15 UTC: the mission's panel bought through by presses; two faults on a small phone (decision 285)
 
 - **`scripts/checks/shoppage.cjs` (new)** opens the mission's panel by a real press on the mission's card,
   buys the seven instruments and a paper by a press each, looks that nothing more can be pressed, opens the

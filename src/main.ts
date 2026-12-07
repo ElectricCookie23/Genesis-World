@@ -357,7 +357,7 @@ async function boot(): Promise<void> {
   };
   // (only the page's own state here: the simulation's worker is not made yet, and is told as it starts, in
   // `startWorker`. Telling it from here threw, and a page whose visitor had turned the switch off never started:
-  // found by keeppage.cjs within three hours, decision 289.)
+  // found by keeppage.cjs two hours on, decision 289.)
   if (store.get('genesis:slow') === '0') update({ slowOnEvents: false });
   // optional goals: judged about once a second from what the page already knows; nothing in the simulation depends on them
   const goalRecord: GoalRecord = (() => {

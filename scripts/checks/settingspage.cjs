@@ -169,7 +169,7 @@ const SCALE = { small: 0.9, normal: 1, large: 1.15, larger: 1.3 };
     }
 
     // 6. "Slow down on big events" off, and the page opened again as a visitor opens it (not by the harness, which
-    // sets that switch itself once the page is up): it starts, with the switch off. For three hours it did not:
+    // sets that switch itself once the page is up): it starts, with the switch off. For two hours it did not:
     // the stored switch was told to a simulation not yet made, decision 289.
     await openPanel();
     if (await get('slowOnEvents')) await press('Slow down on big events');
