@@ -354,25 +354,29 @@ export function CreatureCard() {
   if (!sp) return null;
   const lineage: SpeciesInfo[] = [];
   for (let p = s.species.get(sp.parent); p && lineage.length < 4; p = s.species.get(p.parent)) lineage.push(p);
+  // On a phone the card is a sheet over the lower half of the screen, and the animal that is followed is kept in the
+  // middle of the picture: under the sheet. While it is followed the sheet holds only its name, what it is doing and
+  // the two buttons, and the animal is seen above it. Letting it go brings the whole card back. Decision 299.
+  const brief = s.mobile && c.following;
   return (
     <div class={`${css.panel} ${css.card}`}>
       <div class={css.head} style={{ padding: 0 }}>
         <h2><i class={css.swatch} style={{ color: hsl(sp.genes[G.Hue]!) }} />{c.name}</h2>
         <button class={css.close} aria-label="Close" onClick={() => { actions.followCreature(false); update({ creature: null }); }}>✕</button>
       </div>
-      <Traits genes={sp.genes} />
-      <div class={css.desc} style={{ marginTop: '8px' }}><i>{sp.name}</i>. {describe(sp)}</div>
-      <div class={css.kv}>
+      {!brief && <Traits genes={sp.genes} />}
+      {!brief && <div class={css.desc} style={{ marginTop: '8px' }}><i>{sp.name}</i>. {describe(sp)}</div>}
+      <div class={css.kv} style={brief ? { marginTop: '8px' } : undefined}>
         <span>doing</span><b style={{ fontWeight: 400 }}>{c.action}</b>
         <span>age</span><b style={{ fontWeight: 400 }}>{c.age}</b>
         <span>length</span><b style={{ fontWeight: 400 }}>{metres(sp.metres)}</b>
         <span>its kind</span><b style={{ fontWeight: 400 }}><Num value={sp.pop} format={bigNumber} /></b>
       </div>
-      <GeneBars genes={sp.genes} shown={SHOWN_GENES} />
-      <div style={{ margin: '10px 0 2px' }} class={css.sub}>Family</div>
-      <FamilyTreeView creature={c.key} />
-      {lineage.length > 0 && <div style={{ margin: '10px 0 2px' }} class={css.sub}>Lineage</div>}
-      {lineage.map((p) => <div key={p.id}><button class={css.link} onClick={() => actions.selectSpecies(p.id)}>{p.name}</button></div>)}
+      {!brief && <GeneBars genes={sp.genes} shown={SHOWN_GENES} />}
+      {!brief && <div style={{ margin: '10px 0 2px' }} class={css.sub}>Family</div>}
+      {!brief && <FamilyTreeView creature={c.key} />}
+      {!brief && lineage.length > 0 && <div style={{ margin: '10px 0 2px' }} class={css.sub}>Lineage</div>}
+      {!brief && lineage.map((p) => <div key={p.id}><button class={css.link} onClick={() => actions.selectSpecies(p.id)}>{p.name}</button></div>)}
       <div style={{ marginTop: '12px' }}>
         <button class={css.link} onClick={() => actions.followCreature(!c.following)}>{c.following ? 'stop following' : 'follow (F)'}</button>
         <button class={css.link} onClick={() => actions.selectSpecies(sp.id)}>about the species</button>

@@ -4,7 +4,7 @@
 //   1. a press on an animal opens the card of an animal that stood within reach of the press; the card is on the
 //      screen and says what it should (a name, what it is doing, its age, its length, how many of its kind, a family);
 //   2. "follow (F)": the button now says "stop following", the camera comes down and keeps the animal near the
-//      middle of the picture;
+//      middle of the picture, where nothing of the interface lies on it (on a phone the card is then short);
 //   3. the key F lets go and follows again; Escape lets go;
 //   4. a sibling's name in the family opens that sibling's card;
 //   5. "about the species" shows the kind's card in the animal's place, and closing that brings the animal's back;
@@ -75,7 +75,8 @@ const Q = '&noadapt&dsize=96&esize=96&eiter=40';
       pk.tries = 4; return pk;
     };
     const tap = async (x, y, twice = false) => {
-      if (process.env.TOUCH) { await page.touchscreen.tap(x, y); if (twice) { await pause(120); await page.touchscreen.tap(x, y); } }
+      // (two taps sent together, for the same reason as the two presses below)
+      if (process.env.TOUCH) { if (twice) await Promise.all([page.touchscreen.tap(x, y), page.touchscreen.tap(x, y)]); else await page.touchscreen.tap(x, y); }
       // (two presses sent as one: sent one after the other, each waits for the page to answer, and a frame here
       // takes longer than the third of a second two presses may lie apart)
       else if (twice) await page.mouse.dblclick(x, y);
@@ -108,7 +109,11 @@ const Q = '&noadapt&dsize=96&esize=96&eiter=40';
     const offMiddle = () => state(() => {
       const sc = __genesis.scene, ind = sc.creatures.byKey(sc.following ?? (__genesis.state.creature ? __genesis.state.creature.key : -1)); if (!ind) return null;
       const cam = sc.cam.camera; cam.updateMatrixWorld(); const v = ind.pos.clone().project(cam);
-      return [v.x / 2, v.y / 2];
+      // (and what lies on it there: the picture, or a part of the interface)
+      const r = sc.canvas.getBoundingClientRect(), x = r.left + (v.x * 0.5 + 0.5) * r.width, y = r.top + (-v.y * 0.5 + 0.5) * r.height;
+      const top = x > 0 && y > 0 && x < innerWidth && y < innerHeight ? document.elementFromPoint(x, y) : null;
+      const under = !top || top.tagName === 'CANVAS' ? '' : ((top.closest('[class*="_card_"]') ? 'its own card' : '') || (typeof top.className === 'string' ? top.className : top.tagName)).slice(0, 40);
+      return [v.x / 2, v.y / 2, under, Math.round(x), Math.round(y)];
     });
     const drop = () => state(() => { const g = __genesis; g.actions.followCreature(false); g.update({ creature: null, selectedSpecies: -1, skyThing: '', panel: 'none' }); });
     const back = async () => { await state((c) => { const g = __genesis; g.scene.follow(null); g.actions.flyToCell(c, 0.07); }, home.cell); await until((c) => { const sc = __genesis.scene, f = sc.cam.focusDir(new sc.cam.camera.position.constructor()), p = sc.grid.pos; return sc.cam.dist > 0.06 && sc.cam.dist < 0.09 && f.x * p[c * 3] + f.y * p[c * 3 + 1] + f.z * p[c * 3 + 2] > 0.9995 && sc.creatures.individuals.length > 0; }, 150000, home.cell); await pause(4000); };
@@ -144,6 +149,7 @@ const Q = '&noadapt&dsize=96&esize=96&eiter=40';
     if (c.following !== c.creature.key || !c.creature.following || !c.buttons.includes('stop following')) wrong(`${tag}: "follow (F)" DID NOT FOLLOW`);
     if (c.dist > 0.06) wrong(`${tag}: THE CAMERA DID NOT COME DOWN TO THE ANIMAL (${c.dist.toFixed(3)})`);
     if (!off || Math.abs(off[0]) > 0.3 || Math.abs(off[1]) > 0.35) wrong(`${tag}: THE ANIMAL FOLLOWED IS NOT NEAR THE MIDDLE OF THE PICTURE`);
+    if (off && off[2]) wrong(`${tag}: THE ANIMAL FOLLOWED STANDS UNDER ${off[2] === 'its own card' ? 'ITS OWN CARD' : off[2]} (at ${off[3]}, ${off[4]}; the card at ${c.at ? c.at.join(', ') : '-'})`);
 
     // ---- 3. the keys
     if (!phone) {
