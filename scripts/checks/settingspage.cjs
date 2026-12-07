@@ -10,6 +10,7 @@
 //      at (before history the world moves in steps of fifteen thousand years and the clock runs between them: a
 //      planet saved at "year 537 thousand" opened at 525 thousand, decision 286); "✕" takes the saved planet off
 //      the list and out of the browser's storage.
+//   6. "Slow down on big events" turned off and the page opened again as a visitor opens it: it starts.
 // Usage: node settingspage.cjs [sizes, default 390x844,1280x720]
 const { open } = require('./h.cjs');
 const Q = '&noadapt&dsize=128&esize=128&eiter=60';
@@ -166,6 +167,20 @@ const SCALE = { small: 0.9, normal: 1, large: 1.15, larger: 1.3 };
       console.log(`${tag}    "✕" pressed: ${n2} saved planets listed, in storage: ${gone < 0 ? 'nothing' : 'STILL THERE'}`);
       if (n2 !== n0 || gone >= 0) wrong(`${tag}: THE SAVED PLANET WAS NOT TAKEN AWAY`);
     }
+
+    // 6. "Slow down on big events" off, and the page opened again as a visitor opens it (not by the harness, which
+    // sets that switch itself once the page is up): it starts, with the switch off. For three hours it did not:
+    // the stored switch was told to a simulation not yet made, decision 289.
+    await openPanel();
+    if (await get('slowOnEvents')) await press('Slow down on big events');
+    const stored6 = await page.evaluate(() => localStorage.getItem('genesis:slow'));
+    await page.goto(page.url());
+    const up = await page.waitForFunction(() => window.__genesis && window.__genesis.scene && window.__genesis.scene.planet, null, { timeout: 120000 }).then(() => true).catch(() => false);
+    const slow6 = up ? await get('slowOnEvents') : null;
+    console.log(`${tag} 6. "Slow down on big events" off (the browser holds "${stored6}"), the page opened again: ${up ? 'it starts, the switch ' + (slow6 ? 'ON' : 'off') : 'IT DOES NOT START'}`);
+    if (stored6 !== '0') wrong(`${tag}: THE SWITCH TURNED OFF IS NOT KEPT`);
+    if (!up) wrong(`${tag}: THE PAGE DOES NOT START WITH THAT SWITCH OFF`);
+    else if (slow6) wrong(`${tag}: THE SWITCH CAME BACK ON`);
 
     const errors = [...new Set(h.log)].filter((x) => !x.includes('ReadPixels'));
     if (errors.length) { bad++; console.log('   console:', errors.slice(0, 3).join(' | ')); }
