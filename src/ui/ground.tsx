@@ -231,7 +231,8 @@ function BattleView() {
           <div class={css.goalTitle}><b>{b.title}</b><span class={css.sub}><Ago year={b.year} /></span></div>
           <svg viewBox="0 0 300 130" style={{ width: '100%', background: '#3b4a2c', borderRadius: 'var(--r-button)', display: 'block', margin: '6px 0' }} role="img" aria-label="The field">
             <rect x="282" y="34" width="14" height="62" fill="#8d8474" stroke="#00000055" />
-            <text x="289" y="28" fill="#ffffffaa" font-size="8" text-anchor="middle">{b.defender.town}</text>
+            {/* (the name ends at the town's right side: centred on it, a name of seven letters ran off the plan and was cut) */}
+            <text x="296" y="28" fill="#ffffffaa" font-size="8" text-anchor="end">{b.defender.town}</text>
             {battleDots(b, t).map((d, i) => <circle key={i} cx={Math.max(3, Math.min(297, d.x))} cy={Math.max(4, Math.min(126, d.y))} r="2.1" fill={hsl(d.side === 0 ? b.attacker.hue : b.defender.hue, 80, d.side === 0 ? 70 : 55)} stroke="#00000066" stroke-width="0.4" />)}
           </svg>
           <div class={css.split} style={{ borderTop: 'none', padding: '0 0 6px' }}>

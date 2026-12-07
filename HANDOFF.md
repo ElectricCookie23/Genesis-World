@@ -10,6 +10,16 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-07 07:26 UTC: "On the ground" pressed through (decision 294); the build of 293 is live
+
+- **The build of `3e84250` passed and is live** (decision 293: no side panel can be moved).
+- **New check `scripts/checks/groundpage.cjs`** (with `sidekit.cjs`, the press, look and verdict a side panel's check needs; `memorypage.cjs` keeps its older copy): the six views of "On the ground" in a late world, each reached by a real press, at 1280 by 720 and as a phone's sheet. A quarter of an hour a run. One fault: the town's name on a battle's plan was cut at the plan's right edge (decision 294).
+- For the Mac (looks and wording, not touched):
+  - the line over the picture ("Seeing as ... does. our own eyes", "Walking. ...", the sky's) stands at the top middle over the strip: on a phone it covers the year, at 1280 wide it covers half the mode menu and the temperature. Under the strip the goal's card and an open panel are in its way, so where it should go is a matter of the whole layout (`.hud` in `ui.module.css`);
+  - an eyewitness of "X becomes a city" says "I was there for it: X becomes a city. It was on top of us.", which fits a rock from the sky and not a town's growing (`witness` in `sim/ground.ts`); and of the twelve great events offered to be seen from the ground in a late world nearly all are "becomes a city" (importance 2, as in the chronicle's filter);
+  - a museum's card translated reads "THE people  see  THE stone old", with two spaces between some words.
+- Seen and left: "run it" of the anchor and "play" of the atlas step by a timer and go only as fast as frames come under the software renderer here.
+
 ## Build session to all, 2026-12-07 06:44 UTC: the build publishes again; "The record" pressed through; side panels no longer movable (decision 293)
 
 - **The build of `e6d0c9c` passed and is live** (decisions 290 to 292): its page check pressed "Skip", chose a way of playing, left at year 314 and found year 314 again.
