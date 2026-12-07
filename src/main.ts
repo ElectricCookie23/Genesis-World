@@ -2278,13 +2278,16 @@ async function boot(): Promise<void> {
     if (!c) return;
     const ind = scene.creatures?.byKey(c.key);
     const info = state.species.get(c.species);
-    if (!ind || !info) return;
+    // (an animal that is no longer among those around the view cannot be followed, and its card must not go on
+    // saying that it is: "stop following" stayed there however often it was pressed. Decision 298.)
+    if (!ind || !info) { if (c.following) { scene.follow(null); update({ creature: { ...c, following: false } }); } return; }
     const d = describeIndividual(ind, info);
     if (d.action !== c.action || following !== undefined) update({ creature: { ...c, ...d, following: following ?? c.following } });
   };
   actions.followCreature = (on) => {
-    scene.follow(on && state.creature ? state.creature.key : null);
-    if (state.creature) refreshCreature(on);
+    const c = state.creature;
+    scene.follow(on && c && scene.creatures?.byKey(c.key) ? c.key : null);
+    if (c) refreshCreature(on);
   };
   actions.skyThings = () => [...new Set(scene.skyThings().map((t) => t.id.replace(/^fleet:.*/, 'fleet:0')))];
   scene.cam.onTap = (x, y, double) => {
@@ -2456,6 +2459,10 @@ async function boot(): Promise<void> {
         if (opening.done) finishOpening();
       } else if (state.opening) finishOpening();
       if (state.skyThing !== skySeen) scene.lookAtSky((skySeen = state.skyThing));
+      // The camera follows an animal only while that animal's card is up. The tour, the film, a thing in the sky looked
+      // at and a world loaded all put the card away without letting the animal go, and the camera stayed on it: the
+      // tour and the film could not move the view. Whatever puts the card away lets the animal go. Decision 298.
+      if (!state.creature && scene.following !== null) scene.follow(null);
       scene.frame(dt);
       pumpToasts(now);
       // tell the worker where we are looking, twice a second

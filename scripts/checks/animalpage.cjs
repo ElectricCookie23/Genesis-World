@@ -76,7 +76,10 @@ const Q = '&noadapt&dsize=96&esize=96&eiter=40';
     };
     const tap = async (x, y, twice = false) => {
       if (process.env.TOUCH) { await page.touchscreen.tap(x, y); if (twice) { await pause(120); await page.touchscreen.tap(x, y); } }
-      else { await page.mouse.click(x, y); if (twice) { await pause(120); await page.mouse.click(x, y); } }
+      // (two presses sent as one: sent one after the other, each waits for the page to answer, and a frame here
+      // takes longer than the third of a second two presses may lie apart)
+      else if (twice) await page.mouse.dblclick(x, y);
+      else await page.mouse.click(x, y);
     };
     const card = () => state(() => {
       const g = __genesis, c = g.state.creature, sc = g.scene;
@@ -99,6 +102,8 @@ const Q = '&noadapt&dsize=96&esize=96&eiter=40';
         sideways: document.documentElement.scrollWidth - innerWidth,
       };
     });
+    // (a card slides in, and under a software renderer that takes seconds: its place is judged once it stands still)
+    const settled = async () => { let last = '', same = 0; for (let k = 0; k < 30 && same < 2; k++) { const c = await card(); const at = c.at ? c.at.join() : ''; same = at && at === last ? same + 1 : 0; last = at; await pause(500); } return card(); };
     // where the animal followed stands in the picture, as shares of its width and height from the middle
     const offMiddle = () => state(() => {
       const sc = __genesis.scene, ind = sc.creatures.byKey(sc.following ?? (__genesis.state.creature ? __genesis.state.creature.key : -1)); if (!ind) return null;
@@ -106,7 +111,7 @@ const Q = '&noadapt&dsize=96&esize=96&eiter=40';
       return [v.x / 2, v.y / 2];
     });
     const drop = () => state(() => { const g = __genesis; g.actions.followCreature(false); g.update({ creature: null, selectedSpecies: -1, skyThing: '', panel: 'none' }); });
-    const back = async () => { await state((c) => { const g = __genesis; g.scene.follow(null); g.actions.flyToCell(c, 0.07); }, home.cell); await until(() => __genesis.scene.cam.dist > 0.06 && __genesis.scene.creatures.individuals.length > 0, 60000); await pause(5000); };
+    const back = async () => { await state((c) => { const g = __genesis; g.scene.follow(null); g.actions.flyToCell(c, 0.07); }, home.cell); await until((c) => { const sc = __genesis.scene, f = sc.cam.focusDir(new sc.cam.camera.position.constructor()), p = sc.grid.pos; return sc.cam.dist > 0.06 && sc.cam.dist < 0.09 && f.x * p[c * 3] + f.y * p[c * 3 + 1] + f.z * p[c * 3 + 2] > 0.9995 && sc.creatures.individuals.length > 0; }, 150000, home.cell); await pause(4000); };
 
     // ---- 1. a press on an animal
     await still();
@@ -114,7 +119,7 @@ const Q = '&noadapt&dsize=96&esize=96&eiter=40';
     console.log(`${tag} 0. over the home of ${home.name} (${Math.round(home.pop).toLocaleString('en')} of them): ${pick.all.length} animals around the view, ${pick.all.filter((a) => a.front && a.free).length} of them in the picture and free of the interface`);
     if (!pick.one) { wrong(`${tag}: NO ANIMAL STANDS FREE IN THE PICTURE: the check cannot go on`); await shot('none'); await h.browser.close(); continue; }
     pick = await tapAnimal();
-    let c = await card();
+    let c = await settled();
     await shot('1-card');
     const near = c.creature ? (await seen()).find((a) => a.key === c.creature.key) : null;
     console.log(`${tag} 1. a press at ${Math.round(pick.one.x)}, ${Math.round(pick.one.y)}${pick.tries > 1 ? ` (the ${pick.tries}th press: the animals aimed at before had walked from under it)` : ''}: ${c.creature ? `the card of "${c.creature.name}", which stands ${near ? Math.round(Math.hypot(near.x - pick.one.x, near.y - pick.one.y)) : '?'} points from the press${c.creature.key === pick.one.key ? '' : ' (another than the one aimed at)'}` : 'NO CARD'}; the card at ${c.at ? c.at.join(', ') : '-'}; ${JSON.stringify(c.kv)}; family: ${c.family.join(', ') || 'none'}; buttons: ${c.buttons.join(' | ')}`);
@@ -171,8 +176,8 @@ const Q = '&noadapt&dsize=96&esize=96&eiter=40';
     // ---- 5. about the species
     c = await card();
     p = await press('about the species', 0, true, 'page');
-    await pause(4000);
-    let s5 = await card();
+    await pause(3000);
+    let s5 = await settled();
     await shot('5-species');
     const closed = await state(() => { const el = [...document.querySelectorAll('[class*="_card_"]')].find((e) => e.querySelector('h2')); const x = el ? el.querySelector('button[aria-label="Close"]') : null; if (!x) return null; const r = x.getBoundingClientRect(); return { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 }; });
     if (closed) await tap(closed.x, closed.y);
@@ -185,13 +190,17 @@ const Q = '&noadapt&dsize=96&esize=96&eiter=40';
 
     // ---- 6. two presses in quick succession
     await drop(); await back();
+    await state(() => { window.__ups = []; window.addEventListener('pointerup', () => window.__ups.push(performance.now()), true); });
     pick = await tapAnimal(true);
     if (pick.one) {
       await pause(6000);
       const d = await card(); off = await offMiddle();
       await shot('6-twice');
       console.log(`${tag} 6. two quick presses at ${Math.round(pick.one.x)}, ${Math.round(pick.one.y)}: ${d.creature ? `the card of "${d.creature.name}", ${d.following === d.creature.key ? 'followed' : 'NOT FOLLOWED'}, the card says "${d.buttons.find((b) => /follow/.test(b)) || ''}"` : 'NO CARD'}${off ? `; ${(off[0] * 100).toFixed(0)}% and ${(off[1] * 100).toFixed(0)}% from the middle` : ''}`);
+      // (were they quick? the page takes two presses for one double press when they lie under 350 thousandths apart)
+      const gap = await state(() => { const u = window.__ups || []; return u.length >= 2 ? u[u.length - 1] - u[u.length - 2] : -1; });
       if (!d.creature) wrong(`${tag}: TWO QUICK PRESSES ON AN ANIMAL OPENED NO CARD`);
+      else if (gap < 0 || gap >= 350) console.log(`${tag}    (the two presses reached the page ${Math.round(gap)} thousandths apart, too slow to count as one double press: the check cannot tell)`);
       else if (d.following !== d.creature.key || !d.buttons.includes('stop following')) wrong(`${tag}: TWO QUICK PRESSES DID NOT FOLLOW THE ANIMAL (the camera follows ${d.following}, the card says "${d.buttons.find((b) => /follow/.test(b)) || ''}")`);
     } else console.log(`${tag} 6. no animal stands free for two presses`);
 
@@ -218,13 +227,15 @@ const Q = '&noadapt&dsize=96&esize=96&eiter=40';
       await pause(1500);
       const a = await card();
       // (the camera is asked to look at the other side of the world: if an animal is still followed it is pulled back)
-      await state(() => __genesis.actions.flyToCell(0, 1.4));
-      await pause(5000);
+      const far = await state(() => { const sc = __genesis.scene, d = sc.cam.focusDir(new sc.cam.camera.position.constructor()), pos = sc.grid.pos; let cell = 0, best = -2; for (let i = 0; i < pos.length / 3; i += 7) { const dot = -(pos[i * 3] * d.x + pos[i * 3 + 1] * d.y + pos[i * 3 + 2] * d.z); if (dot > best) { best = dot; cell = i; } } __genesis.actions.flyToCell(cell, 1.4); return cell; });
+      await pause(12000);
       const b = await card();
+      const turned = await state((c) => { const sc = __genesis.scene, f = sc.cam.focusDir(new sc.cam.camera.position.constructor()), p = sc.grid.pos; return Math.acos(Math.max(-1, Math.min(1, f.x * p[c * 3] + f.y * p[c * 3 + 1] + f.z * p[c * 3 + 2]))) * 180 / Math.PI; }, far);
       await state(() => __genesis.actions.endTour());
       await pause(1000);
-      console.log(`${tag} 7b. the tour begun while following: the card ${a.creature ? 'IS STILL THERE' : 'is gone'}, the camera ${a.following === null ? 'follows nothing' : 'STILL FOLLOWS ' + a.following}; sent elsewhere, it is ${b.dist.toFixed(2)} from the ground`);
-      if (b.dist < 0.5) wrong(`${tag}: THE CAMERA CANNOT LEAVE THE ANIMAL WHILE THE TOUR RUNS (${b.dist.toFixed(2)} from the ground five seconds after it was sent away)`);
+      console.log(`${tag} 7b. the tour begun while following: the card ${a.creature ? 'IS STILL THERE' : 'is gone'}, the camera ${a.following === null ? 'follows nothing' : 'STILL FOLLOWS ' + a.following}; sent to the far side of the world, twelve seconds later it is ${turned.toFixed(0)} degrees short of there`);
+      if (turned > 60) wrong(`${tag}: THE VIEW CANNOT LEAVE THE ANIMAL WHILE THE TOUR RUNS (${turned.toFixed(0)} degrees short of where it was sent)`);
+      void b;
       if (a.following !== null) wrong(`${tag}: THE TOUR PUTS THE CARD AWAY AND THE CAMERA GOES ON FOLLOWING THE ANIMAL`);
     } else console.log(`${tag} 7b. no animal could be followed`);
     // a thing in the sky
