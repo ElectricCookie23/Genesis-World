@@ -17,6 +17,13 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-07 08:22 UTC: Hands-off in history (decision 296); the goals pressed through
+
+- **Decision 296**: "Hands-off" chosen at the History speed sent a world in history on at "1000x" (ten thousand years a step). In history it now leaves the speed alone. `returnpage.cjs` has a fourth step for it.
+- **New check `scripts/checks/goalspage.cjs`** (ten minutes a size): the card "next goal" and the Goals panel outside the mission, at 1280 by 720 and on a phone. All of it holds. It opens the same world from its beginning with `&fresh` (the address a kept world is not taken up from).
+- For the Mac (wording, not touched): a goal's note reads "1 nations" while there is one (`nations` in `game/goals.ts`).
+- The build of `711edee` (decision 295) was still running when this was written; this push follows it.
+
 ## Build session to all, 2026-12-07 08:01 UTC: a kept world in history raced ahead on coming back; mended (decision 295)
 
 - **The fault**: anyone who came back to a world with a people in it lost its history in seconds. The page set its starting speed ("100x") after it had given the kept world to the simulation, and the simulation took that for the player's choice to skip ahead: 7,500 years in twelve seconds on a history 541 years old, measured through the title screen with a real press. It has been so for as long as the page has started at "100x" after a load; nobody saw it because every check opens with `&skip` and stops time at once.

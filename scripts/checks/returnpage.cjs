@@ -6,7 +6,8 @@
 //   1. the world is taken to the beginning of its history and run at the pace of history for a while;
 //   2. the page is put away (the world is kept then) and opened again: the title screen is up and time stands;
 //   3. "Experiment" is pressed: over twenty seconds the world moves no faster than history's pace, and the
-//      simulation says that it holds time there.
+//      simulation says that it holds time there;
+//   4. the History speed is chosen and the world is then watched hands-off: still no faster than history's pace.
 // Usage: node returnpage.cjs
 const { open } = require('./h.cjs');
 const Q = '&noadapt&dsize=96&esize=96&eiter=40';
@@ -52,6 +53,23 @@ const Q = '&noadapt&dsize=96&esize=96&eiter=40';
   else if (pace > 40) wrong(`THE WORLD THAT CAME BACK RUNS AT ${Math.round(pace)} YEARS A SECOND, NOT AT THE PACE OF HISTORY`);
   if (s1.speed > 3 && !s1.held) wrong('A WORLD IN HISTORY CAME BACK WITH ITS HOLD ON TIME LIFTED');
   if (since > 1500) wrong(`${Math.round(since)} YEARS OF HISTORY PASSED IN HALF A MINUTE`);
+  // ---- 4. the same world watched hands-off: the History speed chosen, then "Hands-off" (the mode sends an empty
+  // planet on at "1000x", which before history is what it is for: a world in history it sent on too, and a history
+  // was gone in seconds)
+  await page.evaluate(() => { const g = __genesis; g.actions.setSpeed(3); });
+  await pause(1500);
+  await page.evaluate(() => __genesis.actions.setMode('watch'));
+  await pause(1000);
+  const w0 = await sample();
+  // (half a minute: at "1000x" one step of the simulation is ten thousand years of history and takes it a long
+  // while here, during which the year shown stands still; the speed shown and the hold tell at once)
+  await pause(30000);
+  const w1 = await sample();
+  const paceW = (w1.year - w0.year) / ((w1.at - w0.at) / 1000);
+  console.log(`4. the History speed chosen, then "Hands-off": the speed shown ${w1.speed}${w1.speed > 3 ? (w1.held ? ', held at the pace of history' : ', NOT HELD') : ''}; over half a minute ${paceW.toFixed(1)} years a second`);
+  if (w1.speed > 3 && !w1.held) wrong('HANDS-OFF LIFTS THE HOLD ON A WORLD IN HISTORY');
+  if (paceW > 40) wrong(`HANDS-OFF SENDS A WORLD IN HISTORY ON AT ${Math.round(paceW)} YEARS A SECOND`);
+  if (w1.speed === 0) wrong('TIME STANDS IN HANDS-OFF');
   const errors = [...new Set(h.log)].filter((x) => !x.includes('ReadPixels'));
   if (errors.length) { bad++; console.log('   console:', errors.slice(0, 3).join(' | ')); }
   await h.browser.close();

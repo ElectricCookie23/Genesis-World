@@ -317,9 +317,11 @@ async function boot(): Promise<void> {
     store.set('genesis:welcomed', '1');
     update({ mode: m, welcome: false, handsOff: m === 'watch', tool: '', director: m === 'watch' });
     letGo();
-    // (at the pace of history an empty planet waits hours for its first life)
+    // (at the pace of history an empty planet waits hours for its first life; and a world in history is not sent on
+    // at "1000x" for being watched hands-off: from the History speed that was a choice to skip ahead made by the
+    // page, and the history was gone in seconds)
     const pace = state.stats?.history ? HISTORY_SPEED : HISTORY_SPEED + 1;
-    if (m === 'watch') { update({ hintStep: 99, panel: state.panel === 'tools' ? 'none' : state.panel }); if (state.speedIndex < 4) setSpeed(5); }
+    if (m === 'watch') { update({ hintStep: 99, panel: state.panel === 'tools' ? 'none' : state.panel }); if (state.stats?.history) { if (state.speedIndex === 0) setSpeed(HISTORY_SPEED); } else if (state.speedIndex < 4) setSpeed(5); }
     else if (m === 'experiment') { update({ panel: 'tools' }); if (state.speedIndex === 0) setSpeed(pace); }
     else if (m === 'play') { if (state.panel === 'tools') update({ panel: 'none' }); if (state.speedIndex === 0) setSpeed(pace); }
     if (was && was !== m) toastNote(`${m === 'play' ? 'Game' : m === 'experiment' ? 'Experiment' : 'Hands-off'} mode`);
