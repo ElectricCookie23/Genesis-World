@@ -12,6 +12,14 @@ export function formatYear(y: number): string {
 /** To the year: what a history is counted in, where `formatYear` would say the same thing for ten thousand years. */
 export const exactYear = (y: number): string => `Year ${Math.floor(y).toLocaleString('en-US')}`;
 
+/**
+ * The year of an event in a list of events: to the year once a history is being made, as the clock at the top is.
+ * `dawn` is the year history began (`stats.historyBegan`), or -1 while there is none. With `formatYear` every
+ * event of a history sixty million years after the world formed was dated "Year 60.26 million": a thousand
+ * chapters of the book and every row of the chronicle under one date (decision 287).
+ */
+export const eventYear = (y: number, dawn: number | undefined): string => (dawn !== undefined && dawn >= 0 && y >= dawn ? exactYear(y) : formatYear(y));
+
 export function shortYear(y: number): string {
   if (y < 10_000) return `${Math.floor(y)} y`;
   if (y < 1e6) return `${(y / 1000).toFixed(0)} ky`;

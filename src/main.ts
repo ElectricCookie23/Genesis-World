@@ -17,7 +17,7 @@ import { placeName } from './sim/names';
 import { RNG } from './sim/rng';
 import { nearestCell } from './sim/world';
 import { GENE_COUNT, G } from './sim/genetics';
-import { formatYear, bigNumber } from './ui/format';
+import { eventYear, formatYear, bigNumber } from './ui/format';
 import { Vector3 } from 'three/webgpu';
 import { EYE_HEIGHT, MIN_DIST } from './render/camera';
 import { del, get, set } from 'idb-keyval';
@@ -30,6 +30,7 @@ import { ERAS, FAR_ERA } from './sim/history/eras';
 import { skipStopText } from './sim/skip';
 import { newFires } from './game/fires';
 import { shareLink } from './game/share';
+import { bookChapters, bookNations, hueColour } from './game/book';
 import type { SlotInfo, UIState } from './ui/store';
 import { GOALS, emptyRecord, evaluateGoals, type GoalRecord } from './game/goals';
 import { FIELDWORK, TASK_REWARD, tasksLeft, type Seen, type World } from './game/fieldwork';
@@ -1754,8 +1755,15 @@ async function boot(): Promise<void> {
     };
     scene.frame(0);
     const portrait = jpegOf(canvas, 1400);
-    const chapters = state.chronicle.map((id) => state.events[id]!).filter((e) => e.importance >= 2);
+    // (every great event, and the lesser ones kind by kind, at most twenty of a kind: `bookChapters`)
+    const chapters = bookChapters(state.chronicle.map((id) => state.events[id]!));
     const living = [...state.species.values()].filter((x) => x.extinctYear < 0).length;
+    // (the countries are the simulation's own, `state.realms`. The book used to count and list `state.nations`,
+    // which is what the map colours: at most twenty-four groups of neighbouring towns, each under the name of one
+    // country. In a world of 238 countries its cover said "24 nations", and its last page gave one of them 102
+    // settlements and nine million people, decision 287.)
+    const realms = bookNations(state.realms);
+    const countries = state.realms.length ? state.realms.filter((r) => r.ended < 0).length : state.nations.length;
     // cover
     paper();
     doc.text('EXO PLANET SIMULATOR', W / 2, 150, 30, 'serif', ink, 'centre');
@@ -1763,7 +1771,7 @@ async function boot(): Promise<void> {
     const iw = W - margin * 2, ih = (iw * portrait.h) / portrait.w;
     doc.jpeg(portrait.data, portrait.w, portrait.h, margin, 220, iw, ih);
     let y = 220 + ih + 34;
-    y = doc.paragraph(`From its forming to ${formatYear(state.stats?.simYear ?? 0).toLowerCase()}. ${state.species.size} kinds of animal are named in these pages; ${living} are still alive. ${state.nations.length ? `${state.nations.length} nations light its night side.` : ''}`, margin, y, 13, iw, 'serif', ink);
+    y = doc.paragraph(`From its forming to ${formatYear(state.stats?.simYear ?? 0).toLowerCase()}. ${state.species.size} kinds of animal are named in these pages; ${living} are still alive. ${countries ? `${countries} nations light its night side.` : ''}`, margin, y, 13, iw, 'serif', ink);
     doc.paragraph('Every event in this book happened on its own. Nothing was scripted.', margin, y + 8, 12, iw, 'italic', soft);
     // chapters
     doc.addPage(); paper();
@@ -1775,7 +1783,7 @@ async function boot(): Promise<void> {
       const bodyLines = wrapText(e.description, 11.5, iw).length;
       const need = 14 + titleSize * 1.3 + bodyLines * 11.5 * 1.35 + 20;
       if (y + need > bottom) { doc.text(String(doc.pageCount), W / 2, doc.height - 40, 9, 'sans', soft, 'centre'); doc.addPage(); paper(); y = 84; }
-      doc.text(formatYear(e.simYear).toUpperCase(), margin, y, 8, 'sans', soft);
+      doc.text(eventYear(e.simYear, state.stats?.historyBegan).toUpperCase(), margin, y, 8, 'sans', soft);
       y += 8 + titleSize;
       doc.text(e.title, margin, y, titleSize, big ? 'bold' : 'serif', ink);
       y += 6 + 11.5;
@@ -1783,19 +1791,22 @@ async function boot(): Promise<void> {
     }
     doc.text(String(doc.pageCount), W / 2, doc.height - 40, 9, 'sans', soft, 'centre');
     // the nations, if any
-    if (state.nations.length) {
+    const lin = (v: number) => Math.pow(Math.max(0, Math.min(1, v)), 1 / 2.2);
+    const row = (colour: readonly [number, number, number], name: string, towns: number, people: number, capital: number): void => {
+      doc.rect(margin, y - 9, 16, 11, colour[0], colour[1], colour[2]);
+      doc.text(name, margin + 24, y, 13, 'serif', ink);
+      const cap = state.settlements.find((x) => x.id === capital);
+      doc.text(`${towns} ${towns === 1 ? 'settlement' : 'settlements'}, about ${bigNumber(people * 1000)} people${cap ? `. Capital: ${cap.name}` : ''}`, margin + 24, y + 14, 10, 'italic', soft);
+      y += 36;
+      if (y > bottom) { doc.addPage(); paper(); y = 84; }
+    };
+    if (realms.length || state.nations.length) {
       doc.addPage(); paper();
       doc.text('The nations', margin, 96, 22, 'serif', ink);
       y = 130;
-      for (const n of [...state.nations].sort((p1, p2) => p2.pop - p1.pop).slice(0, 24)) {
-        const lin = (v: number) => Math.pow(Math.max(0, Math.min(1, v)), 1 / 2.2);
-        doc.rect(margin, y - 9, 16, 11, lin(n.signature[0] * 0.85), lin(n.signature[1] * 0.85), lin(n.signature[2] * 0.85));
-        doc.text(n.name, margin + 24, y, 13, 'serif', ink);
-        const cap = state.settlements.find((x) => x.id === n.capital);
-        doc.text(`${n.members.length} ${n.members.length === 1 ? 'settlement' : 'settlements'}, about ${bigNumber(n.pop * 1000)} people${cap ? `. Capital: ${cap.name}` : ''}`, margin + 24, y + 14, 10, 'italic', soft);
-        y += 36;
-        if (y > bottom) { doc.addPage(); paper(); y = 84; }
-      }
+      if (realms.length) for (const r of realms) row(hueColour(r.hue), r.name, r.towns, r.pop, r.capital);
+      // (a page that has not yet been told of the countries: the map's groups, as before)
+      else for (const n of [...state.nations].sort((p1, p2) => p2.pop - p1.pop).slice(0, 24)) row([lin(n.signature[0] * 0.85), lin(n.signature[1] * 0.85), lin(n.signature[2] * 0.85)], n.name, n.members.length, n.pop, n.capital);
     }
     download(URL.createObjectURL(doc.save()), `exo-planet-${seed}-history.pdf`);
   };

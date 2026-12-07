@@ -15,7 +15,7 @@ import { IDEA_SAYS, governedAs, type Idea } from '../sim/history/ideology';
 import { drive } from '../sim/history/arms';
 import { actions, state, update, useStore, type Relative, type UIState } from './store';
 import { ERAS } from '../sim/history/eras';
-import { bigNumber, eventColor, eventGlyph, formatYear, hsl, metres, shortYear } from './format';
+import { bigNumber, eventColor, eventGlyph, eventYear, formatYear, hsl, metres, shortYear } from './format';
 import { Strata } from './strange';
 import { canUndo } from './memory';
 import { SCIENCE } from './learn';
@@ -157,7 +157,7 @@ export function Chronicle() {
           {head && <div class={css.chapter}>{ch}</div>}
           <button class={`${css.entry} ${css.logRow}`} data-kind={e.type} data-id={id} onClick={() => update({ whyEvent: id })} style={{ color: eventColor(e.type) }}>
             <i class={css.dot} />
-            <div class={css.when} style={{ color: 'var(--ink)' }}>{formatYear(e.simYear)}{(() => { const own = localDate(s.realms, e); return own ? ` · ${own}` : ''; })()}</div>
+            <div class={css.when} style={{ color: 'var(--ink)' }}>{eventYear(e.simYear, s.stats?.historyBegan)}{(() => { const own = localDate(s.realms, e); return own ? ` · ${own}` : ''; })()}</div>
             <div class={`${css.what} ${e.importance >= 3 ? css.big : ''}`} style={{ color: e.hidden ? 'var(--secret)' : 'var(--ink)' }}>{e.hidden && <span style={{ color: 'var(--secret)' }}>{out.has(e.id) ? 'kept secret, and since come out: ' : 'kept secret: '}</span>}{e.importance >= 3 ? e.title : <Gloss text={e.description} focus={false} />}</div>
           </button>
         </Fragment>
@@ -231,7 +231,7 @@ export function Why() {
             <div class={css.step} key={e.id} style={{ color: eventColor(e.type) }}>
               <div class={css.thumb}>{eventGlyph(e.type)}</div>
               <div style={{ color: 'var(--ink)' }}>
-                <div class={css.when}>{formatYear(e.simYear)}{(() => { const own = localDate(s.realms, e); return own ? ` · ${own}` : ''; })()}</div>
+                <div class={css.when}>{eventYear(e.simYear, s.stats?.historyBegan)}{(() => { const own = localDate(s.realms, e); return own ? ` · ${own}` : ''; })()}</div>
                 <h3 style={e.hidden ? { color: 'var(--secret)' } : undefined}>{e.title}</h3>
                 {e.hidden && <div class={css.when} style={{ color: 'var(--secret)' }}>{out.has(e.id) ? 'kept secret when it happened; it has since come out' : 'kept secret: the public record does not have this'}</div>}
                 <p>{e.description}</p>

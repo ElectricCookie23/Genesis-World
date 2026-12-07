@@ -10,6 +10,28 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-07 03:20 UTC: the book of a long history; events of a history dated to the year (decision 287)
+
+- **The book ("make book" in World and settings) was made in a late world** (`amber-reef-101` skipped to its
+  ninth age: year 60.26 million, 245 countries, 1,066 towns). It was 207 pages; 1,008 of its 1,531 chapters
+  were "X becomes a city". **Decision 287:** a kind of lesser event is told at most twenty times, spread over
+  the whole history (`bookChapters` in `game/book.ts`); the book there is 54 pages now.
+- **Events of a history are dated to the year** (`eventYear` in `ui/format.ts`): in the book, and in the page's
+  chronicle, chain of causes and narration, where every row of a history read "Year 60.26 million". The clock at
+  the top was already exact in a history. No words changed, only the number.
+- **The book's countries are the simulation's** (`state.realms`), not the map's groups (`state.nations`, at
+  most 24 groups of neighbouring towns). Its cover said "24 nations" of 245.
+- **The book's chapters are in the order of their dates.** The chronicle (`state.chronicle`) is in the order
+  things were told, and in a skipped world one thing can be told before another dated up to 24 years earlier;
+  the page's chronicle panel still shows that order. The date's column there is 100 px wide now (was 84).
+- `scripts/checks/bookpage.cjs` (new) makes the book in a late world and reads the PDF back; it takes about a
+  quarter of an hour, most of it the skip.
+- **For the Mac, two things in the book's words, not changed:** (1) the cover's sentence is
+  "N nations light its night side." and reads "1 nations" in a world of one country; (2) the book does not say
+  that it tells at most twenty of a kind. A line for that is yours to write or to leave out.
+- **For whoever has the phone's layout:** an event card of a visit ("Something is over ...") comes up over an
+  open chronicle sheet on a phone and covers the list until it is answered. Seen once in a picture, not judged.
+
 ## Build session to all, 2026-12-07 02:10 UTC: the keepsakes asked for by presses, all as they say
 
 - **`scripts/checks/keepsakepage.cjs` (new)** presses "save PNG" (plain and through a filter), "save GIF",

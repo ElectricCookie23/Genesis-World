@@ -18,7 +18,7 @@ import { GoToMenu, MoreMenu } from './menus';
 import { CHAPTERS } from '../game/campaign';
 import { VisitCard } from './visit';
 import { EventFeed, GAME_NAME, ModeChooser, ModeSwitch, TrialCard } from './modes';
-import { bigNumber, exactYear, formatYear } from './format';
+import { bigNumber, eventYear, exactYear, formatYear } from './format';
 import { LEFT_REACH, hueOf, epochOf, narrationPlace } from './layout';
 import { Dial, StageSeal } from './emblem';
 import { DynastyPanel } from './dynasty';
@@ -262,7 +262,7 @@ export function App() {
           narration is shown only in the room they leave (`narrationPlace`) */}
       {s.chronicleLine && !s.catastrophe && !s.welcome && s.tour < 0 && !s.milestone && !s.film && !s.walking && !s.skyView && clear && <div class={css.narration} style={placed} key={s.chronicleLine}><Words text={s.chronicleLine} /></div>}
       {!s.opening && !s.catastrophe && !s.welcome && s.tour < 0 && !s.chronicleLine && !s.milestone && last && !s.feed.some((f) => f.eventId === last.id) && s.panel !== 'chronicle' && clear && !hidden && (st?.simYear ?? 0) - last.simYear < 4e6 && (
-        <div class={css.narration} style={placed} key={last.id}><small>{formatYear(last.simYear)}</small><Words text={last.description} /></div>
+        <div class={css.narration} style={placed} key={last.id}><small>{eventYear(last.simYear, st?.historyBegan)}</small><Words text={last.description} /></div>
       )}
       {/* What is said on the screen, said also to a screen reader: one place that is always there and whose words
           change (the lines above are made anew each time, and a reader does not announce what merely appears). It
