@@ -202,7 +202,8 @@ async function boot(): Promise<void> {
     if (state.film || state.postcard || state.speedIndex === 0) return;
     if (state.mode === 'watch' || (!state.visit && (performance.now() - visitAnsweredAt < VISIT_REST || !rested()))) return;
     update({ visit: { title, kind, cell, back: state.visit?.back ?? state.speedIndex } });
-    if (state.speedIndex > 1) setSpeed(1);
+    // (the page's doing and not the player's: it must not be taken for a choice of speed. Decision 297.)
+    if (state.speedIndex > 1) setSpeed(1, false);
     window.clearTimeout(visitTimer);
     visitTimer = window.setTimeout(() => actions.answerVisit(''), 45000);
   };
@@ -214,7 +215,7 @@ async function boot(): Promise<void> {
     update({ visit: null });
     if (how) send({ type: 'answerVisit', how });
     // (unless the player has chosen another speed, or a pause, since)
-    if (state.speedIndex === 1 && v.back > 1) window.setTimeout(() => { if (state.speedIndex === 1 && !state.visit) setSpeed(v.back); }, how ? 9000 : 0);
+    if (state.speedIndex === 1 && v.back > 1) window.setTimeout(() => { if (state.speedIndex === 1 && !state.visit) setSpeed(v.back, false); }, how ? 9000 : 0);
   };
   actions.togglePause = () => setSpeed(state.speedIndex === 0 ? state.lastSpeedIndex : 0);
   actions.skipOpening = () => opening?.skip();
