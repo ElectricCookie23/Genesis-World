@@ -706,8 +706,11 @@
 :global(html[data-epoch="press"]) .side { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='0.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.5c3.2-1.6 6.3-1.6 9.5 0v13c-3.2-1.6-6.3-1.6-9.5 0zM21.5 6.5c-3.2-1.6-6.3-1.6-9.5 0v13c3.2-1.6 6.3-1.6 9.5 0zM5 10h4M5 13h4M15 10h4M15 13h4'/%3E%3C/svg%3E"); }
 :global(html[data-epoch="engines"]) .side { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='0.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M10.6 3.2h2.8v2.4M10.6 20.8h2.8v-2.4M3.2 10.6v2.8h2.4M20.8 10.6v2.8h-2.4M5.2 7.2l2-2 1.6 1.6M18.8 16.8l-2 2-1.6-1.6M7.2 18.8l-2-2 1.6-1.6M16.8 5.2l2 2-1.6 1.6'/%3E%3C/svg%3E"); }
 :global(html[data-epoch="orbit"]) .side { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='0.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M2.5 15.2c2.2 2.2 9.6.6 13.8-1.8 4.2-2.4 6.6-5.4 5.2-7M19.5 5.2a1.2 1.2 0 1 0 0 .01'/%3E%3C/svg%3E"); }
-.side::before { content: ''; position: absolute; right: -34px; bottom: -34px; width: 230px; height: 230px; pointer-events: none; z-index: 0;
-  background: var(--accent); -webkit-mask: var(--mark) center / contain no-repeat; mask: var(--mark) center / contain no-repeat; opacity: 0.06; }
+/* (the mark is 230 across and its corner is cut off by the panel's own: the box that carries it ends at the panel's
+   edge and shows the mark's upper left 196, since a box that hung 34 over the edge left every side panel 34 wider and
+   taller inside than it looks: it could be moved sideways, and the short ones scrolled down into nothing) */
+.side::before { content: ''; position: absolute; right: 0; bottom: 0; width: 196px; height: 196px; pointer-events: none; z-index: 0;
+  background: var(--accent); -webkit-mask: var(--mark) 0 0 / 230px 230px no-repeat; mask: var(--mark) 0 0 / 230px 230px no-repeat; opacity: 0.06; }
 .side > * { position: relative; z-index: 1; }
 
 /* ==== the survey HUD (2026-12-04, at the owner's word: "No Man's Sky, Death Stranding, exploration, bold, with
