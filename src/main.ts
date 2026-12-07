@@ -347,10 +347,14 @@ async function boot(): Promise<void> {
     update({ selectedSpecies: id, whyEvent: -1 });
     if (sp && sp.extinctYear < 0) actions.flyToCell(sp.homeCell, Math.min(scene.cam.dist, 1.4));
   };
+  // (kept from one visit to the next, like the other switches of the settings: it used to come back on with
+  // every opening of the page, decision 286)
   actions.setSlowOnEvents = (on) => {
     update({ slowOnEvents: on });
     send({ type: 'settings', slowOnEvents: on });
+    store.set('genesis:slow', on ? '1' : '0');
   };
+  if (store.get('genesis:slow') === '0') actions.setSlowOnEvents(false);
   // optional goals: judged about once a second from what the page already knows; nothing in the simulation depends on them
   const goalRecord: GoalRecord = (() => {
     try { return { ...emptyRecord(), ...(JSON.parse(store.get('genesis:goals') ?? '{}') as Partial<GoalRecord>) }; } catch { return emptyRecord(); }

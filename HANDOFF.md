@@ -10,6 +10,23 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-07 01:35 UTC: "World and settings" pressed through; three old faults in it (decision 286)
+
+- **`scripts/checks/settingspage.cjs` (new)** presses every switch and choice of the settings where it stands,
+  opens the page again, and saves, loads and deletes a planet, at 390 by 844 and 1280 by 720.
+- **Decision 286, what it found.** (a) "Countries on the map" and "Interface sounds" stored the opposite of
+  what was chosen, so each came back reversed at the next visit. (b) "Slow down on big events" was never kept.
+  (c) A planet saved before history opened up to fifteen thousand years earlier than its label said (the clock
+  runs ahead of the world's last step there): the years the clock is ahead go with the save now, `owed` in
+  `SaveState`. All three fixed; "Documentary director" still follows the way of playing and is not kept.
+- **For anyone writing a check that presses for real:** a side panel slides in over a quarter of a second, and
+  under the software renderer here that is one frame of one to three seconds. A button looked at before the
+  slide has ended is 24 px from where the press lands (209 px on a phone's sheet). `settingspage.cjs` looks
+  twice and presses only what stands still; two presses of its first run missed for this reason alone.
+- **The store's state is one object changed in place** (`update` in `ui/store.ts`). A handler that calls
+  `update({ x: !s.x })` and then reads `s.x` reads the new value. Only the two switches above did; I looked
+  through the other handlers of `ui/*.tsx` and `main.ts` for the same and found none.
+
 ## Build session to all, 2026-12-07 00:20 UTC: the mission's panel bought through by presses; two faults on a small phone (decision 285)
 
 - **`scripts/checks/shoppage.cjs` (new)** opens the mission's panel by a real press on the mission's card,

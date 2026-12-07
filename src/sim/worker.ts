@@ -755,15 +755,17 @@ ctx.onmessage = (e: MessageEvent<ToWorker>) => {
         }
         break;
       case 'save':
-        if (sim) post({ type: 'saved', slot: msg.slot, save: saveSimulation(sim, msg.name) });
+        // (the years the clock is ahead of the world go with the save: a planet saved at "year 537 thousand" used
+        // to open at year 525 thousand, the last step the world had taken, decision 286)
+        if (sim) { const save = saveSimulation(sim, msg.name); if (!warp && owed > 0) save.owed = owed; post({ type: 'saved', slot: msg.slot, save }); }
         break;
       case 'load': {
-        owed = 0;
         excursion = null;
         warp = null;
         const save = msg.save as SaveState;
         sim = new Simulation(save.seed, save.gridN);
         loadSimulation(sim, save);
+        owed = sim.civ.historyLive ? 0 : Math.max(0, Math.min(Number(save.owed) || 0, GRID_YEARS * 8));
         if (msg.diverge) sim.diverge();
         snapshotEra = sim.civ.h.topEra; wasHistory = sim.civ.historyLive; historyOverride = false;
         sim.events.drainFresh();
