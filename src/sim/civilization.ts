@@ -4230,10 +4230,6 @@ export class Civilization {
     if (house && claimer) {
       const theirs = h.dynasties[claimer.dynasty]!, abroad = h.nations[claimer.nation]!;
       house.ended = year;
-      const next = this.person(rng, n, 'ruler', year, Math.max(span * 0.16, (year - claimer.born) - span * (0.22 + rng.next() * 0.1)), claimer.id, theirs.id);
-      const line = this.dynasty(n, next, year);
-      line.name = theirs.name; line.branchOf = theirs.id;
-      n.ruler = next.id; n.dynasty = line.id;
       claimer.claim = -1;
       // where the two countries lie close enough for one court to hold both, they become one
       const seat = this.settlements[abroad.capital];
@@ -4261,6 +4257,13 @@ export class Civilization {
           return;
         }
       }
+      // (the one sent to rule, and the branch of the family, are made only for a country that goes on: made before the
+      // joining was settled, they were left behind by every country joined, as rulers reigning "to the present" over
+      // countries that were no more, with houses still open. Decision 302.)
+      const next = this.person(rng, n, 'ruler', year, Math.max(span * 0.16, (year - claimer.born) - span * (0.22 + rng.next() * 0.1)), claimer.id, theirs.id);
+      const line = this.dynasty(n, next, year);
+      line.name = theirs.name; line.branchOf = theirs.id;
+      n.ruler = next.id; n.dynasty = line.id;
       const until = year + 80;
       (n.allies ??= []).push({ nation: abroad.id, until, eventId: -1 });
       (abroad.allies ??= []).push({ nation: n.id, until, eventId: -1 });

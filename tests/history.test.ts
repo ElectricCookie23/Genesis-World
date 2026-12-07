@@ -794,6 +794,10 @@ describe('dynasties and succession (E7)', () => {
       }
       // a claim is on a real country, never one's own
       for (const p of h.people) if ((p.claim ?? -1) >= 0) { expect(h.nations[p.claim!]).toBeDefined(); }
+      // nobody goes on reigning over a country that is no more, and no house stays open there: a country joined to
+      // another by an old marriage left behind a ruler "sent to rule" it and a branch of the family (decision 302)
+      for (const p of h.people) if (p.role === 'ruler' && p.died < 0) { const n = h.nations[p.nation]!; expect(n.ended, `${p.name} of ${n.name}`).toBeLessThan(0); expect(n.ruler, `${p.name} of ${n.name}`).toBe(p.id); }
+      for (const d of h.dynasties) if (d.ended < 0) { const n = h.nations[d.nation]!; expect(n.ended, `${d.name} in ${n.name}`).toBeLessThan(0); expect(n.dynasty, `${d.name} in ${n.name}`).toBe(d.id); }
     }
     expect(marriages).toBeGreaterThan(10);
     expect(disputes).toBeGreaterThan(5);

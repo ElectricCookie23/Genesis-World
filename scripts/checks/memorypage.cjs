@@ -130,12 +130,16 @@ const { open } = require('./h.cjs');
       await pause(700);
       if (!g.n) continue;
       const q = await press(g.first);
-      const a = q.pressed ? await until(() => { const s = __genesis.state, a = s.memArticle, t = s.memTrail[s.memTrail.length - 1]; return a && t && a.ref.kind === t.kind && a.ref.id === t.id ? { title: a.title, label: a.label, box: a.box.length, body: a.body.length, words: a.body.map((p) => p.map((x) => (typeof x === 'string' ? x : 'text' in x ? x.text : '')).join('')).join(' ').length, links: a.body.reduce((n, p) => n + p.filter((x) => typeof x !== 'string' && 'to' in x).length, 0), kind: a.ref.kind } : null; }, 30000) : null;
+      const a = q.pressed ? await until(() => { const s = __genesis.state, a = s.memArticle, t = s.memTrail[s.memTrail.length - 1]; return a && t && a.ref.kind === t.kind && a.ref.id === t.id ? { title: a.title, label: a.label, box: a.box.length, body: a.body.length, words: a.body.map((p) => p.map((x) => (typeof x === 'string' ? x : 'text' in x ? x.text : '')).join('')).join(' ').length, links: a.body.reduce((n, p) => n + p.filter((x) => typeof x !== 'string' && 'to' in x).length, 0), kind: a.ref.kind, reigning: a.ref.kind === 'person' && a.box.some((r) => r.key === 'Ruled' && r.value[r.value.length - 1] === 'the present') } : null; }, 30000) : null;
       if (!a) { wrong(`${g.label}: THE ARTICLE "${g.first}" DID NOT OPEN (${q.why || 'pressed, nothing came'})`); await page.evaluate(() => __genesis.update({ memTrail: [], memArticle: null })); continue; }
       await pause(500);
       const l = await judge(`the article "${a.title}" (${g.label})`);
       console.log(`   ${g.label}: "${a.title}", ${a.label}: ${a.box} facts, ${a.body} paragraphs of ${a.words} letters, ${a.links} names that lead on`);
-      if (!a.title || a.box === 0 || a.body === 0 || a.words < 20) wrong(`${g.label}: THE ARTICLE "${a.title}" IS NEARLY EMPTY`);
+      // (one who reigns now and came to the throne quietly has facts and nothing told yet: no event is kept for an
+      // ordinary succession. That is the record as it stands, and is said and not counted. One who does not reign
+      // and has nothing told is a fault: decision 302 found rulers left behind by countries that were no more.)
+      if (a.title && a.reigning && a.box >= 4 && a.body === 0) console.log(`   (${g.label}: "${a.title}" reigns now and nothing is told of the reign yet: the article is its facts)`);
+      else if (!a.title || a.box === 0 || a.body === 0 || a.words < 20) wrong(`${g.label}: THE ARTICLE "${a.title}" IS NEARLY EMPTY`);
       if (g.kind === 'nation') await shot('article');
       const back = await press('to the index');
       const home = back.pressed ? await until(() => __genesis.state.memTrail.length === 0, 8000) : null;
