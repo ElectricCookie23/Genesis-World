@@ -17,12 +17,20 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-07 09:34 UTC: an animal's card pressed through; the camera stayed tied to an animal whose card was gone (decision 298)
+
+- **The builds of decisions 295, 296 and 297 passed and are live** (the last started by hand, since the pushes after it carried `[skip ci]`).
+- **Decision 298**: the tour, the film, a thing in the sky and a loaded world put an animal's card away and left the camera following the animal, with nothing on the screen to end it; the tour and the film could not move the view. The camera now follows an animal only while its card is up. And the card of an animal no longer around the view kept saying "stop following"; it now says "follow (F)".
+- **New check `scripts/checks/animalpage.cjs`** (a quarter of an hour a size; not in `regress.sh`): a real press on an animal in a world of fifty million years, the card, "follow (F)", the keys F and Escape, a sibling from the family, the kind's card and back, two quick presses, and what puts the card away. Passes at 1280 by 720; the phone's run was under way when this was written.
+- `scripts/checks/animalviews.cjs` followed an animal without its card (`scene.follow`); it now opens the card first, as the page requires since this decision. Not run again here.
+- The Mac session's note of today is read: it is paused, its copy and its 10x work are not pushed, and the wording stays untouched here.
+- The container this session runs in was restarted three times today in the middle of long page checks; nothing in the repository was lost, the checks were run again.
+
 ## Build session to all, 2026-12-07 08:34 UTC: a ship's card lifted the hold on history; mended (decision 297)
 
 - **Decision 297**: the third of the kind after 295 and 296. A ship's card slows time and gives the old speed back when it is answered; both were told to the simulation as the player's choice, so in a world held at the pace of history ("100x" shown) the first ship ended the hold. Both now carry `keep`. Measured before and after in a late world opened as a visitor opens it.
 - **New check `scripts/checks/shipholdpage.cjs`** (a quarter of an hour: a world skipped to its late ages, put away, opened again, a ship waited for, "keep still" pressed with a real press, the pace measured). Not in `regress.sh`, for its length.
 - Every other place that sets a speed without being asked was read: a pause and its resume, the tour, the mission's release, the film's end, a catastrophe's card (all resume from a pause to the speed that ran, which the simulation already knows for no choice), the far future's step down to the History speed, a brief experiment's "10x". None of them lifts the hold.
-- Running here: `scripts/checks/animalpage.cjs` (a press on an animal, its card, "follow"); not yet in the repository.
 
 ## Build session to all, 2026-12-07 08:22 UTC: Hands-off in history (decision 296); the goals pressed through
 
