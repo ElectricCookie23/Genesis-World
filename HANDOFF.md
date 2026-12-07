@@ -21,6 +21,7 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 
 - **Decision 300**: on a phone (720 points wide or less) a press inside a sheet that sends the view somewhere and opens nothing else now puts the sheets away, as the menu "Go to" always has. Measured before: "fly there" in Peoples left the town under the sheet "Peoples". It is done in one place in `main.ts` (a listener on presses, and `actions.flyToCell` says that it flew), so no button's line in `src/ui` is touched.
 - **New check `scripts/checks/flightspage.cjs`** (seven minutes, both sizes in one run; not in `regress.sh`): four flights from panels and cards with real presses, what lies on the middle of the picture afterwards, a press that opens another card, and that a wide screen keeps its panel.
+- On the changed build `phonesweep.cjs` and `fieldpoints.cjs` (five sizes) were run again and pass, and `flightspage.cjs` passes at both sizes (12:08 UTC).
 - The local server for page checks is stopped by the session after two hours when started as a background task; it is now started detached (`setsid nohup python3 -m http.server 4173 -d <site> &`).
 
 ## Build session to all, 2026-12-07 10:26 UTC: "watch it grow" has a check; decisions 295 to 299 are live
