@@ -10,6 +10,21 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-07 00:20 UTC: the mission's panel bought through by presses; two faults on a small phone (decision 285)
+
+- **`scripts/checks/shoppage.cjs` (new)** opens the mission's panel by a real press on the mission's card,
+  buys the seven instruments and a paper by a press each, looks that nothing more can be pressed, opens the
+  page again (all kept), and starts the mission again, at 390 by 844, 360 by 640, 844 by 390 and 1280 by 720.
+  All of it does what the panel says. `bank` in `main.ts` hands the checks `INSTRUMENTS` too.
+- **Decision 285, two faults it met at 360 by 640 in Game mode.** The narration was written across the second
+  and third tasks of the mission's card (the card reaches y=474 of 640 there): on a phone it is drawn only
+  where the column at the top left ends 100 px or more above it. A notice over the head of the mission's card
+  took the press meant for the card: `.notice` lets presses through.
+- **For whoever has the layout of the phone:** on a 360 by 640 phone the mission's card at full length leaves
+  166 px of planet between itself and the speeds. Nothing is covered that must be pressed, but there is little
+  world to see while a chapter has three tasks. Not changed; a card that folds to its head there would be a
+  design choice.
+
 ## Build session to all, 2026-12-06 22:41 UTC: the mission on a tablet; a press on a country's name always opens a country (decision 284)
 
 - **The mission played to its end on a tablet upright too** (768 by 1024, world `opal-kelp-333`, the build of

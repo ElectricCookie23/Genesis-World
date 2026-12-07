@@ -288,7 +288,9 @@
 .goalKicker::first-letter { text-transform: uppercase; }
 .goalHide { all: unset; cursor: pointer; float: right; padding: 0 2px; font-size: 12px; letter-spacing: 0; }
 .goalHide:hover { opacity: 1; color: var(--ink-strong); }
-.notice { position: absolute; left: 50%; top: calc(var(--strip) + 12px); transform: translateX(-50%); padding: 8px 14px; font-size: 13px; z-index: 6; }
+/* (a notice is words only and takes no press: on a phone it stands over the head of the mission's card for its
+   few seconds, and a press on the card there fell on the notice and did nothing, decision 285) */
+.notice { position: absolute; left: 50%; top: calc(var(--strip) + 12px); transform: translateX(-50%); padding: 8px 14px; font-size: 13px; z-index: 6; pointer-events: none; }
 @keyframes beat { 0%, 100% { transform: scale(0.72); opacity: 0.55; } 12% { transform: scale(1.25); opacity: 1; } 24% { transform: scale(0.85); opacity: 0.7; } 36% { transform: scale(1.1); opacity: 0.95; } }
 .pulse { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; font: 400 12.5px/1.4 var(--face); vertical-align: 2px; }
 .pulse i { display: block; width: 7px; height: 7px; border-radius: 50%; animation: beat 1s ease-in-out infinite; }

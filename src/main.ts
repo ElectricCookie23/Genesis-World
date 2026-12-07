@@ -2516,7 +2516,7 @@ async function boot(): Promise<void> {
     for (let i = 0; i < p.count; i++) { out.pos.push(p.getX(i), p.getY(i), p.getZ(i)); out.nrm.push(n.getX(i), n.getY(i), n.getZ(i)); out.col.push(c.getX(i), c.getY(i), c.getZ(i)); out.part.push(card.getZ(i)); }
     return out;
   };
-  (window as unknown as { __genesis: unknown }).__genesis = { plantPreview, scene, state, setSpeed, update, actions, send, grab, music, toast: (ev: SimEvent) => { toasts.push(ev); }, diagnose: () => scene.diagnose(), skip: () => opening?.skip(), opening: () => opening, bank: { CHAPTERS, CRISES, QUESTIONS, STUCK_HELP, FIELDWORK, TOOL_GROUPS, NUDGE_COST } };
+  (window as unknown as { __genesis: unknown }).__genesis = { plantPreview, scene, state, setSpeed, update, actions, send, grab, music, toast: (ev: SimEvent) => { toasts.push(ev); }, diagnose: () => scene.diagnose(), skip: () => opening?.skip(), opening: () => opening, bank: { CHAPTERS, CRISES, QUESTIONS, STUCK_HELP, FIELDWORK, TOOL_GROUPS, NUDGE_COST, INSTRUMENTS } };
 }
 
 boot().catch((err) => {

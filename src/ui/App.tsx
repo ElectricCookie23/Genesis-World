@@ -126,7 +126,12 @@ export function App() {
   // on a phone, where each of those is a sheet across the bottom, it is shown only with none of them open
   const leftReach = s.whyEvent >= 0 ? LEFT_REACH.why : s.selectedSpecies >= 0 || s.creature || s.skyThing ? LEFT_REACH.card : s.other && s.panel === 'none' ? LEFT_REACH.futures : 0;
   const place = s.mobile ? null : narrationPlace(s.panel, leftReach, typeof window !== 'undefined' ? window.innerWidth : 1600);
-  const clear = !s.visit && (s.mobile ? s.panel === 'none' && leftReach === 0 : !!place);
+  // (and on a phone only where the column at the top left, the mission's card with its fieldwork, ends well above
+  // it: on a small phone, 360 by 640, that card reaches down to the speeds, and the narration was written across
+  // its second and third tasks, neither to be read, decision 285. Measured on the page as it stands.)
+  const column = typeof document !== 'undefined' && !s.uiHidden ? document.querySelector(`.${css.leftCol}`) : null;
+  const below = typeof window === 'undefined' ? 999 : window.innerHeight - 180 - (column ? column.getBoundingClientRect().bottom : 0);
+  const clear = !s.visit && (s.mobile ? s.panel === 'none' && leftReach === 0 && below >= 100 : !!place);
   const placed = place ? { left: `${place.centre.toFixed(0)}px`, width: `${place.width.toFixed(0)}px` } : undefined;
   const hidden = s.uiHidden || s.postcard || !!s.film || s.walking || s.skyView;
   // the interface takes its colour from this world's own sky
