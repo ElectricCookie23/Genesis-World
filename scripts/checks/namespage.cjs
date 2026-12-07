@@ -22,7 +22,7 @@ const size = (process.env.SIZE || '1280x720').split('x').map(Number);
   for (;;) { await pause(8000); const st = await page.evaluate(() => { const s = __genesis.state.stats; return s ? s.skipTo ?? null : 0; }); if (st === null || Date.now() - t0 > 40 * 60000) break; }
   await page.evaluate(() => { const g = __genesis; g.actions.setMode('experiment'); g.update({ panel: 'none', uiHidden: false }); g.actions.goTo('space'); g.setSpeed(3); });
   await pause(7000);
-  let looks = 0, pressed = 0, opened = 0, other = 0, clicked = false; const nothing = [];
+  let looks = 0, pressed = 0, opened = 0, other = 0, clicked = false, one = false; const nothing = [];
   const from = Date.now();
   while (Date.now() - from < Number(process.env.SECS || 240) * 1000) {
     const r = await page.evaluate(() => {
@@ -42,6 +42,12 @@ const size = (process.env.SIZE || '1280x720').split('x').map(Number);
       return { out, year: Math.round(s.stats.simYear), live: live.length, drawn: s.nations.length };
     });
     looks++;
+    // (between the looks the clock is slowed: the looking itself takes this machine some seconds, and at the pace of
+    // history each of them is twenty-five years. Fourteen centuries into its space age a people may sign its last
+    // border away, and a world of one country shows no names to press: with the fix of decision 302 the seed's
+    // world came to that a minute into this check, 14 presses in 23 looks. The names are still pressed while
+    // history runs at its pace, after two and a half seconds of it, and the real click falls before the clock is slowed.)
+    one = r.live <= 1;
     for (const n of r.out) { pressed++; if (n.did === 'country') opened++; else if (n.did === 'nothing') nothing.push(`${n.name} in year ${r.year.toLocaleString('en')} (${n.known})`); else other++; }
     if (looks === 1) console.log(`year ${r.year.toLocaleString('en')}: ${r.live} living countries, ${r.drawn} names drawn, ${r.out.length} showing`);
     // one real click, on the first name that shows
@@ -53,12 +59,18 @@ const size = (process.env.SIZE || '1280x720').split('x').map(Number);
       if (panel !== 'nation' && n.did === 'country') wrong('A REAL CLICK ON A NAME OPENED NO COUNTRY');
       await page.evaluate(() => __genesis.update({ panel: 'none' }));
     }
-    if (looks % 4 === 0) { await page.mouse.move(size[0] / 2, size[1] / 2); await page.mouse.down(); await page.mouse.move(size[0] / 2 - 160, size[1] / 2 + (looks % 8 ? 30 : -30), { steps: 6 }); await page.mouse.up(); }
+    await page.evaluate(() => __genesis.setSpeed(2));
+    // (where fewer than three names face the viewer the planet is turned a good way on, to where the countries are:
+    // with the small drag alone a run that began over an ocean pressed 18 names in 17 looks)
+    if (r.out.length < 3) await page.evaluate(() => { const c = __genesis.scene.cam; c.flyTo(c.lon + 1.1, 0.25 - c.lat, c.dist); });
+    else if (looks % 4 === 0) { await page.mouse.move(size[0] / 2, size[1] / 2); await page.mouse.down(); await page.mouse.move(size[0] / 2 - 160, size[1] / 2 + (looks % 8 ? 30 : -30), { steps: 6 }); await page.mouse.up(); }
+    if (one && looks > 3) break;
+    await page.evaluate(() => __genesis.setSpeed(3));
     await pause(2500);
   }
   console.log(`${looks} looks, ${pressed} presses on names: ${opened} opened a country, ${other} fell on a thing in the sky or an animal, ${nothing.length} did nothing`);
   for (const n of nothing.slice(0, 8)) console.log(`   nothing: ${n}`);
-  if (pressed < 40) wrong('TOO FEW NAMES SHOWED TO SAY ANYTHING');
+  if (pressed < 40) wrong(one ? 'THE WORLD BECAME ONE COUNTRY BEFORE ENOUGH NAMES SHOWED TO SAY ANYTHING' : 'TOO FEW NAMES SHOWED TO SAY ANYTHING');
   if (nothing.length) wrong('A PRESS ON A NAME DID NOTHING');
   if (other) wrong('A PRESS ON A NAME FELL ON WHAT LIES BEHIND IT');
   const errors = [...new Set(h.log)].filter((x) => !x.includes('ReadPixels'));
