@@ -64,28 +64,40 @@ const Q = '&noadapt&dsize=96&esize=96&eiter=40';
       await pause(2500);
       const p = await press('watch it grow', nth);
       if (!p.pressed) { wrong(`${tag}: "watch it grow" CANNOT BE PRESSED FOR ${town.name}: ${p.why}`); return null; }
-      const start = await state(() => performance.now());
-      const looks = [];
-      for (;;) { const d = await drawn(); d.t = (d.at - start) / 1000; d.off = await over(town.cell); looks.push(d); if (d.t > seconds) break; await pause(1200); }
+      // (every frame is written down inside the page: a look from outside takes seconds here while a town is redrawn
+      // every frame, and a replay of sixteen seconds was seen three times)
+      await state(() => {
+        const g = __genesis, tw = g.scene.towns, log = (window.__lapse = []), start = performance.now();
+        const tick = () => { if (window.__lapse !== log) return; let n = 0; for (const [k, s] of tw.slots) if (k !== 'road' && k !== 'boat') n += s.mesh.count; log.push({ t: (performance.now() - start) / 1000, n, lapsing: tw.lapsing, panel: g.state.panel, dist: g.scene.cam.dist }); requestAnimationFrame(tick); };
+        requestAnimationFrame(tick);
+      });
+      await pause(seconds * 1000);
+      const looks = await state(() => { const l = window.__lapse; window.__lapse = null; return l; });
+      const off = await over(town.cell);
+      for (const d of looks) d.off = off;
       await shot(name);
       return looks;
     };
-    const tell = (looks) => looks.filter((_, i) => i % 2 === 0 || i === looks.length - 1).map((d) => `${d.t.toFixed(0)}s ${d.n}${d.lapsing ? '' : ' (no replay)'}`).join(', ');
+    // (what was drawn, at up to ten moments spread over the frames of the replay)
+    const tell = (looks) => { const run = looks.filter((d) => d.lapsing); const step = Math.max(1, Math.ceil(run.length / 10)); return `${run.length} frames; ` + run.filter((_, i) => i % step === 0 || i === run.length - 1).map((d) => `${d.t.toFixed(1)}s ${d.n}`).join(', '); };
     let looks = await replay('3-replayed', 0, first, 26);
     if (looks) {
       const run = looks.filter((d) => d.lapsing), began = run[0], last = looks[looks.length - 1];
       const least = run.length ? Math.min(...run.map((d) => d.n)) : -1;
       const ended = looks.find((d) => !d.lapsing && d.t > (began ? began.t : 0) + 1);
-      let dips = 0; for (let i = 1; i < run.length; i++) if (run[i].n < run[i - 1].n * 0.9) dips++;
-      console.log(`${tag} 3. "watch it grow" pressed for ${first.name}: the panel ${looks[1].panel === 'none' ? 'closes' : 'STAYS (' + looks[1].panel + ')'}; the view comes to ${last.off.toFixed(2)} degrees from the town, ${last.dist.toFixed(3)} from the ground; the replay ${began ? `runs from ${began.t.toFixed(1)}s` : 'NEVER RUNS'}${ended ? ` to ${ended.t.toFixed(1)}s` : ''}; buildings drawn: ${tell(looks)}`);
-      if (looks[1].panel !== 'none') wrong(`${tag}: THE PANEL STAYS OPEN OVER THE REPLAY`);
+      // (the first frame of a replay may still show the town whole: it is drawn anew in that frame or the next)
+      let dips = 0; for (let i = 2; i < run.length; i++) if (run[i].n < run[i - 1].n * 0.9) dips++;
+      const longest = run.length > 1 ? Math.max(...run.slice(1).map((d, i) => d.t - run[i].t)) : 0;
+      console.log(`${tag} 3. "watch it grow" pressed for ${first.name}: the panel ${last.panel === 'none' ? 'closes' : 'STAYS (' + last.panel + ')'}; the view comes to ${last.off.toFixed(2)} degrees from the town, ${last.dist.toFixed(3)} from the ground; the replay ${began ? `runs from ${began.t.toFixed(1)}s` : 'NEVER RUNS'}${ended ? ` to ${ended.t.toFixed(1)}s` : ''}; buildings drawn: ${tell(looks)}`);
+      if (last.panel !== 'none') wrong(`${tag}: THE PANEL STAYS OPEN OVER THE REPLAY`);
       if (!began) wrong(`${tag}: NO REPLAY RAN`);
       else {
-        if (began.t > 6) wrong(`${tag}: THE REPLAY BEGAN ONLY ${began.t.toFixed(1)} SECONDS AFTER THE PRESS`);
+        if (began.t > 6 + longest) wrong(`${tag}: THE REPLAY BEGAN ONLY ${began.t.toFixed(1)} SECONDS AFTER THE PRESS`);
         if (least > whole.n * 0.6) wrong(`${tag}: THE REPLAY NEVER SHOWED THE TOWN SMALL (never fewer than ${least} of ${whole.n} buildings)`);
         if (dips > 0) wrong(`${tag}: THE TOWN SHRANK ${dips} TIMES WHILE IT WAS REPLAYED`);
         if (!ended) wrong(`${tag}: THE REPLAY WAS NOT OVER ${last.t.toFixed(0)} SECONDS AFTER THE PRESS`);
-        else if (ended.t - began.t > 21) wrong(`${tag}: THE REPLAY TOOK ${(ended.t - began.t).toFixed(0)} SECONDS (sixteen are meant)`);
+        // (it ends by the clock on the wall, at the first frame after sixteen and a half seconds)
+        else if (ended.t - began.t > 17.5 + longest) wrong(`${tag}: THE REPLAY TOOK ${(ended.t - began.t).toFixed(0)} SECONDS (sixteen are meant; its longest frame took ${longest.toFixed(1)})`);
       }
       if (last.off > 1.5 || last.dist > 0.08) wrong(`${tag}: THE VIEW IS NOT AT THE TOWN AFTER THE REPLAY (${last.off.toFixed(1)} degrees off, ${last.dist.toFixed(2)} from the ground)`);
       if (Math.abs(last.n - whole.n) > whole.n * 0.12) wrong(`${tag}: AFTER THE REPLAY ${last.n} BUILDINGS STAND WHERE ${whole.n} STOOD`);
