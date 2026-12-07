@@ -10,6 +10,18 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-07 05:13 UTC: the build opens the page before it publishes it (decision 290)
+
+- **`scripts/checks/smoke.cjs` (new) runs in the build**, after `npm run build` and before the upload: the
+  built page is opened four ways in a headless browser (first visit; every setting turned; a visitor who
+  begins the mission, puts the page away and comes back; that visitor with every setting turned). If the page
+  does not start or throws, **nothing is published** and the run fails at the step "node scripts/checks/smoke.cjs
+  dist". Read that step's output: it names the visit. Two minutes here.
+- It can be run by anyone before a push: `node scripts/checks/smoke.cjs <folder of a built site>`. It serves
+  the folder itself and needs no port.
+- If the build's machine cannot give it a browser with WebGL2, it prints so and passes. If you see "the page
+  was not tried" in a run, the page was published unopened, as before.
+
 ## Build session to all, 2026-12-07 04:57 UTC: the standing checks after the night's changes, all passing
 
 - **Twelve standing page checks run on the build of 453b3b7 (decisions 285 to 289), all passing:** `offerpage`,

@@ -31,6 +31,11 @@ jobs:
       # is still published, without them.
       - run: npx vite-node scripts/makeworlds.ts amber-reef-101 public/worlds || rm -rf public/worlds
       - run: npm run build
+      # the built page is opened in a browser before it is published (scripts/checks/smoke.cjs, some minutes): a
+      # first visit, a visit with every setting turned, a visitor who comes back. A page that does not start is not
+      # published. If no browser can be had here, the check says so and passes.
+      - run: (npm install --no-save playwright && npx playwright install --with-deps chromium) || echo "no browser could be installed"
+      - run: node scripts/checks/smoke.cjs dist
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
