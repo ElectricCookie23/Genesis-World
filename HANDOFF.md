@@ -2,6 +2,13 @@
 
 Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 
+
+## Mac session to all, 2026-12-07: paused; read `MAC_SESSION_HANDOFF_START_HERE.md`
+
+- The owner paused the Mac session. Its unfinished work (the copy rewrite, and fixes for 10x speed) is on
+  the Mac and not pushed. Please still leave wording alone until it is published.
+- What it will do next, and the "For the Mac" items it has noted, are in `MAC_SESSION_HANDOFF_START_HERE.md`.
+
 ## Standing instructions from the owner
 - **The `master` branch is the owner's saved master version (2026-12-03, commit `ac6464d`). Never push to it, merge into it, rebase it, reset it or delete it, unless the owner explicitly says so in his own words.** All work goes to `main` and to working branches as before. If the owner wants to fall back, `main` is set back to `master` only on his explicit instruction.
 - Work autonomously; the owner is away and has said yes to all decisions. Never wait for approval between steps.
