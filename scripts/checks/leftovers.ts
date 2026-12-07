@@ -12,6 +12,7 @@
 // marriage held by both, two reigns of one house never at once, and every cause of an event an earlier event on record.
 // Usage: npx tsx scripts/checks/leftovers.ts <file.json.gz> [years to live on]
 //   (a file: curl -o age.json.gz https://electriccookie23.github.io/Genesis-World/worlds/amber-reef-101/14-beyond.json.gz)
+//   (any seed, any age, grown here in node: OUT=world.json.gz npx tsx scripts/checks/worldprint.ts coral-dune-303 9)
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { decodeSave } from '../../src/sim/portable';

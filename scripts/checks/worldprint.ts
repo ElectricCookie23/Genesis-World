@@ -2,9 +2,13 @@
 // told to skip to a mark (the first fire, by default; or, given a number, to that age of history), and the world it then holds is saved and fingerprinted
 // (printfn.cjs). nodepage.cjs asks a browser for the same and compares.
 // Usage: npx tsx scripts/checks/worldprint.ts [seed] [mark] [parts to open, with commas] [loaded]     (prints one line of JSON)
+//        OUT=world.json.gz writes the world reached as a ready-made age file (any seed, any age: for leftovers.ts)
 import { createRequire } from 'node:module';
+import { writeFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { encodeSave } from '../../src/sim/portable';
 import { Simulation } from '../../src/sim/simulation';
-import { loadSimulation, saveSimulation, type SaveState } from '../../src/sim/snapshot';
+import { loadSimulation, packSave, saveSimulation, type SaveState } from '../../src/sim/snapshot';
 const print = createRequire(import.meta.url)('./printfn.cjs') as (save: unknown, detail?: string[]) => unknown;
 const seed = process.argv[2] || 'amber-reef-101', mark = process.argv[3] || 'first-fire', detail = (process.argv[4] || '').split(',').filter(Boolean);
 // (with a fifth word, 'loaded': the saved world is loaded into a fresh one and that is fingerprinted, as a ready-made age is when the page opens it)
@@ -20,6 +24,8 @@ const t0 = Date.now();
     }
     // (the process ends only when the whole line is written: a long one was cut off)
     if (m.type === 'saved' && m.slot === 'print') { done = true; let save = m.save as SaveState;
+      // (with OUT=file the world is also written as a ready-made age is, for leftovers.ts and ageprint.ts to read)
+      if (process.env.OUT) writeFileSync(process.env.OUT, gzipSync(Buffer.from(encodeSave(packSave(save)))));
       if (loaded) { const again = new Simulation(save.seed, save.gridN); loadSimulation(again, save); save = saveSimulation(again, 'print'); }
       process.stdout.write(JSON.stringify({ ...(print(save, detail) as object), seconds: Math.round((Date.now() - t0) / 1000) }) + '\n', () => process.exit(0)); }
   },
