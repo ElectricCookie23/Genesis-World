@@ -60,6 +60,20 @@ const Q = '&noadapt&dsize=96&esize=96&eiter=40';
       ok.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy));
       return { one: ok[0] || null, all };
     };
+    // (the view eases to where it was sent for seconds after it looks arrived, and a frame takes long here: an animal
+    // chosen while it still moves is no longer under the press when the press comes)
+    const still = async () => { let last = null, same = 0; for (let k = 0; k < 60 && same < 3; k++) { const a = await state(() => { const c = __genesis.scene.cam; return [c.lon, c.lat, c.dist]; }); same = last && Math.abs(a[0] - last[0]) < 2e-5 && Math.abs(a[1] - last[1]) < 2e-5 && Math.abs(a[2] - last[2]) < 2e-4 ? same + 1 : 0; last = a; await pause(500); } };
+    // a press on an animal: tried again on another if the one aimed at had walked from under it
+    const tapAnimal = async (twice = false) => {
+      let pk = null;
+      for (let k = 0; k < 4; k++) {
+        await still();
+        pk = await choose(); if (!pk.one) return pk;
+        await tap(pk.one.x, pk.one.y, twice); await pause(2500);
+        if (await state(() => !!__genesis.state.creature)) { pk.tries = k + 1; return pk; }
+      }
+      pk.tries = 4; return pk;
+    };
     const tap = async (x, y, twice = false) => {
       if (process.env.TOUCH) { await page.touchscreen.tap(x, y); if (twice) { await pause(120); await page.touchscreen.tap(x, y); } }
       else { await page.mouse.click(x, y); if (twice) { await pause(120); await page.mouse.click(x, y); } }
@@ -95,15 +109,15 @@ const Q = '&noadapt&dsize=96&esize=96&eiter=40';
     const back = async () => { await state((c) => { const g = __genesis; g.scene.follow(null); g.actions.flyToCell(c, 0.07); }, home.cell); await until(() => __genesis.scene.cam.dist > 0.06 && __genesis.scene.creatures.individuals.length > 0, 60000); await pause(5000); };
 
     // ---- 1. a press on an animal
+    await still();
     let pick = await choose();
     console.log(`${tag} 0. over the home of ${home.name} (${Math.round(home.pop).toLocaleString('en')} of them): ${pick.all.length} animals around the view, ${pick.all.filter((a) => a.front && a.free).length} of them in the picture and free of the interface`);
     if (!pick.one) { wrong(`${tag}: NO ANIMAL STANDS FREE IN THE PICTURE: the check cannot go on`); await shot('none'); await h.browser.close(); continue; }
-    await tap(pick.one.x, pick.one.y);
-    await pause(2500);
+    pick = await tapAnimal();
     let c = await card();
     await shot('1-card');
     const near = c.creature ? (await seen()).find((a) => a.key === c.creature.key) : null;
-    console.log(`${tag} 1. a press at ${Math.round(pick.one.x)}, ${Math.round(pick.one.y)}: ${c.creature ? `the card of "${c.creature.name}", which stands ${near ? Math.round(Math.hypot(near.x - pick.one.x, near.y - pick.one.y)) : '?'} points from the press${c.creature.key === pick.one.key ? '' : ' (another than the one aimed at)'}` : 'NO CARD'}; the card at ${c.at ? c.at.join(', ') : '-'}; ${JSON.stringify(c.kv)}; family: ${c.family.join(', ') || 'none'}; buttons: ${c.buttons.join(' | ')}`);
+    console.log(`${tag} 1. a press at ${Math.round(pick.one.x)}, ${Math.round(pick.one.y)}${pick.tries > 1 ? ` (the ${pick.tries}th press: the animals aimed at before had walked from under it)` : ''}: ${c.creature ? `the card of "${c.creature.name}", which stands ${near ? Math.round(Math.hypot(near.x - pick.one.x, near.y - pick.one.y)) : '?'} points from the press${c.creature.key === pick.one.key ? '' : ' (another than the one aimed at)'}` : 'NO CARD'}; the card at ${c.at ? c.at.join(', ') : '-'}; ${JSON.stringify(c.kv)}; family: ${c.family.join(', ') || 'none'}; buttons: ${c.buttons.join(' | ')}`);
     if (!c.creature || !c.there) { wrong(`${tag}: A PRESS ON AN ANIMAL OPENED NO CARD`); await h.browser.close(); continue; }
     if (near && Math.hypot(near.x - pick.one.x, near.y - pick.one.y) > 60) wrong(`${tag}: THE CARD IS OF AN ANIMAL ${Math.round(Math.hypot(near.x - pick.one.x, near.y - pick.one.y))} POINTS FROM THE PRESS`);
     if (c.title !== c.creature.name) wrong(`${tag}: THE CARD'S HEADING IS "${c.title}", THE ANIMAL IS "${c.creature.name}"`);
@@ -171,10 +185,9 @@ const Q = '&noadapt&dsize=96&esize=96&eiter=40';
 
     // ---- 6. two presses in quick succession
     await drop(); await back();
-    pick = await choose();
+    pick = await tapAnimal(true);
     if (pick.one) {
-      await tap(pick.one.x, pick.one.y, true);
-      await pause(8000);
+      await pause(6000);
       const d = await card(); off = await offMiddle();
       await shot('6-twice');
       console.log(`${tag} 6. two quick presses at ${Math.round(pick.one.x)}, ${Math.round(pick.one.y)}: ${d.creature ? `the card of "${d.creature.name}", ${d.following === d.creature.key ? 'followed' : 'NOT FOLLOWED'}, the card says "${d.buttons.find((b) => /follow/.test(b)) || ''}"` : 'NO CARD'}${off ? `; ${(off[0] * 100).toFixed(0)}% and ${(off[1] * 100).toFixed(0)}% from the middle` : ''}`);
@@ -185,8 +198,7 @@ const Q = '&noadapt&dsize=96&esize=96&eiter=40';
     // ---- 7. what puts the card away lets the animal go
     const follow = async () => {
       await drop(); await back();
-      const pk = await choose(); if (!pk.one) return false;
-      await tap(pk.one.x, pk.one.y); await pause(2000);
+      const pk = await tapAnimal(); if (!pk.one) return false;
       await state(() => __genesis.actions.followCreature(true)); await pause(4000);
       const k = await card();
       return k.creature && k.following === k.creature.key;
