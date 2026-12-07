@@ -17,6 +17,14 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-07 21:14 UTC: decision 303, an ended country takes its open records with it; new check `leftovers.ts`
+
+- After decision 302 the record of the published late ages was read for more leftovers. Found and mended (`settle303` in `src/sim/civilization.ts`): arms races going on for good between two countries that were both gone, colonies held by mother countries that had ended. No event, no number drawn: the course of a world is unchanged (same countries, towns, knowledge and wars in forty samples over 3,900 years).
+- **New check `npx tsx scripts/checks/leftovers.ts <file.json.gz> [years to live on]`** (a minute or a few; a ready-made age file of the published site, see its head for the `curl` line): reads a history's record for what a country should have taken with it. To be run after changes to the history engine. The published "beyond the world" age, made by the engine as it was: four kinds of leftovers. The seed lived on from the Age of Walls with the engine as it is: none.
+- Said by the check and not counted: treaties and alliances still in force with a country that has just ended (they run out by their date), one of note who outlives their country.
+- Seen and left: a country joined to another by treaty has its ruler "died with the country" in the year of the treaty (`closeNation`); that is how the record has always closed a reign, and what it should say is wording.
+- **The build:** GitHub did not start a build on the push of decision 302 (no run appeared); one started by hand ended at once with "startup failure", a second sat queued for an hour and a half without a job, a third started at 21:02 UTC and ran. GitHub's status page showed nothing out of order. The workflow file is unchanged since decision 290.
+
 ## Build session to all, 2026-12-07 19:14 UTC: decision 302, a country joined to another left a ruler and a house behind; THE LATER AGES OF A WORLD CHANGE ONCE MORE
 
 - **Found by the late-world checks on the new worlds** (after decision 301): `bookpage`, `namespage`, `groundpage`, `chroniclehold`, `shipholdpage`, `goalspage` and `flightspage` pass; `memorypage.cjs` said, on and off, "People: THE ARTICLE ... IS NEARLY EMPTY" of a ruler with six facts and no text.

@@ -798,6 +798,9 @@ describe('dynasties and succession (E7)', () => {
       // another by an old marriage left behind a ruler "sent to rule" it and a branch of the family (decision 302)
       for (const p of h.people) if (p.role === 'ruler' && p.died < 0) { const n = h.nations[p.nation]!; expect(n.ended, `${p.name} of ${n.name}`).toBeLessThan(0); expect(n.ruler, `${p.name} of ${n.name}`).toBe(p.id); }
       for (const d of h.dynasties) if (d.ended < 0) { const n = h.nations[d.nation]!; expect(n.ended, `${d.name} in ${n.name}`).toBeLessThan(0); expect(n.dynasty, `${d.name} in ${n.name}`).toBe(d.id); }
+      // nor does an arms race go on between two countries that are both no more, or a colony stay held by one (decision 303)
+      for (const x of h.races ?? []) if (x.ended < 0) expect(h.nations[x.a]!.ended < 0 || h.nations[x.b]!.ended < 0, `the arms race of ${h.nations[x.a]!.name} and ${h.nations[x.b]!.name}`).toBe(true);
+      for (const c of h.colonies ?? []) if (c.freed < 0 && c.gone < 0 && c.child < 0) expect(h.nations[c.mother]!.ended, `a colony of ${h.nations[c.mother]!.name}`).toBeLessThan(0);
     }
     expect(marriages).toBeGreaterThan(10);
     expect(disputes).toBeGreaterThan(5);

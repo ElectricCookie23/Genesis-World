@@ -4254,6 +4254,7 @@ export class Civilization {
           claimer.claim = -1;
           if (n.golden) this.endGolden(sim, n, year, `the country was joined to ${abroad.name}`, ev.id);
           n.ended = year; n.pop = 0; n.towns = 0;
+          this.settle303(n, year);
           return;
         }
       }
@@ -4538,6 +4539,19 @@ export class Civilization {
     if (ruler && ruler.died < 0) { ruler.died = year; ruler.reignTo = year; ruler.fate = fate === 'fell apart' ? 'was the last to rule it' : 'died with the country'; }
     const house = h.dynasties[n.dynasty];
     if (house && house.ended < 0) house.ended = year;
+    this.settle303(n, year);
+  }
+
+  /**
+   * What a country leaves open when it ends is closed with it (decision 303). An arms race is stood down, with an
+   * event, by the side still standing (`rivalry`); where the other side is gone too there is nobody to stand it down,
+   * and it stayed "going on" for good between two countries that were no more. A colony it still held stayed held by
+   * a country that was no more. Nothing is told and no number is drawn: the course of a world is as it was.
+   */
+  private settle303(n: Nation, year: number): void {
+    const h = this.h;
+    for (const r of h.races ?? []) if (r.ended < 0 && (r.a === n.id || r.b === n.id) && (h.nations[r.a === n.id ? r.b : r.a]?.ended ?? 0) >= 0) r.ended = year;
+    for (const c of h.colonies ?? []) if (c.mother === n.id && c.freed < 0 && c.gone < 0 && c.child < 0) c.gone = year;
   }
 
   private endNation(sim: Simulation, n: Nation, year: number): void {
