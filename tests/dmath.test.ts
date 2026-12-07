@@ -123,4 +123,18 @@ describe('the simulation\'s own arithmetic', () => {
     }
     expect(wrong).toEqual([]);
   });
+
+  it('is not undone by a text or an order that depends on the machine\'s language', () => {
+    // (a number written out the way the visitor's own country writes it, or names put in the order of the visitor's
+    // own alphabet, are part of the world's record and of what is drawn from it: the same on every machine or not at all)
+    const wrong: string[] = [];
+    for (const file of [...files('src/sim'), ...files('src/shared')]) {
+      readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
+        if (/^\s*(\/\/|\*|\/\*)/.test(line)) return;
+        for (const m of line.matchAll(/\.toLocale\w+\(([^)]*)\)/g)) if (m[1] !== "'en-US'") wrong.push(`${file}:${i + 1}: ${m[0]}`);
+        if (/\.localeCompare\(|\bIntl\./.test(line)) wrong.push(`${file}:${i + 1}: ${line.trim().slice(0, 90)}`);
+      });
+    }
+    expect(wrong).toEqual([]);
+  });
 });
