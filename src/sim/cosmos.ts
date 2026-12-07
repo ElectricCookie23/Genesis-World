@@ -6,6 +6,7 @@
 //
 // Everything here is plain data on the simulation, so saves and rewinds carry it without special handling, and it
 // draws on its own random stream, so nothing else in a history changes because this exists.
+import { Math } from '../shared/dmath';
 import { RNG, randomSeedCode } from './rng';
 import { placeName } from './names';
 import type { Simulation } from './simulation';
@@ -148,7 +149,7 @@ export class Cosmos {
     this.bodies.push(make('ice', iceAu, r.range(1.6, 3.6), r.range(0.5, 0.62), r.range(0.02, 0.08)));
     // the stars near enough to reach, nearest first
     const n = 7;
-    for (let i = 0; i < n; i++) this.stars.push({ name: placeName(r), ly: 0, angle: r.range(0, Math.PI * 2), seed: randomSeedCode(r.int(2 ** 32)) });
+    for (let i = 0; i < n; i++) this.stars.push({ name: placeName(r), ly: 0, angle: r.range(0, Math.PI * 2), seed: randomSeedCode(r.int(4294967296)) });
     const far = this.stars.map(() => 4 + 44 * Math.pow(r.next(), 1.6)).sort((a, b) => a - b);
     this.stars.forEach((s, i) => { s.ly = Math.round(far[i]! * 10) / 10; });
     // rare things, each on its own date so a world can be read ahead of time by nobody

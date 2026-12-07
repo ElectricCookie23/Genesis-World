@@ -10,6 +10,7 @@
 //   E49 the battlefield     a war on the ground: who stood where, with what, and how it went (as the record has it)
 //   E50 through their eyes  what a species' senses, read from its genes, make of the world
 // Ordinary people are never stored (history/citizens.ts): a citizen is the same person every time they are asked for.
+import { Math } from '../shared/dmath';
 import type { Simulation } from './simulation';
 import { inSentence, one, type SimEvent } from './events';
 import { BIOME_NAMES } from './world';

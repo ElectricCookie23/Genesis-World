@@ -6,6 +6,7 @@
 //
 // Nothing is stored. A tradition is a pure function of the culture's line of descent, its people's voice
 // and its land, and the age; the notes of a phrase are a pure function of the tradition and the bar.
+import { Math } from '../../shared/dmath';
 import { hash32 } from './hash';
 
 /** What an instrument is, as far as playing it on the page needs: how its sound is made. */

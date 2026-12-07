@@ -8,6 +8,7 @@
 // knowledge grows, towns are founded and abandoned, eras turn. Each nation is in its own era.
 // Ordinary citizens are never simulated one by one (see history/citizens.ts); rulers and other
 // people history remembers are stored for good.
+import { Math } from '../shared/dmath';
 import { Biome } from './world';
 import { G, GENE_COUNT, P, PHEN_COUNT, computePhenotype } from './genetics';
 import { RNG, hashSeed } from './rng';
@@ -428,7 +429,7 @@ export class Civilization {
       if (n.ended >= 0) continue;
       // ---- knowledge: more people, clever people and neighbours to learn from all speed it; so does what is already known
       const reach = Math.min(4, towns.length - 1) * 0.08;
-      const quick = 1 + 6 * sat((n.tech - 0.7) / 0.3) ** 2;
+      const quick = 1 + 6 * Math.pow(sat((n.tech - 0.7) / 0.3), 2);
       // (learning gathers where the people are: a country much smaller than the greatest of its day works more slowly)
       const rate = 6.5e-5 * (n.golden ? 1.45 : 1) * ((n.slump ?? -1) > year ? 0.6 : 1) * (0.5 + 0.5 * Math.min(1, towns.length / Math.max(1, 0.5 * most))) * (0.45 + Math.log10(1 + pop) / 3) * (0.6 + sp.ref[G.Intelligence]!) * (1 + reach) * quick * (0.6 + 0.4 * n.stability) * (0.9 + 0.2 * (ruler ? ruler.wise : 0.5));
       // ---- whom it watches, and how hard that presses it (system E38)
@@ -2356,7 +2357,7 @@ export class Civilization {
     // each other are likely to be alike.
     const rare: Record<WonderKind, number> = { 'crater-stair': 9, 'first-tower': 9, 'fire-watch': 6, sungate: 3, observatory: 2, lighthouse: 2, 'great-bell': 2, tomb: 1.5, victory: 1, memorial: 1, 'peace-hall': 1 };
     let sum = 0;
-    const weights = plans.map((p) => { const w = rare[p.kind] / (1 + count(p.kind)) ** 2; sum += w; return w; });
+    const weights = plans.map((p) => { const w = rare[p.kind] / Math.pow(1 + count(p.kind), 2); sum += w; return w; });
     let pick = rng.next() * sum, k = 0;
     while (k < plans.length - 1 && pick > weights[k]!) pick -= weights[k++]!;
     const p = plans[k]!;

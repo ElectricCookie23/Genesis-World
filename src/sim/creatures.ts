@@ -1,5 +1,6 @@
 // Creature populations ("cohorts"): groups of one species in one region sharing a genome.
 // Cohorts eat, get eaten, starve, freeze, breed, wander and mutate. Selection is whatever happens to them.
+import { Math } from '../shared/dmath';
 import { G, GENE_COUNT, HUNTER_DIET, P, PHEN_COUNT, computePhenotype, geneDistance, mutateInto, warmth } from './genetics';
 import type { RNG } from './rng';
 import type { Regions } from './regions';

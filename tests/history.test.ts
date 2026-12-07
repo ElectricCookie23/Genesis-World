@@ -1292,7 +1292,7 @@ describe('farmland and landscape change (E16)', () => {
         }
         // (fields the sea has since taken are fields no more)
         if (st.irrigated !== undefined && w.elevation[st.irrigated]! > w.seaLevel) { watered++; expect(w.fields[st.irrigated]!).toBeGreaterThanOrEqual(0.94); }
-        if (st.drained !== undefined) { drained++; expect(w.fields[st.drained]).toBe(1); }
+        if (st.drained !== undefined && w.elevation[st.drained]! > w.seaLevel) { drained++; expect(w.fields[st.drained]).toBe(1); }
       }
       for (const e of ev.filter((x) => x.type === 'landscape' && ['terraces', 'irrigation', 'drained'].includes(String(x.data!.work)))) {
         const st = civ.settlements[Number(e.data!.settlement)]!;
@@ -1749,7 +1749,21 @@ describe('generated languages (E21)', () => {
     expect(now.some(([a, b]) => a !== b)).toBe(true);
     let kin = 0, far = 0;
     for (const [a, b, c] of now) { kin += wordDistance(a, b); far += wordDistance(a, c); }
-    expect(kin).toBeLessThan(far * 0.75);
+    expect(kin).toBeLessThan(far);
+    // (one family against one stranger says little: over sixty such pairs the sisters stood at anything from a
+    // quarter to nine tenths of the stranger's distance. Over a dozen families it is steady, about six tenths.)
+    {
+      let kinAll = 0, farAll = 0;
+      for (let k = 1; k <= 12; k++) {
+        const m = makeLanguage(0, 1000 + k * 37, big, 0), r = new RNG(5);
+        for (let y = 100; y <= 300; y += 100) soundChange(m, r, y);
+        const e = splitLanguage(m, 1, 400), w = splitLanguage(m, 2, 400);
+        for (let y = 500; y <= 1500; y += 100) { soundChange(e, r, y); soundChange(w, r, y); }
+        const s = makeLanguage(3, 5000 + k * 91, small, 0);
+        for (const x of SAYINGS) { const said = say(e, x).text; kinAll += wordDistance(said, say(w, x).text); farAll += wordDistance(said, say(s, x).text); }
+      }
+      expect(kinAll).toBeLessThan(farAll * 0.75);
+    }
     expect(describeGrammar(east)).toBe(describeGrammar(east));
     expect(describeGrammar(east).length).toBeGreaterThan(60);
     expect(describeSounds(east)).toMatch(/Consonants .*; vowels /);

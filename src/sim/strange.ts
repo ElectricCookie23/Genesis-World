@@ -12,6 +12,7 @@
 // E90 the pulse: one number for how the world is doing, as a heartbeat.
 //
 // Plain data on the simulation with its own random stream, like section 10.
+import { Math } from '../shared/dmath';
 import type { RNG } from './rng';
 import type { Simulation } from './simulation';
 import type { SimEvent } from './events';

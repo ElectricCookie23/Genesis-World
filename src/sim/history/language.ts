@@ -3,6 +3,7 @@
 // happened to it. Words are not stored: the word for a meaning is built from the language family's
 // seed and then run through every sound change in order. Daughter languages copy their parent's
 // changes and add their own, so related languages keep recognisably related words.
+import { Math } from '../../shared/dmath';
 import { RNG } from '../rng';
 import { hash32, hashText } from './hash';
 
@@ -99,7 +100,10 @@ function draw(pool: Sound[], voice: Voice, n: number, rng: RNG): string[] {
     out.push(left[k]!);
     left.splice(k, 1);
   }
-  return out.sort((a, b) => b.w * (0.75 + 0.5 * rng.next()) - a.w * (0.75 + 0.5 * rng.next())).map((x) => x.s);
+  // (each sound's weight is jostled once, then they are put in order. Jostling inside the comparison drew a number
+  // every time two sounds were compared, and how often a sort compares is the engine's own business: node and the
+  // browser drew different counts, and every name in the world's history came out different. Decision 301.)
+  return out.map((x) => ({ s: x.s, k: x.w * (0.75 + 0.5 * rng.next()) })).sort((a, b) => b.k - a.k).map((x) => x.s);
 }
 
 /** A new language family for a people with this kind of voice. */

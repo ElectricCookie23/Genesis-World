@@ -1,5 +1,6 @@
 // Plants: species with genomes competing for light and water in every region.
 // Forests, grasslands and deserts form on their own from the competition.
+import { Math } from '../shared/dmath';
 import { PG, PLANT_GENES, mutatePlant, plantDistance } from './genetics';
 import type { RNG } from './rng';
 import type { Regions } from './regions';

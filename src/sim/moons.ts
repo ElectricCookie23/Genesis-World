@@ -14,6 +14,7 @@
 // its moon loses most of its tides, and the life of its shores, which lives by them, is hit (rocky shore ecology,
 // 10.3390/jmse12081399). The nights lose their light too; many animals time their lives by it (moon phases and
 // breeding, 10.1163/15685381-00002943).
+import { Math } from '../shared/dmath';
 import type { Simulation } from './simulation';
 import type { SimEvent } from './events';
 import type { RNG } from './rng';

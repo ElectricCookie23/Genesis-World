@@ -1,4 +1,5 @@
 // Planet grid (geodesic icosphere) and per-cell data.
+import { Math } from '../shared/dmath';
 import type { RNG } from './rng';
 
 export interface Grid {

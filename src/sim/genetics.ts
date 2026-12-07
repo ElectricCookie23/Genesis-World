@@ -1,4 +1,5 @@
 // Genomes, mutation, phenotype (what a genome means for a body) and genetic distance.
+import { Math } from '../shared/dmath';
 import type { RNG } from './rng';
 
 /** Creature genes. Each is a float 0..1 mapped to a range by the phenotype functions. */

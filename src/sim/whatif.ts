@@ -11,6 +11,7 @@
 // The butterfly tracker is the same machine with a change too small to matter: one small herd that lived where it
 // would have died. It records, at intervals, how much of the planet differs between the two copies. The difference
 // starts in one place and spreads.
+import { Math } from '../shared/dmath';
 import { Simulation } from './simulation';
 import { loadSimulation, type SaveState } from './snapshot';
 import type { SimEvent } from './events';

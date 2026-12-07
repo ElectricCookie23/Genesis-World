@@ -10,6 +10,7 @@
 // plants, kills animals and people there, and, past about three degrees of warming, can fail the harvests of a whole
 // country at once. Most are written quietly in the chronicle and counted on the climate tracker; the first of each
 // kind, a record broken, and those that hit a country hard are shown as great events.
+import { Math } from '../shared/dmath';
 import type { Simulation } from './simulation';
 import type { RNG } from './rng';
 

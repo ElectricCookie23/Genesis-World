@@ -1,4 +1,5 @@
 // Temperature, moisture, wind, snow, biomes, long-term climate cycles.
+import { Math } from '../shared/dmath';
 import { RNG } from './rng';
 import { makeNoise, fbm } from './noise';
 import { Biome, type World } from './world';

@@ -2,6 +2,7 @@
 // down, then there are only mounds, and at last nothing shows above the forest floor. A great
 // city of stone and steel lasts longer than a village of mud brick, but not for ever.
 
+import { Math } from '../../shared/dmath';
 /** The stages of a ruin, in order. */
 export const DECAY = ['empty', 'roofless', 'crumbling', 'mounds', 'gone'] as const;
 

@@ -4,6 +4,7 @@
 //
 // Both the simulation (how the world behaves) and the picture (how it looks) read this, so a red sun in the sky is
 // a red dwarf in the rules too.
+import { Math } from './dmath';
 import { RNG, hashSeed } from '../sim/rng';
 
 export type StarType = 'red' | 'orange' | 'yellow' | 'white' | 'blue-white';

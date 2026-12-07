@@ -7,6 +7,7 @@
 // and by the page (what has become of each plot of the town in a given year). Nothing is stored about
 // single buildings: a town keeps only its scars.
 
+import { Math } from '../../shared/dmath';
 export const CALAMITIES = ['fire', 'quake', 'flood', 'ash'] as const;
 export type CalamityKind = (typeof CALAMITIES)[number];
 

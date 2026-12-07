@@ -6,6 +6,7 @@
 // Nothing is stored. What a country knows of a place, and where its map puts it, are pure functions of where
 // its towns and its neighbours' towns are and of what it knows how to do.
 
+import { Math } from '../../shared/dmath';
 /** What a country's mapmakers have to go on: how far from a town they have walked (radians of the globe), how far their ships go, and how well they measure (0..1). */
 export interface Charting { reach: number; sea: number; skill: number }
 

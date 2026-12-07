@@ -1,4 +1,5 @@
 // The whole deterministic simulation. Runs in the worker and in headless tests.
+import { Math } from '../shared/dmath';
 import { RNG, hashSeed } from './rng';
 import { BIOME_NAMES, buildGrid, createWorld, GRID_N, nearestCell, type Grid, type World } from './world';
 import { driftPlatesMoving } from './tectonics';
@@ -899,7 +900,7 @@ export class Simulation {
       if (vol.length) {
         const p = this.grid.pos;
         let best = vol[0]!, bd = Infinity;
-        for (const v of vol) { const d = (p[v.cell * 3]! - p[cell * 3]!) ** 2 + (p[v.cell * 3 + 1]! - p[cell * 3 + 1]!) ** 2 + (p[v.cell * 3 + 2]! - p[cell * 3 + 2]!) ** 2; if (d < bd) { bd = d; best = v; } }
+        for (const v of vol) { const d = Math.pow(p[v.cell * 3]! - p[cell * 3]!, 2) + Math.pow(p[v.cell * 3 + 1]! - p[cell * 3 + 1]!, 2) + Math.pow(p[v.cell * 3 + 2]! - p[cell * 3 + 2]!, 2); if (d < bd) { bd = d; best = v; } }
         const n = this.events.events.length;
         this.eruption(best, 0.62);
         ev = this.events.events[n] ?? null;
@@ -1213,7 +1214,7 @@ export class Simulation {
       const key = `${a.id}:${b.id}`;
       if (this.convergentNoted.has(key) || a.genus === b.genus) continue;
       let d = 0;
-      for (const gi of shape) d += (a.ref[gi]! - b.ref[gi]!) ** 2;
+      for (const gi of shape) d += Math.pow(a.ref[gi]! - b.ref[gi]!, 2);
       if (d > 0.012) continue;
       const aa = ancestors(a), ab = ancestors(b);
       if (aa.has(b.id) || ab.has(a.id) || [...aa].some((x) => ab.has(x))) continue;
@@ -1571,7 +1572,7 @@ export class Simulation {
     this.stage = 'barren';
     this.greenYear = -1;
     // (each time it takes twice as long: a world that kills what begins on it does not fill its record with beginnings)
-    this.lifeYear = this.simYear + this.lifeRng.range(0.35e6, 0.9e6) * 2 ** Math.min(12, this.emptyings);
+    this.lifeYear = this.simYear + this.lifeRng.range(0.35e6, 0.9e6) * Math.pow(2, Math.min(12, this.emptyings));
     this.emptyings++;
     // (the words are the mission's own, from its card for this: no new wording while the texts are being rewritten)
     this.emit({ type: 'mass-extinction', title: 'Every living thing is gone', description: 'Life on this world has died out.', causes, importance: 3, data: { before: 0, all: 1 } });

@@ -2,6 +2,7 @@
 // outlines of the plates move too. Where two plates arrive at the same place they collide (the
 // lighter continental crust rides up and mountains grow); where a plate has moved away and nothing
 // has arrived, new sea floor forms at a ridge and joins the plate that left.
+import { Math } from '../shared/dmath';
 import { nearestCell, type World } from './world';
 
 /**

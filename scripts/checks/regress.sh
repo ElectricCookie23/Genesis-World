@@ -10,6 +10,8 @@
 # Not in this pass, for their length: fieldplay.cjs (the whole mission, 40 to 70 minutes a screen), bookpage.cjs,
 # namespage.cjs, chroniclehold.cjs, memorypage.cjs, groundpage.cjs and shipholdpage.cjs (each skips a world to its late ages, a quarter of an hour), animalpage.cjs (a quarter of an hour a size), settingspage.cjs,
 # keepsakepage.cjs, goalspage.cjs and lapsepage.cjs (ten minutes each), flightspage.cjs, keeppage.cjs.
+# Not of the interface, and to be run after any change to the simulation: dmathpage.cjs (seconds, no server) and
+# nodepage.cjs (six minutes; again with MARK=3): one seed is one world in node and in the browser, to the bit.
 out=${1:-/tmp/genesis-regress}
 mkdir -p "$out"
 cd "$(dirname "$0")/../.."

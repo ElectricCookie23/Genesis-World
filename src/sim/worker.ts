@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 // Worker entry point: owns all world state and runs the fixed-timestep loop.
+import { Math } from '../shared/dmath';
 import { skipStop } from './skip';
 import { Simulation } from './simulation';
 import { linkInfo } from './link';

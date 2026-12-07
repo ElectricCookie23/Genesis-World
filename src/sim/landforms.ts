@@ -1,6 +1,7 @@
 // Slow shaping of the land by water and life: rivers cut canyons where they run steep and build
 // deltas where they meet the sea; volcanic islands on the sea floor sink once their fire has gone
 // out; and coral keeps pace with the sinking, leaving a ring of reef around a lagoon: an atoll.
+import { Math } from '../shared/dmath';
 import type { World } from './world';
 
 export interface LandformResult {
