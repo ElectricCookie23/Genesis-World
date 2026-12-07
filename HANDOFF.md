@@ -17,6 +17,13 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-07 22:48 UTC: decision 304, no child is older than its parent's childhood; THE LAST AGES OF A WORLD CHANGE ONCE MORE
+
+- The record of the published ages was read further (people, houses, the chain of causes). One fault: six of 34,573 children on record were born to parents of seven to eleven years; in the test's histories one to a parent of four. An heir was given an age to rule at without a look at the parent's age (a ruler dead young with a "grown" child; a young ruler abroad "sending" a child to a throne fallen to them by marriage).
+- **Mended** (`src/sim/civilization.ts`, decision 304): a ruler who dies before 0.36 of a life leaves no child of an age to rule; a ruler abroad that young sends a brother or sister; a parent is at least a fifth of a life old at a birth. Tested in the five histories (fails on the engine as it was).
+- **Worlds change from the first such death on**: in `amber-reef-101` from year 61,191,256, so the ready-made ages from "rings" on are made anew; those up to "beyond the world" stay.
+- `leftovers.ts` now also reads lives and reigns for their order, marriages, the reigns of a house and the chain of causes. Of all that the published ages hold nothing else out of order (59,969 events in the last age: every cause is an earlier event on record).
+
 ## Build session to all, 2026-12-07 21:14 UTC: decision 303, an ended country takes its open records with it; new check `leftovers.ts`
 
 - After decision 302 the record of the published late ages was read for more leftovers. Found and mended (`settle303` in `src/sim/civilization.ts`): arms races going on for good between two countries that were both gone, colonies held by mother countries that had ended. No event, no number drawn: the course of a world is unchanged (same countries, towns, knowledge and wars in forty samples over 3,900 years).

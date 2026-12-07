@@ -166,6 +166,9 @@ const STAYED_YEARS = 1200;
 const UNION_AFTER = 150;
 const UNION_GAP = 90;
 const ONE_WORLD_AFTER = 1400;
+/** As shares of a life: the least age of a parent at a birth, and the least age at death of a ruler who leaves a child old enough to rule (an heir is at least 0.16 of a life old). Decision 304. */
+export const PARENT_AT_LEAST = 0.2;
+const GROWN_HEIR = 0.36;
 /** A people that has stood at the top of knowledge this long without leaving settles into the long peace. */
 const SUMMIT_YEARS = 3000;
 /** For this long after a last war no one will fight another. */
@@ -4164,7 +4167,10 @@ export class Civilization {
     const age = year - old.born;
     // how many of the ruler's children are grown: more for one who lived long, and for one who married
     const wed = (old.spouse ?? -1) >= 0 ? 0.06 : 0;
-    const kids = !house ? 0 : age > 0.45 * span ? (rng.chance(0.9 + wed) ? 1 + rng.int(3) : 0) : age > 0.32 * span ? (rng.chance(0.62 + wed) ? 1 + rng.int(2) : 0) : rng.chance(0.2 + wed) ? 1 : 0;
+    // (one who dies before thirty-six hundredths of a life leaves no child old enough to rule: an heir is at least
+    // sixteen hundredths of a life old, and a parent at least a fifth of a life old at a birth. Such a ruler was
+    // given a grown heir one time in five, born when the parent was a small child. Decision 304.)
+    const kids = !house || age < GROWN_HEIR * span ? 0 : age > 0.45 * span ? (rng.chance(0.9 + wed) ? 1 + rng.int(3) : 0) : rng.chance(0.62 + wed) ? 1 + rng.int(2) : 0;
     const crown = (next: Person, line: Dynasty): void => {
       line.rulers.push(next.id); line.reigns++;
       const first = h.people[line.founder];
@@ -4220,7 +4226,9 @@ export class Civilization {
     }
     // no child: a brother or sister of the dead ruler
     if (house && !refused && rng.chance(0.45)) {
-      const kin = this.person(rng, n, 'ruler', year, Math.max(span * 0.25, age - span * rng.next() * 0.12), old.parent, house.id);
+      // (a brother or sister is no older than the parent's age allows: a fifth of a life between them at the least)
+      const elder = h.people[old.parent];
+      const kin = this.person(rng, n, 'ruler', year, Math.min(Math.max(span * 0.25, age - span * rng.next() * 0.12), elder ? Math.max(age, year - elder.born - PARENT_AT_LEAST * span) : Infinity), old.parent, house.id);
       kin.gen = old.gen ?? 0;
       crown(kin, house);
       return;
@@ -4261,7 +4269,13 @@ export class Civilization {
       // (the one sent to rule, and the branch of the family, are made only for a country that goes on: made before the
       // joining was settled, they were left behind by every country joined, as rulers reigning "to the present" over
       // countries that were no more, with houses still open. Decision 302.)
-      const next = this.person(rng, n, 'ruler', year, Math.max(span * 0.16, (year - claimer.born) - span * (0.22 + rng.next() * 0.1)), claimer.id, theirs.id);
+      // (the one sent is a child of the ruler abroad where that ruler is old enough to have a child of an age to
+      // rule, and a brother or sister where not: decision 304)
+      const theirAge = year - claimer.born, luck = rng.next(), sibling = theirAge < GROWN_HEIR * span, father = h.people[claimer.parent];
+      const next = sibling
+        ? this.person(rng, n, 'ruler', year, Math.min(Math.max(span * 0.25, theirAge - span * luck * 0.12), father ? Math.max(theirAge, year - father.born - PARENT_AT_LEAST * span) : Infinity), claimer.parent, theirs.id)
+        : this.person(rng, n, 'ruler', year, Math.max(span * 0.16, theirAge - span * (0.22 + luck * 0.1)), claimer.id, theirs.id);
+      if (sibling) next.gen = claimer.gen ?? 0;
       const line = this.dynasty(n, next, year);
       line.name = theirs.name; line.branchOf = theirs.id;
       n.ruler = next.id; n.dynasty = line.id;

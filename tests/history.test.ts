@@ -801,6 +801,9 @@ describe('dynasties and succession (E7)', () => {
       // nor does an arms race go on between two countries that are both no more, or a colony stay held by one (decision 303)
       for (const x of h.races ?? []) if (x.ended < 0) expect(h.nations[x.a]!.ended < 0 || h.nations[x.b]!.ended < 0, `the arms race of ${h.nations[x.a]!.name} and ${h.nations[x.b]!.name}`).toBe(true);
       for (const c of h.colonies ?? []) if (c.freed < 0 && c.gone < 0 && c.child < 0) expect(h.nations[c.mother]!.ended, `a colony of ${h.nations[c.mother]!.name}`).toBeLessThan(0);
+      // a parent is a fifth of a life old, at the least, when a child is born: a ruler who died young was given a
+      // grown heir, and a young ruler abroad a child to send, born when the parent was seven (decision 304)
+      for (const p of h.people) { const q = h.people[p.parent]; if (q) expect(p.born - q.born, `${p.name}, child of ${q.name}`).toBeGreaterThanOrEqual(0.2 * r.sim.civ.lifespan(r.sim, h.nations[p.nation]!.species) - 1e-6); }
     }
     expect(marriages).toBeGreaterThan(10);
     expect(disputes).toBeGreaterThan(5);

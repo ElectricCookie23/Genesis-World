@@ -7,6 +7,9 @@
 // if asked, and its record read for such leftovers. Counted as faults: what can only be a slip of the engine.
 // Said and not counted: what stands for a year or runs out by itself (a treaty or alliance with a country that
 // has just ended; one of note whose country ended and who lives out their days).
+// Also read: lives and reigns in their order, a parent a fifth of a life old at the least when a child is born
+// (decision 304: six of 34,573 children of the published world were born to parents of seven to eleven), a
+// marriage held by both, two reigns of one house never at once, and every cause of an event an earlier event on record.
 // Usage: npx tsx scripts/checks/leftovers.ts <file.json.gz> [years to live on]
 //   (a file: curl -o age.json.gz https://electriccookie23.github.io/Genesis-World/worlds/amber-reef-101/14-beyond.json.gz)
 import { readFileSync } from 'node:fs';
@@ -51,6 +54,30 @@ for (const p of h.people) {
   if (p.role === 'ruler' && (!n || n.ended >= 0 || n.ruler !== p.id)) fault('one who reigns over no standing country', `${p.name} of ${name(p.nation)}`);
   else if (!live(p.nation)) note(`a living ${p.role} of a country that is no more`, `${p.name} of ${name(p.nation)}`);
   if (year - p.born > 200) fault('one alive and over two hundred years old', `${p.name}, ${p.role}`);
+}
+// ---- lives and reigns in their order; a parent a fifth of a life old, at the least, at a birth (decision 304)
+for (const p of h.people) {
+  if (p.died >= 0 && p.died < p.born) fault('one who died before being born', p.name);
+  if (p.reignFrom >= 0 && p.reignFrom < p.born) fault('one who reigned before being born', p.name);
+  if (p.reignTo >= 0 && p.reignTo < p.reignFrom) fault('a reign that ends before it begins', p.name);
+  if (p.died >= 0 && !p.fate) fault('one dead of whom no end is told', `${p.name}, ${p.role}`);
+  if (p.died < 0 && p.fate) fault('one living whose end is told', `${p.name}, ${p.role}: ${p.fate}`);
+  const q = h.people[p.parent], n = h.nations[p.nation];
+  if (p.parent >= 0 && !q) fault('a child of nobody on record', p.name);
+  if (q && n && p.born - q.born < 0.2 * sim.civ.lifespan(sim, n.species) - 1e-6) fault('a child born to a parent under a fifth of a life old', `${p.name} (born ${Math.round(p.born)}), child of ${q.name} (born ${Math.round(q.born)})`);
+  if (q && q.died >= 0 && p.born > q.died + 1) fault('a child born more than a year after the parent died', `${p.name}, child of ${q.name}`);
+  const w = (p.spouse ?? -1) >= 0 ? h.people[p.spouse!] : undefined;
+  if ((p.spouse ?? -1) >= 0 && (!w || w.spouse !== p.id)) fault('a marriage held by one side only', p.name);
+}
+for (const d of h.dynasties) for (let i = 1; i < d.rulers.length; i++) { const a = h.people[d.rulers[i - 1]!], b = h.people[d.rulers[i]!]; if (a && b && a.reignTo >= 0 && b.reignFrom < a.reignTo - 1e-6) fault('two reigns of one house at once', `${d.name}: ${a.name} and ${b.name}`); }
+// ---- the chain of causes: every cause is an event on record, and not a later one
+{
+  const ev = sim.events.events;
+  for (const e of ev) {
+    if (!e) continue;
+    if (e.simYear > year + 1e-6) fault('an event dated after this year', e.title);
+    for (const c of e.causes ?? []) { const x = ev[c]; if (c < 0 || !x) fault('an event with a cause that is not on record', e.title); else if (x.simYear > e.simYear + 1e-6) fault('an event caused by a later one', `${e.title} by ${x.title}`); }
+  }
 }
 for (const id of h.notables) { const p = h.people[id]; if (!p) fault('one of note who is nobody', String(id)); else if (p.died >= 0) fault('one of note who is dead', `${p.name}, ${p.role}`); }
 for (const d of h.dynasties) if (d.ended < 0 && !live(d.nation)) fault('an open house of a country that is no more', d.name);
