@@ -1,10 +1,14 @@
 // The world node grows from a seed, as the page's own worker grows it: the worker is run here without a browser,
 // told to skip to a mark (the first fire, by default; or, given a number, to that age of history), and the world it then holds is saved and fingerprinted
 // (printfn.cjs). nodepage.cjs asks a browser for the same and compares.
-// Usage: npx tsx scripts/checks/worldprint.ts [seed] [mark] [parts to open, with commas]     (prints one line of JSON)
+// Usage: npx tsx scripts/checks/worldprint.ts [seed] [mark] [parts to open, with commas] [loaded]     (prints one line of JSON)
 import { createRequire } from 'node:module';
+import { Simulation } from '../../src/sim/simulation';
+import { loadSimulation, saveSimulation, type SaveState } from '../../src/sim/snapshot';
 const print = createRequire(import.meta.url)('./printfn.cjs') as (save: unknown, detail?: string[]) => unknown;
 const seed = process.argv[2] || 'amber-reef-101', mark = process.argv[3] || 'first-fire', detail = (process.argv[4] || '').split(',').filter(Boolean);
+// (with a fifth word, 'loaded': the saved world is loaded into a fresh one and that is fingerprinted, as a ready-made age is when the page opens it)
+const loaded = process.argv[5] === 'loaded';
 let skipping = false, asked = false, done = false;
 const t0 = Date.now();
 (globalThis as unknown as { self: unknown }).self = {
@@ -15,7 +19,9 @@ const t0 = Date.now();
       else if (skipping && !asked) { asked = true; send({ type: 'save', name: 'print', slot: 'print' }); }
     }
     // (the process ends only when the whole line is written: a long one was cut off)
-    if (m.type === 'saved' && m.slot === 'print') { done = true; process.stdout.write(JSON.stringify({ ...(print(m.save, detail) as object), seconds: Math.round((Date.now() - t0) / 1000) }) + '\n', () => process.exit(0)); }
+    if (m.type === 'saved' && m.slot === 'print') { done = true; let save = m.save as SaveState;
+      if (loaded) { const again = new Simulation(save.seed, save.gridN); loadSimulation(again, save); save = saveSimulation(again, 'print'); }
+      process.stdout.write(JSON.stringify({ ...(print(save, detail) as object), seconds: Math.round((Date.now() - t0) / 1000) }) + '\n', () => process.exit(0)); }
   },
 };
 await import('../../src/sim/worker');

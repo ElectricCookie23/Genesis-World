@@ -22,7 +22,8 @@ module.exports = function print(save, detail) {
     if (v instanceof Map) { mix(10); mix(v.size); for (const [k, x] of v) { walk(k); walk(x); } return; }
     if (v instanceof Set) { mix(11); mix(v.size); for (const x of v) walk(x); return; }
     mix(12);
-    for (const k of Object.keys(v)) { if (v === save ? k === 'savedAt' || k === 'name' : k === drop) continue; str(k); walk(v[k]); }
+    // (a thing that is not there and a thing set to nothing are one: a save written to a file loses the second)
+    for (const k of Object.keys(v)) { if (v[k] === undefined || (v === save ? k === 'savedAt' || k === 'name' : k === drop)) continue; str(k); walk(v[k]); }
   };
   // What is left out: when the save was made and what it was called; and two things that are not the world but
   // what the page has been told of it so far, which depends on when it last asked: the events not yet handed over
@@ -32,7 +33,7 @@ module.exports = function print(save, detail) {
   const one = (v) => { a = 0x811c9dc5; b = 0x1234567; walk(v); return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0'); };
   const parts = {};
   const data = save && save.data && typeof save.data === 'object' ? save.data : {};
-  for (const k of Object.keys(data)) { if (told(k)) continue; drop = k === 'events' ? 'fresh' : ''; parts[k] = one(data[k]); }
+  for (const k of Object.keys(data)) { if (told(k) || data[k] === undefined) continue; drop = k === 'events' ? 'fresh' : ''; parts[k] = one(data[k]); }
   drop = '';
   let whole = '';
   for (const k of Object.keys(parts)) whole += parts[k];
@@ -54,7 +55,7 @@ module.exports = function print(save, detail) {
     if (Array.isArray(v)) { o['(length)'] = String(v.length); for (let i = 0; i < v.length && i < 6000; i++) o[i] = v.length <= 40 ? open(v[i], depth - 1) : small(v[i]); }
     else if (v instanceof Map) { o['(size)'] = String(v.size); let i = 0; for (const [k, x] of v) { if (i++ < 6000) o[String(k)] = small(x); } }
     else if (v instanceof Set) { o['(size)'] = String(v.size); o['(all)'] = small(v); }
-    else for (const k of keys) { if (k !== drop) o[k] = open(v[k], depth - 1); }
+    else for (const k of keys) { if (k !== drop && v[k] !== undefined) o[k] = open(v[k], depth - 1); }
     return o;
   };
   for (const k of detail || []) if (k in data && !told(k)) { drop = k === 'events' ? 'fresh' : ''; inside[k] = open(data[k], 3); }

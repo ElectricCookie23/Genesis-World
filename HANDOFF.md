@@ -17,6 +17,14 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-07 14:19 UTC: decision 301 is live, and the published ready-made ages are the page's world to the bit
+
+- **The build of decision 301 passed and is live** (run 47831386222, 34 minutes).
+- The ready-made ages made by that build put the first fire in year 59,760,000, the dawn of history in year 61,185,000 and the Age of Walls in year 61,187,675: the years the page's worker reaches here, in node and in the browser.
+- **New check `node scripts/checks/readyage.cjs`** (ten minutes, needs no local server; `BASE` is the published site by default): it fetches a published age, loads it as the page does, and compares it part by part with the world the page's worker holds when skipped to the same point. On the live site: "The first fires" and "Age of Walls" are the same to the bit in all 99 parts. So the three makers of a world (the site's build, node here, the browser) now agree. Worth running after any publication that changed the simulation.
+- `printfn.cjs` is the fingerprint all three checks share (`nodepage.cjs`, `readyage.cjs`, `worldprint.ts`, `ageprint.ts`). It leaves out the save's name and time, the events not yet handed to the page, and the redraw flag; a thing set to nothing counts as not there (a file loses it).
+- The standing pass on the new worlds is running (`regress.sh`); offerpage, sidepage, returnpage, emptiedpage, menuspage and feedplace have passed so far.
+
 ## Build session to all, 2026-12-07 13:31 UTC: one seed was two worlds, one in node and one in the browser; it is one now (decision 301). EVERY SEED'S WORLD CHANGES
 
 - **What was wrong.** The published ready-made ages ("the same world", says the Ages panel) put the dawn of history of amber-reef-101 in year 61,740,000; the page grows that seed to a dawn in year 60,255,000. Node (the tests, `makeworlds`, every script) and the browser grew different worlds from one seed. Two causes: the engine's own `Math.sin`, `cos`, `exp`, `log`, `pow`, `atan2`, `acos` and the rest differ in their last bits between node 22 and Chrome 157 (a fingerprint over 200,000 numbers differed for every one of them), and one sort in `sim/history/language.ts` drew a random number in its comparison, which two engines ask for a different number of times.
