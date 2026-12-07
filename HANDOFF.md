@@ -10,6 +10,18 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-07 04:15 UTC: a nation's own numbers in the Peoples panel (decision 288); every panel opened in a late world
+
+- **Decision 288.** The "Nations" of the Peoples panel told the towns and people of the map's group, which in
+  a world of more than 24 countries holds the towns of its neighbours too ("102 settlements" for a country of
+  31). They tell the country's own now. `bookpage.cjs` reads the rows against the simulation.
+- **For the Mac, `deriveNations` in `render/gfx/nations.ts`, yours to judge:** "the map is full" at 24 groups.
+  A world of 238 countries is coloured, lit and named on the globe as 24. The 24 are the most peopled, and
+  every other country's towns take the colour of the nearest of them.
+- **Every panel opened in that late world** (245 countries, 1,066 towns, 17,800 events, 265 kinds): the
+  largest draws 1,541 nodes (Peoples), the chronicle 740 for 4,683 entries, the tree of life 977. None holds
+  the page's thread longer than a frame of the renderer here. Nothing to change.
+
 ## Build session to all, 2026-12-07 03:20 UTC: the book of a long history; events of a history dated to the year (decision 287)
 
 - **The book ("make book" in World and settings) was made in a late world** (`amber-reef-101` skipped to its

@@ -133,6 +133,16 @@ const { open } = require('./h.cjs');
   await page.evaluate(() => { const g = __genesis; g.setSpeed(0); g.update({ panel: 'peoples' }); });
   await pause(4000);
   const town = await page.evaluate(() => [...document.querySelectorAll('[class*="_when_"]')].map((x) => x.textContent || '').filter((x) => /founded year/i.test(x)).slice(0, 2));
+  // the nations of the Peoples panel: each with the towns the simulation gives that country (decision 288)
+  const listedNow = await page.evaluate(() => {
+    const s = __genesis.state, out = [];
+    for (const el of document.querySelectorAll('[class*="_when_"]')) { const m = (el.textContent || '').match(/^(\d+) settlements?, /); const name = el.previousElementSibling ? (el.previousElementSibling.textContent || '').trim() : ''; if (!m || !name) continue; const r = s.realms.find((x) => x.ended < 0 && x.name === name); out.push({ name, says: Number(m[1]), has: r ? r.towns : -1 }); }
+    return { rows: out, countries: s.realms.filter((x) => x.ended < 0).length, groups: s.nations.map((n) => n.members.length).sort((a, b) => b - a).slice(0, 3) };
+  });
+  const offNow = listedNow.rows.filter((r) => r.has >= 0 && r.says !== r.has);
+  console.log(`the Peoples panel lists ${listedNow.rows.length} nations of ${listedNow.countries} countries, the first "${listedNow.rows[0] ? `${listedNow.rows[0].name}: ${listedNow.rows[0].says} settlements` : ''}" (the map's largest groups hold ${listedNow.groups.join(', ')} towns); ${offNow.length} are told with other towns than the simulation gives them`);
+  if (listedNow.rows.length < 2) wrong('THE PEOPLES PANEL LISTS NO NATIONS');
+  if (offNow.length) wrong(`A NATION IS TOLD WITH TOWNS IT DOES NOT HAVE: ${offNow.slice(0, 3).map((r) => `${r.name} says ${r.says}, has ${r.has}`).join('; ')}`);
   const dated = [...seen, ...town];
   console.log(`dates met while the history ran for 90 s: ${dated.length ? dated.slice(0, 6).map((x) => `"${x.slice(0, 90)}"`).join(', ') : 'none'}`);
   const round = dated.filter((x) => /year [0-9.]+ (million|thousand)/i.test(x));

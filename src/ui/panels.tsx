@@ -1318,15 +1318,21 @@ export function Peoples() {
         )}
         {s.realms.some((r) => r.ended < 0) && <div class={css.chronicleFilter} style={{ padding: '0 0 8px' }}><button title="The family tree of the languages spoken now, and their words side by side" onClick={() => actions.openLanguages()}>the languages they speak</button><button title="Paintings of things that happened, in the manner of each age" onClick={() => actions.openGallery()}>what they have painted</button><button title="Stories told about the bones of animals that died out long ago" onClick={() => actions.openLegends()}>old bones</button><button title="What each good has cost over the years, and the panics" onClick={() => actions.openMarket()}>markets</button><button title="Each war on the map, battle by battle" onClick={() => actions.openWars()}>wars</button><button title="Each plague on the map, town by town, over the ways trade travels" onClick={() => actions.openPlagues()}>plagues</button><button title="The wars that drew in the allies of those who began them, and what the peace set up" onClick={() => actions.openGreatWars()}>great wars</button><button title="Who is allied with whom, who trades, who is at war, and what is remembered" onClick={() => actions.openDiplomacy()}>diplomacy</button></div>}
         {s.nations.length > 0 && <div class={css.sub} style={{ margin: '4px 0 6px' }}>Nations</div>}
-        {[...s.nations].sort((a, b) => b.pop - a.pop).slice(0, 24).map((n) => {
+        {/* (a nation here is one of the map's groups, at most twenty-four: each is a country of the simulation
+            with its lights and its emblem, and where there are more countries than that, the towns of the
+            others are coloured with the nearest of the twenty-four. The towns and people told are the country's
+            own, from the simulation: the group's were told, and in a world of 238 countries the first of the
+            list had "102 settlements" where the country had 31, decision 288.) */}
+        {[...s.nations].map((n) => ({ n, own: s.realms.find((r) => r.ended < 0 && r.capital === n.capital) ?? s.realms.find((r) => r.ended < 0 && r.name === n.name) })).sort((a, b) => (b.own ? b.own.pop : b.n.pop) - (a.own ? a.own.pop : a.n.pop)).slice(0, 24).map(({ n, own }) => {
           const cap = s.settlements.find((x) => x.id === n.capital);
           const sp = s.species.get(n.species);
+          const towns = own ? own.towns : n.members.length, people = own ? own.pop : n.pop;
           return (
             <div key={`n${n.capital}`} style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', flexWrap: 'wrap', rowGap: '2px', margin: '0 0 14px' }}>
               <EmblemSvg nation={n} size={24} />
               <div style={{ minWidth: 0, flex: '1 1 0' }}>
                 <div class={css.what} style={{ color: 'var(--ink)' }}>{n.name}</div>
-                <div class={css.when} style={{ color: 'var(--ink-soft)' }}>{n.members.length} {n.members.length === 1 ? 'settlement' : 'settlements'}, {bigNumber(n.pop * 1000)} {sp ? sp.name : 'people'}. Capital: {cap ? cap.name : 'unknown'}. <span style={{ color: css3(n.color, 1.1) }}>●</span> its lights</div>
+                <div class={css.when} style={{ color: 'var(--ink-soft)' }}>{towns} {towns === 1 ? 'settlement' : 'settlements'}, {bigNumber(people * 1000)} {sp ? sp.name : 'people'}. Capital: {cap ? cap.name : 'unknown'}. <span style={{ color: css3(n.color, 1.1) }}>●</span> its lights</div>
                 {(() => {
                   // what the simulation knows of this nation: its age, its ruler and the house that ruler belongs to
                   const realm = s.realms.find((r) => r.ended < 0 && r.capital === n.capital) ?? s.realms.find((r) => r.ended < 0 && r.name === n.name);
