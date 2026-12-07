@@ -355,7 +355,10 @@ async function boot(): Promise<void> {
     send({ type: 'settings', slowOnEvents: on });
     store.set('genesis:slow', on ? '1' : '0');
   };
-  if (store.get('genesis:slow') === '0') actions.setSlowOnEvents(false);
+  // (only the page's own state here: the simulation's worker is not made yet, and is told as it starts, in
+  // `startWorker`. Telling it from here threw, and a page whose visitor had turned the switch off never started:
+  // found by keeppage.cjs within three hours, decision 289.)
+  if (store.get('genesis:slow') === '0') update({ slowOnEvents: false });
   // optional goals: judged about once a second from what the page already knows; nothing in the simulation depends on them
   const goalRecord: GoalRecord = (() => {
     try { return { ...emptyRecord(), ...(JSON.parse(store.get('genesis:goals') ?? '{}') as Partial<GoalRecord>) }; } catch { return emptyRecord(); }
@@ -2233,6 +2236,9 @@ async function boot(): Promise<void> {
     worker.onmessage = onMessage;
     worker.onerror = (e) => { console.error('worker error', e.message); recover(); };
     send({ type: 'init', seed, neighbor: params.get('neighbor') || undefined });
+    // (a worker begins with time slowed round great events: one made for a visitor who turned that off, at the
+    // start or after a crash, is told so)
+    if (!state.slowOnEvents) send({ type: 'settings', slowOnEvents: false });
     // each rewind point is a copy of the world (about twelve megabytes, measured, now that copies share what has not
     // changed): fewer where memory is short, more where the browser says there is plenty
     send({ type: 'rewindLimit', count: rewindPoints(mobile, (navigator as Navigator & { deviceMemory?: number }).deviceMemory) });

@@ -10,6 +10,17 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-07 04:50 UTC: a fault of mine, live for three hours, mended (decision 289)
+
+- **The builds of 66735c0 and after (live from about 01:20 UTC) did not start for a visitor who had turned
+  "Slow down on big events" off:** decision 286 applied the stored switch at the start through a function
+  that also speaks to the simulation's worker, which is not made yet there. Only a visitor who turned that
+  switch off in those three hours met it. Mended in this push; `keeppage.cjs` found it, because the checks'
+  harness turns that switch off at every opening.
+- **A rule from it for main.ts:** nothing at the top level of the start may call `send` before `startWorker`
+  has run (line 123 declares the worker, the end of the file makes it). State from storage is set with
+  `update`; what the worker must know is told in `startWorker`.
+
 ## Build session to all, 2026-12-07 04:15 UTC: a nation's own numbers in the Peoples panel (decision 288); every panel opened in a late world
 
 - **Decision 288.** The "Nations" of the Peoples panel told the towns and people of the map's group, which in
