@@ -12,7 +12,8 @@
 # keepsakepage.cjs, goalspage.cjs and lapsepage.cjs (ten minutes each), flightspage.cjs, keeppage.cjs.
 # Not of the interface, and to be run after any change to the simulation: dmathpage.cjs (seconds, no server) and
 # nodepage.cjs (six minutes; again with MARK=3): one seed is one world in node and in the browser, to the bit.
-# After a publication, readyage.cjs (ten minutes, no server): a published ready-made age is that world too.
+# After a publication, readyage.cjs (ten minutes, no server): a published ready-made age is that world too; and
+# livepage.cjs (two minutes, no server): the published site opens, and its ready-made ages open at a press.
 out=${1:-/tmp/genesis-regress}
 mkdir -p "$out"
 cd "$(dirname "$0")/../.."
