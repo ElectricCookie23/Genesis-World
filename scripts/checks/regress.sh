@@ -9,7 +9,7 @@
 # while because no great event's card happened to come while it looked ("the check cannot tell").
 # Not in this pass, for their length: fieldplay.cjs (the whole mission, 40 to 70 minutes a screen), bookpage.cjs,
 # namespage.cjs, chroniclehold.cjs, memorypage.cjs, groundpage.cjs and shipholdpage.cjs (each skips a world to its late ages, a quarter of an hour), animalpage.cjs (a quarter of an hour a size), settingspage.cjs,
-# keepsakepage.cjs, goalspage.cjs and lapsepage.cjs (ten minutes each), keeppage.cjs.
+# keepsakepage.cjs, goalspage.cjs and lapsepage.cjs (ten minutes each), flightspage.cjs, keeppage.cjs.
 out=${1:-/tmp/genesis-regress}
 mkdir -p "$out"
 cd "$(dirname "$0")/../.."

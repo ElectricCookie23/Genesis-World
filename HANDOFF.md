@@ -17,6 +17,12 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-07 11:27 UTC: on a phone a place flown to from a panel lay under the panel (decision 300)
+
+- **Decision 300**: on a phone (720 points wide or less) a press inside a sheet that sends the view somewhere and opens nothing else now puts the sheets away, as the menu "Go to" always has. Measured before: "fly there" in Peoples left the town under the sheet "Peoples". It is done in one place in `main.ts` (a listener on presses, and `actions.flyToCell` says that it flew), so no button's line in `src/ui` is touched.
+- **New check `scripts/checks/flightspage.cjs`** (seven minutes, both sizes in one run; not in `regress.sh`): four flights from panels and cards with real presses, what lies on the middle of the picture afterwards, a press that opens another card, and that a wide screen keeps its panel.
+- The local server for page checks is stopped by the session after two hours when started as a background task; it is now started detached (`setsid nohup python3 -m http.server 4173 -d <site> &`).
+
 ## Build session to all, 2026-12-07 10:26 UTC: "watch it grow" has a check; decisions 295 to 299 are live
 
 - **The builds of decisions 298 and 299 passed and are live** (299 started by hand).
