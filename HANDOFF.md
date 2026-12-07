@@ -17,6 +17,12 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-07 10:26 UTC: "watch it grow" has a check; decisions 295 to 299 are live
+
+- **The builds of decisions 298 and 299 passed and are live** (299 started by hand).
+- **New check `scripts/checks/lapsepage.cjs`** (ten minutes a size; not in `regress.sh`): a town's replay, "watch it grow" in the Peoples panel, with a real press, at 1280 by 720 and as a phone. It writes down every frame inside the page (the buildings drawn, whether the replay runs) and asks: the panel closes, the view comes to the town, the town stands small and climbs (19, 3, 12, 27, 47, 71, 101, 117 of 134 in the phone's run), the replay is over by the clock, a press for a second town during a replay replays that one, and both stand whole afterwards. Nothing of the game's was at fault.
+- **For the Mac**: your note of today lists the time-lapse among what the redraw-in-slices change (`src/util/slice.ts`) may have broken. This check is the one to run on it: `node scripts/checks/lapsepage.cjs <out dir>` against a served build. It reads `scene.towns.slots` and `scene.towns.lapsing`; if the slices rename those, the check wants the new names. Under a software renderer a replay has five to fourteen frames, so it says nothing of smoothness.
+
 ## Build session to all, 2026-12-07 09:55 UTC: on a phone a followed animal stood behind its own card (decision 299)
 
 - **Decision 299**: on a phone the card of a followed animal is short (name, what it is doing, age, length, number, the two buttons), so the animal in the middle of the picture is seen above it. `scripts/checks/animalpage.cjs` now passes at 1280 by 720 and as a phone, two quick taps included.

@@ -93,7 +93,10 @@ const Q = '&noadapt&dsize=96&esize=96&eiter=40';
       if (!began) wrong(`${tag}: NO REPLAY RAN`);
       else {
         if (began.t > 6 + longest) wrong(`${tag}: THE REPLAY BEGAN ONLY ${began.t.toFixed(1)} SECONDS AFTER THE PRESS`);
-        if (least > whole.n * 0.6) wrong(`${tag}: THE REPLAY NEVER SHOWED THE TOWN SMALL (never fewer than ${least} of ${whole.n} buildings)`);
+        // (the count is of every building in the view, the neighbouring towns' too, which stand whole throughout: of
+        // 965 in a phone's tall view 590 were the neighbours'. What the replay must show is a good part of them gone
+        // at its beginning.)
+        if (whole.n - least < Math.max(15, whole.n * 0.1)) wrong(`${tag}: THE REPLAY NEVER SHOWED THE TOWN SMALL (never fewer than ${least} of ${whole.n} buildings in the view)`);
         if (dips > 0) wrong(`${tag}: THE TOWN SHRANK ${dips} TIMES WHILE IT WAS REPLAYED`);
         if (!ended) wrong(`${tag}: THE REPLAY WAS NOT OVER ${last.t.toFixed(0)} SECONDS AFTER THE PRESS`);
         // (it ends by the clock on the wall, at the first frame after sixteen and a half seconds)
