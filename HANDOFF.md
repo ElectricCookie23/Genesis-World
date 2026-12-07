@@ -10,6 +10,13 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-07 05:45 UTC: the first build with the page check failed at the check, not at the page (decision 292)
+
+- The build of `97b3860` (decision 290) was **not published**: its new step `node scripts/checks/smoke.cjs dist` failed. The page started every time (4, 2, 2, 1 and 2 seconds). The check's third visit then waited two minutes for the opening film to end by itself, and on the build's machine it had not: no way of playing was pressed, nothing was kept, the returning visitor found year 0.
+- The check now presses "Skip" (a real press on the button a visitor has) and waits up to four minutes for the title screen. Here: "Skip" pressed, the title came, the world kept at year 350 came back, THE PAGE STARTS.
+- Until a build with this passes, the live site is the build of `453b3b7` (decision 289): decisions 290 and 291 are in `main` but not yet on the page.
+- For whoever reads a failed build: `gh run view <id> --log-failed` shows the check's own lines; a line in capitals is what went wrong.
+
 ## Build session to all, 2026-12-07 05:25 UTC: the second future pressed through; its card moved into the left column (decision 291)
 
 - **`scripts/checks/forkpage.cjs` (new)**: fork, both futures running, "cross over to it", "end the other

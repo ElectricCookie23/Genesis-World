@@ -62,7 +62,13 @@ const SWITCHES = { 'genesis:slow': '0', 'genesis:countries': '0', 'genesis:uisou
     ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     let page = await visit(ctx, '3. a phone, the first time');
     // (the title screen is answered as a visitor answers it: by a press on a way of playing, the mission's)
-    await page.waitForFunction(() => !window.__genesis.state.opening && document.querySelectorAll('[class*="_titleMode_"]').length > 0, null, { timeout: 120000 }).catch(() => {});
+    // (the opening film is counted in frames, and a machine that draws a frame in some seconds would show it for
+    // minutes: it is skipped as a visitor skips it, by a press on "Skip", which comes two seconds in. The first
+    // run of this check in the build waited two minutes for the film to end, in vain, and held a good page back.)
+    const skip = await page.waitForFunction(() => { const s = window.__genesis.state; if (!s.opening) return 'over'; const b = [...document.querySelectorAll('button')].find((x) => (x.textContent || '').trim() === 'Skip'); return b ? 'skip' : false; }, null, { timeout: 60000 }).then((x) => x.jsonValue()).catch(() => 'none');
+    if (skip === 'skip') { const at = await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => (x.textContent || '').trim() === 'Skip'); const r = b.getBoundingClientRect(); return { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 }; }).catch(() => null); if (at) await page.mouse.click(at.x, at.y); }
+    const titled = await page.waitForFunction(() => !window.__genesis.state.opening && document.querySelectorAll('[class*="_titleMode_"]').length > 0, null, { timeout: 240000 }).then(() => true).catch(() => false);
+    console.log(`   the opening: ${skip === 'skip' ? '"Skip" pressed' : skip === 'over' ? 'over by itself' : 'NO "Skip" WAS OFFERED'}; the title screen ${titled ? 'came' : 'DID NOT COME in four minutes'}`);
     await page.waitForTimeout(2500);
     const chosen = await page.evaluate(() => { const b = [...document.querySelectorAll('[class*="_titleMode_"]')]; const r = b.length ? b[0].getBoundingClientRect() : null; return r ? { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2, n: b.length } : null; }).catch(() => null);
     if (chosen) await page.mouse.click(chosen.x, chosen.y);
