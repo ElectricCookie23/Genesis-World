@@ -223,27 +223,31 @@ async function boot(): Promise<void> {
     if (cell < 0) return;
     scene.cam.flyTo(grid.lon[cell]!, grid.lat[cell]!, dist ?? Math.min(scene.cam.dist, 1.2));
     scene.cam.idle = 0;
-    flewNow = true;
+    if (inPress) flewNow = true;
   };
   // On a phone a panel is a sheet over the lower part of the screen, and a flight ends with its place in the middle
   // of the picture: under the sheet. "fly there" on a town in Peoples sent the view to a town nobody could see (the
   // check `flightspage.cjs`, 2026-12-07). The menu "Go to" has always put the panel away for this reason; so now
   // does a press inside a sheet that sends the view somewhere and opens nothing else. A press that opens another
   // card ("about the species", "its story") changes what is shown, and that is left as it is. Decision 300.
-  let flewNow = false;
+  // (`inPress` holds while a press inside a sheet is being answered, so that a flight the page makes by itself in the
+  // moment after it, the director's for one, is not taken for the press's)
+  let flewNow = false, inPress = false;
   const shownNow = (): string => `${state.panel}|${state.selectedSpecies}|${state.creature?.key ?? ''}|${state.whyEvent}|${state.skyThing}`;
   document.addEventListener('click', (e) => {
     if (window.innerWidth > 720) return;
     const t = e.target instanceof Element ? e.target : null;
     if (!t || !t.closest('[class*="_side_"], [class*="_sideLeft_"], [class*="_card_"], [class*="_short_"]')) return;
     const before = shownNow();
-    flewNow = false;
+    flewNow = false; inPress = true;
     window.setTimeout(() => {
+      inPress = false;
       if (!flewNow || shownNow() !== before) return;
       actions.followCreature(false);
       update({ panel: 'none', selectedSpecies: -1, whyEvent: -1, creature: null, skyThing: '' });
     }, 0);
   }, true);
+  window.addEventListener('click', () => { inPress = false; });
   // "Go to: a herd of animals" and a species' "go down to them" end on an animal. The flight goes to the middle of
   // the region where most of the kind live, and the animals of a region are spread over it: on a phone's narrow
   // view the nearest stood two or three hundred points from the middle, under the cards at its edges, and the
