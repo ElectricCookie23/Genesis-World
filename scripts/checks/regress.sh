@@ -1,6 +1,6 @@
 #!/bin/bash
 # A pass over the standing page checks that cover the interface's main ways, to be run after a day's changes to
-# the interface: each check's last lines are printed, its verdict among them. About an hour and three quarters
+# the interface: each check's last lines are printed, its verdict among them. A little over two hours
 # under the software renderer. One page check at a time, and not beside `npm test`.
 #   npx vite build --outDir /tmp/genesis-site --emptyOutDir
 #   python3 -m http.server 4173 -d /tmp/genesis-site &
