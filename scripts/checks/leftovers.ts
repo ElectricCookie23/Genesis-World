@@ -82,6 +82,23 @@ for (const d of h.dynasties) for (let i = 1; i < d.rulers.length; i++) { const a
 }
 for (const id of h.notables) { const p = h.people[id]; if (!p) fault('one of note who is nobody', String(id)); else if (p.died >= 0) fault('one of note who is dead', `${p.name}, ${p.role}`); }
 for (const d of h.dynasties) if (d.ended < 0 && !live(d.nation)) fault('an open house of a country that is no more', d.name);
+// ---- the kinds of living things: a kind is born of a kind that was alive then (or brought back from one long
+// gone, which its event says), lives while any of it lives, and counts the children it has on record
+{
+  const sp = sim.creatures.species, ev = sim.events.events, kids = new Map<number, number>();
+  for (const k of sp) {
+    if (k.extinctYear >= 0 && k.extinctYear < k.bornYear) fault('a kind that died out before it arose', k.name);
+    if (k.extinctYear < 0 && !(k.pop > 0)) fault('a living kind with none alive', k.name);
+    if (k.extinctYear >= 0 && k.pop > 0) fault('a kind that died out and has some alive', k.name);
+    const parent = sp[k.parent];
+    if (k.parent >= 0) kids.set(k.parent, (kids.get(k.parent) ?? 0) + 1);
+    if (k.parent >= 0 && !parent) fault('a kind born of no kind on record', k.name);
+    if (parent && parent.bornYear > k.bornYear + 1e-6) fault('a kind older than the kind it came from', k.name);
+    if (parent && parent.extinctYear >= 0 && parent.extinctYear < k.bornYear - 1e-6 && ev[k.eventId]?.type !== 'de-extinction') fault('a kind born of a kind that had died out', `${k.name} of ${parent.name}`);
+  }
+  for (const k of sp) if ((kids.get(k.id) ?? 0) !== k.children) fault('a kind that counts other children than it has on record', k.name);
+  for (const t of st) if (t.ruined < 0 && (!sp[t.species] || sp[t.species]!.extinctYear >= 0)) fault('a standing town of a kind that has died out', t.name);
+}
 // ---- the archive: every entry of its index has an article with a title, facts and something told (of people, for
 // their number, the newest three thousand). One still living may have facts and nothing told yet: no event is kept
 // for an ordinary succession, and the wedding or the quarrel of a lesser country in a crowded world is not kept
