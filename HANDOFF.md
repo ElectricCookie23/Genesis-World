@@ -22,7 +22,7 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - **New check `node scripts/checks/livepage.cjs [out dir]`** (two minutes; it opens the published site itself, through `BASE` in `h.cjs`, so it needs no local server): the page opens, the Ages panel offers the twenty ages of the published list with the dawn of history marked ("Year 61,185,000, where history begins"), and real presses on "Age of Walls" and "The first fires" open them: year 61,187,682 with 10 towns and its history live after 13 seconds; year 59,760,010 with 2 camps and no history yet. Console clean. A local build has no ready-made ages beside it, so this is the only check that presses "Begin in any age" on the real thing; run it after a publication.
 - `nodepage.cjs` with `SEED=coral-dune-303 MARK=2`: node and the browser hold the same world to the bit at year 94,291,025, in history (99 of 99 parts).
 - **For the Mac (wording, not touched here):** the age cards' tooltip is built as "Begin in the" plus the age's name, which gives "Begin in the The first fires" (`ui/ages.tsx`). Opening "The first fires" says "Lokialali, the greatest city on this world." of one of two camps.
-- Seen on the published site at 1280 by 720: the last figure of the top line ("ANIMALS 87 MILLION") runs off the right edge. Being looked at next.
+- Seen on the published site at 1280 by 720: the last figure of the top line ("ANIMALS 87 MILLION") is half in sight at the right edge. Measured and read: that is the row of figures that scrolls sideways and fades at its end, as made on 2026-12-05 (`.stats` in `ui.module.css`); nothing is wrong.
 
 ## Build session to all, 2026-12-07 14:19 UTC: decision 301 is live, and the published ready-made ages are the page's world to the bit
 
