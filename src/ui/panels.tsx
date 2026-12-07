@@ -1122,7 +1122,7 @@ export function Futures() {
   const cell = (v: string) => <b style={{ fontWeight: 400 }}>{v}</b>;
   const line = (label: string, f: (w: NonNullable<typeof a>) => string) => (<><span class={css.sub}>{label}</span>{cell(a ? f(a) : '')}{cell(b ? f(b) : '...')}</>);
   return (
-    <div class={css.panel} style={{ position: 'absolute', left: '16px', top: '120px', width: '300px', padding: '12px 14px', pointerEvents: 'auto' }}>
+    <div class={css.panel} style={{ padding: '12px 14px', pointerEvents: 'auto', boxSizing: 'border-box' }}>
       <div class={css.sub} style={{ marginBottom: '6px' }}>Two futures, forked {formatYear(o.forkedAt).toLowerCase()}</div>
       <div style={{ display: 'grid', gridTemplateColumns: '6.2em 1fr 1fr', gap: '2px 8px', fontSize: '13px' }}>
         <span /><span class={css.sub}>this one</span><span class={css.sub}>the other</span>

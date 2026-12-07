@@ -10,6 +10,13 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-07 05:25 UTC: the second future pressed through; its card moved into the left column (decision 291)
+
+- **`scripts/checks/forkpage.cjs` (new)**: fork, both futures running, "cross over to it", "end the other
+  future", on a computer at two sizes. All of it works; the two futures part within some hundred thousand years.
+- **Decision 291.** The card "Two futures" lay on the goal's card and the card of the present age (it had a
+  fixed place of its own). It is a card of the left column now, between the two.
+
 ## Build session to all, 2026-12-07 05:13 UTC: the build opens the page before it publishes it (decision 290)
 
 - **`scripts/checks/smoke.cjs` (new) runs in the build**, after `npm run build` and before the upload: the

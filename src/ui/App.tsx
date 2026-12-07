@@ -180,6 +180,10 @@ export function App() {
           <div class={css.leftCol} ref={topRow}>
             {s.mode === 'experiment' && <GoalMarker />}
             {s.mode === 'play' && <CampaignHud />}
+            {/* (the card of two futures stands in this column, under the goal or the mission: it used to be set at
+                a fixed place of its own, 16 and 120, which is on the goal's card and the card of the present age,
+                decision 291) */}
+            {s.other && s.panel === 'none' && <Futures />}
             {/* (not over the tour's first words: its second step is the one that points here) */}
             {s.panel === 'none' && !s.mobile && !s.welcome && s.tour !== 0 && s.whyEvent < 0 && !s.skyThing && <NowCard />}
           </div>
@@ -212,7 +216,6 @@ export function App() {
           {s.selectedSpecies >= 0 && s.whyEvent < 0 && <SpeciesCard />}
           {s.creature && s.selectedSpecies < 0 && s.whyEvent < 0 && <CreatureCard />}
           {s.skyThing && !s.creature && s.selectedSpecies < 0 && s.whyEvent < 0 && <SkyCard />}
-          {s.other && s.panel === 'none' && <Futures />}
           {s.selectedSpecies < 0 && !s.creature && !s.skyThing && s.whyEvent < 0 && <TrialCard />}
           <nav class={css.rail} aria-label="Panels">
             <div class={css.railGroup} data-tour="play">
