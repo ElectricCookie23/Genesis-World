@@ -564,7 +564,9 @@ export const BEFORE_HISTORY: { key: string; name: string }[] = [
 
 export type ToWorker =
   | { type: 'init'; seed: string; gridN?: number; neighbor?: string }
-  | { type: 'speed'; index: number }
+  /** `keep`: this is not the player choosing a speed (the page starting at its own, the simulation restored after
+   *  a stumble): it decides nothing about the hold on a world in history. */
+  | { type: 'speed'; index: number; keep?: boolean }
   | { type: 'focus'; x: number; y: number; z: number; altitude: number }
   | { type: 'requestCells' }
   | { type: 'tool'; tool: string; cell: number; power?: number; genes?: number[] }

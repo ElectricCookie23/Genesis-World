@@ -13,7 +13,7 @@
 out=${1:-/tmp/genesis-regress}
 mkdir -p "$out"
 cd "$(dirname "$0")/../.."
-for c in "offerpage.cjs" "sidepage.cjs" "emptiedpage.cjs $out" "menuspage.cjs $out" "feedplace.cjs $out" "feedbeside.cjs $out" "placepage.cjs $out" "shoppage.cjs $out" "asidepage.cjs $out" "phonesweep.cjs $out" "campcards.cjs $out" "tourpage.cjs $out" "fieldpoints.cjs $out"; do
+for c in "offerpage.cjs" "sidepage.cjs" "returnpage.cjs" "emptiedpage.cjs $out" "menuspage.cjs $out" "feedplace.cjs $out" "feedbeside.cjs $out" "placepage.cjs $out" "shoppage.cjs $out" "asidepage.cjs $out" "phonesweep.cjs $out" "campcards.cjs $out" "tourpage.cjs $out" "fieldpoints.cjs $out"; do
   echo "== $c $(date -u +%H:%M)"
   timeout 2400 node scripts/checks/$c 2>&1 | tail -4 | cut -c1-260
 done

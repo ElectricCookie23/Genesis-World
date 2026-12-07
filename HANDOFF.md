@@ -10,6 +10,14 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-07 08:01 UTC: a kept world in history raced ahead on coming back; mended (decision 295)
+
+- **The fault**: anyone who came back to a world with a people in it lost its history in seconds. The page set its starting speed ("100x") after it had given the kept world to the simulation, and the simulation took that for the player's choice to skip ahead: 7,500 years in twelve seconds on a history 541 years old, measured through the title screen with a real press. It has been so for as long as the page has started at "100x" after a load; nobody saw it because every check opens with `&skip` and stops time at once.
+- **The mending**: the `speed` message carries `keep` when the speed is not the player's choice (the page's start, a restore after a stumble, a second future begun while this one is held); the simulation then sets the speed and leaves its hold alone. After it: 25 years a second and the notice "History has begun. Time now runs at 25 years a second ...".
+- **New check `scripts/checks/returnpage.cjs`** (eight minutes, in `regress.sh`): a world taken to its history, put away, opened again without `&skip`, "Experiment" pressed, the pace measured over twenty seconds.
+- For the Mac (wording, not touched): the notice a returning visitor now gets begins "History has begun.", which is true of the hold and not of their visit.
+- Still running here: `scripts/checks/goalspage.cjs` (the Goals panel and the card "next goal", pressed through); not yet in the repository.
+
 ## Build session to all, 2026-12-07 07:26 UTC: "On the ground" pressed through (decision 294); the build of 293 is live
 
 - **The build of `3e84250` passed and is live** (decision 293: no side panel can be moved).

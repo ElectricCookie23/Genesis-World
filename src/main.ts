@@ -167,7 +167,8 @@ async function boot(): Promise<void> {
   let fastLocked = (): boolean => false;
   /** The kinds of event the chronicle has an entry of: what a task "find a war in the chronicle" can be done with. */
   const toldKinds = new Set<string>();
-  const setSpeed = (index: number) => {
+  /** `chosen` false: the page setting its own speed (at its start), which lifts no hold on a world in history. */
+  const setSpeed = (index: number, chosen = true) => {
     let i = Math.max(0, Math.min(SPEEDS.length - 1, index));
     if (i > HISTORY_SPEED && fastLocked()) {
       i = HISTORY_SPEED;
@@ -176,10 +177,11 @@ async function boot(): Promise<void> {
     }
     if (i > 0) state.lastSpeedIndex = i;
     update({ speedIndex: i });
-    send({ type: 'speed', index: i });
-    altWorker?.postMessage({ type: 'speed', index: i });
+    const told: ToWorker = chosen ? { type: 'speed', index: i } : { type: 'speed', index: i, keep: true };
+    send(told);
+    altWorker?.postMessage(told);
   };
-  actions.setSpeed = setSpeed;
+  actions.setSpeed = (i) => setSpeed(i);
   // a ship from another world waits three quarters of a minute for an answer, while time goes at a year a second
   // (Ships come every century or so of a people's time in space, and at the pace of history that is one every few
   // seconds: each asked its question, stopped time and covered the lower half of a phone, fifteen times in thirteen
@@ -897,7 +899,7 @@ async function boot(): Promise<void> {
     w.onmessage = (e: MessageEvent<FromWorker>) => {
       const m = e.data;
       if (altWorker !== w || !state.other) return;
-      if (m.type === 'ready') { w.postMessage({ type: 'load', save, diverge: true }); w.postMessage({ type: 'speed', index: state.speedIndex }); w.postMessage({ type: 'settings', slowOnEvents: false }); }
+      if (m.type === 'ready') { w.postMessage({ type: 'load', save, diverge: true }); w.postMessage({ type: 'speed', index: state.speedIndex, keep: !!state.stats?.historyHeld }); w.postMessage({ type: 'settings', slowOnEvents: false }); }
       else if (m.type === 'stats') { if (performance.now() - lastOther > 400) { lastOther = performance.now(); update({ other: { ...state.other, stats: m.stats } }); } else state.other.stats = m.stats; }
       else if (m.type === 'events') { const fresh = m.events.filter((ev) => ev.importance >= 2 && ev.simYear >= state.other!.forkedAt); if (fresh.length) update({ other: { ...state.other, events: [...state.other.events, ...fresh].slice(-6) } }); }
       else if (m.type === 'saved' && m.slot === 'cross') { crossSaves.theirs = m.save; finishCross(); }
@@ -1849,7 +1851,8 @@ async function boot(): Promise<void> {
     scene.ownsFlash = true;
     update({ opening: false, skipVisible: false });
     // (the page starts at 100x, except when it opens on a ready-made age: see `arriving`)
-    setSpeed(arrivedAt >= 0 ? arrivedAt : 4);
+    // (its own speed, not the player's choice: a kept world in history comes back held at history's pace)
+    setSpeed(arrivedAt >= 0 ? arrivedAt : 4, false);
     // time waits for the choice of how to play: the first life on the planet came and went behind the card that asks
     if (state.welcome && arrivedAt < 0 && !params.has('skip')) { heldAt = state.speedIndex; setSpeed(0); }
     window.setTimeout(() => update({ chronicleLine: '' }), 7000);
@@ -1986,7 +1989,7 @@ async function boot(): Promise<void> {
           if (pendingLoad && arriving >= 0) { setSpeed(arriving); arriving = -1; }
           if (pendingLoad) send({ type: 'load', save: pendingLoad });
           pendingLoad = null;
-          send({ type: 'speed', index: state.speedIndex });
+          send({ type: 'speed', index: state.speedIndex, keep: true });
           break;
         }
         opening = new Opening(scene, reducedMotion);

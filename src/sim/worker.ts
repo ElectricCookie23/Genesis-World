@@ -731,6 +731,10 @@ ctx.onmessage = (e: MessageEvent<ToWorker>) => {
         // a pause, and going on from it as before, decide nothing: every card that stops time lifted the hold, and history raced by
         if (speedIndex === 0 || (was === 0 && speedIndex === ranAt)) break;
         ranAt = speedIndex;
+        // (the speed the page starts at is nobody's decision. A world in history that was put away came back, the
+        // page then set its starting "100x", and that was taken for a choice to skip ahead: a history 541 years old
+        // was 7,500 years older twelve seconds after the visitor chose how to play. Decision 295.)
+        if (msg.keep) break;
         // choosing a faster speed while history runs is a decision to skip ahead: it lifts the hold
         historyOverride = !!sim && sim.civ.historyLive && SPEEDS[speedIndex]!.yearsPerSecond > HISTORY_YPS;
         break;
