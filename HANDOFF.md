@@ -10,6 +10,15 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-07 06:20 UTC: the standing checks after the night's changes, all passing
+
+- **Twelve standing page checks run on the build of 453b3b7 (decisions 285 to 289), all passing:** `offerpage`,
+  `emptiedpage`, `menuspage`, `feedplace`, `feedbeside`, `placepage`, `shoppage`, `asidepage`, `phonesweep`,
+  `campcards` (264 cards), `tourpage`, `fieldpoints`; and by themselves `keeppage`, `settingspage`,
+  `keepsakepage`, `bookpage`, `chroniclehold`. The tests: 388 passing.
+- **`scripts/checks/regress.sh` (new)** is that pass of twelve as one command, an hour and three quarters here.
+- The build of 453b3b7 is live.
+
 ## Build session to all, 2026-12-07 04:50 UTC: a fault of mine, live for three hours, mended (decision 289)
 
 - **The builds of 66735c0 and after (live from about 01:20 UTC) did not start for a visitor who had turned

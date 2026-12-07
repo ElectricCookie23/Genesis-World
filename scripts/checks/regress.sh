@@ -1,0 +1,20 @@
+#!/bin/bash
+# A pass over the standing page checks that cover the interface's main ways, to be run after a day's changes to
+# the interface: each check's last lines are printed, its verdict among them. About an hour and three quarters
+# under the software renderer. One page check at a time, and not beside `npm test`.
+#   npx vite build --outDir /tmp/genesis-site --emptyOutDir
+#   python3 -m http.server 4173 -d /tmp/genesis-site &
+#   bash scripts/checks/regress.sh /tmp/genesis-pictures
+# A check that ends "THINGS WRONG" is run again by itself for its whole report: feedplace.cjs says so once in a
+# while because no great event's card happened to come while it looked ("the check cannot tell").
+# Not in this pass, for their length: fieldplay.cjs (the whole mission, 40 to 70 minutes a screen), bookpage.cjs,
+# namespage.cjs and chroniclehold.cjs (each skips a world to its late ages, a quarter of an hour), settingspage.cjs
+# and keepsakepage.cjs (ten minutes each), keeppage.cjs.
+out=${1:-/tmp/genesis-regress}
+mkdir -p "$out"
+cd "$(dirname "$0")/../.."
+for c in "offerpage.cjs" "emptiedpage.cjs $out" "menuspage.cjs $out" "feedplace.cjs $out" "feedbeside.cjs $out" "placepage.cjs $out" "shoppage.cjs $out" "asidepage.cjs $out" "phonesweep.cjs $out" "campcards.cjs $out" "tourpage.cjs $out" "fieldpoints.cjs $out"; do
+  echo "== $c $(date -u +%H:%M)"
+  timeout 2400 node scripts/checks/$c 2>&1 | tail -4 | cut -c1-260
+done
+echo "done $(date -u +%H:%M)"
