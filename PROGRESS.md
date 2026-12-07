@@ -189,7 +189,7 @@ Rules for this phase (owner's direction): full techniques on WebGL2, not simplif
 | 147 | More tools: gene ray, shield dome, summon comet, tilt axis, rain of life. | done, renamed by the owner | now Radiation, Sheltered region (a control), Send a comet, Tilt the axis, Seed life |
 | 148 | Hands-off mode that locks all the tools. | done | hands-off mode locks every experiment tool |
 | 149 | GIF and video recording. | done | records the 3D view to a WebM video, or saves a three second looping GIF (`util/gif.ts`, own encoder, checked against an independent decoder) |
-| 150 | Export a planet's history as an illustrated PDF book. | done | saves a real PDF (`util/pdf.ts`, own writer, checked with an independent reader): cover with the planet portrait, every great event in order, and a page of nations |
+| 150 | Export a planet's history as an illustrated PDF book. | done | saves a real PDF (`util/pdf.ts`, own writer, checked with an independent reader): cover with the planet portrait, every great event in order of its date, and a page of nations. Since 2026-12-07 (decision 287): of the lesser events each kind at most twenty times, spread over the whole history (`game/book.ts`); events of a history dated to the year; the nations are the simulation's countries, the twenty-four most peopled. `scripts/checks/bookpage.cjs` makes it in a late world and reads it back |
 
 ## Expansion (docs/EXPANSION_BRIEF.md, also saved as EXPANSION.md)
 
