@@ -3,7 +3,7 @@
 // every abandonment and return is a layer, and under a town may lie the ruins of older towns.
 import type { SiteDetail, SiteLayer } from '../shared/protocol';
 import { actions, update, useStore } from './store';
-import { formatYear } from './format';
+import { formatYear, eventYear } from './format';
 import css from './ui.module.css';
 import { yearsAgo } from './words';
 
@@ -79,7 +79,7 @@ export function SitePanel() {
                   <div key={i} class={css.when} style={{ color: 'var(--ink-soft)', margin: '0 0 5px', display: 'flex', gap: '7px' }}>
                     <span style={{ flex: 'none', width: '11px', height: '11px', marginTop: '3px', background: b.fill, border: '1px solid #ffffff40', borderRadius: '2px' }} />
                     <span style={{ minWidth: 0 }}>
-                      <span style={{ color: 'var(--ink-strong)' }}>{t.name}</span>, {formatYear(b.layer.year).toLowerCase()} ({yearsAgo(Math.max(0, Math.round(year - b.layer.year)))}): {b.words}.
+                      <span style={{ color: 'var(--ink-strong)' }}>{t.name}</span>, {eventYear(b.layer.year, s.stats?.historyBegan).toLowerCase()} ({yearsAgo(Math.max(0, Math.round(year - b.layer.year)))}): {b.words}.
                       {b.layer.eventId >= 0 && <> <button class={css.link} style={{ marginRight: 0 }} onClick={() => update({ whyEvent: b.layer.eventId })}>{b.layer.cause}</button></>}
                     </span>
                   </div>

@@ -120,6 +120,24 @@ const { open } = require('./h.cjs');
     if (out) await page.screenshot({ path: `${out}/book-chronicle-${size[0]}.png`, timeout: 120000 }).catch(() => {});
   }
 
+  // the dates the page writes while the history runs on: under the narration, on a great event's card, in a
+  // town's line of the Peoples panel
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.evaluate(() => { const g = __genesis; g.update({ panel: 'none' }); g.setSpeed(3); });
+  const seen = new Set();
+  for (let k = 0; k < 45; k++) {
+    await pause(2000);
+    const r = await page.evaluate(() => { const g = __genesis, s = g.state; if (s.visit) g.actions.answerVisit(''); if (s.catastrophe) g.update({ catastrophe: null }); if (s.speedIndex !== 3) g.setSpeed(3); return [...document.querySelectorAll('[class*="_feedKick_"], [class*="_narration_"] small')].map((x) => (x.textContent || '').trim()); });
+    for (const x of r) seen.add(x);
+  }
+  await page.evaluate(() => { const g = __genesis; g.setSpeed(0); g.update({ panel: 'peoples' }); });
+  await pause(4000);
+  const town = await page.evaluate(() => [...document.querySelectorAll('[class*="_when_"]')].map((x) => x.textContent || '').filter((x) => /founded year/i.test(x)).slice(0, 2));
+  const dated = [...seen, ...town];
+  console.log(`dates met while the history ran for 90 s: ${dated.length ? dated.slice(0, 6).map((x) => `"${x.slice(0, 90)}"`).join(', ') : 'none'}`);
+  const round = dated.filter((x) => /year [0-9.]+ (million|thousand)/i.test(x));
+  if (round.length) wrong(`A DATE OF THE HISTORY IS ROUNDED: "${round[0].slice(0, 90)}"`);
+
   const errors = [...new Set(h.log)].filter((x) => !x.includes('ReadPixels'));
   if (errors.length) { bad++; console.log('   console:', errors.slice(0, 3).join(' | ')); }
   await h.browser.close();

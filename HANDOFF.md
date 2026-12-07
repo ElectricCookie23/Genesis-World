@@ -17,8 +17,11 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
   were "X becomes a city". **Decision 287:** a kind of lesser event is told at most twenty times, spread over
   the whole history (`bookChapters` in `game/book.ts`); the book there is 54 pages now.
 - **Events of a history are dated to the year** (`eventYear` in `ui/format.ts`): in the book, and in the page's
-  chronicle, chain of causes and narration, where every row of a history read "Year 60.26 million". The clock at
-  the top was already exact in a history. No words changed, only the number.
+  chronicle, chain of causes and narration, where every row of a history read "Year 60.26 million", and on a
+  great event's card, an alert, a town's and a country's "founded", a wonder's years, a layer of a dig. The
+  clock at the top was already exact in a history. No words changed, only the number. Still rounded, and left:
+  the timeline's hover titles, the notebook, the System panel, the sky's cards, the Ages panel (which counts
+  "years into history").
 - **The book's countries are the simulation's** (`state.realms`), not the map's groups (`state.nations`, at
   most 24 groups of neighbouring towns). Its cover said "24 nations" of 245.
 - **The book's chapters are in the order of their dates.** The chronicle (`state.chronicle`) is in the order

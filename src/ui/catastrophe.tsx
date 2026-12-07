@@ -4,7 +4,7 @@
 import { useEffect } from 'preact/hooks';
 import { actions, update, useStore } from './store';
 import { eventScience } from './learn';
-import { formatYear } from './format';
+import { formatYear, eventYear } from './format';
 import { Gloss } from './glossary';
 import css from './ui.module.css';
 
@@ -36,7 +36,7 @@ export function Catastrophe() {
       <div class={css.doomVignette} aria-hidden="true" />
       <div class={css.doomScan} aria-hidden="true" />
       <div class={css.doomBox}>
-        <div class={css.doomAlarm}><span aria-hidden="true" />Alert · time stopped · {formatYear(ev.simYear)}</div>
+        <div class={css.doomAlarm}><span aria-hidden="true" />Alert · time stopped · {eventYear(ev.simYear, s.stats?.historyBegan)}</div>
         <h1 id="doom-title" class={css.doomWord}>{'Mass extinction'.split(' ').map((w, i) => <span key={w} style={{ animationDelay: `${0.25 + i * 0.22}s` }}>{w}</span>)}</h1>
         <h2 class={css.doomName}>{ev.title}</h2>
         <p id="doom-text" class={css.doomText}><Gloss text={ev.description} /></p>

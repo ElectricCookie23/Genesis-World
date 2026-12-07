@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { actions, togglePanel, update, useStore, type Mode, type Reading, type Trial } from './store';
 import { TOOL_GROUPS } from './panels';
-import { bigNumber, formatYear } from './format';
+import { bigNumber, formatYear, eventYear } from './format';
 import { years } from './words';
 import { FIGURE_HELP, SCIENCE, eventScience } from './learn';
 import { Gloss } from './glossary';
@@ -139,7 +139,7 @@ export function EventFeed() {
     <div class={`${css.feed} ${left ? css.feedLeft : ''} ${short ? css.feedShort : ''}`} style={place} aria-label="Great events">
       {s.feed.slice(0, left || s.mobile ? 1 : 4).map((f, i) => (
         <div class={`${css.panel} ${css.feedCard} ${f.kind === 'age' ? css.feedAge : ''} ${(s.events[f.eventId]?.type ?? '').startsWith('climate-') ? css.feedClimate : ''}`} key={f.key}>
-          <div class={css.feedKick}>{f.kind === 'age' ? 'A new age' : (s.events[f.eventId]?.type ?? '').startsWith('climate-') ? 'Climate' : 'Great event'} · {formatYear(f.year).toLowerCase()}</div>
+          <div class={css.feedKick}>{f.kind === 'age' ? 'A new age' : (s.events[f.eventId]?.type ?? '').startsWith('climate-') ? 'Climate' : 'Great event'} · {eventYear(f.year, s.stats?.historyBegan).toLowerCase()}</div>
           <b>{f.title}</b>
           {f.text && <p><Gloss text={f.text} /></p>}
           {(() => { const e = s.events[f.eventId]; const sci = e ? eventScience(e.type, e.data?.key) : undefined; return sci && i === 0 ? <div class={`${css.learn} ${css.feedLearn}`}><span class={css.learnKick}>Why it matters</span>{sci}</div> : null; })()}

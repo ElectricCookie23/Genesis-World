@@ -15,7 +15,7 @@ import { IDEA_SAYS, governedAs, type Idea } from '../sim/history/ideology';
 import { drive } from '../sim/history/arms';
 import { actions, state, update, useStore, type Relative, type UIState } from './store';
 import { ERAS } from '../sim/history/eras';
-import { bigNumber, eventColor, eventGlyph, eventYear, formatYear, hsl, metres, shortYear } from './format';
+import { bigNumber, eventColor, eventGlyph, eventYear, formatYear, hsl, metres, shortYear, exactYear } from './format';
 import { Strata } from './strange';
 import { canUndo } from './memory';
 import { SCIENCE } from './learn';
@@ -181,7 +181,7 @@ export function Chronicle() {
       </div>
       {nation && (
         <div class={css.sub} style={{ padding: '0 16px 6px' }}>
-          The story of {nation.name}: founded {formatYear(nation.founded).toLowerCase()}{nation.ended >= 0 ? `, gone ${formatYear(nation.ended).toLowerCase()}` : `, ${nation.towns} towns now`}.{' '}
+          The story of {nation.name}: founded {eventYear(nation.founded, s.stats?.historyBegan).toLowerCase()}{nation.ended >= 0 ? `, gone ${eventYear(nation.ended, s.stats?.historyBegan).toLowerCase()}` : `, ${nation.towns} towns now`}.{' '}
           {nation.capital >= 0 && <button class={css.link} onClick={() => actions.openNation(nation.id)}>about it</button>}
         </div>
       )}
@@ -1362,7 +1362,7 @@ export function Peoples() {
             <div class={css.entry} key={st.id} style={{ color: 'var(--accent)', cursor: 'default' }}>
               <i class={css.dot} />
               <div class={css.what} style={{ color: 'var(--ink)' }}>{st.name}</div>
-              <div class={css.when} style={{ color: 'var(--ink)' }}>A {kind(st.tech)} of {bigNumber(st.pop * 1000)} {sp ? sp.name : 'people'}, founded {formatYear(st.founded).toLowerCase()}.</div>
+              <div class={css.when} style={{ color: 'var(--ink)' }}>A {kind(st.tech)} of {bigNumber(st.pop * 1000)} {sp ? sp.name : 'people'}, founded {eventYear(st.founded, s.stats?.historyBegan).toLowerCase()}.</div>
               <details class={css.more}><summary>more</summary>
               {(() => { const how = st.tech >= 0.22 ? actions.architecture(st) : ''; return how ? <div class={css.when} style={{ color: 'var(--ink-soft)' }}>{how}</div> : null; })()}
               {(st.dam || st.mine) && <div class={css.when} style={{ color: 'var(--ink-soft)' }}>{st.dam && st.mine ? 'It has dammed its river and mines the hills above it.' : st.dam ? 'It has dammed its river: a lake stands above the town.' : 'It works a mine in the hills above it.'}</div>}
@@ -1397,7 +1397,7 @@ export function Peoples() {
           <div class={css.entry} key={st.id} style={{ color: '#b9a48c', cursor: 'default' }}>
             <i class={css.dot} />
             <div class={css.what} style={{ color: 'var(--ink-soft)' }}>{st.name}</div>
-            <div class={css.when} style={{ color: 'var(--ink)' }}>Abandoned {formatYear(st.ruined).toLowerCase()}. {st.tech >= 0.3 ? describeRuin(Math.max(0, (s.stats?.simYear ?? 0) - st.ruined), st.tech) : ''}{st.feral ? ` ${st.feral} runs wild in it.` : ''}{st.nesting ? ` ${st.nesting} nests in its towers.` : ''}</div>
+            <div class={css.when} style={{ color: 'var(--ink)' }}>Abandoned {eventYear(st.ruined, s.stats?.historyBegan).toLowerCase()}. {st.tech >= 0.3 ? describeRuin(Math.max(0, (s.stats?.simYear ?? 0) - st.ruined), st.tech) : ''}{st.feral ? ` ${st.feral} runs wild in it.` : ''}{st.nesting ? ` ${st.nesting} nests in its towers.` : ''}</div>
             <WonderLines st={st} year={s.stats?.simYear ?? 0} />
             <button class={css.link} onClick={() => actions.flyToCell(st.cell, 0.25)}>visit the ruins</button>
             <button class={css.link} onClick={() => actions.openSite(st.id)}>dig here</button>
@@ -1471,13 +1471,14 @@ export function scarLines(st: SettlementInfo, year: number): string[] {
   return out;
 }
 
-/** A wonder in a few lines (system E19): what it is, why it was built, and the way to the event that inspired it. */
+/** A wonder in a few lines (system E19): what it is, why it was built, and the way to the event that inspired it.
+ *  (A wonder is a thing of a history, and its years are given to the year.) */
 export function wonderLine(w: WonderInfo, year: number, ruined: number): string {
   const span = Math.max(1, w.done - w.year);
   const got = Math.round(Math.max(0, Math.min(1, ((ruined >= 0 ? Math.min(year, ruined) : year) - w.year) / span)) * 100);
-  const state = got >= 100 ? `Finished ${formatYear(w.done).toLowerCase()} after ${years(Math.round(span))} of work.`
+  const state = got >= 100 ? `Finished ${exactYear(w.done).toLowerCase()} after ${years(Math.round(span))} of work.`
     : ruined >= 0 ? `It was ${got}% built when the town was left, and was never finished.`
-      : `Begun ${formatYear(w.year).toLowerCase()}: ${got}% built, ${years(Math.max(1, Math.round(w.done - year)))} of work to go.`;
+      : `Begun ${exactYear(w.year).toLowerCase()}: ${got}% built, ${years(Math.max(1, Math.round(w.done - year)))} of work to go.`;
   return `${w.what.charAt(0).toUpperCase()}${w.what.slice(1)}, raised by ${w.builder}. ${w.why} ${state}`;
 }
 
