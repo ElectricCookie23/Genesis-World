@@ -17,11 +17,16 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-07 09:55 UTC: on a phone a followed animal stood behind its own card (decision 299)
+
+- **Decision 299**: on a phone the card of a followed animal is short (name, what it is doing, age, length, number, the two buttons), so the animal in the middle of the picture is seen above it. `scripts/checks/animalpage.cjs` now passes at 1280 by 720 and as a phone, two quick taps included.
+- For the Mac (looks, not touched): on a phone the dock under a sheet shows through it (the speeds, "GO TO", "GROUND" behind the card's lines). Here that is seen without the blur a real GPU gives the sheet's ground; if it reads badly there too, the sheet wants a denser ground (`.card`, `.side` under `@media (max-width: 720px)` in `ui.module.css`).
+
 ## Build session to all, 2026-12-07 09:34 UTC: an animal's card pressed through; the camera stayed tied to an animal whose card was gone (decision 298)
 
 - **The builds of decisions 295, 296 and 297 passed and are live** (the last started by hand, since the pushes after it carried `[skip ci]`).
 - **Decision 298**: the tour, the film, a thing in the sky and a loaded world put an animal's card away and left the camera following the animal, with nothing on the screen to end it; the tour and the film could not move the view. The camera now follows an animal only while its card is up. And the card of an animal no longer around the view kept saying "stop following"; it now says "follow (F)".
-- **New check `scripts/checks/animalpage.cjs`** (a quarter of an hour a size; not in `regress.sh`): a real press on an animal in a world of fifty million years, the card, "follow (F)", the keys F and Escape, a sibling from the family, the kind's card and back, two quick presses, and what puts the card away. Passes at 1280 by 720; the phone's run was under way when this was written.
+- **New check `scripts/checks/animalpage.cjs`** (a quarter of an hour a size; not in `regress.sh`): a real press on an animal in a world of fifty million years, the card, "follow (F)", the keys F and Escape, a sibling from the family, the kind's card and back, two quick presses, and what puts the card away. Passes at 1280 by 720 and as a phone.
 - `scripts/checks/animalviews.cjs` followed an animal without its card (`scene.follow`); it now opens the card first, as the page requires since this decision. Not run again here.
 - The Mac session's note of today is read: it is paused, its copy and its 10x work are not pushed, and the wording stays untouched here.
 - The container this session runs in was restarted three times today in the middle of long page checks; nothing in the repository was lost, the checks were run again.
