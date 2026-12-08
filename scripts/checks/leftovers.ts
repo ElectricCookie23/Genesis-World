@@ -35,6 +35,7 @@ for (const g of h.great ?? []) if (g.ended < 0) for (const side of g.sides) if (
 for (const r of h.races ?? []) if (r.ended < 0 && !live(r.a) && !live(r.b)) fault('an arms race going on between two countries that are no more', `${name(r.a)} and ${name(r.b)}`);
 for (const c of h.colonies ?? []) if (c.gone < 0 && c.freed < 0 && c.crushed < 0 && c.child < 0 && !live(c.mother)) fault('a colony held by a country that is no more', `${st[c.seat]?.name ?? '?'} of ${name(c.mother)}`);
 for (const t of h.treaties ?? []) if (t.until > year && !t.broken && (!live(t.a) || !live(t.b))) note('a treaty in force, one side no more', `${t.kind}, ${name(t.a)} and ${name(t.b)}`);
+const peace = (h.peace ?? -1) >= 0;
 const held = new Map<number, number>();
 for (const s of st) { if (s.ruined >= 0 || s.nation < 0) continue; held.set(s.nation, (held.get(s.nation) ?? 0) + 1); if (!live(s.nation)) fault('a town of a country that is no more', `${s.name} of ${name(s.nation)}`); }
 for (const n of h.nations) {
@@ -43,9 +44,11 @@ for (const n of h.nations) {
   const cap = st[n.capital];
   if (!cap || cap.ruined >= 0) fault('a standing country whose capital is in ruins', n.name); else if (cap.nation !== n.id) fault('a standing country whose capital is another\'s', `${n.name}: ${cap.name}`);
   const r = h.people[n.ruler];
-  if (!r) fault('a standing country without a ruler', n.name); else { if (r.died >= 0) fault('a standing country whose ruler is dead', `${n.name}: ${r.name}`); if (r.nation !== n.id) fault('a standing country ruled by another\'s', n.name); }
+  // (in the long peace the records of rulers are closed on purpose: "the last ruler whose name was kept")
+  if (!r) fault('a standing country without a ruler', n.name); else { if (r.died >= 0 && !peace) fault('a standing country whose ruler is dead', `${n.name}: ${r.name}`); if (r.nation !== n.id) fault('a standing country ruled by another\'s', n.name); }
   const d = h.dynasties[n.dynasty];
-  if (d && d.ended >= 0) fault('a standing country whose house is over', n.name);
+  if (d && d.ended >= 0 && !peace) fault('a standing country whose house is over', n.name);
+  if (peace && r && r.died < 0) fault('one who reigns on in the long peace, where no ruler\'s name is kept', `${n.name}: ${r.name}`);
   if (d && d.nation !== n.id) fault('a standing country under another\'s house', n.name);
   for (const a of n.allies ?? []) if (a.until > year && !live(a.nation)) note('an alliance in force with a country that is no more', `${n.name} with ${name(a.nation)}`);
 }
@@ -115,7 +118,7 @@ for (const g of archiveIndex(sim)) {
     else fault(`an article of the archive's ${g.label} with nothing told`, `${a.title}, ${a.label}`);
   }
 }
-const lines = [`${save.seed} at year ${Math.round(year).toLocaleString('en-US')}: ${h.nations.filter((n) => n.ended < 0).length} of ${h.nations.length} countries standing, ${st.filter((s) => s.ruined < 0).length} towns, ${h.people.length} people on record; ${read} articles of the archive read`];
+const lines = [`${save.seed} at year ${Math.round(year).toLocaleString('en-US')}: ${h.nations.filter((n) => n.ended < 0).length} of ${h.nations.length} countries standing, ${st.filter((s) => s.ruined < 0).length} towns, ${h.people.length} people on record; ${read} articles of the archive read${peace ? `; the long peace since year ${Math.round(h.peace!).toLocaleString('en-US')}` : ''}`];
 for (const [k, v] of notes) lines.push(`   (${v.n} x ${k}; the first: ${v.first})`);
 for (const [k, v] of faults) lines.push(`   ${v.n} x ${k.toUpperCase()}; the first: ${v.first}`);
 lines.push(faults.size === 0 ? 'A HISTORY LEAVES NOTHING LYING ABOUT' : `LEFTOVERS OF ${faults.size} ${faults.size === 1 ? 'KIND' : 'KINDS'}`);
