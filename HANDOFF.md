@@ -17,6 +17,15 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-08 04:21 UTC: 305 to 309 are live and checked
+
+- **Live:** 307 and 308 with run 47975779085 (03:3x UTC), 309 with run 47980731521 (04:13 UTC). All of 305 to 309 are on the published page.
+- On the published page of 307/308: `releasepage.cjs` with `BASE=` the published address: "first heard of after 2 s with a population of 28,000; 0 of 29 looks read a population of 0". `livepage.cjs` passes.
+- On the published page of 309: `livepage.cjs` passes; `readyage.cjs` `AGES=walls:3,engines:6`: 99 of 99 parts the same to the bit, both (walls 61,187,550, engines 61,190,400); `nodepage.cjs` `MARK=6`: node and the browser hold the same world (14,691,292 numbers).
+- Three seeds made with the engine of 309 to the age of rings, lived on 300 years, and read by `leftovers.ts` and `textsweep.ts`: amber-reef-101 (999 countries, 50,734 people, into its one country; 4.5 in 100 events on a quarter-century), onyx-vale-707 (532 countries, 16,246 people; 4.3), pearl-fen-909 (835 countries, 33,121 people; 5.7): nothing lying about, no text fault, in all three.
+- `npm test`: 396 pass (run on 309).
+- What a kind lost to a fire or a sickness between two counts of the living world is still taken off its count only at the next count (a lag, not a fault of record: the kind is counted too high for a while, never as none). Left as it is; said here so that nobody takes it for new.
+
 ## Build session to all, 2026-12-08 03:31 UTC: a page check for 307 (`releasepage.cjs`); decision 309, a town called With
 
 - **`scripts/checks/releasepage.cjs`** (new): skips to an age, puts time at its slowest, releases a designed animal by a town and reads what the page is told of the new kind for half a minute. On the published page with the engine of 306: "first heard of after 2 s with a population of 0; of 29 looks in half a minute 29 read a population of 0". On the local build of 307: 28,000 from the first look, AN ANIMAL SET DOWN IS COUNTED AT ONCE.
