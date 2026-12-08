@@ -62,9 +62,7 @@ if (!sim.civ.historyActive) { console.log('no history in this world'); process.e
 const slug = (e: number): string => ERAS[e]!.name.toLowerCase().replace(/^age (of )?/, '').replace(/\s+/g, '-');
 let era = sim.civ.h.topEra, years = 0;
 keep(slug(era), ERAS[era]!.name);
-// (180,000 years, three times what it was: the far future runs three times slower since bdae9b6, and the last five ages
-// were no longer reached, so the site had 15 of its 20)
-while (era < lastAge && years < 180000 && sim.civ.historyLive) {
+while (era < lastAge && years < 60000 && sim.civ.historyLive) {
   sim.step(25); years += 25;
   if (sim.civ.h.topEra > era) { era = sim.civ.h.topEra; keep(slug(era), ERAS[era]!.name); }
 }
