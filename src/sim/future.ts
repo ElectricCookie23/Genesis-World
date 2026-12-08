@@ -17,6 +17,7 @@ import type { SimEvent } from './events';
 import { G, GENE_COUNT, PG } from './genetics';
 import { SLOTS } from './plants';
 import { FAR_ERA } from './history/eras';
+import { wayOfLife } from './naming';
 import type { Settlement } from './civilization';
 
 export type Origin = 'engineered' | 'revived' | 'uplifted' | 'arrived';
@@ -203,7 +204,9 @@ export class Future {
         if (back) {
           this.origins[back.id] = 'revived';
           const ago = sim.simYear - dead.extinctYear;
-          const ev = sim.emit({ type: 'de-extinction', cellId: st.cell, title: `${dead.name} walks again`, description: `From bone and frozen tissue, ${dead.name} has been read, patched where the record was broken, and born to a mother of another kind. It had been gone ${ago > 2e6 ? `${(Math.round(ago / 1e5) / 10).toLocaleString('en-US')} million` : Math.round(ago).toLocaleString('en-US')} years. What walks out of the pens is called ${back.name}. It is very nearly the animal that was lost, and everything it knew how to eat is extinct.`, causes: [cause, dead.eventId, st.eventId].filter((x) => x >= 0), importance: 2, speciesIds: [back.id, dead.id] });
+          // (a sea grazer "walked again" and walked "out of the pens": the living copy says how it gets about)
+          const way = wayOfLife(sim.creatures, back), moves = way.fly > 0.5 ? 'flies' : way.land < 0.5 ? 'swims' : 'walks', out = way.land < 0.5 ? 'What swims out of the tanks' : `What ${moves} out of the pens`;
+          const ev = sim.emit({ type: 'de-extinction', cellId: st.cell, title: `${dead.name} ${moves} again`, description: `From bone and frozen tissue, ${dead.name} has been read, patched where the record was broken, and born to a mother of another kind. It had been gone ${ago > 2e6 ? `${(Math.round(ago / 1e5) / 10).toLocaleString('en-US')} million` : Math.round(ago).toLocaleString('en-US')} years. ${out} is called ${back.name}. It is very nearly the animal that was lost, and everything it knew how to eat is extinct.`, causes: [cause, dead.eventId, st.eventId].filter((x) => x >= 0), importance: 2, speciesIds: [back.id, dead.id] });
           back.eventId = ev.id; this.noted['revive'] = ev.id;
         }
       }
