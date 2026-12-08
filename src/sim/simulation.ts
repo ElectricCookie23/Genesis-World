@@ -176,7 +176,7 @@ export class Simulation {
   private dustCells?: Float32Array;
   storms: { cell: number; strength: number; years: number; ticks: number; eternal?: boolean; hurricane?: boolean }[] = [];
   /** The year the last landfall was told. Not saved: after a load the next landfall is told at once. */
-  private landfallTold = -Infinity;
+  private landfallTold = -1e9;
   private eternalHome = 0;
   /** Cells on fire right now (low time speeds only), with days left to burn. */
   private burning = new Map<number, number>();

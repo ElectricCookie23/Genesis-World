@@ -122,7 +122,8 @@ export function deriveNations(settlements: SettlementInfo[], grid: Grid, species
       const reach = 0.3 + (c.lore >= 0 && c.lore === s.lore ? 0.14 : 0) - (c.lore >= 0 && s.lore >= 0 && c.lore !== s.lore ? 0.12 : 0);
       if (d < reach && d < bd) { bd = d; best = k; }
     }
-    if (best < 0 && caps.length >= 24) {
+    // (only camps outside history are capped: a world of 238 countries was coloured and named on the globe as 24)
+    if (best < 0 && mine < 0 && caps.length >= 24) {
       // the map is full: join the nearest nation of any kind
       for (let k = 0; k < caps.length; k++) {
         const c = caps[k]!;
@@ -153,7 +154,8 @@ export function deriveNations(settlements: SettlementInfo[], grid: Grid, species
     n.pop = pop; n.tech = tech;
     const cap = byId.get(n.capital)!;
     const own = cap.nation !== undefined && cap.nation >= 0 ? info.get(cap.nation) : undefined;
-    n.name = own ? own.name : nationName(cap.name, cap.id * 7 + n.species, tech);
+    // (a country not yet in the list handed over goes by its capital's name, which the panels know, not a made-up one)
+    n.name = own ? own.name : (cap.nation ?? -1) >= 0 ? cap.name : nationName(cap.name, cap.id * 7 + n.species, tech);
     n.color = lightColour(tech, n.signature);
     // a country in its golden age shows it: its lights and its colour on the map lean warm and bright (system E10)
     n.golden = !!own && !!own.golden;

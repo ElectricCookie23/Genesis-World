@@ -30,7 +30,7 @@ import { ERAS, FAR_ERA } from './sim/history/eras';
 import { skipStopText } from './sim/skip';
 import { newFires } from './game/fires';
 import { shareLink } from './game/share';
-import { bookChapters, bookNations, hueColour } from './game/book';
+import { BOOK_REPEATS, bookChapters, bookNations, hueColour } from './game/book';
 import type { SlotInfo, UIState } from './ui/store';
 import { GOALS, emptyRecord, evaluateGoals, type GoalRecord } from './game/goals';
 import { FIELDWORK, TASK_REWARD, tasksLeft, type Seen, type World } from './game/fieldwork';
@@ -1803,8 +1803,8 @@ async function boot(): Promise<void> {
     const iw = W - margin * 2, ih = (iw * portrait.h) / portrait.w;
     doc.jpeg(portrait.data, portrait.w, portrait.h, margin, 220, iw, ih);
     let y = 220 + ih + 34;
-    y = doc.paragraph(`From its forming to ${formatYear(state.stats?.simYear ?? 0).toLowerCase()}. ${state.species.size} kinds of animal are named in these pages; ${living} are still alive. ${countries ? `${countries} nations light its night side.` : ''}`, margin, y, 13, iw, 'serif', ink);
-    doc.paragraph('Every event in this book happened by itself. Nobody wrote it in advance, and nobody could have.', margin, y + 8, 12, iw, 'italic', soft);
+    y = doc.paragraph(`From its forming to ${formatYear(state.stats?.simYear ?? 0).toLowerCase()}. ${state.species.size} kinds of animal are named in these pages; ${living} are still alive. ${countries ? `${countries === 1 ? 'One nation lights' : `${countries} nations light`} its night side.` : ''}`, margin, y, 13, iw, 'serif', ink);
+    doc.paragraph(`Every event in this book happened by itself. Nobody wrote it in advance, and nobody could have. Where the same kind of thing happened more than ${BOOK_REPEATS} times, ${BOOK_REPEATS} are told here, spread over the years; the chronicle keeps the rest.`, margin, y + 8, 12, iw, 'italic', soft);
     // chapters
     doc.addPage(); paper();
     y = 84;
@@ -2243,6 +2243,7 @@ async function boot(): Promise<void> {
       case 'resync': {
         // the world has gone back to where it was before a closer look: what was recorded during the look did not happen
         const n = msg.events;
+        const lost = state.events.length - n;
         // (a new list, not the old one cut short: what the page keeps as it reads the events (the notebook's ideas,
         // the year of each milestone) starts again with a new list)
         state.events = state.events.slice(0, n);
@@ -2255,6 +2256,8 @@ async function boot(): Promise<void> {
         state.plants = new Map();
         for (let i = toasts.length - 1; i >= 0; i--) if (toasts[i]!.id >= n) toasts.splice(i, 1);
         update({ whyEvent: state.whyEvent >= n ? -1 : state.whyEvent, milestone: null });
+        // (decision 198 keeps one seed one world; said, the undo stops looking like a fault)
+        if (lost > 0) { update({ notice: 'That was a closer look. Before history this world keeps to one path, so it carries on from where you slowed down, and what you watched is not part of it.' }); fadeNotice(9000); }
         break;
       }
       case 'error':

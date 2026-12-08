@@ -20,6 +20,7 @@ import { capital, personName, word, type Language } from './history/language';
 import { citizen } from './history/citizens';
 import { hash32, hashText, unit } from './history/hash';
 import { ERAS, eraOf } from './history/eras';
+import { ordinal } from './history/grammar';
 import { sizeClass, type Settlement } from './civilization';
 
 export type Kind = 'species' | 'nation' | 'person' | 'war' | 'invention' | 'language' | 'place';
@@ -164,6 +165,12 @@ export function article(sim: Simulation, ref: Ref): Article | null {
     if (h.people[p.patron]) row('Rose under', to('person', p.patron, h.people[p.patron]!.name));
     if (h.people[p.rival]) row('Rival', to('person', p.rival, h.people[p.rival]!.name));
     for (const e of p.events.slice(0, 14)) { const x = ev[e]; if (x) body.push(isWar(x) ? [at(x.simYear), ': ', to('war', x.id, x.title), `. ${x.description}`] : told(x)); }
+    // an ordinary succession keeps no event, and the article was facts only: the engine knows enough for a sentence
+    if (p.role === 'ruler' && p.reignFrom >= 0 && !p.events.some((x) => !!ev[x])) {
+      const pa = h.people[p.parent], before = pa && pa.role === 'ruler' && pa.nation === p.nation ? pa : undefined;
+      const nth = house ? house.rulers.indexOf(p.id) + 1 : 0;
+      body.push([`${p.name} was crowned in `, at(p.reignFrom), ...(before ? [', after ', to('person', before.id, before.name), before.fate ? `, who ${before.fate}` : ''] : []), nth > 0 ? `: the ${ordinal(nth)} of the ${house!.name} to rule${n ? ` ${n.name}` : ''}.` : '.']);
+    }
     if (p.fate) body.push([`${p.name} ${p.fate}.`]);
     const children = h.people.filter((c) => c.parent === p.id);
     if (children.length) body.push(['Children on record: ', ...listing(children.slice(0, 12).map((c) => to('person', c.id, c.name))), '.']);
