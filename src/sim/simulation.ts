@@ -279,6 +279,15 @@ export class Simulation {
 
   /** Set while history is being fast-forwarded: minor events are then not recorded at all. */
   quietEvents = false;
+  /**
+   * While the history engine works through one year of a longer step, that year. What is told without a year of its
+   * own is dated to it, not to the end of the step: a skip through history takes twenty-five years at a stride, and
+   * every founding, war, battle, peace and plague of a town was dated to the stride's last year, up to twenty-four
+   * years late (a third of all events of a skipped history stood on a quarter-century), so that a country's fall
+   * could be told eight years after the year its own record gives for its end. Decision 305. Not saved: it is set
+   * and cleared within one call.
+   */
+  tickYear: number | undefined = undefined;
 
   emit(e: Parameters<EventLog['add']>[1]): SimEvent {
     // In a world of many countries, what happens in the lesser ones is on record and in the cause graph, but is not
@@ -294,8 +303,9 @@ export class Simulation {
       }
     }
     // (a fast-forwarded history keeps only its turning points: firsts of an era and milestones)
-    if (quiet && (e.importance ?? 1) < 2) return { id: -1, type: e.type, simYear: e.year ?? this.simYear, cellId: e.cellId ?? -1, title: one(upperFirst(e.title)), description: one(upperFirst(e.description)), causes: [], causeWeights: [], effects: [], importance: 0 };
-    const ev = this.events.add(this.simYear, e);
+    const now = this.tickYear ?? this.simYear;
+    if (quiet && (e.importance ?? 1) < 2) return { id: -1, type: e.type, simYear: e.year ?? now, cellId: e.cellId ?? -1, title: one(upperFirst(e.title)), description: one(upperFirst(e.description)), causes: [], causeWeights: [], effects: [], importance: 0 };
+    const ev = this.events.add(now, e);
     if (ev.importance > this.bigEvent) this.bigEvent = ev.importance;
     // what happens at a place becomes part of that place's record
     if (ev.cellId >= 0 && ev.importance >= 2) this.cellLog.note(ev.cellId, ev.simYear, Log.Event, ev.id);

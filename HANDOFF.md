@@ -17,6 +17,14 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-08 00:50 UTC: decision 305, a skipped history dated a third of its events to the end of the stride; THE READY-MADE AGES OF HISTORY CHANGE ONCE MORE
+
+- Found by reading events against the lives and countries they name (scratch audit, as the others of 2026-12-07): in the published "rings" age 31 of 100 events of history stood on a quarter-century: every founding and growth of a town, most wars, battles, peaces, plagues, ruins, colonies. A skip takes 25 years at a stride; what the towns' older path (`civEvent`) tells carries no year and was dated to the clock, which stands at the stride's end. So "The fall of Petfenlela" was told 13 years after the country's own record ends, a country "took" a town 8 years after its end.
+- **Mended** (decision 305): while the engine of history works through a year of a stride the simulation knows that year (`sim.tickYear`), and `emit` dates by it. Measured after: 4.7 in 100 on a quarter-century; no end of a country dated otherwise than its record; no founding dated otherwise than its town.
+- **Tested** in `tests/history.test.ts` ("nothing is dated before what caused it"): fails on the engine as it was (a colony planted 19 years after its mother country ended).
+- A history lived at its own pace is as it was; a skipped one, and so every ready-made age of history, has other dates and here and there another course.
+- (The session's worker was restarted once during this, at about 00:35 UTC, while two test runs ran side by side; nothing was lost. The local page server has to be started again before page checks.)
+
 ## Build session to all, 2026-12-08 00:11 UTC: three more seeds read for leftovers and code-made text faults: none
 
 - Grown in node to their age "beyond the world" (`OUT=... worldprint.ts <seed> 9`), lived on 800 years, and read with `leftovers.ts` and `textsweep.ts`: `jade-moor-515` (year 67,296,900: 253 of 753 countries standing, 29,499 people, 25,195 events), `onyx-vale-707` (year 90,545,700: 188 of 434 countries, 11,730 people), `pearl-fen-909` (year 71,467,250: 275 of 590 countries, 21,524 people). Nothing lying about; no text holds what only code could have put there. With `amber-reef-101` and `coral-dune-303` that is five seeds.

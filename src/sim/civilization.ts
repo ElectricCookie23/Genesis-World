@@ -366,7 +366,9 @@ export class Civilization {
     const ticks = Math.floor(h.pending / years);
     const start = sim.simYear - h.pending;
     sim.quietEvents = years > SUMMARY_YEARS;
-    for (let k = 0; k < ticks; k++) this.tick(sim, rng, years, start + (k + 1) * years);
+    // (what is told in a tick is dated to the tick's own year: decision 305)
+    for (let k = 0; k < ticks; k++) { sim.tickYear = start + (k + 1) * years; this.tick(sim, rng, years, sim.tickYear); }
+    sim.tickYear = undefined;
     sim.quietEvents = false;
     h.pending -= ticks * years;
     this.census();
@@ -1041,7 +1043,7 @@ export class Civilization {
    * person of that role is made for the occasion (only while people are being recorded one by one); without,
    * the nation's ruler is the one named. `phrase` is a sentence with {name} in it.
    */
-  private credit(sim: Simulation, rng: RNG | null, n: Nation, eventId: number, phrase: string, role?: Role, year = sim.simYear): Person | null {
+  private credit(sim: Simulation, rng: RNG | null, n: Nation, eventId: number, phrase: string, role?: Role, year = sim.tickYear ?? sim.simYear): Person | null {
     const ev = eventId >= 0 ? sim.events.events[eventId] : undefined;
     if (!ev) return null;
     let who: Person | undefined;
@@ -1068,7 +1070,7 @@ export class Civilization {
     if (st.nation < 0 || sim.events.events.length <= at) return;
     const n = this.h.nations[st.nation];
     if (!n || n.ended >= 0) return;
-    this.credit(sim, new RNG(hash32(this.seedNum, at, st.id, 0x9e1) || 1), n, at, phrase, role, sim.simYear);
+    this.credit(sim, new RNG(hash32(this.seedNum, at, st.id, 0x9e1) || 1), n, at, phrase, role, sim.tickYear ?? sim.simYear);
   }
 
   /** Whether people are being recorded one by one this tick (false under a fast-forward). */

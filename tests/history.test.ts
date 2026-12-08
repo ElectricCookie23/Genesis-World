@@ -3538,6 +3538,30 @@ describe('causes and their dates', () => {
       expect(ev[c]!.simYear, `${e.type} "${e.title}" of year ${e.simYear} is dated before its cause, ${ev[c]!.type} "${ev[c]!.title}" of year ${ev[c]!.simYear}`).toBeLessThanOrEqual(e.simYear);
     }
     expect(causes).toBeGreaterThan(200);
+    // and what is told within a stride is dated to its own year, not to the stride's last (decision 305): a third of
+    // all events of a skipped history stood on a quarter-century, every founding, war, peace and plague of a town
+    // among them, and a country's fall could be told years after the year its own record gives for its end
+    {
+      const h = sim.civ.h;
+      // (what a country does, it does while it stands; its end is told in the year its record gives. What looks back
+      // on a country, a forecast borne out or a legend, may well come after it.)
+      const ACTS = new Set(['conquest', 'festival', 'ruler-death', 'trade-route', 'dynasty', 'building-law', 'marriage', 'treaty', 'colony']);
+      const ENDS = new Set(['nation-collapse', 'nation-fall', 'union', 'union-of-countries']);
+      let told = 0, onMark = 0, named = 0, founded = 0, ends = 0;
+      for (const e of ev.slice(from)) {
+        told++;
+        if (e.simYear % 25 === 0) onMark++;
+        const n = typeof e.data?.nation === 'number' ? h.nations[e.data.nation] : undefined;
+        if (n && ACTS.has(e.type)) { named++; if (n.ended >= 0) expect(e.simYear, `${e.type} "${e.title}" is dated after the end of ${n.name}`).toBeLessThanOrEqual(n.ended); }
+        const gone = ENDS.has(e.type) ? h.nations[Number(e.type.startsWith('union') ? e.data?.other : e.data?.nation)] : undefined;
+        if (gone && gone.ended >= 0) { ends++; expect(e.simYear, `"${e.title}" and the end of ${gone.name}`).toBe(gone.ended); }
+      }
+      expect(ends).toBeGreaterThan(3);
+      for (const t of sim.civ.settlements) { const e = ev[t.eventId]; if (e && t.eventId >= from) { founded++; expect(e.simYear, `the founding of ${t.name}`).toBe(t.founded); } }
+      expect(named).toBeGreaterThan(100);
+      expect(founded).toBeGreaterThan(5);
+      expect(onMark / told, `${onMark} of ${told} events stand on a quarter-century`).toBeLessThan(0.12);
+    }
     // and every effect an event lists names that event among its causes
     for (const e of ev) for (const x of e.effects ?? []) expect(ev[x]?.causes.includes(e.id), `event ${e.id} (${e.type}) lists effect ${x}`).toBe(true);
   }, 600000);
