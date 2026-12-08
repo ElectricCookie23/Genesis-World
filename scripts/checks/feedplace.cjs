@@ -48,7 +48,8 @@ const Q = '&noadapt&dsize=96&esize=96&eiter=40';
         // (the picture with time held for it: a picture takes seconds here, and a card stays twenty)
         if (out && !shot && n.card > 3) { shot = true; await page.evaluate(() => __genesis.setSpeed(0)); await pause(700); await page.screenshot({ path: `${out}/feed-${size[0]}-${name}.png`, timeout: 120000 }).catch(() => {}); }
         // (the feed holds up to four and shows the newest: the one pressed away must be gone, whatever comes after it)
-        if (!pressed && l.crossOk && n.card > 5) { await page.mouse.click(l.x, l.y); await pause(400); pressed = (await page.evaluate((key) => __genesis.state.feed.some((f) => f.key === key), l.key)) ? 'ITS CROSS DID NOTHING' : 'put away by its cross'; }
+        // (and a card at rest: one still coming in moves on under the finger, and the press lands beside the cross)
+        if (!pressed && l.crossOk && n.card > 5 && l.seen > 0.99) { await page.mouse.click(l.x, l.y); await pause(400); pressed = (await page.evaluate((key) => __genesis.state.feed.some((f) => f.key === key), l.key)) ? 'ITS CROSS DID NOTHING' : 'put away by its cross'; }
       }
       console.log(`${size.join('x')} ${name}: a card of the feed at ${n.card} of ${n.looks} looks (${n.short} short${at ? ', from ' + at : ''}); on the card at the top left ${n.onHud}, under the clock ${n.underClock}, under a sheet ${n.underSheet}, cross out of reach ${n.noCross}, still coming in ${n.faint}${pressed ? '; ' + pressed : ''}`);
       // (a look or two while something else is opening or closing is the page between two states, not a fault)

@@ -2,7 +2,6 @@ import { Fragment, type ComponentChildren, type VNode } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Nation } from '../render/gfx/nations';
 import { CreatureSketch } from './sketch';
-import { ART_NAMES, Portrait, artStyle } from './portrait';
 import { G, GENE_NAMES, HUNTER_DIET } from '../sim/genetics';
 import { inSentence, type SimEvent } from '../sim/events';
 import type { NationDetail, NationInfo, PersonInfo, SettlementInfo, SpeciesInfo, WonderInfo } from '../shared/protocol';
@@ -1168,13 +1167,12 @@ function temperament(p: PersonInfo): string {
   return sides.filter((x) => Math.abs(x[0]) > 0.15).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0])).slice(0, 2).map((x) => x[1]).join(' and ');
 }
 
-/** One person on record: a portrait in the manner of their age, and what is known of the life. */
+/** One person on record: what is known of the life (no portraits, the owner 2026-12-08). */
 function PersonCard({ p, genes, year }: { p: PersonInfo; genes: Float32Array | undefined; year: number }) {
   const age = Math.max(1, Math.round((p.died >= 0 ? p.died : year) - p.born));
   const nature = temperament(p);
   return (
     <div style={{ display: 'flex', gap: '8px', padding: '6px', border: '1px solid var(--line)', borderRadius: 'var(--r-panel)', background: 'var(--raised)', minWidth: 0 }}>
-      {genes && <Portrait genes={genes} era={p.era} role={p.role} seed={p.id} bold={p.bold} cruel={p.cruel} width={70} />}
       <div style={{ minWidth: 0, font: '400 11.5px/1.35 system-ui, sans-serif', color: 'var(--ink-soft)' }}>
         <div style={{ font: '600 13px/1.2 system-ui, sans-serif', color: 'var(--ink-strong)', overflowWrap: 'anywhere' }}>{p.name}</div>
         <div style={{ color: 'var(--ink-soft)', margin: '1px 0 3px' }}>{ROLE_LABEL[p.role] ?? p.role}{p.house ? `, ${p.house}` : ''}</div>
@@ -1182,7 +1180,6 @@ function PersonCard({ p, genes, year }: { p: PersonInfo; genes: Float32Array | u
         {p.deed && <div style={{ overflowWrap: 'anywhere' }}>Remembered for: {p.deed}.</div>}
         {nature && <div>By nature {nature}.</div>}
         {(p.patron || p.rival) && <div style={{ overflowWrap: 'anywhere' }}>{p.patron ? `Served ${p.patron}` : ''}{p.patron && p.rival ? '; ' : ''}{p.rival ? `${p.patron ? 'r' : 'R'}ival of ${p.rival}` : ''}.</div>}
-        <div style={{ color: 'var(--ink-soft)' }}>{capitalise(ART_NAMES[artStyle(p.era)]!)}</div>
       </div>
     </div>
   );
