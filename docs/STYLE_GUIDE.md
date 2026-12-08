@@ -198,3 +198,13 @@ The owner asked for "more punchy, a stronger personality". On top of the survey 
 - **Links read as commands:** caps, bold, accent, with a chevron.
 - **Moments:** the title screen, the mass-extinction alert, the "Show me" ring and the timeline flag all use the
   same parts: chamfered blocks, hazard stripes, solid accent fields with dark text.
+
+### Calm (2026-12-08)
+
+Owner: "the over UX design feels quite overwhelming because it has so much happening ... please reduce that
+overstimulation". The rule from now on: **the stage's colour marks only what is chosen or what needs the player
+now.** Everything else is quiet ink. Not used any more: panel tags, hatching beside headings, corner ticks, slanted
+rules between figures, glows, the spinning orbit, codes on lab tiles, graphs beside each figure, stars behind small
+cards. Chosen tabs, speeds and filters get a line and a tint, not a solid block. Panel names are in accent on the
+dark. Links are plain words. While a panel is open, the Now card and the goal fade until you point at them. Add
+nothing decorative without taking something else away. (Block "Calm" at the end of `src/ui/ui.module.css`.)
