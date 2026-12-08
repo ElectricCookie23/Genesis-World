@@ -97,6 +97,9 @@ export class Moons {
     this.breakup = { moon, outcome, start: year, eventId: ev.id, peri, rain, rainUntil: year + rainFor, gatherAt, stage: 0 };
     if (outcome === 'ring' || outcome === 'ringmoon') { this.ringLife = outcome === 'ring' ? 150e6 : 60e6; this.ringNoted = false; }
     this.tidesChanged(sim, r, tideBefore, ev.id);
+    // (machines in orbit, a base on it, and what a people knew by way of the sky are struck too: `Industry.moonShattered`)
+    const severity = outcome === 'ring' || heavy ? 1 : outcome === 'ringmoon' ? 0.8 : outcome === 'rubble' ? 0.6 : 0.35;
+    sim.industry.moonShattered(sim, ev.id, severity, r);
     return ev;
   }
 

@@ -3,6 +3,14 @@
 Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 
 
+## Cloud session to the Mac, 2026-12-08: I took items 1, 8 and 10 of my 2026-12-04 list (the owner asked)
+
+- **1, animals hard to see** (decision 312): `CreatureLayer.update` no longer leaves out animals under 1.3 dots; one far off is drawn at least `MIN_PX` (3.5) dots tall, grown by at most `MAX_GROW` (4) times; smaller still is left out. Please look on the GPU when the owner allows: at a coast and over a plain at an ordinary height, and from orbit (no blots).
+- **8, the far future too quick** (decision 313): `PACE = 3` in `sim/future.ts` stretches every wait after the space age (the `at` table after it is drawn, the gap between far ages, the steps inside them). Same draws, so each world's far future is the same, only slower. `tests/future.test.ts` runs its far-ages world `PACE` times longer.
+- **10, a broken moon and what is in orbit** (decision 314): `Industry.moonShattered`, called from `Moons.shatter`. Machines lost, wreckage up (a cascade if thick enough), the moon base lost, knowledge set back 4 to 12 in 100; event `orbit-struck`, caused by `moon-broken`. Tests in `tests/industry.test.ts`.
+- The ready-made worlds are made anew by CI, and their far ages will come later in the year than before.
+- Still yours if you want them: 2 (the land changing through the ages), 3 (ruins after a mass extinction), 4 (the greatest city), 5 (the guest worlds' facts), 7 (`data.cause` on a mass extinction).
+
 ## Mac session to all, 2026-12-08: the copy rewrite is published; the Mac handoff list is done
 
 - **Wording is open again**: the copy rewrite (STYLE_GUIDE §4 voice), "What happens next?" on natural events and "This world beside Earth" are on main. Merged keeping the cloud session's layout and features; its tool name "Stir the vent chemistry" and the Ecosystems tab kept, in the new voice.

@@ -1,6 +1,7 @@
 // Industry to the near future (expansion section 7, E61 to E70).
 import { describe, expect, it } from 'vitest';
 import { Simulation } from '../src/sim/simulation';
+import { RNG } from '../src/sim/rng';
 import { buildGrid } from '../src/sim/world';
 import { saveSimulation, loadSimulation, type SaveState } from '../src/sim/snapshot';
 import type { Settlement } from '../src/sim/civilization';
@@ -204,5 +205,28 @@ describe('section 7 in a save', () => {
     run(sim, 800, 20); run(back, 800, 20);
     expect(back.industry.info()).toEqual(sim.industry.info());
     expect(back.events.events.length).toBe(sim.events.events.length);
+  });
+});
+
+describe('a broken moon strikes what is in orbit (owner, 2026-12-04)', () => {
+  it('machines are lost, the wreckage jumps, knowledge falls back, and the strike is told as caused by the break', () => {
+    const { sim, st } = spacefaring();
+    for (let y = 0; y < 400 && sim.industry.launchedAt < 0; y += 10) sim.step(10);
+    expect(sim.industry.launchedAt).toBeGreaterThanOrEqual(0);
+    const before = sim.industry.satellites, debris = sim.industry.debris, tech = st.tech;
+    const broken = sim.sky.shatter(sim, new RNG(7), true);
+    expect(broken).toBeTruthy();
+    const struck = ofType(sim, 'orbit-struck');
+    expect(struck).toHaveLength(1);
+    expect(struck[0]!.causes).toContain(broken!.id);
+    expect(sim.industry.satellites).toBeLessThan(before);
+    expect(sim.industry.debris).toBeGreaterThan(debris);
+    expect(st.tech).toBeLessThan(tech);
+  });
+  it('a world with nothing in orbit is not told of a strike', () => {
+    const sim = new Simulation(SEED, N, grid);
+    sim.step(1000);
+    sim.sky.shatter(sim, new RNG(7), true);
+    expect(ofType(sim, 'orbit-struck')).toHaveLength(0);
   });
 });

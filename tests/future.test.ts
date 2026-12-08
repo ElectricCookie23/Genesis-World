@@ -13,6 +13,7 @@ import { saveSimulation, loadSimulation, type SaveState } from '../src/sim/snaps
 import { G } from '../src/sim/genetics';
 import type { Settlement } from '../src/sim/civilization';
 import type { Ending } from '../src/sim/future';
+import { PACE } from '../src/sim/future';
 
 const N = 15, SEED = 'amber-reef-101';
 const grid = buildGrid(N);
@@ -72,7 +73,7 @@ describe('the far ages', () => {
     sim.future.visitors = false;
     inner(sim).at.ending = 1e9;
     const worlds = sim.cosmos.bodies.length;
-    run(sim, inner(sim).at.ring! + 5 * 320 + 400);
+    run(sim, inner(sim).at.ring! + (5 * 320 + 400) * PACE);
     const far = sim.future.far, when = (type: string): number => ofType(sim, type)[0]!.simYear;
     expect(far.moons).toBe(3); expect(far.fleets).toBe(true); expect(far.gate).toBe(true); expect(['armed', 'fallen']).toContain(far.warMoon);
     for (const [a, b] of [['orbital-ring', 'made-moon'], ['made-moon', 'star-fleet'], ['star-fleet', 'war-moon'], ['war-moon', 'world-broken'], ['war-moon', 'star-gate'], ['star-gate', 'world-arrives']] as const) expect(when(a)).toBeLessThan(when(b));

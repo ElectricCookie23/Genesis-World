@@ -26,6 +26,11 @@ import { makeCreatureMaterial } from './gfx/creatureskin';
 import type { PlanetData } from './gfx/planetdata';
 import { eclipseAt } from './gfx/eclipse';
 
+/** An animal far off is drawn at least this many dots of the screen tall (see `update`)... */
+const MIN_PX = 3.5;
+/** ...grown by at most this much to be so: smaller still, it is left out (from orbit a herd is not a blot). */
+const MAX_GROW = 4;
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 function hash(n: number): number {
@@ -484,10 +489,17 @@ export class CreatureLayer {
         if (d < off) ind.pos.sub(camera).multiplyScalar(off / Math.max(1e-7, d)).add(camera);
       }
       ind.moving = asleep && ind.medium !== 0 ? 0 : Math.min(1, speed / (ind.medium === 2 ? 0.0009 : 0.00035));
-      // those behind the camera, or too far off to be as large as a dot of the screen, are not drawn (they were a quarter of the frame)
+      // those behind the camera are not drawn. Those far off are drawn at least MIN_PX dots of the screen tall, grown up
+      // to MAX_GROW times their size to reach it; only those smaller still are left out. (Every animal under 1.3 dots
+      // was left out, which with animals on the scale of houses was nearly all of them at an ordinary distance: the
+      // owner, 2026-12-04, "I barely see the animals anymore".)
+      let drawn = size;
       if (camera && look) {
         const off = this.toEye.copy(ind.pos).sub(camera), d = off.length();
-        if ((size / d) * dots < 1.3 || off.dot(look) < d * corner - size * 4) continue;
+        if (off.dot(look) < d * corner - size * 4) continue;
+        const px = (size / d) * dots;
+        if (px * MAX_GROW < MIN_PX) continue;
+        if (px < MIN_PX) drawn = size * (MIN_PX / px);
       }
       m.makeBasis(fwd, up, right);
       q.setFromRotationMatrix(m);
@@ -496,7 +508,7 @@ export class CreatureLayer {
       slot.iQuat.setXYZW(i, q.x, q.y, q.z, q.w);
       slot.iTint.setX(i, isGolden(ind.key) ? 1 : 0);
       const gait = (ind.medium === 2 ? 7 : 5.5) * (1.6 - ind.size * 120) * (0.6 + 0.4 * ind.moving);
-      slot.iData.setXYZW(i, size, ind.h * 60, ind.medium === 1 ? ind.moving : 0.4 + 0.6 * ind.moving, Math.max(1.5, gait));
+      slot.iData.setXYZW(i, drawn, ind.h * 60, ind.medium === 1 ? ind.moving : 0.4 + 0.6 * ind.moving, Math.max(1.5, gait));
       // animals that hunt with electricity crackle now and then
       if (this.onArc && dist < 0.06 && Math.random() < 0.012 && this.isElectric(ind.species)) this.onArc(ind.pos, size);
       // dust at the feet of walkers, wakes and splashes where swimmers break the surface

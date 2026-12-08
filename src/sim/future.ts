@@ -20,6 +20,16 @@ import { FAR_ERA } from './history/eras';
 import { wayOfLife } from './naming';
 import type { Settlement } from './civilization';
 
+/**
+ * How much slower the time after the space age runs than it was first written (owner, 2026-12-04: "the transition to
+ * space stations and crazy stuff in space happens too quickly, and almost at the same time; it would be good for it
+ * to happen slowly"). Every wait of the far future is this many times longer: the tether some 360 to 780 years after
+ * the space age, the ring 1,500 to 2,700, a far age about every 700 years, and the steps inside one (the moons built
+ * one by one, the war moon armed, used, put out, the worlds that come through the door) spread out as much, so each is
+ * seen built, used and answered before the next.
+ */
+export const PACE = 3;
+
 export type Origin = 'engineered' | 'revived' | 'uplifted' | 'arrived';
 export type Ending = '' | 'planet-city' | 'rewilded' | 'silver' | 'departure' | 'dark-age' | 'withdrawal';
 
@@ -105,6 +115,8 @@ export class Future {
       tether: r.range(120, 260), ring: r.range(500, 900), arcology: r.range(250, 600), engineer: r.range(150, 400), revive: r.range(300, 700),
       uplift: r.range(600, 1200), machines: r.range(700, 1300), upload: r.range(1400, 2400), swarm: r.range(1000, 1800), ending: r.range(2800, 4200),
     };
+    // (drawn as before, so every world draws the same numbers; then stretched by PACE)
+    for (const k in this.at) this.at[k] = this.at[k]! * PACE;
     this.will = { uplift: r.chance(0.6), machines: r.chance(0.7), upload: r.chance(0.55), swarm: r.chance(0.6), silver: r.chance(0.14), cityWorld: r.chance(0.45) };
   }
 
@@ -285,7 +297,7 @@ export class Future {
   /** The far ages. Each begins two or three centuries after the last, and what is built in one is still there in the next. */
   private farther(sim: Simulation, t: number, st: Settlement): void {
     const civ = sim.civ, far = this.far;
-    const since = (age: number): number => t - this.at.ring! - age * 230 - (age ? 80 * this.fate(`age${age}`) : 0);
+    const since = (age: number): number => t - this.at.ring! - age * 230 * PACE - (age ? 80 * PACE * this.fate(`age${age}`) : 0);
     let age = 0;
     while (age < 4 && since(age + 1) >= 0) age++;
     if (civ.historyActive) civ.h.topEra = Math.max(civ.h.topEra, FAR_ERA + age);
@@ -294,7 +306,7 @@ export class Future {
 
     // ---- moons that were built
     if (age >= 1) {
-      far.moons = Math.max(far.moons, Math.min(3, 0.4 + since(1) / 110));
+      far.moons = Math.max(far.moons, Math.min(3, 0.4 + since(1) / (110 * PACE)));
       const said = ['A moon is built', 'A second made moon', 'A third made moon'];
       const how = [`It began as a yard for ships. Now it is round, and has tides, and weather indoors, and a name. On clear nights the people of ${st.name} can see the streets on it.`, 'It hangs lower than the first and turns faster. There are children on it who have never stood on the world below, and think it sounds draughty.', 'It was built hollow, with the farms on the inside, so its people look up and see fields. From the ground it shines a little, like a lamp behind paper.'];
       for (let i = 0; i < Math.floor(far.moons); i++) tell(`made-moon-${i}`, said[i]!, how[i]!, i ? 2 : 3, i ? `made-moon-${i - 1}` : 'ring');
@@ -317,13 +329,13 @@ export class Future {
       const s = since(3), doomed = sim.cosmos.bodies[2];
       tell('war-moon', 'Something is being built behind the moons', 'It is round, and it is in slices, like a fruit held apart round its stone. Nobody has said what it is for. Nobody who works on it has come home to be asked.', 3, 'star-fleet');
       if (!far.warMoon) far.warMoon = 'building';
-      if (s >= 60 && far.warMoon === 'building') { far.warMoon = 'armed'; tell('war-moon-lit', 'The war moon is lit', 'The light between its slices comes on, and stays on. Every country in the world, and several that are not in this world, send someone to ask what is wanted of them.', 2, 'war-moon'); }
-      if (s >= 100 && far.warMoon === 'armed' && doomed && !doomed.broken) {
+      if (s >= 60 * PACE && far.warMoon === 'building') { far.warMoon = 'armed'; tell('war-moon-lit', 'The war moon is lit', 'The light between its slices comes on, and stays on. Every country in the world, and several that are not in this world, send someone to ask what is wanted of them.', 2, 'war-moon'); }
+      if (s >= 100 * PACE && far.warMoon === 'armed' && doomed && !doomed.broken) {
         doomed.broken = true; doomed.life = 0; doomed.lifeStage = 0;
         this.regard = Math.max(-1, this.regard - 0.5);
         tell('world-broken', `${doomed.name} is gone`, `It took less time than it takes to say. A line of light went out from the war moon. Where ${doomed.name} had been, since before there was anyone to name it, there is a cloud, spreading. It was done to show that it could be.`, 3, 'war-moon');
       }
-      if (s >= 170 && far.warMoon === 'armed' && this.fate('fall') < 0.7) {
+      if (s >= 170 * PACE && far.warMoon === 'armed' && this.fate('fall') < 0.7) {
         far.warMoon = 'fallen';
         tell('war-moon-falls', 'The war moon is put out', 'A few small ships went in between the slices, where nothing large could follow. The light came on, as it had before. This time it stayed inside.', 3, 'world-broken');
       }
@@ -332,7 +344,7 @@ export class Future {
     if (age >= 4) {
       far.gate = true;
       tell('star-gate', 'A door is opened', 'Between the made moons they have hung a ring wider than a sea, with nothing in it. On the first day the nothing ripples, and out comes a ship that nobody here sent.', 3, 'star-fleet');
-      for (let i = 0; i < 4; i++) if (since(4) >= 30 + i * 110 && !this.did(`world-arrives-${i}`)) this.newWorld(sim, i, st, tell);
+      for (let i = 0; i < 4; i++) if (since(4) >= (30 + i * 110) * PACE && !this.did(`world-arrives-${i}`)) this.newWorld(sim, i, st, tell);
     }
   }
 

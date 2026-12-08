@@ -15,6 +15,7 @@
 import type { RNG } from './rng';
 import type { Simulation } from './simulation';
 import type { SimEvent } from './events';
+import { count } from './history/grammar';
 
 /** A fuel field, and where in the world's past it came from. */
 export interface Deposit {
@@ -252,6 +253,37 @@ export class Industry {
       const ev = sim.emit({ type: 'oil-field', cellId: reg.centre[r]!, title: 'An oil field is opened', description: `What comes up this well used to be alive. It formed from ${source}: a warm shallow sea so thick with drifting life that it rained down on the bed for ages and was buried. They are burning the sunshine of that sea.`, causes: [industry, life].filter((x) => x >= 0), importance: 1, data: { region: r } });
       this.deposits.push({ kind: 'oil', region: r, cell: reg.centre[r]!, amount: this.oil[r]!, from: this.oilFrom[r]!, to: this.oilTo[r]!, source, sourceEvent: life, eventId: ev.id });
     }
+  }
+
+  /**
+   * A moon has been broken while this world's people have machines in orbit (owner, 2026-12-04: "the moon exploding
+   * should also affect all the shit roaming around in space ... it should crash and technology should lessen"). Its
+   * pieces cross the orbits where the machines are: the wreckage in orbit jumps, most of what is up is struck, the
+   * base on the moon is lost with the moon, and where the wreckage is thick enough it cascades and closes the sky. A
+   * people that leaned on its machines in orbit (maps, clocks, messages, weather) loses part of what it knew how to
+   * do, the more so the worse the strike. `severity` 0..1 from how the moon broke (a ring or a heavy rain of rock is 1,
+   * a scatter of pieces leaving the system least).
+   */
+  moonShattered(sim: Simulation, cause: number, severity: number, r: { next(): number }): SimEvent | null {
+    if (this.launchedAt < 0) return null;
+    const before = this.satellites;
+    this.debris = Math.min(1.5, this.debris + 0.25 + 0.5 * severity);
+    this.satellites = Math.round(this.satellites * (0.55 - 0.4 * severity * (0.7 + 0.3 * r.next())));
+    this.collisions += Math.round(30 + 400 * severity * r.next());
+    // (the base was on the largest moon, which is the one broken)
+    const baseLost = this.moonBase;
+    if (baseLost) this.moonBase = false;
+    const setback = 0.04 + 0.08 * severity;
+    for (const n of sim.civ.h.nations) if (n.ended < 0) n.tech = Math.max(0, n.tech * (1 - setback));
+    for (const t of sim.civ.settlements) if (t.tech > 0.85) t.tech = Math.max(0.85, t.tech * (1 - setback));
+    const lost = before - this.satellites;
+    const ev = sim.emit({
+      type: 'orbit-struck', title: 'The pieces of the moon cross the orbits',
+      description: `Pieces of the moon cut through the orbits where the machines were. Of ${count(before)} machines up, ${count(lost)} are struck or lost.${baseLost ? ' The base on the moon went with the moon.' : ''} Maps, clocks, weather warnings and messages that went by way of the sky fail together, and some of what people knew how to do is lost with them. On Earth a large solar storm, like that of 1859, would do some of the same to our satellites today.`,
+      causes: [cause], importance: 2, data: { lost, severity: Math.round(severity * 100) / 100 },
+    });
+    if (this.debris > 0.7 && !this.skyClosed(sim.simYear)) this.cascade(sim);
+    return ev;
   }
 
   /** Wreckage in orbit strikes wreckage until the whole shell is closed. */
