@@ -12,14 +12,14 @@ import css from './ui.module.css';
 interface Step { target: string; title: string; text: string }
 
 const STEPS: Step[] = [
-  { target: '', title: 'This is a whole planet', text: 'Its rock, air, sea and life change by themselves, by the same laws of physics and biology as on Earth. Drag to turn it; scroll or pinch to fly from space down to the ground.' },
-  { target: 'top', title: 'When and what', text: 'The year, and the stage this world has reached. The card under it says what is happening now, what to look for, and what to try.' },
-  { target: 'mission', title: 'Your mission', text: 'Game mode is a mission in nine chapters, from the first life to a people that leaves for the stars. The bar shows the chapter, its progress and your Insight (◆). Under it, research requests: do them for Insight. Click it for the whole mission.' },
-  { target: 'time', title: 'Set the pace', text: 'A planet changes over millions of years. Speed time up to see continents and species change; slow it down to follow one animal or one city. Space pauses.' },
-  { target: 'stats', title: 'Read the figures', text: 'Temperature, oxygen, ice, species and more, with arrows for which way each is heading. Click the box for graphs over time.' },
-  { target: 'play', title: 'Change something', text: 'Experiments: make the star flare, pour carbon into the air, break the moon. Predict what will happen first, then a card shows what changed and the science behind it.' },
-  { target: 'read', title: 'Follow the causes', text: 'The chronicle records everything that happens. Click any entry to see the chain of causes that led to it. The tree shows how every species is related.' },
-  { target: 'help', title: 'Help is always here', text: 'Press ? or this button to see the tour again, or to read the controls. Now let time run and see what this world does.' },
+  { target: '', title: 'This is a whole planet', text: 'Nobody is animating it. Rock, air, sea and life run by themselves, on the same physics and biology as Earth. Drag to turn it. Scroll or pinch to fly from space down to the grass.' },
+  { target: 'top', title: 'When and what', text: 'The year, and how far this world has got. The card underneath says what is going on, what to look out for, and what to poke.' },
+  { target: 'mission', title: 'Your mission', text: 'Nine chapters, from a lifeless sea to a people that leaves for the stars. The bar shows the chapter, how far along it is, and your Insight (◆), which you earn by finding things out. Click it for everything.' },
+  { target: 'time', title: 'Set the pace', text: 'Planets are slow. Speed time up and the continents drift; slow it down and you can follow one animal home. Space pauses.' },
+  { target: 'stats', title: 'Read the figures', text: 'Temperature, oxygen, ice, species and more, each with an arrow for where it is heading. Trouble usually shows here first. Click the box for graphs.' },
+  { target: 'play', title: 'Change something', text: 'Make the star flare. Pour carbon into the air. Break the moon. You guess what will happen, then you find out, and a card explains why. The wrong guesses teach the most.' },
+  { target: 'read', title: 'Follow the causes', text: 'Everything that happens here happened because of something. Click any entry in the chronicle and follow it back. A war can start with a volcano.' },
+  { target: 'help', title: 'Help is always here', text: 'Press ? or this button for the tour or the controls. That is all the advice there is. Let time run.' },
 ];
 
 /** Where the ring goes: the box of the element marked `data-tour`, in the units of the interface (which may be zoomed). */

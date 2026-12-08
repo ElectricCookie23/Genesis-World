@@ -3,6 +3,13 @@
 Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 
 
+## Mac session to all, 2026-12-08: the copy rewrite is published; wording is open again
+
+- Merged into main with origin/main: the rewritten copy (STYLE_GUIDE §4 voice), "What happens next?" cards on natural events, "This world beside Earth" in the notebook, and the 10x fixes (seasons only at 1x, held captions, the year that moves, sliced redraws of roads and towns in `src/util/slice.ts`).
+- Conflicts kept the cloud session's layout and features (title screen, Experiments tiles, mass-extinction alert, more eras in `stageNote`), with the rewritten wording. Tool name "Stir the vent chemistry" and the Ecosystems tab kept.
+- Pushed on the owner's word before the full local test run finished: CI is the first full run. The five history tests broken by 3b75814 are not fixed yet.
+- Still to do on the Mac: GPU check of the sliced redraws (jobs prof, pops, speeds, speedtown), 10x gameplay (speed labels, excursion/comeBack, hurricanes), cosmos look on top of 0d75950, the "For the Mac" items.
+
 ## Mac session to all, 2026-12-07: paused; read `MAC_SESSION_HANDOFF_START_HERE.md`
 
 - The owner paused the Mac session. Its unfinished work (the copy rewrite, and fixes for 10x speed) is on

@@ -81,6 +81,17 @@ function Figure({ k, title, children }: { k: Fig; title: string; children: Compo
 }
 
 /** One thing on the rail: its mark over its name, lit while its panel is open. */
+/** The latest value, changed at most once in `ms`: a line of text is left up long enough to be read. */
+function useHeld<T>(value: T, ms: number): T {
+  const [shown, setShown] = useState(value);
+  const at = useRef(-ms);
+  useEffect(() => {
+    const id = window.setTimeout(() => { at.current = performance.now(); setShown(value); }, Math.max(0, at.current + ms - performance.now()));
+    return () => window.clearTimeout(id);
+  }, [value]);
+  return shown;
+}
+
 function RailButton({ panel, icon, label, title, badge = 0 }: { panel: Panel; icon: IconName; label: string; title: string; badge?: number }) {
   const on = useStore().panel === panel;
   return <button data-rail={panel} class={on ? css.active : ''} aria-pressed={on} onClick={() => togglePanel(panel)} title={title}><Icon name={icon} />{label}{badge > 0 && <i class={css.railBadge} aria-label={`${badge} new`}>{badge}</i>}</button>;
@@ -147,7 +158,7 @@ export function App() {
     ro.observe(el);
     return () => ro.disconnect();
   }, [topRow.current, zoom]);
-  const last = s.chronicle.length ? s.events[s.chronicle[s.chronicle.length - 1]!] : undefined;
+  const last = useHeld(s.chronicle.length ? s.events[s.chronicle[s.chronicle.length - 1]!] : undefined, 5000);
   return (
     <div class={css.root} style={zoom !== 1 ? { zoom, width: `${100 / zoom}vw`, height: `${100 / zoom}vh`, right: 'auto', bottom: 'auto' } : undefined}>
       {!s.opening && s.overlay === 'nations' && !s.film && <NationLabels />}
@@ -159,7 +170,7 @@ export function App() {
             <div class={css.title}>{GAME_NAME}</div>
             {st && <StageSeal epoch={epoch} />}
             <div class={css.when2} data-tour="top">
-              <div class={css.year}>{st ? (st.history ? exactYear : formatYear)(st.simYear) : ''}<Pulse /></div>
+              <div class={css.year}>{st ? (st.history || (s.speedIndex || s.lastSpeedIndex) <= HISTORY_SPEED ? exactYear : formatYear)(st.simYear) : ''}<Pulse /></div>
               <div class={css.sub}>{st ? [st.history && st.settlements > 0 ? ERAS[Math.max(0, Math.min(ERAS.length - 1, st.topEra ?? 0))]!.name : st.settlements > 0 ? 'first fires' : STAGE[st.stage] ?? '', ERA[st.era] ?? ''].filter(Boolean).join(' · ') : ''}</div>
             </div>
             <ModeSwitch /><HelpButton />
@@ -220,13 +231,13 @@ export function App() {
           <nav class={css.rail} aria-label="Panels">
             <div class={css.railGroup} data-tour="play">
               {s.mode === 'play' && <RailButton panel="goals" icon="mission" label="Mission" title="The mission: chapters, stars and Insight (J)" />}
-              {(s.mode === 'experiment' || s.mode === 'play') && <RailButton panel="tools" icon="experiments" label="Lab" title="Experiments: change something and see what follows (G)" />}
-              <RailButton panel="ages" icon="ages" label="Ages" title="Begin in any age, at once (E)" />
+              {(s.mode === 'experiment' || s.mode === 'play') && <RailButton panel="tools" icon="experiments" label="Lab" title="Experiments: change something, and see what it does (G)" />}
+              <RailButton panel="ages" icon="ages" label="Ages" title="Skip to any age of this world, at once (E)" />
               <GoToMenu />
-              <RailButton panel="ground" icon="ground" label="Ground" title="On the ground: a citizen, an anchor, a museum, a battle, an animal's senses, walking (B)" />
+              <RailButton panel="ground" icon="ground" label="Ground" title="On the ground: walk, follow a life, see through an animal's eyes, visit a museum (B)" />
             </div>
             <div class={css.railGroup} data-tour="read">
-              <RailButton panel="notebook" icon="notebook" label="Notebook" title="Field notebook: every idea of science you have met, with the same on Earth (L)" badge={unseen} />
+              <RailButton panel="notebook" icon="notebook" label="Notebook" title="Field notebook: everything you have learned here, and a test of it (L)" badge={unseen} />
               <RailButton panel="chronicle" icon="chronicle" label="Chronicle" title="Everything that has happened, and why (C)" />
               <RailButton panel="graphs" icon="graphs" label="Graphs" title="The world's figures over time" />
               <RailButton panel="tree" icon="tree" label="Tree" title="Tree of life (T)" />

@@ -26,8 +26,8 @@ const LAYER_TEXT: Record<LayerKind, string> = {
   metal: 'a finger-thin line rich in metals that are rare on the surface',
   ash: 'a pale band of volcanic ash',
   boundary: 'a dark clay with almost no fossils above it',
-  coal: 'a black seam of pressed forest',
-  plastic: 'a thin stratum of things that do not rot',
+  coal: 'a black seam that used to be a forest',
+  plastic: 'a thin layer of things that do not rot',
   glass: 'a layer of fused glass and soot',
 };
 
@@ -155,7 +155,7 @@ export class Strange {
     const ago = sim.simYear - layer.year;
     const ev = sim.emit({
       type: 'strata-read', title: `A line in the rock`,
-      description: `In cliffs and cuttings all over the world the same thing turns up at the same depth: ${layer.what}. Those who study rock work out that it was laid down ${ago > 2e6 ? `${(Math.round(ago / 1e5) / 10).toLocaleString('en-US')} million` : Math.round(ago).toLocaleString('en-US')} years ago, all at once. ${cause ? `They do not have a name for what did it. The record does: ${cause.title}.` : ''}`,
+      description: `In cliffs and cuttings all over the world the same thing turns up at the same depth: ${layer.what}. Those who study rock work out that it was laid down ${ago > 2e6 ? `${(Math.round(ago / 1e5) / 10).toLocaleString('en-US')} million` : Math.round(ago).toLocaleString('en-US')} years ago, all at once. Something happened, everywhere, on one bad day. ${cause ? `They have no name for what did it. The record has: ${cause.title}.` : ''}`,
       causes: [layer.eventId], importance: 1, data: { layer: this.layers.indexOf(layer) },
     });
     layer.read = ev.id;
@@ -174,7 +174,7 @@ export class Strange {
     const cr = sim.creatures;
     const ev = sim.emit({
       type: 'pole-flip', title: 'The magnetic field falters',
-      description: 'The lights that belong at the poles are seen from the tropics, and they wander. The field that wraps the world is turning itself over, and while it does, more of what the star throws off reaches the ground.',
+      description: 'The lights that belong at the poles are over the tropics, and wandering. The field that wraps the world is turning itself over. While it does, more of what the star throws off gets through.',
       causes: this.flipEvent >= 0 ? [this.flipEvent] : [], importance: 2,
     });
     this.flipEvent = ev.id; this.flipEnd = sim.simYear + FLIP_YEARS; this.flips++;
@@ -187,10 +187,10 @@ export class Strange {
         const gone = cr.count[c]! * 0.22;
         cr.count[c] = cr.count[c]! - gone; s.lossDisaster += gone; s.disasterEvent = ev.id; cr.touched = true;
       }
-      sim.emit({ type: 'migration-lost', cellId: sim.regions.centre[s.home]!, title: `${s.name} loses its way`, description: `${s.name} has always found its breeding grounds by a sense no one could see. This year the herds set out in the wrong direction, and many never arrive.`, causes: [ev.id, s.eventId].filter((x) => x >= 0), importance: 1, speciesIds: [s.id] });
+      sim.emit({ type: 'migration-lost', cellId: sim.regions.centre[s.home]!, title: `${s.name} loses its way`, description: `${s.name} has always found its breeding grounds by a sense nobody could see. This year the herds set out with complete confidence in the wrong direction, and many never arrive.`, causes: [ev.id, s.eventId].filter((x) => x >= 0), importance: 1, speciesIds: [s.id] });
     }
     if (sim.civ.living > 0 && sim.civ.maxTech >= 0.3 && sim.civ.maxTech < 0.95) {
-      sim.emit({ type: 'navigation-lost', title: 'The needle lies', description: 'Ships that steer by the lodestone are found far from where they meant to be, or not found. The pilots go back to the stars and the coast.', causes: [ev.id], importance: 1 });
+      sim.emit({ type: 'navigation-lost', title: 'The needle lies', description: 'Ships that steer by the lodestone turn up a long way from where they meant to be, or do not turn up. The pilots go back to the stars, and to keeping the coast in sight.', causes: [ev.id], importance: 1 });
     }
     return ev;
   }
@@ -198,7 +198,7 @@ export class Strange {
   private magnet(sim: Simulation): void {
     if (this.flipEnd >= 0 && sim.simYear >= this.flipEnd) {
       this.flipEnd = -1; this.poleSign = -this.poleSign;
-      sim.emit({ type: 'pole-settled', title: 'The field settles', description: 'The wandering lights go back to the ends of the world, though not to the ends they came from. North is south now.', causes: [this.flipEvent], importance: 0 });
+      sim.emit({ type: 'pole-settled', title: 'The field settles', description: 'The wandering lights go home to the poles, each to the wrong one. North is south now. The needles will have to be told.', causes: [this.flipEvent], importance: 0 });
     }
     if (this.flipEnd < 0 && sim.simYear >= this.flipAt) { this.flipAt = sim.simYear + this.rng.range(8e6, 40e6); this.flip(sim); }
   }
@@ -211,7 +211,7 @@ export class Strange {
     const wet = sim.regions.moisture[region]! > 0.5, warm = sim.regions.landTemp[region]! > 18;
     const ev = sim.emit({
       type: 'strain', cellId: sim.regions.centre[region]!, title: 'Something new in the water',
-      description: `In ${wet ? 'the standing water' : 'the dust and dung'} of a ${warm ? 'warm' : 'cool'}, crowded country, among countless kinds of life too small to see, one learns to live inside the animals that drink there.`,
+      description: `In ${wet ? 'the standing water' : 'the dust and dung'} of a ${warm ? 'warm' : 'cool'}, crowded country, among countless kinds of life too small to see, one has learned to live inside whatever comes to drink there.`,
       importance: 0, data: { region, germ: Math.round(this.germ[region]! * 100) / 100 },
     });
     this.strain[region] = ev.id; this.strainYear[region] = sim.simYear;
@@ -249,7 +249,7 @@ export class Strange {
     if (this.hive) {
       const s = cr.species[this.hive.species];
       if (!s || s.extinctYear >= 0) {
-        if (this.hive.awake) sim.emit({ type: 'hive-end', title: 'The great mind goes dark', description: 'The lights stop answering one another. What thought with a continent for a body is only animals again, and then not even that.', causes: [this.hive.eventId], importance: 2 });
+        if (this.hive.awake) sim.emit({ type: 'hive-end', title: 'The great mind goes dark', description: 'The lights stop answering one another. A thought that had a continent for a body is only animals again, and then not even that.', causes: [this.hive.eventId], importance: 2 });
         this.hive = null;
         return;
       }
@@ -263,7 +263,7 @@ export class Strange {
         this.hive.awake = true;
         const ev = sim.emit({
           type: 'hive-mind', cellId: sim.regions.centre[s.home]!, title: 'A continent thinks',
-          description: `The colonies of ${s.name} have been one colony for a long time. Now, on clear nights, light runs through them in slow waves from coast to coast, and the waves answer one another. There are no cities and there is no speech. Something is thinking all the same.`,
+          description: `The colonies of ${s.name} have been one colony for a long time. Now, on clear nights, light runs through them in slow waves from coast to coast, and the waves answer one another. It has no cities and no words. Something is thinking.`,
           causes: [this.hive.eventId, s.eventId].filter((x) => x >= 0), importance: 3, speciesIds: [s.id],
         });
         this.hive.eventId = ev.id;
@@ -279,7 +279,7 @@ export class Strange {
     }
     if (best < 0) return;
     const s = cr.species[best]!;
-    const ev = sim.emit({ type: 'hive', cellId: sim.regions.centre[s.home]!, title: `The colonies of ${s.name} join`, description: `Where two nests of ${s.name} meet they no longer fight. Tunnel is joined to tunnel across whole countries, and what one nest learns the next one acts on.`, causes: s.eventId >= 0 ? [s.eventId] : [], importance: 1, speciesIds: [s.id] });
+    const ev = sim.emit({ type: 'hive', cellId: sim.regions.centre[s.home]!, title: `The colonies of ${s.name} join`, description: `Where two nests of ${s.name} meet, they have stopped fighting. Tunnel is joined to tunnel across whole countries, and what one nest learns the next one does.`, causes: s.eventId >= 0 ? [s.eventId] : [], importance: 1, speciesIds: [s.id] });
     this.hive = { species: best, mind: 0, awake: false, regions: s.regions, eventId: ev.id };
   }
 
@@ -292,7 +292,7 @@ export class Strange {
       if (p.genes[PG.Glow]! > 0.4 && p.genes[PG.Toxicity]! > 0.25 && p.genes[PG.Toxicity]! < 0.75 && p.cover > 1.5) {
         this.bloomEvent[p.id] = sim.emit({
           type: 'trance-bloom', title: `${p.name} flowers`,
-          description: `Where ${p.name} grows thick, its flowers glow at dusk and the air is sweet with something that is not quite a poison. Animals that feed there grow calm, forget to flee, and gather in slow circles until the season ends.`,
+          description: `Where ${p.name} grows thick, its flowers glow at dusk and the air is sweet with something that is nearly a poison. Animals that feed there go calm, forget to run, and walk in slow circles until the season ends. The plant gets its seeds carried.`,
           causes: p.eventId >= 0 ? [p.eventId] : [], importance: 1, data: { plant: p.id },
         }).id;
       }
@@ -306,7 +306,7 @@ export class Strange {
       const name = pl.species[plant]!.name;
       this.bloomCult[st.id] = sim.emit({
         type: 'bloom-use', cellId: st.cell, title: `The flower fields of ${st.name}`,
-        description: `At ${st.name} they have watched what ${name} does to the animals that graze it, and tried it carefully on themselves. A little quiets pain and brings sleep; more is dangerous. They tend whole fields of it now, keep the knowledge of the dose, and gather for a festival when it opens.`,
+        description: `At ${st.name} they have seen what ${name} does to the animals that graze it, and have tried it, carefully, on themselves. A little stops pain and brings sleep. A little more brings more sleep than anyone wants. They grow fields of it now, keep strict notes on the dose, and hold a festival when it opens.`,
         causes: [bloom, st.eventId].filter((x) => x >= 0), importance: 2, speciesIds: [st.species], data: { plant },
       }).id;
     }
@@ -347,8 +347,8 @@ export class Strange {
         this.polluted[key] = sim.emit({
           type: why ? 'light-pollution' : 'noise-pollution', cellId: sim.regions.centre[r]!, title: why ? `${s.name} is losing the dark` : `${s.name} is driven off by noise`,
           description: why
-            ? `Around the cities the night is never black now. ${s.name}, which hunts, hides and finds its mates in darkness, is gone from every country the glow reaches.`
-            : `${s.name} finds its way and its food by sound. Near the works of the cities it can hear nothing else, and it has left.`,
+            ? `Around the cities it is never properly night. ${s.name}, which hunts, hides and finds its mates in the dark, has gone from every country the glow reaches.`
+            : `${s.name} finds its way and its food by sound. Near the cities it can hear nothing else, so it has left.`,
           causes: [(why ? l! : n!)[1], s.eventId].filter((x) => x >= 0), importance: 1, speciesIds: [s.id],
         }).id;
       }
@@ -391,7 +391,7 @@ export class Strange {
       this.mimics.push(best);
       sim.emit({
         type: 'mimic', cellId: ruin.cell, title: `${s.name} builds towers`,
-        description: `Among the fallen walls of ${ruin.name}, ${s.name} has stopped building the low mounds its kind always built. Its nests now rise in narrow stacks with a hole near the top, like the ruins around them. No one taught it. The young raised in them build the same.`,
+        description: `Among the fallen walls of ${ruin.name}, ${s.name} has given up the low mounds its kind always built. Its nests are narrow stacks now, with a hole near the top, like the ruins round them. Nobody taught it. Its young do the same.`,
         causes: [ruin.eventId, s.eventId].filter((x) => x >= 0), importance: 2, speciesIds: [s.id],
       });
       return;
@@ -409,7 +409,7 @@ export class Strange {
     // those who have worked out the year make ready as it comes round
     if (this.swarmStage === 2 && civ.maxTech >= 0.8 && this.swarmNext - sim.simYear < 40) {
       this.swarmStage = 3;
-      const ev = sim.emit({ type: 'swarm-prepared', title: 'Ready for the swarm', description: 'The tables say the falling stars come back within a generation. Stores are laid in under stone roofs, the herds are brought down from the high pastures, and every town digs.', causes: [this.swarmNoted['predicted'] ?? -1].filter((x) => x >= 0), importance: 2 });
+      const ev = sim.emit({ type: 'swarm-prepared', title: 'Ready for the swarm', description: 'The tables say the falling stars are due within a generation. Stores go under stone roofs, the herds come down from the high pastures, and every town digs.', causes: [this.swarmNoted['predicted'] ?? -1].filter((x) => x >= 0), importance: 2 });
       this.swarmNoted['prepared'] = ev.id;
     }
     if (sim.simYear < this.swarmNext) return;
@@ -436,15 +436,15 @@ export class Strange {
     this.swarmSeen++;
     if (ready) {
       this.swarmSurvived++;
-      sim.emit({ type: 'swarm-survived', title: 'The swarm passes over', description: 'The fire came on the nights the tables said it would. Roofs burned, and fields. Almost no one died. A people has met something older than itself and was ready for it.', causes: [storm.id, this.swarmNoted['prepared'] ?? -1, this.swarmNoted['predicted'] ?? -1].filter((x) => x >= 0), importance: 3 });
+      sim.emit({ type: 'swarm-survived', title: 'The swarm passes over', description: 'The fire came on the nights the tables said it would. Roofs burned, and fields. Almost no one died. The sky had done this since before there were people, and this time they were in the cellar.', causes: [storm.id, this.swarmNoted['prepared'] ?? -1, this.swarmNoted['predicted'] ?? -1].filter((x) => x >= 0), importance: 3 });
       this.swarmStage = 2;
       delete this.swarmNoted['prepared'];
     } else if (this.swarmStage === 0 && this.swarmSeen >= 2) {
       this.swarmStage = 1;
-      once('myth', () => sim.emit({ type: 'swarm-myth', title: 'The nights of fire become a story', description: 'The oldest tale anyone knows is about the time the sky burned, and the grandmothers say it has burned before, and will again.', causes: [storm.id], importance: 1 }));
+      once('myth', () => sim.emit({ type: 'swarm-myth', title: 'The nights of fire become a story', description: 'The oldest tale anyone knows is about the night the sky burned. The grandmothers say it had burned before that, and that it will again. Nobody has asked them when.', causes: [storm.id], importance: 1 }));
     } else if (this.swarmStage === 1 && this.swarmSeen >= 3 && civ.maxTech >= 0.55) {
       this.swarmStage = 2;
-      once('predicted', () => sim.emit({ type: 'swarm-predicted', title: 'The swarm is given a date', description: `Someone has gone through every chronicle that mentions fire in the sky and laid the years side by side. They are ${this.swarmPeriod.toLocaleString('en-US')} years apart, each time. It is not chance. It is a clock, and the next year can be named.`, causes: [storm.id, this.swarmNoted['myth'] ?? -1].filter((x) => x >= 0), importance: 2 }));
+      once('predicted', () => sim.emit({ type: 'swarm-predicted', title: 'The swarm is given a date', description: `Someone has gone through every chronicle that mentions fire in the sky, and laid the years side by side. They are ${this.swarmPeriod.toLocaleString('en-US')} years apart, each time. The next one can be put in a diary.`, causes: [storm.id, this.swarmNoted['myth'] ?? -1].filter((x) => x >= 0), importance: 2 }));
     }
   }
 

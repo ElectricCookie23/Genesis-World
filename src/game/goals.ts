@@ -67,7 +67,7 @@ export const GOALS: Goal[] = [
   {
     id: 'green', title: 'A green world',
     brief: 'Get plants growing across an eighth of the land.',
-    hint: 'Plants need oxygen-makers in the sea first, then time. Warmth and rain help; ice and ash do not.',
+    hint: 'Algae first, then oxygen, then ozone, then plants. Warmth and rain help. Ice and ash do not.',
     check: (v) => {
       // the sim counts cover over the whole globe; a player thinks of the land
       const c = clamp01(v.stats.landCover / Math.max(0.05, 1 - v.stats.oceanFraction));
@@ -77,7 +77,7 @@ export const GOALS: Goal[] = [
   {
     id: 'ashore', title: 'Out of the water',
     brief: 'Have an animal that lives on land.',
-    hint: 'Land animals follow land plants. Shallow seas and long coasts give them somewhere to start.',
+    hint: 'Nothing walks ashore without a reason. Grow something there to eat, and leave plenty of shallows to practise in.',
     check: (v) => {
       const sp = best(living(v), (s) => s.land);
       const land = sp?.land ?? 0;
@@ -87,7 +87,7 @@ export const GOALS: Goal[] = [
   {
     id: 'wings', title: 'Take to the air',
     brief: 'Have an animal that truly flies.',
-    hint: 'Flight is rare on its own: gliders come first, among small, light animals in forests. Or design a winged animal yourself and see whether it lasts.',
+    hint: 'Flight is rare on its own: gliders come first, among small, light animals in forests.',
     check: (v) => {
       const sp = best(living(v), (s) => s.fly);
       const fly = sp?.fly ?? 0;
@@ -107,7 +107,7 @@ export const GOALS: Goal[] = [
   {
     id: 'crowd', title: 'A crowded world',
     brief: `Have ${CROWD} kinds of animal alive at the same time.`,
-    hint: 'A world left alone holds about forty. Variety comes from variety of places: islands, mountains, different climates. Animals you design and release count too.',
+    hint: 'A world left alone holds about forty. Variety comes from variety of places: islands, mountains, different climates.',
     check: (v) => {
       const n = v.stats.livingSpecies;
       return { progress: clamp01(n / CROWD), done: n >= CROWD, note: `${n} kinds alive now` };

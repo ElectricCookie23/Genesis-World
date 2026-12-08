@@ -109,7 +109,7 @@ export function citizenLife(sim: Simulation, town: number, index: number): Citiz
   const flood = recent('flood', 30), burnt = recent('burnt', 40), ash = recent('ash', 40), shaken = recent('shaken', 30);
   if (flood) thoughts.push({ text: 'Bread is dear since the flood. The low fields are still under silt.', eventId: ev[flood.eventId] ? flood.eventId : undefined });
   if (burnt) thoughts.push({ text: 'They still have not rebuilt the street that burned. I walk round it without thinking now.', eventId: ev[burnt.eventId] ? burnt.eventId : undefined });
-  if (ash) thoughts.push({ text: 'You can still find the grey layer if you dig a post hole. Everything grows well in it, at least.', eventId: ev[ash.eventId] ? ash.eventId : undefined });
+  if (ash) thoughts.push({ text: 'I sleep by the door since the ground shook. So does everyone. Nobody mentions it.', eventId: ev[ash.eventId] ? ash.eventId : undefined });
   if (shaken) thoughts.push({ text: 'I sleep by the door since the ground shook.', eventId: ev[shaken.eventId] ? shaken.eventId : undefined });
   if (n) {
     const ruler = h.people[n.ruler];
@@ -528,7 +528,7 @@ export function battle(sim: Simulation, eventId: number): Battle | null {
   const phases = [
     `${attacker.name} comes on with ${attacker.men.toLocaleString('en-US')}, in ${attacker.formation}, carrying ${attacker.arms}.`,
     defender.name === defender.town ? `The people of ${defender.town} stand at their own walls with ${defender.men.toLocaleString('en-US')}, in ${defender.formation}, with ${defender.arms}.` : `${defender.name} stands before ${defender.town} with ${defender.men.toLocaleString('en-US')}, in ${defender.formation}, with ${defender.arms}.`,
-    odds > 3 && !taken ? `The defenders do not come out to be counted. They hold the walls and the stores.` : odds < 0.34 && taken ? `The defenders are many more, and easy in their numbers. The attack comes at night, at the one gate nobody thought to watch.` : `The lines meet. For a long while nothing gives.`,
+    odds > 3 && !taken ? 'The defenders stay behind their walls, where they cannot be counted.' : odds < 0.34 && taken ? `The defenders are many more, and easy in their numbers. The attack comes at night, at the one gate nobody thought to watch.` : `The lines meet. For a long while nothing gives.`,
     taken ? (odds < 0.34 ? `By morning it is inside the walls, and numbers no longer count.` : `Then the defenders' ${flank} is turned. Those who can, run for the gate; it is shut too late.`)
       : odds > 3 ? `A town cannot be eaten in a day, and a host cannot be fed for a season. It goes home with what it could carry.` : `The attack breaks on the ${flank}, and what is left of it goes back the way it came.`,
     taken ? `${defender.town} has a new flag over it by evening.` : `${defender.town} still stands.`,

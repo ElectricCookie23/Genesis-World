@@ -29,7 +29,7 @@ function notice(a: Simulation, b: Simulation): void {
   if (noted[LIGHTS] === undefined && mine.maxTech >= 0.5 && theirs.living > 0 && theirs.maxTech >= 0.6) {
     noted[LIGHTS] = a.emit({
       type: LIGHTS, title: `Lights on the neighbouring world`,
-      description: `Someone turns a lens on the bright wanderer in the evening sky and sees, on its dark side, points of light that are not fire and do not move. They are in rows. The world next to this one is lived on.`,
+      description: 'Someone points a lens at the bright wanderer in the evening sky. On its dark side there are lights. They do not flicker, they do not move, and they are in rows.',
       importance: 3, data: { seed: b.seed },
     }).id;
   }
@@ -47,7 +47,7 @@ export function exchange(a: Simulation, b: Simulation): void {
     for (const [self, other] of [[a, b], [b, a]] as const) {
       self.linkNoted[VOICE] = self.emit({
         type: VOICE, title: 'First contact',
-        description: `A signal that repeats, from the neighbouring world, and it is not noise: it counts. An answer is sent the same night. It takes minutes to cross. For the first time, two peoples who share nothing but a star are talking.`,
+        description: 'A signal from the neighbouring world repeats, and it counts. One, two, three. The answer goes out the same night and takes minutes to get there. Nobody on either side has slept.',
         causes: [self.linkNoted[LIGHTS] ?? -1, self.milestones.get('space-age') ?? -1].filter((x) => x >= 0), importance: 3, data: { seed: other.seed },
       }).id;
     }
@@ -58,15 +58,15 @@ export function exchange(a: Simulation, b: Simulation): void {
     const sent = self.emit({
       type: VISIT, title: 'A machine is sent to the neighbouring world',
       description: other.civ.living > 0
-        ? `It crosses in a season and lands outside one of their cities. Pictures come back of faces at the fence.`
-        : `It crosses in a season and lands on a world with no one on it. Pictures come back of ${other.stage === 'barren' ? 'bare rock and empty sea' : other.stage === 'animals' ? 'things that move, and watch it' : 'coloured water and nothing else'}.`,
+        ? 'It crosses in a season and lands outside one of their cities. The first picture home is of something very large looking into the lens.'
+        : `It crosses in a season and lands where nobody lives. Pictures come back of ${other.stage === 'barren' ? 'bare rock and empty sea' : other.stage === 'animals' ? 'things that move, and watch it' : 'coloured water and nothing else'}.`,
       causes: [self.linkNoted[VOICE] ?? -1, self.milestones.get('space-age') ?? -1].filter((x) => x >= 0), importance: 2, data: { seed: other.seed },
     });
     self.linkNoted[VISIT] = sent.id;
     if (other.linkNoted['visited'] === undefined) {
       other.linkNoted['visited'] = other.emit({
         type: 'neighbour-visitor', title: 'Something lands from the neighbouring world',
-        description: other.civ.living > 0 ? 'A thing of metal comes down on a pillar of fire. It was made, and not here.' : 'A thing of metal comes down on a pillar of fire. Nothing here knows what it is.',
+        description: other.civ.living > 0 ? 'A thing of metal comes down on a pillar of fire and stands there, ticking. It was made, and it was not made here.' : 'A thing of metal comes down on a pillar of fire. Something sniffs it, and goes away.',
         causes: [other.linkNoted[VOICE] ?? -1].filter((x) => x >= 0), importance: other.civ.living > 0 ? 3 : 1, data: { seed: self.seed },
       }).id;
     }

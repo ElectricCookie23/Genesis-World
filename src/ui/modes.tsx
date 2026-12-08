@@ -4,11 +4,12 @@
 // events coming in as cards down the side of the screen (no black bars, nothing across the middle), and, after an
 // experiment, a card that says what was done, what to expect, and what has changed since, in figures and in graphs.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { actions, togglePanel, update, useStore, type Mode, type Reading, type Trial } from './store';
+import type { SimEvent } from '../sim/events';
+import { actions, readingOf, togglePanel, update, useStore, type Mode, type Reading, type Trial } from './store';
 import { TOOL_GROUPS } from './panels';
 import { bigNumber, formatYear, eventYear } from './format';
 import { years } from './words';
-import { FIGURE_HELP, SCIENCE, eventScience } from './learn';
+import { FIGURE_HELP, NATURAL, SCIENCE, eventScience } from './learn';
 import { Gloss } from './glossary';
 import { Icon, type IconName } from './icons';
 import { ColourKey } from './system';
@@ -19,9 +20,9 @@ import css from './ui.module.css';
 export const GAME_NAME = 'Exo Planet Simulator';
 
 export const MODES: { id: Exclude<Mode, ''>; name: string; mark: IconName; short: string; long: string }[] = [
-  { id: 'play', name: 'Game', mark: 'mission', short: 'a mission in nine chapters', long: 'Lead a science mission from the first spark of life to a people that leaves for the stars. Earn Insight by studying the world, spend it on nudges, face crises, and win up to three stars a chapter.' },
-  { id: 'experiment', name: 'Experiment', mark: 'experiments', short: 'change it, see what follows', long: 'Make the star flare, warm the air, wake a volcano or break the moon. After each change a card shows what to expect and how the world is answering, in figures and graphs.' },
-  { id: 'watch', name: 'Hands-off', mark: 'watch', short: 'watch it unfold', long: 'Nothing is touched. Time runs fast, the camera goes to whatever happens, and great events come in down the side.' },
+  { id: 'play', name: 'Game', mark: 'mission', short: 'a mission in nine chapters', long: 'Nine chapters, from the first living cell to a people that leaves for the stars. Find things out to earn Insight, spend it on giving the world a push, and try not to lose everyone in between.' },
+  { id: 'experiment', name: 'Experiment', mark: 'experiments', short: 'poke it and see', long: 'Make the star flare, warm the air, wake a volcano or break the moon. You say what will happen. Then it happens, and a card shows how you did and why.' },
+  { id: 'watch', name: 'Hands-off', mark: 'watch', short: 'sit back', long: 'Nothing is touched. Time runs fast, the camera goes wherever the trouble is, and the great events come in down the side.' },
 ];
 
 /** Asked at every start: which way to play. */
@@ -44,11 +45,11 @@ export function ModeChooser() {
         <div class={css.titleMain}>
           <div class={css.titleKick} aria-hidden="true"><span /></div>
           <h1 class={css.titleName}>{GAME_NAME.split(' ').map((w, i) => <span key={i} style={{ animationDelay: `${0.15 + i * 0.12}s` }}>{w}</span>)}</h1>
-          <p class={css.titleLead}>{'An alien planet whose rock, weather and life change by themselves, by the same laws as on Earth. Every species, war and invention has a cause you can trace.'}</p>
+          <p class={css.titleLead}>{'There is an alien planet here, and it is already going. Its rock, weather and life run on the same laws as Earth\'s. Every species, war and invention on it has a cause you can trace.'}</p>
           <div class={css.titleKey}><ColourKey seed={s.seed} /></div>
         </div>
         <div class={css.titleModes}>
-          <h2 id="mode-q" class={css.titleAsk}>How do you want to explore this world?</h2>
+          <h2 id="mode-q" class={css.titleAsk}>What do you want to do to this planet?</h2>
           <div class={css.titleRow}>
             {MODES.map((m, i) => (
               <button key={m.id} class={`${css.titleMode} ${m.id === last ? css.titleModeLast : ''}`} onClick={() => actions.setMode(m.id)} ref={m.id === last ? focusOnce : undefined} style={{ animationDelay: `${0.5 + i * 0.1}s` }}>
@@ -62,7 +63,7 @@ export function ModeChooser() {
             ))}
           </div>
           <div class={css.modeAlso}>
-            <button class={css.link} onClick={() => { actions.setMode('watch'); togglePanel('ages'); }}>or begin in an age already alive</button>
+            <button class={css.link} onClick={() => { actions.setMode('watch'); togglePanel('ages'); }}>or drop in on an age already alive</button>
             <span class={css.sub}>You can change mode at any time from the button at the top left.</span>
           </div>
         </div>
@@ -99,6 +100,31 @@ export function ModeSwitch() {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Whether the visitor can still be asked what will follow from this: something the world did by itself, not yet answered. */
+const asks = (e: SimEvent | undefined, trials: Trial[]): boolean => !!e && !!NATURAL[e.type] && e.data?.byHand !== 1 && !trials.some((t) => t.eventId === e.id || t.eventId < 0);
+
+/** "What happens next?": the question asked before an experiment, asked about something the world has just done. The
+ *  answer is kept as an experiment is, so the same card shows how it turned out. The lesson waits until it is answered. */
+function NextQuestion({ eventId }: { eventId: number }) {
+  const s = useStore();
+  const e = s.events[eventId]!;
+  if (!asks(e, s.trials) || !s.stats) return null;
+  const tool = NATURAL[e.type]!, figure = FIGURES.find((x) => x.key === SCIENCE[tool]!.predict)!;
+  const say = (predicted: -1 | 0 | 1) => {
+    const before = readingOf(s.stats!);
+    update({ trials: [{ key: performance.now(), tool, name: e.title, group: toolInfo(tool).group, year: before.year, eventId, before, samples: [], predicted, natural: true }, ...s.trials].slice(0, 4) });
+  };
+  return (
+    <div class={`${css.learn} ${css.feedLearn}`}>
+      <span class={css.learnKick}>What happens next?</span>
+      {figure.label} will…
+      <div class={css.predictChoices}>
+        {([[1, '▲ rise'], [0, '– stay'], [-1, '▼ fall']] as const).map(([d, t]) => <button key={d} onClick={() => say(d)}>{t}</button>)}
+      </div>
     </div>
   );
 }
@@ -142,7 +168,8 @@ export function EventFeed() {
           <div class={css.feedKick}>{f.kind === 'age' ? 'A new age' : (s.events[f.eventId]?.type ?? '').startsWith('climate-') ? 'Climate' : 'Great event'} · {eventYear(f.year, s.stats?.historyBegan).toLowerCase()}</div>
           <b>{f.title}</b>
           {f.text && <p><Gloss text={f.text} /></p>}
-          {(() => { const e = s.events[f.eventId]; const sci = e ? eventScience(e.type, e.data?.key) : undefined; return sci && i === 0 ? <div class={`${css.learn} ${css.feedLearn}`}><span class={css.learnKick}>Why it matters</span>{sci}</div> : null; })()}
+          {i === 0 && s.events[f.eventId] && <NextQuestion eventId={f.eventId} />}
+          {(() => { const e = s.events[f.eventId]; const sci = e ? eventScience(e.type, e.data?.key) : undefined; return sci && i === 0 && !asks(e, s.trials) ? <div class={`${css.learn} ${css.feedLearn}`}><span class={css.learnKick}>Why it matters</span>{sci}</div> : null; })()}
           <div class={css.feedActions}>
             {f.eventId >= 0 && <button class={css.link} onClick={() => update({ whyEvent: f.eventId })}>why it happened</button>}
             {f.eventId >= 0 && s.events[f.eventId] && s.events[f.eventId]!.cellId >= 0 && <button class={css.link} onClick={() => actions.flyToCell(s.events[f.eventId]!.cellId)}>go there</button>}
@@ -232,8 +259,8 @@ function Verdict({ t }: { t: Trial }) {
       <span class={css.learnKick}>Predict · OBSERVE</span>
       {said !== undefined ? <>You predicted {f.label.toLowerCase()} would <b>{word(said)}</b>. </> : <>No prediction made. </>}
       So far it has {seen === 0 ? <b>stayed about the same</b> : <b>{seen > 0 ? 'risen' : 'fallen'} ({f.diff(d)})</b>}.
-      {said !== undefined && !early && <> {said === seen ? <b class={css.toneUp}> Your prediction holds so far.</b> : <b class={css.toneDown}> Not what you predicted: read the science below.</b>}</>}
-      {early && <span class={css.sub}> Give it time: effects can take thousands of years.</span>}
+      {said !== undefined && !early && <> {said === seen ? <b class={css.toneUp}> That is what you said.</b> : <b class={css.toneDown}> That is not what you said. Good: the reason is below.</b>}</>}
+      {early && <span class={css.sub}> Give it time. Planets can take thousands of years to react.</span>}
     </div>
   );
 }
@@ -269,7 +296,7 @@ export function TrialCard() {
           world read "35,296,193.75 YEARS AGO" forty million years on) */}
       <div class={css.trialHead}>
         <i aria-hidden="true"><Icon name="experiments" /></i>
-        <div><div class={css.feedKick}>Your experiment · {since < 1 ? 'JUST NOW' : `${(since >= 1e5 ? `${bigNumber(since)} years` : years(Math.round(since))).toUpperCase()} AGO`}</div><b>{info.name}</b></div>
+        <div><div class={css.feedKick}>{t.natural ? 'Your prediction' : 'Your experiment'} · {since < 1 ? 'JUST NOW' : `${(since >= 1e5 ? `${bigNumber(since)} years` : years(Math.round(since))).toUpperCase()} AGO`}</div><b>{t.natural ? t.name : info.name}</b></div>
         <button class={css.close} aria-label={open ? 'Fold' : 'Unfold'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '–' : '+'}</button>
         <button class={css.close} aria-label="Close" onClick={() => update({ trials: [] })}>✕</button>
       </div>
@@ -277,10 +304,10 @@ export function TrialCard() {
         <div class={css.trialBody}>
           {trials.length > 1 && (
             <div class={css.chronicleFilter} role="tablist" aria-label="Your experiments">
-              {trials.map((x, i) => <button role="tab" key={x.key} aria-selected={i === pick} class={i === pick ? css.active : ''} onClick={() => setPick(i)}>{toolInfo(x.tool).name}</button>)}
+              {trials.map((x, i) => <button role="tab" key={x.key} aria-selected={i === pick} class={i === pick ? css.active : ''} onClick={() => setPick(i)}>{x.name}</button>)}
             </div>
           )}
-          {info.what && <p class={css.trialExpect}><b>What you did.</b> {info.what}</p>}
+          {info.what && !t.natural && <p class={css.trialExpect}><b>What you did.</b> {info.what}</p>}
           {sc && <Verdict t={t} key={t.key} />}
           {sc && <div class={css.learn}><span class={css.learnKick}>The science</span>{sc.why}</div>}
           <table class={css.trialTable}>
@@ -309,7 +336,7 @@ export function TrialCard() {
           ))}
           {sc && <div class={css.learn}><span class={css.learnKick}>On earth</span>{sc.earth}</div>}
           <div class={css.sub} style={{ margin: '8px 0 2px' }}>What has followed from it</div>
-          {followed.length === 0 && <p class={css.sub}>Nothing on record yet. Effects can take thousands of years: let time run.</p>}
+          {followed.length === 0 && <p class={css.sub}>Nothing on record yet. Planets can take thousands of years to react, so let time run.</p>}
           {followed.map((i) => (
             <button key={i} class={css.entry} onClick={() => update({ whyEvent: i })}>
               <span class={css.when}>{formatYear(ev[i]!.simYear)}</span> {ev[i]!.title}

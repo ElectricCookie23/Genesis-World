@@ -32,15 +32,15 @@ export interface Chapter {
 const CROWD = 30;
 
 export const CHAPTERS: Chapter[] = [
-  { id: 'spark', title: 'The first spark', brief: 'This world has water, warmth from its star and the chemistry of rock and sea. On Earth, life began within a few hundred million years of the oceans forming, probably at hot vents on the sea floor.', objective: 'Life appears in the sea.', helps: 'Wait and watch, or spend Insight on Stir the vent chemistry (Ecosystems tab) to start it at once.', unlocks: ['Ecological'] },
-  { id: 'breath', title: 'A breath of oxygen', brief: 'Some microbes learn to make food from sunlight, and give off oxygen as waste. On Earth this filled the air over hundreds of millions of years: the Great Oxidation Event, 2.4 billion years ago.', objective: 'Algae fill the seas, or oxygen reaches 5% of the air.', helps: 'Speed up time. Warmer, wetter worlds grow algae faster.', unlocks: ['Environmental'] },
-  { id: 'green', title: 'Green land', brief: 'With oxygen comes an ozone layer that blocks harsh ultraviolet light, and plants can live on dry land. Their roots break rock into soil.', objective: 'The ozone layer forms, then a tenth of the land is green.', helps: 'Run time fast while the sea\'s algae fill the air with oxygen. Once the ozone layer is up, spread plants with the vent chemistry, or make land bloom; avoid freezing the world.', unlocks: ['Geological'] },
-  { id: 'ashore', title: 'Out of the water', brief: 'Animals follow the plants ashore. On Earth, fish with sturdy fins crawled onto land about 375 million years ago, and every land animal descends from them.', objective: 'An animal spends most of its life on land.', helps: 'Lower the sea to give shallow-water animals more shore; plants on land feed the first land animals.', unlocks: [] },
-  { id: 'crowd', title: 'A crowded world', brief: 'Species split when populations are cut off from one another by seas, mountains or climate. Many separate habitats make many species.', objective: `${CROWD} kinds of animal alive at once.`, helps: 'Raise mountains or sink land to split habitats. Disasters set evolution back, but survivors fill the gaps.', unlocks: ['Astronomical'] },
-  { id: 'fires', title: 'Minds and fire', brief: 'Large brains cost a lot of energy and pay off for social animals that must remember, plan and cooperate. One such species learns to keep a fire and stay in one place.', objective: 'A thinking species founds its first settlement.', helps: 'Keep the world stable: crises wipe out the large, slow-breeding animals that minds evolve in.', unlocks: [] },
-  { id: 'city', title: 'A city', brief: 'Farming makes more food than gathering, so some can stop farming and become builders, traders and record-keepers. Villages become towns, and towns become cities.', objective: 'One settlement grows into a city.', helps: 'Good harvests help: Make it bloom near the settlements. Droughts and plagues hold them back.', unlocks: ['Cosmic'] },
-  { id: 'nations', title: 'A world of nations', brief: 'Towns join into countries, with borders, rulers, trade and war. Ideas and inventions travel along trade routes.', objective: '10 nations at once.', helps: 'Time and room: a people spread over many coasts and valleys forms many countries.', unlocks: [] },
-  { id: 'stars', title: 'Leave home', brief: 'Reaching orbit takes about 9.4 km/s of speed, and a long chain of knowledge: metal, engines, electricity, computing. Some peoples get there; some lose what they knew.', objective: 'A people leaves the planet for the stars.', helps: 'Peace and trade spread knowledge; wars and plagues destroy it. Watch the climate tracker in the industrial age.', unlocks: [] },
+  { id: 'spark', title: 'The first spark', brief: 'Water, warmth, rock, and nobody home. On Earth it took a few hundred million years for chemistry to start copying itself, probably at hot vents on the sea floor. Nobody has ever seen it happen. You might.', objective: 'Life appears in the sea.', helps: 'Wait for it, or spend Insight on Stir the vent chemistry (Ecosystems tab) and start it yourself.', unlocks: ['Ecological'] },
+  { id: 'breath', title: 'A breath of oxygen', brief: 'Some microbes learn to eat sunlight, and throw the oxygen away. It is a corrosive gas and it kills a great many of their neighbours. It is also why you can run.', objective: 'Algae fill the seas, or oxygen reaches 5% of the air.', helps: 'Speed time up. Algae like it warm and wet.', unlocks: ['Environmental'] },
+  { id: 'green', title: 'Green land', brief: 'Once there is oxygen there is ozone, and ozone stops the light that burns leaves. Only then is the land worth having. The first plants to try it are about as tall as a thumbnail.', objective: 'The ozone layer forms, then a tenth of the land is green.', helps: 'Run time fast while the algae fill the air. When the ozone layer is up, stir the vent chemistry or make land bloom. Try not to freeze anything.', unlocks: ['Geological'] },
+  { id: 'ashore', title: 'Out of the water', brief: 'There is food on the shore, and nothing there that bites. Sooner or later something with strong fins takes an interest. On Earth it was about 375 million years ago, and everything with a backbone on land is its descendant.', objective: 'An animal spends most of its life on land.', helps: 'Lower the sea: more shallows, more shore, more animals caught out by the tide. And they need plants ashore to eat.', unlocks: [] },
+  { id: 'crowd', title: 'A crowded world', brief: 'Put a sea or a mountain range through the middle of a species and come back later: there will be two. Split places make many kinds.', objective: `${CROWD} kinds of animal alive at once.`, helps: 'Raise mountains or sink land, to cut habitats apart. A disaster sets you back, then often leaves you with more kinds than before.', unlocks: ['Astronomical'] },
+  { id: 'fires', title: 'Minds and fire', brief: 'A big brain eats a fifth of everything its owner does, so most animals are better off without one. It pays for those who have each other to keep track of. One of them is about to look at a fire and not run.', objective: 'A thinking species founds its first settlement.', helps: 'Keep things calm. Minds grow in large, slow-breeding animals, and those are the first to go in any crisis.', unlocks: [] },
+  { id: 'city', title: 'A city', brief: 'A field feeds more mouths than a forest, so some people can stop digging and do something else. They build, trade, count and argue. Put enough of them behind one wall and you have a city.', objective: 'One settlement grows into a city.', helps: 'Make it bloom near the settlements. A bad harvest can end a town faster than a war.', unlocks: ['Cosmic'] },
+  { id: 'nations', title: 'A world of nations', brief: 'Towns join up, draw a line round themselves, and discover that there is somebody on the other side of it. Trade begins. So does everything else.', objective: '10 nations at once.', helps: 'Time and room. Many coasts and many valleys make many countries.', unlocks: [] },
+  { id: 'stars', title: 'Leave home', brief: 'To stay in orbit you have to go sideways at nearly 8 kilometres a second. Getting there takes metal, engines, electricity and arithmetic, each worked out by someone who never saw the rocket. Some peoples manage it. Some forget how halfway.', objective: 'A people leaves the planet for the stars.', helps: 'Peace and trade spread what people know; war and plague lose it. Once they burn coal, watch the climate tracker.', unlocks: [] },
 ];
 
 /** What each nudge costs, in Insight. The small, local changes are cheap; the ones that change the whole world are dear. */
@@ -82,68 +82,68 @@ const CAUSES = (says: string): CrisisOption => LOOK('why', 'Trace its causes', 1
 
 /** The crises, by the event type that starts them. */
 export const CRISES: Record<string, Omit<Crisis, 'key' | 'eventId'>> = {
-  'ice-age': { title: 'The ice is spreading', text: 'An ice age has begun. Ice sheets push toward the equator, the seas fall, and cold-blooded animals lose their range.', options: [
-    { label: 'Warm the air', tool: 'heat', cost: 30, gain: 0, says: 'Nine degrees at once: the ice retreats fast, and the seas rise behind it. Sudden change is hard on life too.' },
-    { label: 'Release carbon', tool: 'carbon', cost: 30, gain: 0, says: 'A slower greenhouse warming over the following centuries, as volcanoes do over millions of years.' },
-    OBSERVE(8, 'Ice ages end by themselves: orbital cycles bring stronger summers, and volcanic carbon builds up. Life moves toward the equator and waits.'),
+  'ice-age': { title: 'The ice is spreading', text: 'Ice is moving toward the equator and the seas are dropping. Anything that needs warmth is running out of places to find it.', options: [
+    { label: 'Warm the air', tool: 'heat', cost: 30, gain: 0, says: 'Nine degrees at once. The ice will go, and the sea will come up behind it. Life will not enjoy that either.' },
+    { label: 'Release carbon', tool: 'carbon', cost: 30, gain: 0, says: 'Slow warming over the next few centuries. Volcanoes use the same method, and take millions of years about it.' },
+    OBSERVE(8, 'Ice ages end by themselves, when the orbit swings back to warm summers. Life waits at the equator. It has done this before.'),
   ] },
-  snowball: { title: 'Snowball world', text: 'Ice has spread almost to the equator. White ice reflects sunlight, which cools the world further: a runaway feedback.', options: [
-    { label: 'Release carbon', tool: 'carbon', cost: 30, gain: 0, says: 'Greenhouse gas traps heat under the ice-white sky until the edges begin to melt.' },
-    OBSERVE(10, 'On Earth, snowball episodes ended after millions of years, when volcanic CO₂ built up in the air because frozen rock could not absorb it.'),
+  snowball: { title: 'Snowball world', text: 'The ice has come too far. White ice throws back the sunlight that might have melted it, so the cold is now feeding itself.', options: [
+    { label: 'Release carbon', tool: 'carbon', cost: 30, gain: 0, says: 'Carbon dioxide holds heat in under the white sky until the edges start to drip.' },
+    OBSERVE(10, 'Earth got out of this too. Frozen rock cannot soak up carbon dioxide, so volcanoes slowly filled the air with it until the ice gave way. It took millions of years.'),
   ] },
-  'impact-winter': { title: 'The sky goes dark', text: 'Dust and soot from the impact block the sunlight. Plants stop growing, and the animals that eat them start to starve.', options: [
-    { label: 'Make a refuge bloom', tool: 'bloom', cost: 15, gain: 0, says: 'Kind rains on one region: a refuge where some plant-eaters can hold on.' },
-    OBSERVE(8, 'The dust falls out within a few years. Small animals that eat seeds, or live in burrows or water, come through best, as they did on Earth 66 million years ago.'),
+  'impact-winter': { title: 'The sky goes dark', text: 'The rock was the quick part. Dust and soot have shut out the sun, the plants have stopped growing, and whatever eats them has a few weeks.', options: [
+    { label: 'Make a refuge bloom', tool: 'bloom', cost: 15, gain: 0, says: 'Kind rains on one region. Some plant-eaters may hold on there.' },
+    OBSERVE(8, 'The dust will fall out within a few years. On Earth, 66 million years ago, the small animals came through: the ones that could hide underground and live on seeds.'),
   ] },
-  'volcanic-winter': { title: 'A volcanic winter', text: 'Sulphur from the eruption hangs in the high air and reflects sunlight back to space. Harvests and grazing fail for a year or two.', options: [
-    { label: 'Make a refuge bloom', tool: 'bloom', cost: 15, gain: 0, says: 'One region stays green through the cold years.' },
-    OBSERVE(8, 'Sulphur droplets fall out in one to three years, and the warmth returns: after Tambora in 1815, the "year without a summer" lasted one year.'),
+  'volcanic-winter': { title: 'A volcanic winter', text: 'Sulphur from the eruption is hanging in the high air and turning the sunlight away. The next harvests will fail.', options: [
+    { label: 'Make a refuge bloom', tool: 'bloom', cost: 15, gain: 0, says: 'One region stays green through the dark years.' },
+    OBSERVE(8, 'It falls out in one to three years. After Tambora, in 1815, there was one year without a summer. Then there was a summer.'),
   ] },
-  'mass-extinction': { title: 'A mass extinction', text: 'Species are dying out faster than new ones appear. Whole branches of the tree of life are ending.', options: [
-    { label: 'Shelter a region', tool: 'shield', cost: 40, gain: 0, says: 'One region is kept free of disasters: a refuge from which life can spread again.' },
-    { label: 'Make it bloom', tool: 'bloom', cost: 15, gain: 0, says: 'More food in one region keeps more animals alive there.' },
-    OBSERVE(10, 'Every mass extinction on Earth was followed by an adaptive radiation: survivors evolved into many new species to fill the empty roles. Mammals did after the dinosaurs.'),
+  'mass-extinction': { title: 'A mass extinction', text: 'Species are dying out faster than new ones can appear. Whole branches of the tree are ending, and they do not grow back.', options: [
+    { label: 'Shelter a region', tool: 'shield', cost: 40, gain: 0, says: 'One region is kept free of disasters. Life can spread again from there.' },
+    { label: 'Make it bloom', tool: 'bloom', cost: 15, gain: 0, says: 'More food in one place keeps more animals alive in it.' },
+    OBSERVE(10, 'After every mass extinction on Earth the survivors spread into the empty places and became new kinds. It took millions of years. You are here because of the last one.'),
   ] },
-  warming: { title: 'The air is warming', text: 'Industry is pouring carbon into the air. Heatwaves, droughts and floods are becoming more frequent: watch the climate tracker.', options: [
-    { label: 'Draw carbon out', tool: 'scrub', cost: 35, gain: 0, says: 'Most of the extra carbon removed: the warming slows and turns back, over decades.' },
-    { label: 'Veil the sky', tool: 'veil', cost: 20, gain: 0, says: 'Cheap and fast, but it only masks the warming for forty years. The carbon is still there.' },
-    OBSERVE(8, 'On Earth this is happening now: about 1.2 °C of warming since 1850. Watch how the bad years a century grow with each degree.'),
+  warming: { title: 'The air is warming', text: 'Industry is putting carbon into the air faster than rock and sea can take it out. The heatwaves and floods are its doing. Watch the climate tracker.', options: [
+    { label: 'Draw carbon out', tool: 'scrub', cost: 35, gain: 0, says: 'Take most of the extra carbon back out. The warming slows, and over some decades it turns round.' },
+    { label: 'Veil the sky', tool: 'veil', cost: 20, gain: 0, says: 'Quick and cheap, and it treats the fever only. For forty years less sunlight gets in. The carbon stays, and so does the bill.' },
+    OBSERVE(8, 'This one is happening on Earth now: more than 1.2 °C since the late 1800s. See how many more bad years each degree brings.'),
   ] },
-  plague: { title: 'A plague', text: 'A disease is spreading along the trade routes and through the crowded towns.', options: [
-    { label: 'Shelter a region', tool: 'shield', cost: 40, gain: 0, says: 'One region is kept free of disasters for a long time.' },
-    LOOK('plagues', 'Follow it on the map', 10, 'The plague map shows each town it reached and the road it came by. Trade carries goods and sickness along the same routes.'),
-    OBSERVE(6, 'Diseases spread fastest where hosts are crowded and well connected. Survivors may carry resistance to the next outbreak.'),
+  plague: { title: 'A plague', text: 'A disease is travelling the trade roads, and the towns are full.', options: [
+    { label: 'Shelter a region', tool: 'shield', cost: 40, gain: 0, says: 'One region is kept safe from disasters for a long time.' },
+    LOOK('plagues', 'Follow it on the map', 10, 'The plague map shows each town it has reached and the road it came in by.'),
+    OBSERVE(6, 'In 1377 the port of Ragusa began to make ships wait thirty days before anyone could land. Later it was forty: quaranta giorni. That is where the word quarantine comes from.'),
   ] },
   // (the crises of history: no nudge undoes a war or a crash, so the choice is how closely to look at it)
-  'world-war': { title: 'A world war', text: 'Two great alliances have gone to war, and most of the world\'s countries are in it. Towns burn on every continent.', options: [
-    LOOK('greatwars', 'Open the war map', 10, 'Alliances turn a quarrel between two countries into a war between many: each ally is pulled in by a promise. On Earth, a murder in Sarajevo in 1914 became a war of thirty countries within weeks.'),
-    CAUSES('Every war has a chain of causes: rivalry, a broken treaty, an old grudge. The causes panel shows this one\'s.'),
-    OBSERVE(6, 'After a great war, countries often build something to keep the peace: on Earth, the League of Nations in 1920 and the United Nations in 1945.'),
+  'world-war': { title: 'A world war', text: "Two great alliances are at war, and most of the world's countries are in one or the other. Towns are burning on every continent.", options: [
+    LOOK('greatwars', 'Open the war map', 10, "An alliance is a promise to join somebody else's quarrel. In 1914 a murder in Sarajevo reached most of Europe that way in under six weeks."),
+    CAUSES("Every war has causes, and most are older than the people fighting it. Follow this one's back."),
+    OBSERVE(6, 'Afterwards, countries often build something to stop it happening again. On Earth: the League of Nations in 1920. Then, after the next one, the United Nations.'),
   ] },
-  revolution: { title: 'A revolution', text: 'A country has overthrown the way it was ruled. A new idea of government has taken the capital.', options: [
-    CAUSES('Revolutions come where how a country is ruled no longer fits how its people live: hunger, debt, and a new idea that promises better.'),
-    OBSERVE(6, 'On Earth the French Revolution of 1789 began with a debt crisis and bread prices. Its ideas spread to countries that never had a revolution of their own.'),
+  revolution: { title: 'A revolution', text: 'A country has thrown out the way it was ruled. The capital has a new idea, and no very clear plan.', options: [
+    CAUSES('Hunger and debt load it; a new idea sets it off. A government can survive any two of the three.'),
+    OBSERVE(6, "France, 1789: the state was bankrupt, and bread took most of a labourer's pay. The idea that came out of it went on to countries that had never missed a meal."),
   ] },
-  'knowledge-lost': { title: 'A dark age', text: 'A country has lost what it knew: crafts and learning that took centuries to gather are gone.', options: [
-    CAUSES('Knowledge is kept by people who use it and teach it. War, plague and the fall of trade break that chain.'),
-    OBSERVE(6, 'Around 1177 BCE the great kingdoms of the eastern Mediterranean fell within a few decades, and writing was forgotten in Greece for four hundred years.'),
+  'knowledge-lost': { title: 'A dark age', text: 'A country has forgotten what it knew. Crafts that took centuries to learn went with the last people who could do them.', options: [
+    CAUSES('A craft lasts as long as someone is teaching it. War, plague and broken trade stop the lessons.'),
+    OBSERVE(6, 'About 1200 BCE the palaces of the eastern Mediterranean burned, one after another. In Greece people stopped writing, and did not start again for some four hundred years.'),
   ] },
-  panic: { title: 'A market panic', text: 'The price of a good has collapsed, and traders who borrowed against it are ruined. Hard times are spreading along the trade routes.', options: [
-    LOOK('market', 'Open the markets', 10, 'Prices rise while everyone expects them to, then fall all at once when they stop. The market panel shows the prices before and after.'),
-    OBSERVE(6, 'In the Dutch tulip mania of 1637 a single bulb was briefly worth a house. The crash of 1929 began a depression that lasted ten years.'),
+  panic: { title: 'A market panic', text: 'Everyone was buying because the price was rising, and the price was rising because everyone was buying. It has stopped. Those who borrowed to join in are ruined.', options: [
+    LOOK('market', 'Open the markets', 10, 'The market panel has the prices, before and after. The shape of that curve has not changed in four centuries.'),
+    OBSERVE(6, 'Holland, 1637: one tulip bulb, priced like a house. New York, 1929: a panic in October, and ten lean years after it.'),
   ] },
-  'nation-collapse': { title: 'A country falls', text: 'A country has come apart. Its towns are left to fend for themselves, or are taken by its neighbours.', options: [
-    CAUSES('Countries fall when they lose the means to hold together: an army, a treasury, roads, and the trust of their towns.'),
-    LOOK('chronicle', 'Read the chronicle', 8, 'The chronicle records the country from its founding: its wars, its rulers and the years before the end.'),
+  'nation-collapse': { title: 'A country falls', text: 'A country has come apart. Its towns are on their own now, or belong to whoever gets there first.', options: [
+    CAUSES('A country is an army, a treasury, some roads and a belief that the others will keep their word. The last goes first.'),
+    LOOK('chronicle', 'Read the chronicle', 8, 'Read it from the founding: the wars, the rulers, and the years when it could still have gone another way.'),
   ] },
-  'nuclear-war': { title: 'The worst war', text: 'A war has been fought with weapons that burn whole cities. Smoke is rising into the high air.', options: [
-    CAUSES('Weapons this strong were built to be feared, not used. When they are used, the smoke can cool a world for years: a "nuclear winter".'),
-    OBSERVE(10, 'In 1983 scientists showed that the smoke of burning cities could block sunlight and cool the Earth by several degrees, ruining harvests. Watch the temperature.'),
+  'nuclear-war': { title: 'The worst war', text: 'Whole cities have been burned in an afternoon. The smoke is still going up.', options: [
+    CAUSES('These weapons were built to frighten, and somebody stopped being frightened. The smoke can dim the sun for years. That is the part that reaches everyone.'),
+    OBSERVE(10, 'In 1983 scientists worked out that soot from burning cities could chill the Earth and end its harvests. Their paper was read in Washington and Moscow. Watch the temperature.'),
   ] },
   // (no crisis for the star's flares: a red dwarf flares by nature every few hundred thousand years, and a card each
   // time would be a nag, not a choice)
-  supernova: { title: 'A star explodes nearby', text: 'Radiation from a supernova is stripping the ozone layer. Ultraviolet light reaches the ground and the shallow sea.', options: [
-    OBSERVE(10, 'A supernova about 2.6 million years ago may have raised radiation on Earth. Deep water and the night side protect life.'),
+  supernova: { title: 'A star explodes nearby', text: 'A star nearby has blown itself apart, and its radiation is taking the ozone layer to pieces. Anything in the open will burn in plain daylight.', options: [
+    OBSERVE(10, 'Something like it happened near Earth about 2.6 million years ago. Deep water is safe. So is being on the other side.'),
   ] },
 };
 
@@ -260,7 +260,7 @@ export function chapterProgress(ch: Chapter, stats: WorldStats, goals: Map<strin
     const done = c >= GREEN_LAND;
     const progress = done ? 1 : Math.min(0.99, 0.6 * ozone + 0.4 * Math.min(1, c / GREEN_LAND));
     const note = ozone < 1 && c < 0.01
-      ? `ozone layer ${Math.round(ozone * 100)}% formed: the land is still burned by ultraviolet light`
+      ? `ozone layer ${Math.round(ozone * 100)}% formed: daylight still burns bare leaves`
       : `${Math.round(c * 100)}% of the land is green`;
     return { progress, done, note };
   }
@@ -309,22 +309,22 @@ export function upgradeCampaign(c: CampaignRecord): CampaignRecord {
 
 export interface Instrument { id: string; name: string; cost: number; what: string; chapter: number }
 export const INSTRUMENTS: Instrument[] = [
-  { id: 'survey', name: 'Orbital survey', cost: 60, chapter: 1, what: 'A satellite that maps the whole world: half as much Insight again from everything the world does by itself.' },
-  { id: 'lab', name: 'Field laboratory', cost: 80, chapter: 2, what: 'Twice the Insight for tracing a cause and for research requests.' },
+  { id: 'survey', name: 'Orbital survey', cost: 60, chapter: 1, what: 'A satellite that maps the whole world. Half as much Insight again from everything that happens by itself.' },
+  { id: 'lab', name: 'Field laboratory', cost: 80, chapter: 2, what: 'Twice the Insight for tracing a cause, and for research requests.' },
   { id: 'kit', name: 'Crisis response kit', cost: 90, chapter: 3, what: 'Nudges made in answer to a crisis cost half.' },
   { id: 'probes', name: 'Efficient probes', cost: 120, chapter: 4, what: 'Every nudge costs a quarter less.' },
-  { id: 'forecast', name: 'Climate model', cost: 100, chapter: 5, what: 'A watched-through crisis earns twice as much, and its follow-up report pays a larger bonus.' },
-  { id: 'seedbank', name: 'Seed bank', cost: 160, chapter: 4, what: 'Spores and seeds kept in orbit. If every living thing dies, the world is seeded again once and the mission goes on.' },
-  { id: 'beacon', name: 'Early-warning network', cost: 140, chapter: 6, what: 'Crises are seen coming: each one pays 5 ◆ for the warning, and its nudges cost a fifth less.' },
+  { id: 'forecast', name: 'Climate model', cost: 100, chapter: 5, what: 'A crisis you sit through earns twice as much, and its follow-up report pays a bigger bonus.' },
+  { id: 'seedbank', name: 'Seed bank', cost: 160, chapter: 4, what: 'Spores and seeds, kept cold in orbit. If everything dies, the world is seeded again, once.' },
+  { id: 'beacon', name: 'Early-warning network', cost: 140, chapter: 6, what: 'You see crises coming. Each pays 5 ◆ for the warning, and its nudges cost a fifth less.' },
 ];
 
 // ---------------------------------------------------------------- papers: Insight written up for the score
 
 /** The title of the paper written in each chapter: what the mission was learning then. */
 export const PAPER_TITLES = [
-  'On the first life in a young sea', 'How algae changed the air', 'Ozone, ultraviolet light and the greening of the land',
-  'From fins to feet: the move onto land', 'Islands, mountains and the making of species', 'The first settlements',
-  'The growth of a city', 'How nations form and fall', 'A people leaves its world',
+  'On some unexpected chemistry in a young sea', 'How a waste gas filled the sky', 'Ozone, sunburn and the greening of the land',
+  'From fins to feet, with notes on the mud', 'One mountain range, two species: how to split a family', 'They have stopped moving about: the first settlements',
+  'Walls, drains and opinions: the growth of a city', 'Lines on a map, and who drew them', 'They have gone: last report from a world with a space age',
 ];
 /** A paper costs more each time; it is worth 60 points of score. */
 export const paperPrice = (c: { papers?: number[] }): number => 100 + 50 * (c.papers?.length ?? 0);
@@ -349,17 +349,17 @@ export const REQUESTS: Request[] = [
   { id: 'cause', title: 'Trace a cause', how: 'Click "why it happened" on any event card or chronicle line.', reward: 8, chapter: 0, check: (l) => !!l.whyType },
   { id: 'graphs', title: 'Read the graphs', how: 'Click the figures along the top, or Graphs on the right.', reward: 6, chapter: 0, check: (l) => l.panel === 'graphs' },
   { id: 'chronicle', title: 'Read the chronicle', how: 'Press C, or Chronicle on the right.', reward: 6, chapter: 0, check: (l) => l.panel === 'chronicle' },
-  { id: 'system', title: 'Survey the star system', how: 'More › Star system, or press S: the star, the planets and the moons.', reward: 8, chapter: 1, check: (l) => l.panel === 'system' },
-  { id: 'microscope', title: 'Look through the microscope', how: 'More › Microscope, or press N: the life too small to see.', reward: 8, chapter: 1, check: (l) => l.panel === 'microscope' },
+  { id: 'system', title: 'Survey the star system', how: 'More › Cross-section, or press X: what is under the ground, all the way down.', reward: 8, chapter: 1, check: (l) => l.panel === 'system' },
+  { id: 'microscope', title: 'Look through the microscope', how: 'More › Microscope, or press N: most of what lives here is too small to see.', reward: 8, chapter: 1, check: (l) => l.panel === 'microscope' },
   { id: 'predict', title: 'Make a prediction', how: 'In Experiments, choose a nudge and answer "what will happen" before placing it.', reward: 10, chapter: 1, check: (l) => l.predicted },
   { id: 'section', title: 'Cut the world open', how: 'More › Cross-section, or press X: the rock under the surface.', reward: 8, chapter: 2, check: (l) => l.panel === 'section' },
   { id: 'map', title: 'Unroll the map', how: 'More › Flat map, or press M.', reward: 6, chapter: 2, check: (l) => l.panel === 'map' },
-  { id: 'tree', title: 'Read the tree of life', how: 'Press T, or Tree on the right: how every species is related.', reward: 8, chapter: 3, check: (l) => l.panel === 'tree' },
+  { id: 'tree', title: 'Read the tree of life', how: 'Press T, or Tree on the right. Everyone here is related. See how closely.', reward: 8, chapter: 3, check: (l) => l.panel === 'tree' },
   { id: 'species', title: 'Study a species', how: 'Click a branch of the tree of life, or an animal on the planet.', reward: 10, chapter: 3, check: (l) => l.species },
   { id: 'creature', title: 'Follow an animal', how: 'Fly close to the ground and click an animal.', reward: 12, chapter: 4, check: (l) => l.creature },
-  { id: 'extinct', title: 'Investigate an extinction', how: 'Find an extinction in the chronicle and click it to see what killed the species.', reward: 12, chapter: 4, check: (l) => /extinct/.test(l.whyType) },
-  { id: 'ground', title: 'Go down to the ground', how: 'Ground on the right: walk, or see through an animal\'s eyes.', reward: 10, chapter: 5, check: (l) => l.panel === 'ground' },
-  { id: 'peoples', title: 'Meet the peoples', how: 'Peoples on the right: every settlement and what it knows.', reward: 10, chapter: 6, check: (l) => l.panel === 'peoples' && l.towns > 0 },
+  { id: 'extinct', title: 'Investigate an extinction', how: 'Find one in the chronicle and click it. Every death has a cause on file.', reward: 12, chapter: 4, check: (l) => /extinct/.test(l.whyType) },
+  { id: 'ground', title: 'Go down to the ground', how: "Ground on the right. Walk about, or borrow an animal's eyes.", reward: 10, chapter: 5, check: (l) => l.panel === 'ground' },
+  { id: 'peoples', title: 'Meet the peoples', how: 'Peoples on the right: who lives where, and what they have worked out.', reward: 10, chapter: 6, check: (l) => l.panel === 'peoples' && l.towns > 0 },
   { id: 'nations', title: 'Map the countries', how: 'More › Overlays › Nations, or open a country from the Peoples panel.', reward: 10, chapter: 7, check: (l) => l.overlay === 'nations' || l.panel === 'nation' },
 ];
 
@@ -377,19 +377,19 @@ export function topUpRequests(c: CampaignRecord): void {
 
 export interface Question { id: string; chapter: number; q: string; options: string[]; answer: number; why: string }
 export const QUESTIONS: Question[] = [
-  { id: 'q-life', chapter: 0, q: 'What does life need, above all, to begin?', options: ['Oxygen in the air', 'Liquid water and a source of energy', 'Land and sunlight'], answer: 1, why: 'Earth\'s first life lived in water, probably at hot vents, long before there was oxygen in the air or anything on land.' },
-  { id: 'q-oxygen', chapter: 1, q: 'Where did the oxygen in Earth\'s air come from?', options: ['Volcanoes', 'Microbes and algae making food from sunlight', 'Comets'], answer: 1, why: 'Photosynthesis splits water and releases oxygen. Cyanobacteria filled the air with it from about 2.4 billion years ago.' },
-  { id: 'q-ozone', chapter: 1, q: 'Why could plants only move onto land after oxygen built up?', options: ['Oxygen made an ozone layer that blocks harmful ultraviolet light', 'Plants breathe oxygen to grow', 'Oxygen made the land warmer'], answer: 0, why: 'Ozone (O₃) forms from oxygen high in the air and absorbs ultraviolet light that would damage cells on open land.' },
-  { id: 'q-ice', chapter: 2, q: 'Why does spreading ice make a world colder still?', options: ['Ice gives off cold', 'White ice reflects sunlight back to space', 'Ice stops volcanoes'], answer: 1, why: 'This is the ice-albedo feedback. Bright ice reflects far more sunlight than dark sea or land, so less heat is absorbed.' },
-  { id: 'q-soil', chapter: 2, q: 'What did the first land plants do to bare rock?', options: ['Broke it down into soil', 'Turned it into sand', 'Nothing'], answer: 0, why: 'Roots and the acids they release break rock into soil, which holds water and nutrients for later plants.' },
-  { id: 'q-ashore', chapter: 3, q: 'What did the first land animals on Earth evolve from?', options: ['Insects', 'Fish with sturdy, bony fins', 'Birds'], answer: 1, why: 'Lobe-finned fish such as Tiktaalik, about 375 million years ago, had fin bones like the bones of a limb.' },
-  { id: 'q-species', chapter: 4, q: 'What most often makes one species split into two?', options: ['Populations cut off from each other', 'A very hot year', 'Animals choosing to change'], answer: 0, why: 'Separated populations adapt and drift apart until they can no longer interbreed: this is allopatric speciation.' },
-  { id: 'q-extinct', chapter: 4, q: 'What usually follows a mass extinction?', options: ['Life never recovers', 'Survivors evolve into many new species', 'Only plants survive'], answer: 1, why: 'Empty niches are filled by survivors: an adaptive radiation. Mammals spread after the dinosaurs died out.' },
-  { id: 'q-brain', chapter: 5, q: 'Why are large brains rare in nature?', options: ['They use a lot of energy', 'They make animals slow', 'They need cold climates'], answer: 0, why: 'The human brain is 2% of body weight but uses about 20% of the body\'s energy. It pays off only for animals that gain from planning and cooperation.' },
-  { id: 'q-farm', chapter: 6, q: 'Why did farming let towns and cities grow?', options: ['It made more food per area than gathering', 'It was easier work', 'It needed no water'], answer: 0, why: 'A food surplus lets some people stop producing food and become builders, traders and record-keepers.' },
-  { id: 'q-trade', chapter: 7, q: 'How do inventions usually spread between countries?', options: ['Along trade routes and contacts', 'Each country invents everything itself', 'They do not spread'], answer: 0, why: 'Ideas travel with traders, travellers and books. Isolated peoples often fall behind connected ones.' },
-  { id: 'q-greenhouse', chapter: 8, q: 'How does carbon dioxide warm a planet?', options: ['It burns', 'It lets sunlight in but holds back the heat the ground gives off', 'It blocks sunlight'], answer: 1, why: 'CO₂ absorbs infrared radiation from the surface: the greenhouse effect. More CO₂, more heat held.' },
-  { id: 'q-orbit', chapter: 8, q: 'About how fast must a rocket go to stay in orbit around Earth?', options: ['About 300 m/s', 'About 7.8 km/s', 'About 300 km/s'], answer: 1, why: 'Low Earth orbit needs about 7.8 km/s sideways; with losses to air and gravity, reaching it takes about 9.4 km/s.' },
+  { id: 'q-life', chapter: 0, q: 'What does life need before anything else?', options: ['Oxygen in the air', 'Liquid water and a source of energy', 'Land and sunlight'], answer: 1, why: "Earth's first life lived in water, with no oxygen in the air and nothing at all on the land." },
+  { id: 'q-oxygen', chapter: 1, q: "Where did all the oxygen in Earth's air come from?", options: ['Volcanoes', 'Microbes and algae making food from sunlight', 'Comets'], answer: 1, why: 'They split water to get at the hydrogen, and throw the oxygen away. They have been at it for at least 2.4 billion years.' },
+  { id: 'q-ozone', chapter: 1, q: 'Why did plants have to wait for oxygen before they could live on land?', options: ['Oxygen made an ozone layer that blocks harmful ultraviolet light', 'Plants breathe oxygen to grow', 'Oxygen made the land warmer'], answer: 0, why: 'Ozone is made from oxygen, high in the air, and it soaks up the light that breaks living cells. No oxygen, no shade.' },
+  { id: 'q-ice', chapter: 2, q: 'Why does spreading ice make a world colder still?', options: ['Ice gives off cold', 'White ice reflects sunlight back to space', 'Ice stops volcanoes'], answer: 1, why: 'Fresh snow reflects up to 90% of the light that falls on it. Open sea reflects about 6%, and keeps the rest.' },
+  { id: 'q-soil', chapter: 2, q: 'What did the first land plants do to bare rock?', options: ['Broke it down into soil', 'Turned it into sand', 'Nothing'], answer: 0, why: 'Roots pry rock apart and their acids dissolve it. What is left, with some dead plants mixed in, is soil. Before plants there was none.' },
+  { id: 'q-ashore', chapter: 3, q: 'Which animals were the ancestors of everything with a backbone on land?', options: ['Insects', 'Fish with sturdy, bony fins', 'Birds'], answer: 1, why: 'Such as Tiktaalik, about 375 million years ago. Its fins had an upper arm, a forearm and a wrist. So do you.' },
+  { id: 'q-species', chapter: 4, q: 'What most often turns one species into two?', options: ['Populations cut off from each other', 'A very hot year', 'Animals choosing to change'], answer: 0, why: 'Cut off from each other, they drift apart. After long enough, they meet again and can no longer have young together.' },
+  { id: 'q-extinct', chapter: 4, q: 'What usually follows a mass extinction?', options: ['Life never recovers', 'Survivors evolve into many new species', 'Only plants survive'], answer: 1, why: "Empty places get filled. Within 20 million years of the dinosaurs' end there were bats, whales and the first horses, all from small furry survivors." },
+  { id: 'q-brain', chapter: 5, q: 'Why are big brains rare?', options: ['They use a lot of energy', 'They make animals slow', 'They need cold climates'], answer: 0, why: 'Yours is about 2% of your weight and takes about 20% of your food, even while you sleep.' },
+  { id: 'q-farm', chapter: 6, q: 'Why did farming lead to towns?', options: ['It got more food from the same ground', 'It was easier work', 'It needed no water'], answer: 0, why: 'If nine can feed ten, the tenth is free to make pots, keep accounts, or start a government. It was harder work, and they ate worse.' },
+  { id: 'q-trade', chapter: 7, q: 'How do inventions usually spread between countries?', options: ['Along trade routes and contacts', 'Each country invents everything itself', 'They do not spread'], answer: 0, why: 'Printing, paper and gunpowder all reached Europe by the trade roads from Asia. The places with the most visitors learned the most.' },
+  { id: 'q-greenhouse', chapter: 8, q: 'How does carbon dioxide warm a planet?', options: ['It burns', 'It lets sunlight in but holds back the heat the ground gives off', 'It blocks sunlight'], answer: 1, why: 'Sunlight passes through it, but the heat glowing back off the ground is a different kind of light, and carbon dioxide catches that.' },
+  { id: 'q-orbit', chapter: 8, q: 'How fast do you have to go sideways to stay in orbit round Earth?', options: ['About 300 m/s', 'About 7.8 km/s', 'About 300 km/s'], answer: 1, why: 'About 7.8 km every second. Slower, and you come down. Throw a ball that fast, with no air in the way, and it would hit the back of your head in about an hour and a half.' },
 ];
 
 /** A question not yet asked, for this chapter or an earlier one. */
@@ -403,12 +403,12 @@ export function nextQuestion(c: CampaignRecord): Question | null {
 
 /** The nudge the field team suggests when a chapter has not moved for a while. */
 export const STUCK_HELP: Record<string, { tool: string; says: string }> = {
-  spark: { tool: 'life', says: 'Stir the vent chemistry, and the first cells appear at once.' },
+  spark: { tool: 'life', says: 'Stir the vent chemistry, and life takes hold at once.' },
   breath: { tool: 'life', says: 'Stir the vent chemistry to spread algae across the shallows.' },
-  green: { tool: 'life', says: 'Scatter seeds on every shore: land plants start in many places at once instead of creeping from one coast.' },
-  ashore: { tool: 'drain', says: 'Lower the sea: shallows become shore, and animals at the water\'s edge spend more of their lives on land.' },
-  crowd: { tool: 'mountain', says: 'Raise mountains to split a habitat in two: separated populations become separate species.' },
-  fires: { tool: 'bloom', says: 'Plenty of food helps large, slow-breeding animals: make a region bloom.' },
+  green: { tool: 'life', says: 'Scatter seeds on every shore, and plants start in many places at once instead of creeping along one coast.' },
+  ashore: { tool: 'drain', says: 'Lower the sea. Shallows turn into shore, and whatever lived in them has to get used to it.' },
+  crowd: { tool: 'mountain', says: 'Raise mountains through the middle of a habitat. Two halves, two species.' },
+  fires: { tool: 'bloom', says: 'Big, slow-breeding animals need plenty to eat: make a region bloom.' },
   city: { tool: 'bloom', says: 'A good harvest feeds a growing town: make a region with settlements bloom.' },
 };
 

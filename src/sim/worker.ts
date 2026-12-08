@@ -660,9 +660,9 @@ function tick(): void {
   // How often the page is sent the planet and the lists depends on how fast the world is changing, not on the clock.
   // At a day a second (1x) a quarter of a second is a quarter of a day: the page was rebuilding its textures, towns
   // and plants from a snapshot four times a second for nothing, and each rebuild is a dropped frame or two (the GPU
-  // review counted about four hitches a second at 1x). At the pace of history twice a second is plenty. At 10x a
-  // year passes each second and the seasons with it, so that keeps the full rate, as do the fast speeds.
-  const dayPace = yps > 0 && yps < 0.5, historyPace = yps === HISTORY_YPS;
+  // review counted about four hitches a second at 1x). The same holds at 10x (a year a second: the seasons show only
+  // at 1x, see DAYS_SHOWN), and at the pace of history twice a second is plenty. The fast speeds keep the full rate.
+  const dayPace = yps > 0 && yps <= 1, historyPace = yps === HISTORY_YPS;
   const cellInterval = yps <= 0 ? 1000 : dayPace ? 1500 : historyPace ? 500 : 250;
   const listInterval = dayPace ? 3000 : historyPace ? 1000 : 700;
   if (cellsRequested || (now - lastCells > cellInterval && (!cellsOut || now - cellsSent > PAGE_WAIT))) {

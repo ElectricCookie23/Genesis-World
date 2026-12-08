@@ -37,6 +37,9 @@ type EraKind = 'none' | 'ice' | 'warm' | 'winter';
  * a revolution's new flag, a treaty and the trade it follows): in a crowded world these are kept, at importance 0,
  * where a lesser country's other ordinary events are not, so that no record points at an event that was never written.
  */
+/** Seasons, and fires that spread day by day, are only run while a step is shorter than this (in years: under four days,
+ *  which is 1x). At 10x a step is eighteen days: the year went round in a second, and every storm lit four fires in it. */
+const DAYS_SHOWN = 0.01;
 const KEPT_WHEN_CROWDED = new Set(['nation', 'war', 'revolution', 'ideology', 'treaty', 'secret-treaty', 'trade-route', 'art-movement', 'legend', 'bones-named', 'union', 'union-of-countries', 'era']);
 
 export class Simulation {
@@ -245,7 +248,7 @@ export class Simulation {
     this.events.add(0, {
       type: 'world-formed',
       title: 'The world forms',
-      description: 'The world is quiet. The water is warm.',
+      description: 'It is quiet. The water is warm. There is nobody here, and there will not be for a very long time.',
       importance: 1,
     });
   }
@@ -343,7 +346,7 @@ export class Simulation {
     this.bigEvent = 0;
     this.simYear += dt;
     this.moonAngle = (this.simYear * 13.37 * Math.PI * 2) % (Math.PI * 2);
-    const seasonal = dt < 0.2;
+    const seasonal = dt < DAYS_SHOWN;
     const c = this.climate;
     const w = this.world;
     const tc = performance.now();
@@ -403,10 +406,10 @@ export class Simulation {
         const land = countContinents(w);
         if (!this.superContinent && land.largestShare > 0.78) {
           this.superContinent = true;
-          this.emit({ type: 'supercontinent', title: 'A supercontinent forms', description: 'The drifting lands have run together into one vast continent. Its heart is far from any sea and turns to desert.', importance: 2 });
+          this.emit({ type: 'supercontinent', title: 'A supercontinent forms', description: 'The drifting lands have run into each other and stuck. The middle of it is now so far from any sea that the rain gives up on the way.', importance: 2 });
         } else if (this.superContinent && land.largestShare < 0.55) {
           this.superContinent = false;
-          this.emit({ type: 'supercontinent', title: 'The supercontinent breaks apart', description: 'Rifts open across the great land and the sea floods in. Its pieces begin to drift away from one another, each carrying its own cargo of life.', causes: this.events.last('supercontinent') ? [this.events.last('supercontinent')!.id] : [], importance: 2 });
+          this.emit({ type: 'supercontinent', title: 'The supercontinent breaks apart', description: 'It lasted longer than anything that lived on it. Now rifts are opening across the great land, the sea is coming in, and each piece drifts off with its own cargo of animals.', causes: this.events.last('supercontinent') ? [this.events.last('supercontinent')!.id] : [], importance: 2 });
         }
       }
     }
@@ -448,9 +451,9 @@ export class Simulation {
       type: 'orbital-shift',
       title: 'The orbit shifts',
       description: this.say('orbit', [
-        'The planet\'s orbit stretches a little and its axis nods. Sunlight falls differently now.',
-        'A slow wobble of the axis changes where the sunlight lands.',
-        'Over thousands of years the path around the sun changes shape.',
+        'The orbit stretches a little and the axis nods. It is a tiny change, and the ice will notice.',
+        'The axis wobbles, like a top that is not finished. Sunlight falls in slightly different places now.',
+        'Over thousands of years the path around the sun has changed shape. The summers will feel it first.',
       ]),
       importance: 0,
     }).id;
@@ -469,9 +472,9 @@ export class Simulation {
         const ev = this.emit({
           type: 'ice-age', title: 'An ice age begins',
           description: this.say('ice', [
-            'The world cools. Ice creeps down from the poles and the seas draw back.',
-            'Winters stop ending. Glaciers spread and the coastlines step outward.',
-            'Cold settles over the planet. The ice sheets grow year after year.',
+            'One summer the snow did not melt. Ice creeps down from the poles, and the sea draws back to pay for it.',
+            'Winters stop ending. The glaciers are on the move, and the coast has walked out to sea.',
+            'The ice sheets are growing year after year. Under that weight, the ground itself begins to sink.',
           ]),
           causes: [this.rootClimateCause()], importance: 2,
         });
@@ -480,12 +483,12 @@ export class Simulation {
         const ev = this.emit({
           type: 'greenhouse', title: 'A warm era begins',
           description: this.say('warm', [
-            'The air thickens and warms. Ice retreats and the seas rise.',
-            'Heat builds across the planet. Forest belts push toward the poles.',
-            'A long warm age begins. The polar caps draw back year by year.',
+            'The air thickens and warms. The ice retreats, and the water has to go somewhere.',
+            'Heat builds across the planet. Forest is growing at latitudes where it has no business.',
+            'A long warm age begins. The poles are having a thaw, and will have one for some time.',
           ], [
-            'The air thickens and warms. Ice retreats and the seas rise.',
-            'Heat builds across the planet. Bare rock shows where there was snow.',
+            'The air thickens and warms. The ice retreats, and the water has to go somewhere.',
+            'Heat builds across the planet. There is bare rock where there was always snow.',
             'A long warm age begins. The polar caps draw back year by year.',
           ]),
           causes: [this.rootClimateCause()], importance: 2,
@@ -495,24 +498,24 @@ export class Simulation {
     } else if (era.kind === 'ice' && settled && anomaly > -1.0) {
       this.emit({
         type: 'ice-age-end', title: 'The ice retreats',
-        description: this.say('ice-end', ['The glaciers pull back and meltwater fills the lowlands.', 'Warmth returns. The ice sheets break up and the seas rise again.']),
+        description: this.say('ice-end', ['The glaciers pull back, leaving lakes, gravel, and boulders a long way from home.', 'The ice sheets break up far faster than they were built. The sea is coming back for its land.']),
         causes: [era.eventId], importance: 1,
       });
       // thawing ground gives up gas it held for ages, and the warming feeds itself
       this.climate.greenhouse += 0.7;
-      this.emit({ type: 'permafrost', title: 'The frozen ground thaws', description: 'As the ice goes, ground that has been frozen for ages softens and breathes out old gases. The warming speeds up.', causes: [era.eventId], importance: 0 });
+      this.emit({ type: 'permafrost', title: 'The frozen ground thaws', description: 'Ground that has been frozen for ages goes soft, and everything buried in it starts to rot. The gas comes up, and the warming speeds up.', causes: [era.eventId], importance: 0 });
       this.era = { kind: 'none', eventId: -1 };
     } else if (era.kind === 'warm' && settled && anomaly < 1.0) {
       this.emit({
         type: 'greenhouse-end', title: 'The warm era ends',
-        description: this.say('warm-end', ['The long heat fades and the poles whiten again.', 'Cooler air returns and the first frost in ages touches the high ground.']),
+        description: this.say('warm-end', ['The long heat fades, and the poles whiten again.', 'The first frost in ages touches the high ground. Nothing alive there has ever seen one.']),
         causes: [era.eventId], importance: 1,
       });
       this.era = { kind: 'none', eventId: -1 };
     } else if (era.kind === 'winter' && this.climate.forced > -1.5) {
       this.emit({
         type: 'winter-end', title: 'The sky clears',
-        description: this.say('winter-end', ['The dust settles at last and sunlight reaches the ground again.', 'The long darkness lifts.']),
+        description: this.say('winter-end', ['The dust settles at last, and there is a sun behind it.', 'It gets light.']),
         causes: [era.eventId], importance: 1,
       });
       this.era = { kind: 'none', eventId: -1 };
@@ -522,13 +525,13 @@ export class Simulation {
     // a snowball world: ice from pole to pole
     if (!this.snowballNoted && c.iceFraction > 0.55) {
       this.snowballNoted = true;
-      this.emit({ type: 'snowball', title: 'Snowball world', description: 'The ice sheets meet at the equator. From space the planet is a white marble, and life holds on only where the ground is warm from below.', causes: this.era.eventId >= 0 ? [this.era.eventId] : [], importance: 3 });
+      this.emit({ type: 'snowball', title: 'Snowball world', description: 'The ice sheets have met at the equator. From space the planet is a white marble. Whatever is still alive is under the ice, near something warm.', causes: this.era.eventId >= 0 ? [this.era.eventId] : [], importance: 3 });
     } else if (this.snowballNoted && c.iceFraction < 0.3) this.snowballNoted = false;
     // far future: the sun slowly brightens
     if (this.simYear > this.cosmos.brightAt) {
       if (!this.sunNoted) {
         this.sunNoted = true;
-        this.emit({ type: 'sun-brightens', title: 'The sun grows brighter', description: 'The star this world circles is ageing. Each age it burns a little hotter, and it will not stop.', importance: 2 });
+        this.emit({ type: 'sun-brightens', title: 'The sun grows brighter', description: 'The star this world circles is getting on. Each age it burns a little hotter, as stars do, and that will never go the other way.', importance: 2 });
       }
     }
     // sea level swings open and close land bridges
@@ -537,14 +540,14 @@ export class Simulation {
       this.seaState = -1;
       this.seaEvent = this.emit({
         type: 'sea-fall', title: 'The seas fall',
-        description: this.say('sea-fall', ['So much water is locked in ice that the seas fall. Shallow straits become land bridges.', 'Sea level drops and new land rises between the continents.']),
+        description: this.say('sea-fall', ['So much water is locked up in ice that the straits have dried out. Things are walking across them, in both directions.', 'The sea drops, and there is new land between the continents, still smelling of fish.']),
         causes: this.era.eventId >= 0 ? [this.era.eventId] : [this.rootClimateCause()], importance: 1,
       }).id;
     } else if (this.seaState === 0 && s > 0.08) {
       this.seaState = 1;
       this.seaEvent = this.emit({
         type: 'sea-rise', title: 'The seas rise',
-        description: this.say('sea-rise', ['Meltwater lifts the seas. Lowlands drown and peninsulas become islands.', 'The coasts flood. Land bridges sink beneath the waves.']),
+        description: this.say('sea-rise', ['Meltwater lifts the sea. Lowlands drown, and peninsulas find that they are islands.', 'The coasts flood, and the land bridges go under. Whoever was visiting lives there now.']),
         causes: this.era.eventId >= 0 ? [this.era.eventId] : [this.rootClimateCause()], importance: 1,
       }).id;
     } else if (this.seaState !== 0 && Math.abs(s) < 0.03) {
@@ -604,7 +607,7 @@ export class Simulation {
         if (!overSea) {
           // landfall: the storm tears at the coast, then dies without warm water under it
           if (dt < 1) {
-            const ev = this.emit({ type: 'hurricane', cellId: s.cell, title: 'A hurricane makes landfall', description: this.say('hurricane', ['The great wheel of cloud comes ashore. Forests lie flat in its track.', 'A hurricane crosses the coast, pushing the sea ahead of it.'], ['The great wheel of cloud comes ashore, and the rain strips the slopes to rock.', 'A hurricane crosses the coast, pushing the sea ahead of it.']), importance: 0 });
+            const ev = this.emit({ type: 'hurricane', cellId: s.cell, title: 'A hurricane makes landfall', description: this.say('hurricane', ['A wheel of cloud the size of a country comes ashore, and the forest lies down in front of it.', 'A hurricane crosses the coast, pushing the sea ahead of it. Over land it begins to starve.'], ['A wheel of cloud the size of a country comes ashore, and the rain takes the slopes down to rock.', 'A hurricane crosses the coast, pushing the sea ahead of it. Over land it begins to starve.']), importance: 0 });
             this.civ.witness(this, ev.id, [this.regions.regionOf[s.cell]!], [0.15]);
           }
           w.vegetation[s.cell] = w.vegetation[s.cell]! * 0.6;
@@ -620,24 +623,24 @@ export class Simulation {
         }
       }
       // lightning: at low speeds a strike on dry growth starts a real fire
-      if (dt < 0.1 && r.chance(Math.min(0.2, dt * 12))) {
+      if (dt < DAYS_SHOWN && r.chance(Math.min(0.2, dt * 12))) {
         const hit = g.neighbors[s.cell * 6 + r.int(g.ncount[s.cell]!)]!;
         if (w.elevation[hit]! > w.seaLevel && w.vegetation[hit]! > 0.3 && w.moisture[hit]! < 0.55 && w.ash[hit]! < 0.2 && !this.burning.has(hit)) {
           this.burning.set(hit, 6 + r.range(0, 8));
-          const storm = this.emit({ type: 'storm', cellId: s.cell, title: 'A dry storm', description: 'Thunderheads pile up over dry country. There is lightning, but little rain reaches the ground.', importance: 0 });
+          const storm = this.emit({ type: 'storm', cellId: s.cell, title: 'A dry storm', description: 'Thunderheads pile up over dry country. There is plenty of lightning. The rain dries up on its way down.', importance: 0 });
           this.emit({
             type: 'wildfire', cellId: hit, title: 'Lightning starts a fire',
             description: this.say('strike', [
-              'A bolt splits a dead tree and the dry growth around it catches.',
-              'Lightning touches the ground. A thread of smoke rises, then flame.',
-              'One strike is enough. Fire begins to move through the dry growth.',
+              'A bolt goes down a dead tree hot enough to boil the sap. The dry growth around it catches.',
+              'Lightning touches the ground. There is a thread of smoke, and then there is not only smoke.',
+              'One strike was enough.',
             ]),
             causes: [storm.id], importance: 1,
           });
         }
       }
     }
-    if (dt >= 0.1) {
+    if (dt >= DAYS_SHOWN) {
       // at high speed fires are handled statistically per region
       if (this.burning.size) this.burning.clear();
       return;
@@ -717,12 +720,12 @@ export class Simulation {
       cellId: site.cell,
       title: huge ? `${site.name} tears open` : `${site.name} erupts`,
       description: huge
-        ? `The ground splits at ${site.name}. Ash darkens the whole sky and fire pours across the land.`
+        ? `The ground splits at ${site.name}. Ash puts out the daylight, and what comes after the ash is moving faster than anything can run.`
         : this.say('eruption', [
-          `${site.name} wakes. Lava runs down its flanks and ash falls for days.`,
-          `A column of ash rises over ${site.name}.`,
-          `${site.name} breaks open, burying the land around it in ash.`,
-          island ? `Fire meets the sea at ${site.name} and new land cools in the surf.` : `${site.name} throws fire into the sky.`,
+          `${site.name} wakes up. Lava runs down its flanks, slowly, and ash falls for days. The soil here will be superb, eventually.`,
+          `A column of ash is standing over ${site.name}, with its own lightning in it.`,
+          `${site.name} breaks open, and buries the land around it in ash.`,
+          island ? `Fire meets the sea at ${site.name}. When the steam clears there is slightly more planet than there was.` : `${site.name} throws rock into the sky, and it comes down as bombs the size of boulders.`,
         ]),
       importance: huge ? 3 : big ? 1 : 0,
       data: { magnitude },
@@ -736,12 +739,12 @@ export class Simulation {
       this.civ.witness(this, ev.id, hit.regions, hit.kill);
       // sulphur from the plume falls as acid rain and burns the leaves downwind
       for (const reg of hit.regions) this.plants.burn(reg, 0.18);
-      this.emit({ type: 'acid-rain', cellId: site.cell, title: 'Acid rain', description: this.say('acid', ['For seasons after the eruption the rain stings. Leaves yellow and drop out of season.', 'Sour rain falls downwind of the mountain and the forests thin.'], ['For seasons after the eruption the rain stings, and eats into the rock.', 'Sour rain falls downwind of the mountain.']), causes: [ev.id], importance: 0 });
+      this.emit({ type: 'acid-rain', cellId: site.cell, title: 'Acid rain', description: this.say('acid', ['For seasons after the eruption the rain stings, and the leaves come down at the wrong time of year.', 'Sour rain falls downwind of the mountain. The forest there is thinning from the top.'], ['For seasons after the eruption the rain stings, and eats slowly into the rock.', 'Sour rain falls downwind of the mountain. There is nothing there yet to mind.']), causes: [ev.id], importance: 0 });
     }
     if (huge) {
       const winter = this.emit({
         type: 'volcanic-winter', title: 'A volcanic winter',
-        description: 'Ash hides the sun. Summers fail and the cold reaches the equator.',
+        description: 'A bright haze of sulphur has closed over the sky. There is a summer on the calendar and none outside.',
         causes: [ev.id], importance: 2,
       });
       this.era = { kind: 'winter', eventId: winter.id };
@@ -754,7 +757,7 @@ export class Simulation {
     const name = placeName(this.nameRng);
     const quake = this.emit({
       type: 'earthquake', cellId: cell, title: `The ${name} earthquake`,
-      description: this.say('quake', ['Two plates that have strained for an age let go at once.', 'The ground lurches. Cliffs fall and rivers change their beds.', 'A fault slips and the land shudders for a hundred leagues.']),
+      description: this.say('quake', ['Two plates had been leaning on each other for an age. Something gave.', 'The ground lurches. Cliffs fall, and a river wakes up in a different valley.', 'A fault slips. It is over in under a minute, and the hills on one side of it are somewhere else.']),
       importance: magnitude > 0.8 ? 1 : 0,
     });
     const { cells } = cellsWithin(g, cell, Math.round(2 + 4 * magnitude));
@@ -768,7 +771,7 @@ export class Simulation {
       const coast = far.cells.filter((c) => w.elevation[c]! > w.seaLevel && w.elevation[c]! - w.seaLevel < 0.25);
       const wave = this.emit({
         type: 'tsunami', cellId: cell, title: 'A tsunami',
-        description: this.say('tsunami', ['The sea draws back from the shore, then returns as a wall.', 'A wave taller than the trees crosses the shallows and keeps going inland.'], ['The sea draws back from the shore, then returns as a wall.', 'A wall of water crosses the shallows and keeps going inland, over bare rock.']),
+        description: this.say('tsunami', ['The sea goes out, much too far, and the bottom lies there shining. Then it comes back.', 'A wave taller than the trees crosses the shallows, and keeps going inland.'], ['The sea goes out, much too far, and the bottom lies there shining. Then it comes back.', 'A wall of water crosses the shallows and keeps going inland, over bare rock.']),
         causes: [quake.id], importance: 1,
       });
       for (const c of coast) { w.vegetation[c] = w.vegetation[c]! * 0.4; w.ash[c] = Math.max(w.ash[c]!, 0.3); }
@@ -792,7 +795,7 @@ export class Simulation {
     const sp = cr.species[victim]!;
     const ev = this.emit({
       type: 'plague', cellId: this.regions.centre[region]!, title: `Sickness among ${sp.name}`,
-      description: this.say('plague', [`A sickness runs through the herds of ${sp.name}. Where they crowd closest, it kills fastest.`, `${sp.name} is dying of something it cannot see or flee.`]),
+      description: this.say('plague', [`A sickness is running through the herds of ${sp.name}. Where they crowd closest, it kills fastest.`, `${sp.name} is dying of something too small to see and too quick to leave behind.`]),
       // every sickness comes from somewhere: the strain bred in this country's water (the microbe layer, E83)
       causes: [sp.eventId, byHand ? -1 : this.strange.strainFor(this, region)].filter((x) => x >= 0), importance: 1, speciesIds: [victim], data: { byHand: byHand ? 1 : 0 },
     });
@@ -832,8 +835,8 @@ export class Simulation {
     const ev = this.emit({
       type: 'flare', title: byHand ? 'The star flares' : 'Another flare',
       description: byHand
-        ? `${this.cosmos.starName} throws off a storm of light. For a day the sky is white; on the lit side of the world leaves blacken and whatever was out in the open is burned. In the sea, and under the ground, life goes on.`
-        : this.say('flare', [`${this.cosmos.starName} flares again. Animals caught in the open die where they stand; those in burrows and under water live.`, 'The sky goes white at noon. Afterwards the young are born stranger than their parents.', `A wave of hard light crosses the land.${this.civ.settlements.some((st) => st.ruined < 0) ? ' Lights in the towns, where there are towns, go out.' : ''}`], [`${this.cosmos.starName} flares again. There is nothing on the land yet for it to burn.`, 'The sky goes white at noon, over rock that no one has ever seen.', 'A wave of hard light crosses the empty land.']),
+        ? `${this.cosmos.starName} throws off a storm of light. For a day the sky is white. On the side that faces it the leaves blacken, and whatever was out in the open is burned. Under the sea, it is a Tuesday.`
+        : this.say('flare', [`${this.cosmos.starName} flares again. Animals caught in the open die where they stand. Anything with a burrow was right about burrows.`, 'The sky goes white at noon. Next season the young are stranger than their parents.', `A wave of hard light crosses the land.${this.civ.settlements.some((st) => st.ruined < 0) ? ' In the towns the lights go out.' : ''}`], [`${this.cosmos.starName} flares again. There is nothing on the land yet for it to burn.`, 'The sky goes white at noon, over rock that nobody has ever seen.', 'A wave of hard light crosses the empty land.']),
       importance: byHand ? 2 : 1, data: byHand ? { byHand: 1 } : undefined,
     });
     this.creatures.disaster({ regions: hit, kill: hit.map(() => 0.18), eventId: ev.id });
@@ -866,10 +869,10 @@ export class Simulation {
       c.tilt = Math.max(0.02, Math.min(1.45, c.tilt + r.range(-1, 1) * 0.04 * Math.sqrt(Math.min(dt, 2e5) / 1e5)));
       if (!this.axisLying && c.tilt > 0.95) {
         this.axisLying = true;
-        this.emit({ type: 'axis', title: 'The world lies over', description: 'With no moon to steady it, the axis has wandered until the poles face the sun in turn. Summer is half a year of unending day; winter, half a year of night. Ice comes and goes from places that had never seen it.', importance: 2 });
+        this.emit({ type: 'axis', title: 'The world lies over', description: 'With no moon to hold it steady, the axis has wandered until the poles face the sun in turn. Summer is half a year of day. Winter is half a year of night. Nothing here evolved for that.', importance: 2 });
       } else if (this.axisLying && c.tilt < 0.6) {
         this.axisLying = false;
-        this.emit({ type: 'axis', title: 'The world rights itself', description: 'The axis has wandered back towards upright. The seasons soften, and the ice settles back on the poles.', importance: 1 });
+        this.emit({ type: 'axis', title: 'The world rights itself', description: 'The axis has wandered back toward upright. The seasons calm down, and the ice goes home to the poles.', importance: 1 });
       }
     }
   }
@@ -880,16 +883,16 @@ export class Simulation {
     let ev: SimEvent | null = null;
     const note = (title: string, description: string) => this.emit({ type: `tool-${tool}`, cellId: cell, title, description, importance: 2, data: { byHand: 1 } });
     if (tool === 'meteor') ev = this.meteor(cell, power, true);
-    else if (tool === 'iceage') { c.forced -= 9; ev = note('The world is cooled', 'Nine degrees of warmth are taken out of the air at a stroke. Ice will spread from the poles, and the sea will fall as it grows.'); }
-    else if (tool === 'heat') { c.forced += 9; ev = note('The world is warmed', 'Nine degrees of warmth are added to the air at a stroke. Ice that stood for ages begins to run, and the sea will rise with it.'); }
+    else if (tool === 'iceage') { c.forced -= 9; ev = note('The world is cooled', 'Nine degrees of warmth are taken out of the air at a stroke. The ice will spread, and the sea will fall to feed it.'); }
+    else if (tool === 'heat') { c.forced += 9; ev = note('The world is warmed', 'Nine degrees of warmth are put into the air at a stroke. Ice that stood for ages begins to run, and the sea will come up behind it.'); }
     else if (tool === 'mountain') {
       const { cells, dist } = cellsWithin(this.grid, cell, 4);
       for (let k = 0; k < cells.length; k++) w.elevation[cells[k]!] = w.elevation[cells[k]!]! + 2.6 * Math.pow(1 - dist[k]! / 5, 1.5);
       this.terrainDirty = true;
-      ev = note('The land is raised', 'A block of crust is pushed up from below. Where there was plain there are peaks, and the winds and rivers must find new ways around them.');
+      ev = note('The land is raised', 'A block of crust is pushed up from below. Where there was plain there are peaks, and every wind and river for a long way round has to make other plans.');
       // (no town stands through that: it used to ride two and a half heights up without a stone moved)
       this.civ.witness(this, ev.id, [region], [0.95]);
-    } else if (tool === 'flood') { this.seaBias += 0.16; ev = note('The sea is raised', 'The sea is lifted over its shores, with no storm or tide to do it. Lowlands go under, and what lived on them must move or drown.'); }
+    } else if (tool === 'flood') { this.seaBias += 0.16; ev = note('The sea is raised', 'The sea is lifted over its shores, without a storm or a tide to excuse it. The lowlands go under, and what lived there moves or drowns.'); }
     else if (tool === 'plague') ev = this.plague(region, true);
     else if (tool === 'dying') ev = this.greatDying(true);
     else if (tool === 'lightning') {
@@ -900,7 +903,7 @@ export class Simulation {
         for (let k = reg.cellStart[region]!; k < reg.cellStart[region + 1]!; k++) { const i = reg.cellList[k]!; if (w.vegetation[i]! > 0.2) { w.ash[i] = Math.max(w.ash[i]!, 0.6); w.lava[i] = Math.max(w.lava[i]!, 0.4); } }
         this.plants.burn(region, 0.7);
       }
-      ev = note('A fire is started', 'A single bolt is put down on dry ground and the land around it burns. What grows back will not be what stood there before.');
+      ev = note('A fire is started', 'One bolt is put down on dry ground. What grows back will not be what stood there.');
       // (and a town on that land burns with it: its fields did already, so that it went hungry, but not a roof of it was touched)
       if (w.elevation[cell]! > w.seaLevel) this.civ.witness(this, ev.id, [region], [0.55]);
     }
@@ -908,20 +911,20 @@ export class Simulation {
       ev = this.sky.shatter(this, this.rng.fork(`shatter:${Math.floor(this.simYear)}`), true) ?? null;
       this.moons = this.sky.list.length;
     }
-    else if (tool === 'generay') { this.creatures.irradiate(region, this.lifeRng, 4); ev = note('A dose of radiation', 'Hard radiation is turned on one region. Everything born there afterwards carries more changes than its parents did: most of them harmful, a few not.'); /* (a town in that region is not spared it: a tenth of its people sicken and die) */ this.civ.witness(this, ev.id, [region], [0.1]); }
+    else if (tool === 'generay') { this.creatures.irradiate(region, this.lifeRng, 4); ev = note('A dose of radiation', 'Hard radiation is turned on one region. Everything born there afterwards has more copying mistakes in it. Most do harm, many do nothing, and once in a while one is the start of something.'); /* (a town in that region is not spared it: a tenth of its people sicken and die) */ this.civ.witness(this, ev.id, [region], [0.1]); }
     else if (tool === 'rogue') ev = this.cosmos.flyby(this, true);
     else if (tool === 'flip') { if (this.strange.flipEnd < 0) ev = this.strange.flip(this); }
     else if (tool === 'burst') { const p = this.grid.pos; ev = this.cosmos.burst(this, [p[cell * 3]!, p[cell * 3 + 1]!, p[cell * 3 + 2]!], true); }
-    else if (tool === 'comet') { this.cometNext = this.simYear; ev = note('A comet is sent in', 'A lump of ice is nudged out of the far dark and onto a path past the world. Its tail will be in the sky within the year.'); }
-    else if (tool === 'tilt') { c.tilt = c.tilt > 0.6 ? 0.12 : c.tilt + 0.17; ev = note('The axis is tipped', 'The axis of the world is leaned to a new angle. The seasons will never be what they were.'); }
-    else if (tool === 'shield') { this.shields.set(region, this.simYear + 3e6); ev = note('A sheltered region', 'One region is set apart as a control. For three million years fire, ash and wave are kept out of it, so that what lives inside can be compared with what lives outside.'); }
-    else if (tool === 'monolith') { if (!this.monoliths.includes(region)) this.monoliths.push(region); ev = note('A test of wits', 'In one region food is made hard to reach: shut in shells, hidden, set behind puzzles. The animals that work it out leave more young, and each generation is a little cleverer than the last. A dark marker stone shows the place.'); }
+    else if (tool === 'comet') { this.cometNext = this.simYear; ev = note('A comet is sent in', 'A lump of ice is nudged out of the far dark, and onto a path past the world. Its tail will be in the sky within the year.'); }
+    else if (tool === 'tilt') { c.tilt = c.tilt > 0.6 ? 0.12 : c.tilt + 0.17; ev = note('The axis is tipped', 'The world is leaned over to a new angle. Every animal that keeps a calendar will be wrong this year.'); }
+    else if (tool === 'shield') { this.shields.set(region, this.simYear + 3e6); ev = note('A sheltered region', 'One region is set apart as the control. For three million years fire, ash and wave are kept out, so that there is something to compare the rest with.'); }
+    else if (tool === 'monolith') { if (!this.monoliths.includes(region)) this.monoliths.push(region); ev = note('A test of wits', 'In one region food is made awkward: shut in shells, hidden, set behind puzzles. Those that work it out eat, and leave more young. A dark marker stone shows the place.'); }
     else if (tool === 'life') {
       if (this.stage === 'barren') this.lifeYear = this.simYear;
       else if (this.stage === 'microbes') this.algaeYear = this.simYear;
       else if (this.plants.living === 0) this.greenYear = this.simYear;
       else for (const sp of this.plants.species) { if (sp.extinctYear < 0 && sp.cover > 1) for (let k = 0; k < 12; k++) this.plants.seed(this.lifeRng.int(this.regions.count), sp.id, 0.03); }
-      ev = note('Life is seeded', 'Spores and seeds are scattered onto every shore and plain. Most will find nowhere to grow. Some will.');
+      ev = note('Life is seeded', 'Spores and seeds are scattered on every shore and plain. Most will find nowhere to grow. It only takes some.');
     }
     // (six more, added at the owner's word of 2026-12-03, "add more features in experiments": each is made of what
     // the world already does by itself, an eruption, a quake, the sea's level, the land's height, what grows)
@@ -944,30 +947,30 @@ export class Simulation {
       const { cells, dist } = cellsWithin(this.grid, cell, 4);
       for (let k = 0; k < cells.length; k++) w.elevation[cells[k]!] = w.elevation[cells[k]!]! - 1.8 * Math.pow(1 - dist[k]! / 5, 1.5);
       this.terrainDirty = true;
-      ev = note('The land is lowered', 'A block of crust sinks as if the ground under it had been taken away. Hills become a basin; where it falls below the sea, the sea comes in.');
+      ev = note('The land is lowered', 'A block of crust sinks as if somebody had pulled something out from under it. Hills become a basin. Where it drops below the sea, the sea comes in.');
       this.civ.witness(this, ev.id, [region], [0.9]);
-    } else if (tool === 'drain') { this.seaBias -= 0.16; ev = note('The sea is lowered', 'The sea draws back from every shore at once. Shallows become plains, islands are joined to the mainland, and what could not cross before can walk across now.'); }
+    } else if (tool === 'drain') { this.seaBias -= 0.16; ev = note('The sea is lowered', 'The sea draws back from every shore at once. Islands are joined to the mainland, and some very surprised animals are about to meet.'); }
     else if (tool === 'bloom') {
       const reg = this.regions;
       for (let k = reg.cellStart[region]!; k < reg.cellStart[region + 1]!; k++) { const i = reg.cellList[k]!; if (w.elevation[i]! > w.seaLevel) { w.vegetation[i] = Math.max(w.vegetation[i]!, 0.85); w.ash[i] = 0; } }
       for (const sp of this.plants.species) if (sp.extinctYear < 0 && sp.cover > 1) this.plants.seed(region, sp.id, 0.05);
-      ev = note('The land blooms', 'Rain falls kindly on one region, season after season, and everything that can grow there does. Food is easy; let us see who makes the most of it.');
+      ev = note('The land blooms', 'Kind rain falls on one region, season after season, and everything that can grow there does. Food is easy. Let us see who makes the most of it.');
     } else if (tool === 'carbon') {
       c.greenhouse = Math.min(12, c.greenhouse + 4);
-      ev = note('Carbon is poured into the air', 'As much carbon as a burning age would put up in a thousand years is put into the air at once. The heat it holds will take a long time to show in full, and far longer to go: the rock draws it back down over millions of years. Watch the bad years: the heatwaves, droughts and floods come more often as the air warms.');
+      ev = note('Carbon is poured into the air', 'As much carbon as a burning age would put up in a thousand years goes into the air at once. It will take centuries to feel it all, and the rock will need a few hundred thousand years to take it back. Watch the bad years: the heatwaves, droughts and floods come more often as the air warms.');
     } else if (tool === 'scrub') {
       c.greenhouse = Math.max(0.5, c.greenhouse - 4);
-      ev = note('Carbon is drawn out of the air', 'Most of the carbon is taken out of the air, as the rock does over millions of years but all at once. The world will cool, the ice will grow, and the sea will fall as it does.');
+      ev = note('Carbon is drawn out of the air', 'Most of the carbon is taken out of the air. Rock does this too, over an age; this took an afternoon. The world will cool, the ice will grow, and the sea will fall.');
     } else if (tool === 'veil') {
       this.woes.veil(this, 40);
-      ev = note('A veil over the sky', 'A haze of fine dust is spread through the high air, and kept there for forty years. It turns back part of the sunlight: the world cools for as long as it lasts, the sunsets are red, and the rains shift. When it is let go, the warmth comes back within a few years.');
+      ev = note('A veil over the sky', 'A haze of fine dust is spread through the high air, and kept there for forty years. It turns back part of the sunlight, so the world cools, the sunsets go red and the rains move. Let it go, and all the heat it was hiding arrives within a few years.');
     } else if (tool === 'current') {
       this.woes.stall(this, 3000);
-      ev = note('The ocean currents stall', 'The great currents that carry warm water from the tropics toward the poles slow and stop. Coasts that were kept mild by the sea turn cold and stormy, and the tropics hold their heat. They will start again, slowly, in about three thousand years.');
+      ev = note('The ocean currents stall', 'The great currents that carry warm water toward the poles slow, and stop. Coasts the sea kept mild turn cold and stormy. The tropics keep the heat, and do not want it. It will take about three thousand years to start again.');
     } else if (tool === 'drought') {
       const reg = this.regions;
       for (let k = reg.cellStart[region]!; k < reg.cellStart[region + 1]!; k++) { const i = reg.cellList[k]!; if (w.elevation[i]! > w.seaLevel) w.vegetation[i] = w.vegetation[i]! * 0.25; }
-      ev = note('A drought', 'The rains stop coming to one region. Rivers shrink to pools, the green goes brown, and everything that eats must go further for less.');
+      ev = note('A drought', 'The rains stop coming to one region. Rivers shrink to pools, the green goes brown, and dinner is further away every day.');
       this.creatures.disaster({ regions: [region], kill: [0.2], eventId: ev.id });
       this.civ.witness(this, ev.id, [region], [0.25]);
     }
@@ -975,26 +978,26 @@ export class Simulation {
     else if (tool === 'flare') { this.flareUntil = this.simYear + 400_000; ev = this.flare(true); }
     else if (tool === 'orbit') {
       this.eccentricity = Math.min(0.6, this.eccentricity + 0.3);
-      ev = note('The orbit is stretched', 'The world is pulled onto a long oval round its star. From now on it swings through ages of fierce light and ages of dimness, every four hundred thousand years, and life must follow the swing or fall behind it.');
+      ev = note('The orbit is stretched', 'The world is pulled onto a long oval round its star. It will swing between ages of fierce light and ages of gloom, every four hundred thousand years, and whatever lives here can keep up or not.');
     } else if (tool === 'moon') {
       if (this.moons < 4) {
         const r = this.rng.fork(`moon:${Math.floor(this.simYear)}`);
         const m = this.sky.add(this.moons ? r.range(0.25, 0.7) : r.range(0.6, 1.2), 12 * Math.pow(60 / 12, r.next()));
         this.moons = this.sky.list.length;
-        ev = note('A moon is caught', `A wandering body is caught and held${m.size < 0.5 ? ', a small one' : ''}. The world has ${['no moon', 'a moon', 'two moons', 'three moons', 'four moons'][this.moons]} now: new tides run on its coasts, new light lies on its nights, and its axis is steadied.`);
+        ev = note('A moon is caught', `A wandering body is caught and held${m.size < 0.5 ? ', a small one' : ''}. The world has ${['no moon', 'a moon', 'two moons', 'three moons', 'four moons'][this.moons]} now. There are new tides on the coasts and new light on the nights, and the axis has something to hold on to.`);
       }
     } else if (tool === 'core') {
       if (!this.coreDead) {
         this.coreDead = true;
-        ev = note('The core is stilled', 'The molten heart of the world stops turning. The field it made is gone: the star\'s wind now strips the air a little each age, and light that used to be turned aside reaches the ground.');
+        ev = note('The core is stilled', "The molten heart of the world stops turning, and the magnetic field goes out with it. The star's wind can reach the air now. It is in no hurry.");
       } else {
         this.coreDead = false;
-        ev = note('The core turns again', 'The heart of the world starts turning again, and the field comes back. What air is left is kept.');
+        ev = note('The core turns again', 'The heart of the world turns again, and the field comes back. What air is left can stay.');
       }
     } else if (tool === 'companion') {
       if (!this.binary) {
         this.binary = true; this.litCompanion = true;
-        ev = note('A second sun is lit', 'A dim companion of the star flares into life. There are two suns in the sky now, two shadows on the ground, and a little more warmth in every day.');
+        ev = note('A second sun is lit', 'A dim companion of the star flares into life. There are two suns in the sky, two shadows on the ground, and a lot of confused flowers.');
       }
     }
     if (ev) {
@@ -1017,18 +1020,18 @@ export class Simulation {
     if (this.canyonWork > 4000 && once('first-canyon')) {
       let cell = 0, best = 0;
       for (let i = 0; i < this.grid.count; i++) { const d = this.world.downhill[i]!; if (d >= 0 && this.world.elevation[i]! > this.world.seaLevel + 0.3 && this.world.flow[i]! > best) { best = this.world.flow[i]!; cell = i; } }
-      this.emit({ type: 'canyon', cellId: cell, title: 'A river cuts a canyon', description: 'Grain by grain, for longer than any living thing has existed, a river has been sawing down through the rock. Its walls now stand far above the water that made them.', importance: 1 });
+      this.emit({ type: 'canyon', cellId: cell, title: 'A river cuts a canyon', description: 'A river has been sawing at the same rock for longer than most kinds of animal last. Its walls now stand far above the water that cut them.', importance: 1 });
     }
     this.deltaLand += lf.newLand;
     if (this.deltaLand >= 6 && this.simYear > 15e6 && once('first-delta')) {
       let cell = 0, best = 0;
       for (let i = 0; i < this.grid.count; i++) { const d = this.world.downhill[i]!; if (d >= 0 && this.world.elevation[d]! <= this.world.seaLevel + 0.02 && this.world.elevation[i]! > this.world.seaLevel && this.world.flow[i]! > best) { best = this.world.flow[i]!; cell = i; } }
-      this.emit({ type: 'delta', cellId: cell, title: 'A delta grows', description: 'Where a great river meets the sea it drops the mud it has carried from the mountains. New land is rising out of the water, flat and rich, fanned out like an open hand.', importance: 1 });
+      this.emit({ type: 'delta', cellId: cell, title: 'A delta grows', description: 'Where a great river meets the sea it drops everything it has carried from the mountains. New land is coming up out of the water: flat, rich, and shaped like an open fan.', importance: 1 });
     }
     if (lf.atollRim >= 3 && once('first-atoll')) {
       let cell = 0;
       for (let i = 0; i < this.grid.count; i++) if (this.world.reef[i]! > 0.25 && this.world.seaLevel - this.world.elevation[i]! < 0.06 && this.world.seaLevel - this.world.elevation[i]! > 0) { cell = i; break; }
-      this.emit({ type: 'atoll', cellId: cell, title: 'An atoll', description: 'A volcano that once stood above the waves has sunk back into the sea. The coral that ringed its shore grew upward as fast as it went down, and now a circle of reef encloses a quiet lagoon where the mountain used to be.', importance: 1 });
+      this.emit({ type: 'atoll', cellId: cell, title: 'An atoll', description: 'A volcano that stood above the waves has sunk back into the sea. The coral round its shore grew up as fast as the mountain went down. Now there is a ring of reef round a quiet lagoon, and no mountain.', importance: 1 });
     }
     return true;
   }
@@ -1051,7 +1054,7 @@ export class Simulation {
   designSpecies(cell: number, genes: number[]): void {
     const sp = this.releaseSpecies(cell, genes);
     if (!sp) return;
-    const ev = this.emit({ type: 'tool-species', cellId: cell, title: `${sp.name} is released`, description: `A designed animal is released into the wild: ${sp.name}, ${this.describeSpecies(sp)}. It has no ancestors here. Whether it lasts depends on the world it finds.`, importance: 2, speciesIds: [sp.id], data: { byHand: 1 } });
+    const ev = this.emit({ type: 'tool-species', cellId: cell, title: `${sp.name} is released`, description: `A designed animal is released into the wild: ${sp.name}, ${this.describeSpecies(sp)}. It has no ancestors here and no experience at all.`, importance: 2, speciesIds: [sp.id], data: { byHand: 1 } });
     sp.eventId = ev.id;
     this.interventions.push(ev.id);
   }
@@ -1068,7 +1071,7 @@ export class Simulation {
     if (r.chance(Math.min(0.2, 0.0025 * tau)) && this.moons > 0) {
       const ev = this.emit({
         type: 'eclipse', title: 'A total eclipse',
-        description: this.say('eclipse', [`${this.moons > 1 ? 'One of the moons' : 'The moon'} slides across the sun. For a few minutes the day goes dark and every animal falls silent.`, 'A black disc eats the sun at noon. Stars come out, and the calling stops.'], [`${this.moons > 1 ? 'One of the moons' : 'The moon'} slides across the sun. For a few minutes the day goes dark, and there is nothing to notice.`, 'A black disc eats the sun at noon. Stars come out over an empty shore.']),
+        description: this.say('eclipse', [`${this.moons > 1 ? 'One of the moons' : 'The moon'} slides across the sun. For a few minutes it is night at noon. The day animals fall silent, and the night animals get up, and are made to look foolish.`, 'A black disc eats the sun at noon. The stars come out, and the calling stops.'], [`${this.moons > 1 ? 'One of the moons' : 'The moon'} slides across the sun. For a few minutes the day goes dark, and there is nobody to notice.`, 'A black disc eats the sun at noon. The stars come out over an empty shore.']),
         importance: this.civ.living > 0 ? 1 : 0,
       });
       this.civ.sighting(this, ev.id, this.civRng);
@@ -1078,7 +1081,7 @@ export class Simulation {
       this.cometNext += this.cosmos.cycle;
       const ev = this.emit({
         type: 'comet', title: `Comet ${this.cometName} returns`,
-        description: this.cometLast < 0 ? `A long-tailed comet crosses the night sky for the first time anyone could have seen it.` : `The comet is back, right on time, hanging in the evening sky like a pale feather.`,
+        description: this.cometLast < 0 ? 'A long-tailed comet crosses the night sky. It has been coming round for ages, but until now there was nobody to see it.' : 'The comet is back, on time, hanging in the evening sky like a pale feather.',
         causes: this.cometLast >= 0 ? [this.cometLast] : [], importance: this.civ.living > 0 ? 1 : 0,
       });
       this.cometLast = ev.id;
@@ -1087,12 +1090,12 @@ export class Simulation {
     cr.mutationBoost = 1 + (cr.mutationBoost - 1) * Math.exp(-0.05 * tau);
     if (r.chance(Math.min(0.2, 0.002 * tau))) {
       cr.mutationBoost = Math.max(cr.mutationBoost, 3);
-      this.emit({ type: 'meteor-shower', title: 'A meteor shower', description: this.say('shower', ['For many nights the sky rains fire that never reaches the ground. Strange births follow in every nest and burrow.', 'A storm of shooting stars. Something in their dust changes the young of that season.']), importance: this.civ.living > 0 ? 1 : 0 });
+      this.emit({ type: 'meteor-shower', title: 'A meteor shower', description: this.say('shower', ['For many nights the sky is full of fire that never reaches the ground. The young born after it are a little odd.', 'A storm of shooting stars. Something in the dust changes the young of that season.']), importance: this.civ.living > 0 ? 1 : 0 });
     }
     if (r.chance(Math.min(0.1, 0.00012 * tau))) {
       cr.mutationBoost = 4;
       this.plants.ozoneHole = 0.75;
-      const ev = this.emit({ type: 'supernova', title: 'A new star blazes', description: 'A nearby star dies in a blast brighter than the moon. Its light is visible by day for a season, and its unseen rays strip away the ozone veil. Until it heals, the land lies open to the sun.', importance: 3 });
+      const ev = this.emit({ type: 'supernova', title: 'A new star blazes', description: 'A nearby star has blown itself apart, and for a season it can be seen by day. Its unseen rays strip away the ozone. Until that heals, plain sunlight burns.', importance: 3 });
       const all: number[] = [], kill: number[] = [];
       for (let k = 0; k < this.regions.count; k++) if (this.regions.land[k]! > 0.3) { all.push(k); kill.push(0.14); }
       cr.disaster({ regions: all, kill, eventId: ev.id });
@@ -1100,7 +1103,7 @@ export class Simulation {
     }
     for (const raft of cr.rafted.splice(0)) {
       const sp = cr.species[raft.species]!;
-      if (sp.name && r.chance(0.3)) this.emit({ type: 'rafting', cellId: this.regions.centre[raft.region]!, title: `${sp.name} crosses the sea`, description: this.say('raft', [`A storm tears a mat of trees from the shore. Weeks later it grounds on a far coast, and a few ${sp.name} stagger off it.`, `Clinging to driftwood, a handful of ${sp.name} reach a shore none of their kind has ever seen.`]), causes: sp.eventId >= 0 ? [sp.eventId] : [], importance: 0, speciesIds: [sp.id] });
+      if (sp.name && r.chance(0.3)) this.emit({ type: 'rafting', cellId: this.regions.centre[raft.region]!, title: `${sp.name} crosses the sea`, description: this.say('raft', [`A storm tears a mat of trees from the shore, with passengers. Weeks later it grounds on a far coast, and a few ${sp.name} get off, unsteadily.`, `Clinging to driftwood, a handful of ${sp.name} reach a shore none of their kind has ever seen. They did not plan this.`]), causes: sp.eventId >= 0 ? [sp.eventId] : [], importance: 0, speciesIds: [sp.id] });
     }
     // invaders: when the seas fall, land animals pour across the new bridges
     if (this.milestoneTimer % 24 === 0) {
@@ -1108,7 +1111,7 @@ export class Simulation {
         if (sp.extinctYear >= 0 || !sp.name) continue;
         const before = this.lastRanges.get(sp.id) ?? sp.regions;
         if (this.seaState < 0 && before >= 6 && sp.regions > before * 1.7 && cr.speciesMean(sp.id, P.LandUse, true) > 0.5) {
-          this.emit({ type: 'invasion', cellId: this.regions.centre[sp.home]!, title: `${sp.name} invades`, description: `The fallen seas have opened a land bridge, and ${sp.name} is pouring across it into country that has never known anything like it.`, causes: [this.seaEvent, sp.eventId].filter((x) => x >= 0), importance: 1, speciesIds: [sp.id] });
+          this.emit({ type: 'invasion', cellId: this.regions.centre[sp.home]!, title: `${sp.name} invades`, description: `The sea has fallen and left a bridge, and ${sp.name} is pouring over it into country where nothing knows to be afraid of it.`, causes: [this.seaEvent, sp.eventId].filter((x) => x >= 0), importance: 1, speciesIds: [sp.id] });
         }
         this.lastRanges.set(sp.id, sp.regions);
       }
@@ -1121,10 +1124,10 @@ export class Simulation {
     if (!this.strayed && (this.moons === this.bornMoons || this.bornMoons === 2) && r.chance(Math.min(0.05, 0.00018 * tau))) {
       this.strayed = true;
       const ev = this.moons === 1
-        ? this.emit({ type: 'second-moon', title: 'A second moon', description: 'A wandering lump of rock strays too close and cannot leave. From now on two moons cross the night, and the tides keep a more complicated time.', importance: 3 })
+        ? this.emit({ type: 'second-moon', title: 'A second moon', description: 'A lump of rock strayed too close and cannot leave. Two moons cross the night now, and the tide tables have become difficult.', importance: 3 })
         : this.moons === 0
-          ? this.emit({ type: 'second-moon', title: 'A moon at last', description: 'A wandering lump of rock strays too close and cannot leave. A world that never had a moon has one now, and its seas learn to keep time.', importance: 3 })
-          : this.emit({ type: 'second-moon', title: 'A wanderer passes', description: 'A wandering lump of rock comes between the moons, is pulled this way and that, and is thrown back into the dark.', importance: 3 });
+          ? this.emit({ type: 'second-moon', title: 'A moon at last', description: 'A lump of rock strayed too close and cannot leave. This world never had a moon before. It has tides now.', importance: 3 })
+          : this.emit({ type: 'second-moon', title: 'A wanderer passes', description: 'A lump of rock comes in between the moons, is pulled about by all of them, and is thrown back into the dark.', importance: 3 });
       if (this.moons < 2) { this.sky.add(r.range(0.2, 0.5), r.range(25, 60)); this.moons = this.sky.list.length; }
       this.civ.sighting(this, ev.id, this.civRng);
     }
@@ -1133,15 +1136,15 @@ export class Simulation {
       let bleached = 0, alive = 0;
       const reef = this.world.reef;
       for (let i = 0; i < reef.length; i += 3) { if (reef[i]! < -0.2) bleached++; else if (reef[i]! > 0.2) alive++; }
-      if (alive > 20 && once('reefs')) this.emit({ type: 'reef', title: 'The first reefs', description: 'In warm clear shallows, small animals and the plants that live inside them build stone, layer on layer. Reefs ring the tropical coasts.', causes: this.algaeEvent >= 0 ? [this.algaeEvent] : [], importance: 2 });
+      if (alive > 20 && once('reefs')) this.emit({ type: 'reef', title: 'The first reefs', description: 'In warm clear shallows, small soft animals are building in stone, with plants living in their skins to pay for it. Reefs ring the tropical coasts. One day you will be able to see them from orbit.', causes: this.algaeEvent >= 0 ? [this.algaeEvent] : [], importance: 2 });
       if (!this.bleachNoted && bleached > 30 && bleached > alive * 0.5) {
         this.bleachNoted = true;
-        this.emit({ type: 'bleaching', title: 'The reefs turn white', description: 'The sea is too warm. The reefs spit out the living colour inside them and stand bone-white under the water.', causes: this.era.eventId >= 0 ? [this.era.eventId] : [], importance: 1 });
+        this.emit({ type: 'bleaching', title: 'The reefs turn white', description: 'The sea is too warm. The corals have thrown out the algae that feed them, and stand bone-white under the water. They are alive, and starving.', causes: this.era.eventId >= 0 ? [this.era.eventId] : [], importance: 1 });
       } else if (this.bleachNoted && bleached < 5) this.bleachNoted = false;
       // the oldest forest on the planet
       const old = this.plants.oldestForest;
       this.oldestTreeCell = old >= 0 ? this.regions.centre[old]! : -1;
-      if (old >= 0 && once('oldest-tree')) this.emit({ type: 'old-tree', cellId: this.oldestTreeCell, title: 'The oldest tree', description: 'In one valley the forest has never burned and never frozen. Somewhere in it stands the oldest living thing on the planet.', importance: 1 });
+      if (old >= 0 && once('oldest-tree')) this.emit({ type: 'old-tree', cellId: this.oldestTreeCell, title: 'The oldest tree', description: 'There is one valley where the forest has never burned and never frozen. Somewhere in it is the oldest living thing on the planet. It looks like a tree.', importance: 1 });
     }
     if (this.milestoneTimer % 32 === 0) {
       // where each kind lives, the coldest country it lives in, and the best flower country it shares with other flower feeders
@@ -1164,29 +1167,29 @@ export class Simulation {
         // cave dwellers: burrowers of the dark that have given up their eyes and colour
         // (the three conditions were each so strict that no species in any measured history met them together)
         if (g[G.Burrow]! > 0.6 && g[G.Nocturnal]! > 0.58 && (g[G.EyeCount]! < 0.2 || g[G.EyeSize]! < 0.2 || g[G.Sight]! < 0.2) && once(`cave-${sp.id}`)) {
-          this.emit({ type: 'cave', cellId: cell, title: `${sp.name} goes under`, description: `${sp.name} lives its whole life in caves now. It is pale and blind, and it does not need to be anything else.`, causes: c0, importance: 1, speciesIds: [sp.id] });
+          this.emit({ type: 'cave', cellId: cell, title: `${sp.name} goes under`, description: `${sp.name} lives its whole life in caves now. Eyes cost food, so it has stopped making them.`, causes: c0, importance: 1, speciesIds: [sp.id] });
         }
         // vent life: deep-sea animals living off the planet's own heat
         // (anywhere in its range, not only where it began: a species has one home region out of hundreds)
         if (g[G.Water]! > 0.8 && [...this.plants.vents].some((v) => where.get(sp.id)?.has(v)) && once(`vent-${sp.id}`) && once('vent-first')) {
-          this.emit({ type: 'vent', cellId: cell, title: 'Life at the vents', description: `Far below the reach of sunlight, ${sp.name} crowds around cracks where hot, mineral-black water pours from the sea floor. If the sun went out, it would not notice.`, causes: c0, importance: 1, speciesIds: [sp.id] });
+          this.emit({ type: 'vent', cellId: cell, title: 'Life at the vents', description: `Far below the last of the daylight, ${sp.name} crowds round cracks where hot black water comes out of the sea floor. If the sun went out, it would not hear about it for some time.`, causes: c0, importance: 1, speciesIds: [sp.id] });
         }
         // hibernation: slow-living burrowers of cold country sleep the winter away
         if (g[G.Burrow]! > 0.18 && g[G.Metabolism]! < 0.5 && g[G.Water]! < 0.5 && (coldest.get(sp.id) ?? 99) < 6 && !this.notedOnce.has('hib-first')) {
           this.notedOnce.add('hib-first');
-          this.emit({ type: 'hibernation', cellId: cell, title: `${sp.name} sleeps through the winter`, description: `When the cold comes, ${sp.name} goes underground, slows its heart almost to nothing, and waits. It wakes thin and hungry when the ground thaws, having missed the worst of the year entirely.`, causes: c0, importance: 1, speciesIds: [sp.id] });
+          this.emit({ type: 'hibernation', cellId: cell, title: `${sp.name} sleeps through the winter`, description: `When the cold comes, ${sp.name} goes underground, turns its heart down almost to nothing, and waits. It wakes up thin, and in spring.`, causes: c0, importance: 1, speciesIds: [sp.id] });
         }
         // pollination: small animals that feed at flowers and carry their dust from plant to plant
         if (g[G.Size]! < 0.3 && g[G.Diet]! < 0.45 && g[G.Water]! < 0.5 && (flowers.get(sp.id) ?? -1) >= 0 && !this.notedOnce.has('pollination-first')) {
           this.notedOnce.add('pollination-first');
           const at = flowers.get(sp.id)!;
           const flower = this.plants.species[this.plants.dominant[at]!];
-          this.emit({ type: 'pollination', cellId: this.regions.centre[at]!, title: 'Flowers find a partner', description: `${sp.name} drinks at the flowers${flower && flower.name ? ` of ${flower.name}` : ''} and leaves each one dusted with the last. The plants that feed it best set the most seed, and the animals that visit most are best fed: each is now shaping the other.`, causes: c0, importance: 2, speciesIds: [sp.id] });
+          this.emit({ type: 'pollination', cellId: this.regions.centre[at]!, title: 'Flowers find a partner', description: `${sp.name} drinks at the flowers${flower && flower.name ? ` of ${flower.name}` : ''}, and leaves each one dusted with the last. The plants that feed it best set the most seed, and the animals that visit most are best fed. They are breeding each other.`, causes: c0, importance: 2, speciesIds: [sp.id] });
         }
         // mass hatchings: glowing sea animals that breed all at once
         // (glow above 0.4 with broods that large was never reached; the sea lights up for less)
         if (g[G.Water]! > 0.7 && g[G.Offspring]! > 0.55 && g[G.Glow]! > 0.3 && once(`hatch-${sp.id}`)) {
-          this.emit({ type: 'hatching', cellId: cell, title: `The ${sp.name.split(' ')[0]} hatching`, description: `On one night of the year every egg of ${sp.name} hatches together. For a few hours the sea is lit from below, coast to coast.`, causes: c0, importance: 1, speciesIds: [sp.id] });
+          this.emit({ type: 'hatching', cellId: cell, title: `The ${sp.name.split(' ')[0]} hatching`, description: `On one night of the year every egg of ${sp.name} hatches at once. Everything that eats them eats until it cannot move. There are still millions left, which is the idea.`, causes: c0, importance: 1, speciesIds: [sp.id] });
         }
       }
       // symbiosis: a big animal and a small one that are always found together
@@ -1204,10 +1207,10 @@ export class Simulation {
           const cleaner = b.ref[G.Diet]! > 0.15;
           const sea = a.ref[G.Water]! > 0.5;
           const how = cleaner
-            ? `${b.name} spends its days picking pests from the ${sea ? 'skin' : 'hide'} of ${a.name}. One gets a meal, the other gets clean, and neither would do as well alone.`
+            ? `${b.name} spends its days picking pests off the ${sea ? 'skin' : 'hide'} of ${a.name}. One gets lunch and the other gets clean.`
             : sea
-              ? `${b.name} keeps close under ${a.name} and grazes the growth off its skin. The big animal is rid of its passengers, and nothing dares come near enough to eat the small one.`
-              : `${b.name} feeds at the feet of ${a.name}, on what the big animal tramples and turns up. It is the first to see a hunter coming, and when it runs, ${a.name} runs too.`;
+              ? `${b.name} keeps close under ${a.name} and grazes the growth off its skin. The big one is rid of its passengers. The small one has the best bodyguard in the sea.`
+              : `${b.name} feeds at the feet of ${a.name}, on whatever the big animal turns up. It is the first to see a hunter coming. When it runs, ${a.name} runs too, and asks questions later.`;
           this.emit({ type: 'symbiosis', cellId: this.regions.centre[shared]!, title: 'An unlikely pair', description: how, causes: [a.eventId, b.eventId].filter((x) => x >= 0), importance: 1, speciesIds: [a.id, b.id] });
           // from now on each does a little better wherever the other lives too
           cr.symbiont.set(a.id, b.id); cr.symbiont.set(b.id, a.id);
@@ -1222,13 +1225,13 @@ export class Simulation {
         if (this.notedOnce.has(`carn-${pl.id}`) || !eatsMeat(pl.genes, this.plants.soilUnder(pl.id, this.regions.fertility))) continue;
         this.notedOnce.add(`carn-${pl.id}`);
         const how = pl.genes[PG.Thorns]! >= pl.genes[PG.Toxicity]! ? 'its spines into traps' : 'its poisons into a sweet, slow glue';
-        this.emit({ type: 'carnivorous-plant', title: `${pl.name} learns to eat`, description: `On soil too poor to live on, ${pl.name} has turned ${how}. It feeds on whatever crawls into it.`, causes: pl.eventId >= 0 ? [pl.eventId] : [], importance: 1 });
+        this.emit({ type: 'carnivorous-plant', title: `${pl.name} learns to eat`, description: `The soil here is too poor to live on, so ${pl.name} has turned ${how}. Whatever crawls in is fertiliser.`, causes: pl.eventId >= 0 ? [pl.eventId] : [], importance: 1 });
       }
     }
     // (the line was 30 percent, which no measured world reached: they level off at 24 to 25)
     if (!this.richAirNoted && this.plants.oxygen > 0.23) {
       this.richAirNoted = true;
-      this.emit({ type: 'oxygen', title: 'An age of giants', description: 'Forests have made the air so rich that bodies can grow huge on it. Small things become large, and large things enormous.', causes: this.oxygenEvent >= 0 ? [this.oxygenEvent] : [], importance: 2 });
+      this.emit({ type: 'oxygen', title: 'An age of giants', description: 'There is so much oxygen in the air now that bodies can grow huge on it. Small things have become large. Large things have become a problem.', causes: this.oxygenEvent >= 0 ? [this.oxygenEvent] : [], importance: 2 });
     }
     if (this.milestoneTimer % 48 !== 0) return;
     const living = cr.species.filter((s) => s.extinctYear < 0 && s.name && s.pop > 1000);
@@ -1253,7 +1256,7 @@ export class Simulation {
       if (aa.has(b.id) || ab.has(a.id) || [...aa].some((x) => ab.has(x))) continue;
       this.convergentNoted.add(key);
       const form = a.ref[G.Armor]! > 0.5 ? 'armoured, crab-like' : a.ref[G.LimbType]! >= 0.75 ? 'winged' : a.ref[G.Water]! > 0.6 ? 'fish-like' : a.ref[G.Neck]! > 0.6 ? 'long-necked' : 'near-identical';
-      this.emit({ type: 'convergence', cellId: this.regions.centre[a.home]!, title: 'Two lines, one shape', description: `Two unrelated lineages, ${a.name} and ${b.name}, have both evolved into ${form} forms. The same problem has found the same answer twice.`, causes: [a.eventId, b.eventId].filter((x) => x >= 0), importance: 1, speciesIds: [a.id, b.id] });
+      this.emit({ type: 'convergence', cellId: this.regions.centre[a.home]!, title: 'Two lines, one shape', description: `Two lines that are no relation, ${a.name} and ${b.name}, have both come out as ${form} forms. They had the same problem, and there was one good answer.`, causes: [a.eventId, b.eventId].filter((x) => x >= 0), importance: 1, speciesIds: [a.id, b.id] });
       return;
     }
   }
@@ -1279,9 +1282,9 @@ export class Simulation {
     const drawn = r.int(3), name = placeName(r);
     const how = (drawn === 1 && this.cosmos.seaLoss > 5.5) || (drawn === 2 && this.cosmos.starPhase >= 2) ? 0 : drawn;
     const [title, description, land, sea] = [
-      [`The ${name} lava floods`, 'The ground opens along a crack a thousand kilometres long, and lava runs from it for thousands of years. The gas that comes with it sours the rain, warms the air and turns the sea acid.', 0.82, 0.85],
-      [`The ${name} dead sea`, 'The sea has stopped turning over, and its deep water has run out of oxygen. Poisonous gas from the rot below rises to the surface and drifts over the coasts.', 0.62, 0.95],
-      [`The ${name} great cold`, 'Ice comes down from the poles faster than anything can move away from it. The sea falls, and the warm shallows where most things live are left dry.', 0.75, 0.75],
+      [`The ${name} lava floods`, 'The ground opens along a crack a thousand kilometres long, and lava comes out of it for thousands of years. The lava is only where it falls. The gas is everywhere: it sours the rain, heats the air and turns the sea acid.', 0.82, 0.85],
+      [`The ${name} dead sea`, 'The sea has stopped turning over, and its deep water has run out of oxygen. What lives down there now breathes sulphur, and makes poison. When it reaches the surface, it drifts ashore.', 0.62, 0.95],
+      [`The ${name} great cold`, 'The ice comes down from the poles faster than anything can move out of its way. The sea falls. The warm shallows, where most things live, are left dry.', 0.75, 0.75],
     ][how] as [string, string, number, number];
     if (how === 0) { c.greenhouse = Math.min(12, c.greenhouse + 2.5); c.aerosol += 6; } else if (how === 1) c.forced += 4; else c.forced -= 9;
     const hit = this.regionsOf(reg.centre as unknown as number[], (k) => Math.min(0.97, (reg.land[k]! > 0.3 ? land : sea) * r.range(0.6, 1.2)));
@@ -1310,8 +1313,8 @@ export class Simulation {
       type: 'impact', cellId: cell,
       title: `The ${name} impact`,
       description: sea
-        ? `A mountain of rock falls from the sky into the sea. Waves race outward and steam climbs to the edge of space.`
-        : `A mountain of rock falls from the sky. The flash is seen across half the world, and the ground rings like a bell.`,
+        ? 'A mountain falls out of the sky and into the sea. Waves race outward, and the steam goes up to the edge of space.'
+        : 'A mountain falls out of the sky. The flash is seen across half the world. Then the ground rings like a bell.',
       causes: cause >= 0 ? [cause] : [], importance: 3,
       data: { size, byHand: byHand ? 1 : 0 },
     });
@@ -1321,7 +1324,7 @@ export class Simulation {
     this.civ.witness(this, ev.id, hit.regions, hit.kill.map((k) => Math.max(0.3, k)));
     const winter = this.emit({
       type: 'impact-winter', title: 'Impact winter',
-      description: 'Dust and soot wrap the planet. Plants starve for light and the cold deepens month after month.',
+      description: 'Dust and soot have gone all the way round. It is dark at noon. The plants have stopped growing, and everything else is living on what there was.',
       causes: [ev.id], importance: 2,
     });
     this.era = { kind: 'winter', eventId: winter.id };
@@ -1423,7 +1426,7 @@ export class Simulation {
         this.notedOnce.add('dust-bloom');
         let cell = 0, best = 0;
         for (let i = 0; i < this.grid.count; i++) if (dust[i]! > best) { best = dust[i]!; cell = i; }
-        this.emit({ type: 'dust', cellId: cell, title: 'Dust feeds the sea', description: 'Wind lifts the red dust of a desert high into the air and carries it out over the ocean. Where it settles, the water turns green: the dust is food, and the sea was hungry for it.', importance: 1 });
+        this.emit({ type: 'dust', cellId: cell, title: 'Dust feeds the sea', description: 'Wind lifts the red dust of a desert and carries it out over the open ocean. Where it comes down the water turns green. There is iron in it, and the sea was starving for iron.', importance: 1 });
       }
     }
     // a current that carries warmth or cold far from where it belongs is worth a line in the chronicle
@@ -1431,7 +1434,7 @@ export class Simulation {
       this.notedOnce.add('first-current');
       const c = this.climate.currentCell;
       const warm = this.world.temperature[c]! > 27.5 - 49 * this.grid.pos[c * 3 + 1]! * this.grid.pos[c * 3 + 1]! + this.climate.globalOffset;
-      this.emit({ type: 'current', cellId: c, title: warm ? 'A warm current' : 'A cold current', description: warm ? 'A river in the sea is carrying the warmth of the tropics toward the pole. The coast it washes is milder than any land at that latitude has a right to be.' : 'Cold water from the high latitudes is running along this coast toward the tropics. The air above it is cool and dry, and the land beside it gets little rain.', importance: 1 });
+      this.emit({ type: 'current', cellId: c, title: warm ? 'A warm current' : 'A cold current', description: warm ? 'A river in the sea is carrying the warmth of the tropics toward the pole. The coast it washes is far milder than it deserves.' : 'Cold water from near the pole is running along this coast toward the tropics. Cold air holds little water, so the land beside all that sea is dry.', importance: 1 });
     }
     // old trails fade unless herds keep walking them
     const fade = Math.exp(-0.08 * tau);
@@ -1511,7 +1514,7 @@ export class Simulation {
       for (let i = 0; i < w.trail.length; i += 7) if (w.trail[i]! > 0.5) worn++;
       if (worn > 6) {
         this.notedOnce.add('first-trail');
-        this.emit({ type: 'trail', cellId: target, title: 'A trail is worn', description: 'The herds take the same way every year: over the low pass, along the river, down to the plain. So many feet have followed it that nothing grows there now. From high above it shows as a pale thread across the land.', importance: 1 });
+        this.emit({ type: 'trail', cellId: target, title: 'A trail is worn', description: 'The herds take the same way every year: over the low pass, along the river, down to the plain. So many feet have used it that nothing grows there. From high above it is a pale thread across the land, and it is older than any road.', importance: 1 });
       }
     }
   }
@@ -1541,7 +1544,7 @@ export class Simulation {
     sp.established = true;
     const ev = this.emit({
       type: 'milestone', title: 'Sunlight eaters', cellId: reg.centre[r0]!,
-      description: `Green films spread across the shallows. ${sp.name} feeds on light itself and breathes out oxygen.`,
+      description: `Green films spread across the shallows. ${sp.name} eats light. It splits water to do it, and what it throws away is oxygen.`,
       causes: [this.lifeEvent], importance: 3, data: { key: 'first-algae' },
     });
     sp.eventId = ev.id;
@@ -1622,7 +1625,7 @@ export class Simulation {
       this.milestones.delete('first-life');
       const r = this.bestSeaRegion();
       this.milestone('first-life', 'First life',
-        'In a warm, shallow sea, chemistry becomes biology. Something tiny copies itself, and then does it again.', reg.centre[r]!, [0]);
+        'In a warm, shallow sea something very small has made a copy of itself. The copy is not quite right. That is the part that matters.', reg.centre[r]!, [0]);
       this.lifeEvent = this.milestones.get('first-life')!;
       this.algaeYear = this.simYear + this.algaeDelay;
     } else if (this.stage === 'microbes' && this.simYear >= this.algaeYear && may) {
@@ -1646,7 +1649,7 @@ export class Simulation {
       nameSpecies(this.creatures, sp, 'sea', this.world.biome[reg.centre[order[0]!]!]!, this.nameRng, this.taken);
       const ev = this.emit({
         type: 'milestone', title: 'First animals', cellId: reg.centre[order[0]!]!,
-        description: `Something moves on purpose. ${sp.name}, a soft thing the length of a finger, grazes the green films of the shallows.`,
+        description: `Something moves on purpose. ${sp.name}, a soft thing the length of a finger, is grazing the green films of the shallows. Nothing has ever been eaten before. It is not popular.`,
         causes: [this.algaeEvent], importance: 3, speciesIds: [sp.id], data: { key: 'first-animal' },
       });
       sp.eventId = ev.id;
@@ -1656,7 +1659,7 @@ export class Simulation {
     if (this.oxygenEvent < 0 && this.plants.oxygen > 0.06) {
       this.oxygenEvent = this.emit({
         type: 'oxygen', title: 'The air changes',
-        description: 'Ages of green water have filled the air with oxygen. High above, an ozone veil forms, and the bare land is no longer scorched by the sun.',
+        description: 'Ages of green water have filled the air with oxygen, and poisoned most of those who lived without it. High up, some of it has turned into ozone. Daylight on the land no longer burns.',
         causes: this.algaeEvent >= 0 ? [this.algaeEvent] : [], importance: 2,
       }).id;
     }
@@ -1682,9 +1685,9 @@ export class Simulation {
         type: 'wildfire', cellId: reg.centre[r]!,
         title: big ? 'Great fires' : 'Wildfire',
         description: this.say('fire', [
-          'Lightning finds dry wood. Fire runs with the wind until rain stops it.',
-          'A dry-season storm sets the land alight. Grass will return first, then shrubs, then trees.',
-          'Smoke stains the sky for weeks. Under the ash, seeds are already waiting.',
+          'Lightning finds dry wood. The fire makes its own wind, and runs with it until the rain comes.',
+          'A dry-season storm sets the land alight. Grass will be back first, then shrubs, then, in their own time, trees.',
+          'Smoke stains the sky for weeks. Under the ash, some seeds have been waiting years for this.',
         ]),
         causes: this.era.kind === 'warm' ? [this.era.eventId] : [], importance: big ? 1 : 0,
       });
@@ -1710,11 +1713,11 @@ export class Simulation {
       sp.eventId = ev.id;
       if (!sp.aquatic) {
         this.milestone('first-land-plant', 'Green reaches the land',
-          `${sp.name} creeps out of the tide line onto bare rock. For the first time, the land is not only stone.`,
+          `${sp.name} creeps out past the tide line onto bare rock. It is flat, damp and about as tall as a thumbnail. Everything green on the land will come from it.`,
           -1, [ev.id, ...(this.oxygenEvent >= 0 ? [this.oxygenEvent] : [])]);
-        if (h > 0.6) this.milestone('first-forest', 'The first forests', `${sp.name} grows tall enough to cast real shade. Under it, a new kind of place begins: the forest floor.`, -1, [ev.id]);
-        if (sp.genes[PG.Fruit]! > 0.6) this.milestone('first-fruit', 'The first fruit', `${sp.name} wraps its seeds in something sweet, an offer to any animal that will carry them.`, -1, [ev.id]);
-        if (sp.genes[PG.Glow]! > 0.55) this.milestone('first-glow-plant', 'Light in the leaves', `At night, ${sp.name} glows softly.`, -1, [ev.id]);
+        if (h > 0.6) this.milestone('first-forest', 'The first forests', `${sp.name} has found out that the tallest plant gets the light. The others have found out too. Underneath there is a new thing, called shade.`, -1, [ev.id]);
+        if (sp.genes[PG.Fruit]! > 0.6) this.milestone('first-fruit', 'The first fruit', `${sp.name} wraps its seeds in something sweet. It is a bribe: eat this, walk away, and be careful where you leave the seeds. (Nobody is careful. It works anyway.)`, -1, [ev.id]);
+        if (sp.genes[PG.Glow]! > 0.55) this.milestone('first-glow-plant', 'Light in the leaves', `At night, ${sp.name} glows softly, for the benefit of something with wings.`, -1, [ev.id]);
       }
     }
     for (const sp of p.extinct.splice(0)) {
@@ -1755,16 +1758,16 @@ export class Simulation {
       const what = this.describeSpecies(s);
       const reasonText: Record<string, string[]> = {
         land: [`A branch of ${parent.name} spends more and more time out of the water. It is now ${s.name}, ${what}.`, `${s.name} leaves the sea behind. It is ${what}, descended from ${parent.name}.`],
-        sea: [`Some of ${parent.name} return to the water for good and become ${s.name}, ${what}.`],
+        sea: [`Some of ${parent.name} go back into the water for good, and become ${s.name}, ${what}.`],
         air: [`A line of ${parent.name} takes to the air. Call it ${s.name}, ${what}.`],
-        meat: [`Some of ${parent.name} stop grazing and start hunting. They are now ${s.name}, ${what}.`],
-        plants: [`A branch of ${parent.name} gives up the hunt for an easier meal and becomes ${s.name}, ${what}.`],
-        night: [`Part of ${parent.name} retreats into the dark hours and becomes ${s.name}, ${what}.`],
+        meat: [`Some of ${parent.name} stop grazing and look at the neighbours differently. They are now ${s.name}, ${what}.`],
+        plants: [`A branch of ${parent.name} gives up the hunt for an easier meal, and becomes ${s.name}, ${what}.`],
+        night: [`Part of ${parent.name} starts keeping later hours, and becomes ${s.name}, ${what}.`],
         size: [`${parent.name} splits by size. The new form, ${s.name}, is ${what}.`],
         isolation: [
-          `Cut off from its kin, a population of ${parent.name} drifts until it is something new: ${s.name}, ${what}.`,
-          `Distance does its slow work. ${s.name}, ${what}, parts ways with ${parent.name}.`,
-          `Far from the rest of ${parent.name}, a new form settles in: ${s.name}, ${what}.`,
+          `Cut off from the rest, some of ${parent.name} have drifted until they are something else: ${s.name}, ${what}.`,
+          `${s.name}, ${what}, has parted ways with ${parent.name}. They could no longer have young together if they met.`,
+          `A long way from the rest of ${parent.name}, a new form settles in: ${s.name}, ${what}.`,
         ],
       };
       const notable = born.reason !== 'isolation' || s.genus !== parent.genus;
@@ -1783,18 +1786,18 @@ export class Simulation {
         const hunted = !!hunter && hunter.extinctYear < 0;
         const apart = born.reason === 'isolation' || born.reason === 'sea';
         const why = !hunted
-          ? `With nothing ${apart ? 'on this shore' : 'here'} to flee from, ${s.name} stops spending itself on wings. Its descendants will walk.`
-          : `${s.name} is still hunted, by ${hunter!.name}, and gives up its wings all the same: on the ground there is more to eat than flight can pay for. Its descendants will walk, and run.`;
+          ? `With nothing ${apart ? 'on this shore' : 'here'} to run away from, ${s.name} has stopped spending its food on wings. Its descendants will walk.`
+          : `${s.name} is still hunted, by ${hunter!.name}, and gives up its wings all the same. There is more to eat on the ground than flight can pay for. Its descendants will walk, and then they will run.`;
         this.emit({ type: 'flightless', cellId: reg.centre[s.home]!, title: `${s.name} gives up flight`, description: why, causes: [ev.id, hunted ? hunter!.eventId : -1].filter((x) => x >= 0), importance: 1, speciesIds: [s.id], data: { hunted: hunted ? 1 : 0, apart: apart ? 1 : 0 } });
       }
       if (born.reason === 'sea' && cr.speciesMean(parent.id, P.LandUse, true) > 0.5) {
-        this.milestone('return-sea', 'Back to the sea', `${s.name}, whose ancestors crawled out of the water, goes back in. It keeps its lungs and its warm habits, and grows.`, reg.centre[s.home]!, [ev.id], [s.id]);
+        this.milestone('return-sea', 'Back to the sea', `${s.name}, whose ancestors went to a great deal of trouble to leave the water, has gone back in. It keeps its lungs, and grows.`, reg.centre[s.home]!, [ev.id], [s.id]);
       }
       const dSize = s.ref[G.Size]! - parent.ref[G.Size]!;
       if (born.isolated && Math.abs(dSize) > 0.09 && s.cohorts <= 8 && this.regions.land[s.home]! < 0.7) {
         this.emit({
           type: 'island-form', cellId: reg.centre[s.home]!, title: dSize < 0 ? `${s.name}, an island dwarf` : `${s.name}, an island giant`,
-          description: dSize < 0 ? `On a small island with little to eat, ${s.name} has shrunk to a fraction of its ancestors' size.` : `On an island with no hunters, ${s.name} has grown far larger than its mainland kin.`,
+          description: dSize < 0 ? `On a small island with little to eat, ${s.name} has shrunk to a fraction of its ancestors' size. The small ones were the ones that did not starve.` : `On an island with no hunters, ${s.name} has grown far larger than its cousins on the mainland. Nobody stopped it.`,
           causes: [ev.id], importance: 1, speciesIds: [s.id],
         });
       }
@@ -1816,7 +1819,7 @@ export class Simulation {
       const valid = parts.filter((p) => p.cause >= 0);
       const lived = this.simYear - s.bornYear;
       const span = lived > 1e6 ? `${(lived / 1e6).toFixed(1)} million years` : `${Math.max(1, Math.round(lived / 1000))} thousand years`;
-      const why = parts.length ? parts.slice(0, 2).map((p) => p.text).join(', and ') : 'its numbers simply dwindled';
+      const why = parts.length ? parts.slice(0, 2).map((p) => p.text).join(', and ') : 'its numbers dwindled, with no one cause to blame';
       const importance = s.peakRegions >= 30 || lived > 25e6 ? 2 : s.peakRegions >= 8 ? 1 : 0;
       const causes = [...valid.map((p) => p.cause)];
       const weights = [...valid.map((p) => p.w)];
@@ -1840,7 +1843,7 @@ export class Simulation {
         k.followers++;
         if (k.followers >= 3) {
           k.declared = true;
-          this.emit({ type: 'collapse', cellId: reg.centre[s.home]!, title: 'An ecosystem unravels', description: `${k.name} held more together than anyone could have guessed. Since it vanished, the species that leaned on it have been falling one after another.`, causes: [k.eventId], importance: 2 });
+          this.emit({ type: 'collapse', cellId: reg.centre[s.home]!, title: 'An ecosystem unravels', description: `${k.name} was holding more up than anyone could have guessed. Since it went, the species that leaned on it have been falling, one after another.`, causes: [k.eventId], importance: 2 });
         }
       } else if (s.peakRegions >= 25) this.keystone = { year: this.simYear, eventId: ev.id, name: s.name, followers: 0, declared: false };
     }
@@ -1855,7 +1858,7 @@ export class Simulation {
       const pct = Math.round((lost / (cr.livingSpecies + lost)) * 100);
       const ev = this.emit({
         type: 'mass-extinction', title: `The ${placeName(this.nameRng)} extinction`,
-        description: `${lost} species, about ${pct}% of all animal kinds, have vanished in a short span. The world is emptier, and full of openings.`,
+        description: `${lost} species, about ${pct}% of all animal kinds, have gone in a short span. There is room now. It is very quiet.`,
         causes: top.map((t) => t[0]), causeWeights: top.map((t) => t[1] / lost), importance: 3,
         // (the counts the sentence was made from, for whoever shows them: this dying is declared once the kinds are gone,
         // so the number alive "now" is no guide to how many there were when it began)
@@ -1870,7 +1873,7 @@ export class Simulation {
       this.radiationDeclared = true;
       this.emit({
         type: 'radiation', title: 'Life rebounds',
-        description: 'The survivors spread into the empty world and change as they go. New kinds appear faster than at any time since the dying.',
+        description: 'The survivors are spreading into the empty places and changing as they go. There have never been so many new kinds at once. None of them knows why there was so much space.',
         causes: [this.massEvent], importance: 2,
       });
     }
@@ -1885,27 +1888,27 @@ export class Simulation {
       const g = s.ref;
       const c = s.eventId >= 0 ? [s.eventId] : [];
       const ids = [s.id];
-      if (g[G.EyeCount]! > 0.12 && g[G.EyeSize]! + g[G.Sight]! > 0.5) this.milestone('first-eye', 'First eye', `${s.name} can see. A patch of light-sensitive skin has become an eye, and the world gains its first witness.`, cell, c, ids);
-      if (g[G.Diet]! > HUNTER_DIET) this.milestone('first-hunter', 'First hunter', `${s.name} eats other animals. From now on, everything alive must watch its back.`, cell, c, ids);
-      if (g[G.Glow]! > 0.55) this.milestone('first-glow', 'Living light', `${s.name} makes its own light in the dark.`, cell, c, ids);
-      if (g[G.WarmBlood]! > 0.5) this.milestone('first-warm', 'Warm blood', `${s.name} burns food to stay warm. It can hunt at night and in the cold, and it is always hungry.`, cell, c, ids);
-      if (g[G.Size]! > 0.82) this.milestone('first-giant', 'The first giants', `${s.name} is more than ${Math.round(sizeMetres(g[G.Size]!))} metres long. Nothing alive has ever been this big.`, cell, c, ids);
-      if (g[G.Armor]! > 0.6) this.milestone('first-armor', 'Armour', `${s.name} grows a shell thick enough to turn teeth.`, cell, c, ids);
-      if (g[G.Venom]! > 0.6) this.milestone('first-venom', 'Venom', `${s.name} carries venom.`, cell, c, ids);
-      if (g[G.Sociality]! > 0.65 && g[G.Diet]! > HUNTER_DIET) this.milestone('first-pack', 'The first packs', `${s.name} hunts together. Prey that could shrug off one hunter cannot shrug off six.`, cell, c, ids);
-      if (g[G.Care]! > 0.6) this.milestone('first-care', 'Parents', `${s.name} guards and feeds its young.`, cell, c, ids);
+      if (g[G.EyeCount]! > 0.12 && g[G.EyeSize]! + g[G.Sight]! > 0.5) this.milestone('first-eye', 'First eye', `${s.name} can see. It began as a patch of skin that knew light from dark, and every small improvement was worth having. Until now nobody had seen this planet at all.`, cell, c, ids);
+      if (g[G.Diet]! > HUNTER_DIET) this.milestone('first-hunter', 'First hunter', `${s.name} eats other animals. They had been eating plants, mostly in peace. From now on everybody looks behind them.`, cell, c, ids);
+      if (g[G.Glow]! > 0.55) this.milestone('first-glow', 'Living light', `${s.name} makes its own light in the dark, for a date or for dinner, depending on who answers.`, cell, c, ids);
+      if (g[G.WarmBlood]! > 0.5) this.milestone('first-warm', 'Warm blood', `${s.name} burns food to stay warm. It can hunt at night and in the cold. It is also hungry all the time.`, cell, c, ids);
+      if (g[G.Size]! > 0.82) this.milestone('first-giant', 'The first giants', `${s.name} is more than ${Math.round(sizeMetres(g[G.Size]!))} metres long. Nothing has ever been this big, and nothing is going to argue with it.`, cell, c, ids);
+      if (g[G.Armor]! > 0.6) this.milestone('first-armor', 'Armour', `${s.name} has grown a shell thick enough to break teeth on. Somewhere, something is growing better teeth.`, cell, c, ids);
+      if (g[G.Venom]! > 0.6) this.milestone('first-venom', 'Venom', `${s.name} carries venom, and has stopped needing to be large.`, cell, c, ids);
+      if (g[G.Sociality]! > 0.65 && g[G.Diet]! > HUNTER_DIET) this.milestone('first-pack', 'The first packs', `${s.name} hunts together. A big animal can shake off one hunter. There are six.`, cell, c, ids);
+      if (g[G.Care]! > 0.6) this.milestone('first-care', 'Parents', `${s.name} guards and feeds its young. There are fewer of them, and each is worth staying up for.`, cell, c, ids);
       const land = cr.speciesMean(s.id, P.LandUse, true);
       if (land > 0.55) {
         const lp = this.milestones.get('first-land-plant');
-        this.milestone('first-steps', 'First steps on land', `${s.name} hauls itself out of the water and stays. The land has its first animal.`, cell, lp !== undefined ? [...c, lp] : c, ids);
+        this.milestone('first-steps', 'First steps on land', `${s.name} hauls itself out of the water and stays. It is not elegant. There is food up here, and nobody to share it with.`, cell, lp !== undefined ? [...c, lp] : c, ids);
       }
       const fly = cr.speciesMean(s.id, P.Fly, true);
-      if (fly > 0.12 && fly <= 0.45) this.milestone('first-glide', 'First glide', `${s.name} leaps and does not quite fall. Skin stretched between its limbs carries it from tree to tree.`, cell, c, ids);
+      if (fly > 0.12 && fly <= 0.45) this.milestone('first-glide', 'First glide', `${s.name} jumps, and does not quite fall. A flap of skin between its limbs carries it from tree to tree.`, cell, c, ids);
       if (fly > 0.45) {
         const gl = this.milestones.get('first-glide');
-        this.milestone('first-flight', 'First flight', `${s.name} flies. It does not glide or fall slowly: it climbs into the sky under its own power.`, cell, gl !== undefined ? [...c, gl] : c, ids);
+        this.milestone('first-flight', 'First flight', `${s.name} flies. Falling slowly does not count, and others have managed that. This one goes up.`, cell, gl !== undefined ? [...c, gl] : c, ids);
       }
-      if (g[G.Intelligence]! > 0.55) this.milestone('first-mind', 'A thinking animal', `${s.name} solves problems it has never met before.`, cell, c, ids);
+      if (g[G.Intelligence]! > 0.55) this.milestone('first-mind', 'A thinking animal', `${s.name} is solving problems it has never met before. Nothing on this planet has ever had an idea until now.`, cell, c, ids);
     }
   }
 
@@ -1917,44 +1920,44 @@ export class Simulation {
     const mind = this.milestones.get('threshold');
     if (kind === 'threshold') {
       this.milestone('threshold', 'A mind awakens',
-        `${sp.name} has begun to teach its young things that no instinct ever knew. What one of them learns, the others keep.`, cell, spCause, [speciesId]);
+        `${sp.name} has begun to teach its young things no instinct ever knew. What one of them works out, the rest get to keep.`, cell, spCause, [speciesId]);
     } else if (kind === 'camp') {
-      const ev = this.emit({ type: 'settlement', cellId: cell, title: `Camp at ${st!.name}`, description: `A band of ${sp.name} stops wandering and makes a camp at ${st!.name}.`, causes: mind !== undefined ? [mind] : spCause, importance: 1, speciesIds: [speciesId] });
+      const ev = this.emit({ type: 'settlement', cellId: cell, title: `Camp at ${st!.name}`, description: `A band of ${sp.name} stops wandering and makes a camp at ${st!.name}. It was only going to be for a few nights.`, causes: mind !== undefined ? [mind] : spCause, importance: 1, speciesIds: [speciesId] });
       st!.eventId = ev.id;
-      this.milestone('first-fire', 'First fire', `On the night side of the world there is a new kind of light. At ${st!.name}, ${sp.name} has learned to keep a fire.`, cell, [ev.id], [speciesId]);
+      this.milestone('first-fire', 'First fire', `There is a new light on the night side of the world. At ${st!.name}, ${sp.name} has found out how to keep a fire, and that everyone comes to sit by it.`, cell, [ev.id], [speciesId]);
     } else if (kind === 'daughter') {
-      const ev = this.emit({ type: 'settlement', cellId: cell, title: `${st!.name} is founded`, description: this.say('daughter', [`Families leave a crowded home and settle at ${st!.name}.`, `A new fire is lit at ${st!.name}.`, `Travellers put down roots at ${st!.name}.`]), causes: mind !== undefined ? [mind] : spCause, importance: 0, speciesIds: [speciesId] });
+      const ev = this.emit({ type: 'settlement', cellId: cell, title: `${st!.name} is founded`, description: this.say('daughter', [`Families leave a crowded home and settle at ${st!.name}, where they can hear themselves think.`, `A new fire is lit at ${st!.name}.`, `Travellers stop at ${st!.name}, and then do not leave.`]), causes: mind !== undefined ? [mind] : spCause, importance: 0, speciesIds: [speciesId] });
       st!.eventId = ev.id;
     } else if (kind === 'village') {
-      const ev = this.emit({ type: 'settlement', cellId: cell, title: `${st!.name} becomes a village`, description: `${st!.name} has stores of food, walls against the wind, and children who have never moved camp.`, causes: [st!.eventId], importance: 1, speciesIds: [speciesId] });
+      const ev = this.emit({ type: 'settlement', cellId: cell, title: `${st!.name} becomes a village`, description: `${st!.name} has stores of food, walls against the wind, and children who have never had to carry the house.`, causes: [st!.eventId], importance: 1, speciesIds: [speciesId] });
       this.milestone('first-village', 'First village', `${st!.name} is no longer a camp. People are born there, grow old there, and are buried there.`, cell, [ev.id], [speciesId]);
     } else if (kind === 'city') {
-      const ev = this.emit({ type: 'settlement', cellId: cell, title: `${st!.name} becomes a city`, description: `${st!.name} is home to more people than any of them could ever know by name.`, causes: [st!.eventId], importance: 2, speciesIds: [speciesId] });
-      this.milestone('first-city', 'First city', `From orbit, a new light shows on the night side. It does not flicker like a fire. It is ${st!.name}, the first city.`, cell, [ev.id], [speciesId]);
+      const ev = this.emit({ type: 'settlement', cellId: cell, title: `${st!.name} becomes a city`, description: `There are more people in ${st!.name} than anyone there can know by name. They have had to invent manners.`, causes: [st!.eventId], importance: 2, speciesIds: [speciesId] });
+      this.milestone('first-city', 'First city', `There is a new light on the night side, and it does not flicker like a fire. It is ${st!.name}, the first city. Nobody in it grew what they had for dinner.`, cell, [ev.id], [speciesId]);
     } else if (kind === 'music') {
-      this.emit({ type: 'music', cellId: cell, title: `Music at ${st!.name}`, description: `At ${st!.name}, ${sp.name} has begun to make sounds for no reason but the pleasure of them, and to make them together, in time.`, causes: [st!.eventId], importance: 2, speciesIds: [speciesId] });
+      this.emit({ type: 'music', cellId: cell, title: `Music at ${st!.name}`, description: `At ${st!.name}, ${sp.name} has begun to make sounds for no reason except that it is good to, and to make them together, in time.`, causes: [st!.eventId], importance: 2, speciesIds: [speciesId] });
     } else if (kind === 'trade') {
-      this.emit({ type: 'trade', cellId: cell, title: 'The first ships', description: `Boats put out from ${st!.name} carrying more than fishermen. Across the water, another city is waiting for what they bring.`, causes: [st!.eventId], importance: 2, speciesIds: [speciesId] });
+      this.emit({ type: 'trade', cellId: cell, title: 'The first ships', description: `Boats put out from ${st!.name} with more in them than fish. Across the water, another city is waiting for what they bring.`, causes: [st!.eventId], importance: 2, speciesIds: [speciesId] });
     } else if (kind === 'constellation') {
       const gone = this.creatures.species[cause]!;
       const why = this.extinctEventOf.get(gone.id);
-      this.emit({ type: 'constellation', cellId: cell, title: `The ${gone.name.split(' ')[0]} constellation`, description: `The people of ${st!.name} dig strange bones out of a hillside. They cannot know the creature was ${gone.name}, but they give its shape to a ring of stars.`, causes: [st!.eventId, why ?? -1].filter((x) => x >= 0), importance: 1, speciesIds: [speciesId, gone.id] });
+      this.emit({ type: 'constellation', cellId: cell, title: `The ${gone.name.split(' ')[0]} constellation`, description: `The people of ${st!.name} dig strange bones out of a hillside. They cannot know that it was ${gone.name}, but they know it was something, and they give its shape to a ring of stars.`, causes: [st!.eventId, why ?? -1].filter((x) => x >= 0), importance: 1, speciesIds: [speciesId, gone.id] });
     } else if (kind === 'war') {
       const other = this.civ.settlements[cause]!;
       const apart = st!.lore >= 0 && other.lore >= 0 && st!.lore !== other.lore;
       this.emit({
         type: 'war', cellId: cell, title: `War between ${st!.name} and ${other.name}`,
-        description: apart ? `${st!.name} and ${other.name} each tell the story of the old days differently, and in each telling the other is to blame. This year it comes to war.` : `${st!.name} and ${other.name} are not the same kind of people, and the land between them is not enough for both. They fight.`,
+        description: apart ? `${st!.name} and ${other.name} each tell the story of the old days, and in each telling it was the other one's fault. This year it comes to war.` : `${st!.name} and ${other.name} are not the same kind of people, and the land between them is not enough for both. They fight.`,
         causes: [st!.lore, other.lore, st!.eventId].filter((x) => x >= 0), importance: st!.tech > 0.6 ? 1 : 0, speciesIds: [speciesId],
         // the two sides, as they stood that year: the record a nation keeps of the war depends on which it was (E54)
         data: { town: st!.id, other: other.id, nation: st!.nation, foe: other.nation },
       });
     } else if (kind === 'city-plague') {
-      this.emit({ type: 'plague', cellId: cell, title: `Plague in ${st!.name}`, description: this.say('cityplague', [`Sickness arrives in ${st!.name} with the traders and leaves by every road.`, `Half of ${st!.name} is dead of a fever that came along the trade road.`]), causes: [st!.eventId], importance: st!.tech > 0.7 ? 1 : 0, speciesIds: [speciesId] });
+      this.emit({ type: 'plague', cellId: cell, title: `Plague in ${st!.name}`, description: this.say('cityplague', [`Sickness comes into ${st!.name} with the traders, and leaves by every road.`, `Half of ${st!.name} is dead, of a fever that came along the trade road.`]), causes: [st!.eventId], importance: st!.tech > 0.7 ? 1 : 0, speciesIds: [speciesId] });
     } else if (kind === 'industry') {
-      this.emit({ type: 'industry', title: 'The age of smoke', description: `${sp.name} has learned to burn the black remains of ancient swamps. Their cities grow faster than ever, and the air begins, very slowly, to warm.`, causes: mind !== undefined ? [mind] : spCause, importance: 2, speciesIds: [speciesId] });
+      this.emit({ type: 'industry', title: 'The age of smoke', description: `${sp.name} has learned to burn the black remains of old swamps. Their cities grow faster than ever. The air begins, very slowly, to warm. Nobody has put those two things together.`, causes: mind !== undefined ? [mind] : spCause, importance: 2, speciesIds: [speciesId] });
     } else if (kind === 'space') {
-      this.milestone('space-age', 'The space age', `New stars cross the night sky in straight lines: ${sp.name} has put machines in orbit. A faint, steady whisper of radio leaves the planet for the first time.`, -1, mind !== undefined ? [mind] : spCause, [speciesId]);
+      this.milestone('space-age', 'The space age', `New stars are crossing the night sky in straight lines: ${sp.name} has put machines in orbit. A faint, steady whisper of radio is leaving the planet, and it will not be coming back.`, -1, mind !== undefined ? [mind] : spCause, [speciesId]);
     } else if (kind === 'nuclear') {
       const ev = this.emit({ type: 'nuclear-war', cellId: cell, title: 'The last war', description: 'In a single day the cities burn brighter than they ever did by night. Then the smoke closes over the world.', causes: [st!.eventId, this.milestones.get('space-age') ?? -1].filter((x) => x >= 0), importance: 3, speciesIds: [speciesId] });
       this.climate.forced -= 9;
@@ -1963,22 +1966,22 @@ export class Simulation {
       this.civ.devastate();
       this.globalDieback(0.35, ev.id);
     } else if (kind === 'departure') {
-      this.milestone('departure', 'Departure', `A light rises from the night side and does not come down. ${sp.name} has left for other suns. Behind it, the lights of home stay on for a while.`, -1, [this.milestones.get('space-age') ?? -1].filter((x) => x >= 0), [speciesId]);
+      this.milestone('departure', 'Departure', `A light rises from the night side and does not come down. ${sp.name} has left for other suns. The lights of home stay on for a while.`, -1, [this.milestones.get('space-age') ?? -1].filter((x) => x >= 0), [speciesId]);
     } else if (kind === 'rediscover') {
       const ruin = this.civ.settlements[cause]!;
       const elder = this.creatures.species[ruin.species]!;
-      this.emit({ type: 'rediscovery', cellId: cell, title: `The ruins under ${st!.name}`, description: `Digging foundations at ${st!.name}, ${sp.name} break into walls no one of their kind ever built. ${elder.name} lived here once, ${Math.round((this.simYear - ruin.ruined) / 1e6 * 10) / 10} million years ago.`, causes: [st!.eventId, ruin.eventId].filter((x) => x >= 0), importance: this.notedOnce.has('rediscovery') ? 0 : 2, speciesIds: [speciesId, elder.id] });
+      this.emit({ type: 'rediscovery', cellId: cell, title: `The ruins under ${st!.name}`, description: `Digging foundations at ${st!.name}, ${sp.name} break into walls that none of their kind ever built. ${elder.name} lived here once, ${Math.round((this.simYear - ruin.ruined) / 1e6 * 10) / 10} million years ago. They thought it was theirs too.`, causes: [st!.eventId, ruin.eventId].filter((x) => x >= 0), importance: this.notedOnce.has('rediscovery') ? 0 : 2, speciesIds: [speciesId, elder.id] });
       this.notedOnce.add('rediscovery');
     } else if (kind === 'painting') {
       const prey = this.creatures.species[cause]!;
-      this.emit({ type: 'painting', cellId: cell, title: `Paintings at ${st!.name}`, description: `On a cave wall near ${st!.name}, in ochre and soot, someone has painted ${prey.name}. The animals are running.`, causes: [st!.eventId, prey.eventId].filter((x) => x >= 0), importance: this.notedOnce.has('painting') ? 0 : 1, speciesIds: [speciesId, prey.id] });
+      this.emit({ type: 'painting', cellId: cell, title: `Paintings at ${st!.name}`, description: `On a cave wall near ${st!.name}, in ochre and soot, someone has painted ${prey.name}. The animals are running. It is very good.`, causes: [st!.eventId, prey.eventId].filter((x) => x >= 0), importance: this.notedOnce.has('painting') ? 0 : 1, speciesIds: [speciesId, prey.id] });
       this.notedOnce.add('painting');
     } else if (kind === 'farms') {
-      const ev = this.emit({ type: 'settlement', cellId: cell, title: `Fields at ${st!.name}`, description: `The people of ${st!.name} no longer only gather seeds. They plant them, and wait.`, causes: [st!.eventId], importance: 0, speciesIds: [speciesId] });
-      this.milestone('first-farm', 'First farms', `Around ${st!.name} the wild growth gives way to rows. For the first time, a species decides what will grow.`, cell, [ev.id], [speciesId]);
+      const ev = this.emit({ type: 'settlement', cellId: cell, title: `Fields at ${st!.name}`, description: `The people of ${st!.name} used to gather seeds and eat them. Now they bury some, and wait, which takes nerve.`, causes: [st!.eventId], importance: 0, speciesIds: [speciesId] });
+      this.milestone('first-farm', 'First farms', `Around ${st!.name} the wild growth gives way to rows. One species is deciding what will grow. It will get carried away.`, cell, [ev.id], [speciesId]);
     } else if (kind === 'tamed') {
       const tame = this.creatures.species[cause]!;
-      const ev = this.emit({ type: 'tamed', cellId: cell, title: `${tame.name} is tamed`, description: `The people of ${st!.name} keep ${tame.name} close, feed it, and choose which of its young will breed. It will not stay the animal it was.`, causes: [st!.eventId, tame.eventId].filter((x) => x >= 0), importance: 1, speciesIds: [speciesId, tame.id] });
+      const ev = this.emit({ type: 'tamed', cellId: cell, title: `${tame.name} is tamed`, description: `The people of ${st!.name} keep ${tame.name} close, feed it, and choose which of its young will breed. In a few hundred generations its own ancestors would not know it.`, causes: [st!.eventId, tame.eventId].filter((x) => x >= 0), importance: 1, speciesIds: [speciesId, tame.id] });
       this.milestone('first-tame', 'First tamed animal', `${tame.name} now lives beside ${sp.name}, by choice or by fence.`, cell, [ev.id], [tame.id]);
     } else if (kind === 'story') {
       const src = this.events.get(cause);
@@ -1986,9 +1989,9 @@ export class Simulation {
       this.emit({
         type: 'story', cellId: cell, title: `A story takes root at ${st!.name}`,
         description: this.say('story', [
-          `The people of ${st!.name} saw ${inSentence(src.title)}. They tell the story to their children, and it becomes the story of who they are.`,
-          `At ${st!.name} they remember ${inSentence(src.title)} in song. The song will outlast everyone who was there.`,
-          `After ${inSentence(src.title)}, the people of ${st!.name} began marking the day each year. They still do.`,
+          `The people of ${st!.name} saw ${inSentence(src.title)}. They tell it to their children. In time, it is who they are.`,
+          `At ${st!.name} they have made ${inSentence(src.title)} into a song. It will outlast everyone who was there.`,
+          `After ${inSentence(src.title)}, the people of ${st!.name} began marking the day each year. They still do, and have added food.`,
         ]),
         causes: [cause, st!.eventId].filter((x) => x >= 0), importance: 1, speciesIds: [speciesId],
       });
@@ -1996,7 +1999,7 @@ export class Simulation {
       const last = st!.scars?.at(-1), struck = last && last.share >= 0.85 && this.simYear - last.year < 60 ? last : undefined;
       this.emit({
         type: 'ruin', cellId: cell, title: struck ? `${st!.name} is destroyed` : `${st!.name} falls silent`,
-        description: struck ? `Nobody in ${st!.name} came through. What still stands there is dark and empty.` : this.say('ruin', [`The fires of ${st!.name} go out. In time the forest will take the walls.`, `No one is left at ${st!.name}.`, `${st!.name} is abandoned to the weather.`]),
+        description: struck ? `Nobody in ${st!.name} came through. What still stands there is dark and empty.` : this.say('ruin', [`The fires of ${st!.name} go out. In time the forest will take the walls.`, `No one is left at ${st!.name}.`, `${st!.name} is left to the weather.`]),
         causes: [...(struck ? [struck.eventId] : []), st!.eventId, ...(this.era.eventId >= 0 ? [this.era.eventId] : [])].filter((x) => x >= 0), importance: st!.tech > 0.3 ? 1 : 0, speciesIds: [speciesId],
       });
     }

@@ -41,7 +41,9 @@ export interface CampaignView {
   /** Fieldwork done, and whether fast time waits for the rest. */
   tasksDone?: string[]; /** tasks that cannot be done in the world as it is, and stand aside */ tasksAside?: string[]; locked?: boolean;
 }
-export interface Trial { key: number; tool: string; name: string; group: string; year: number; eventId: number; before: Reading; samples: Reading[]; predicted?: -1 | 0 | 1 }
+export interface Trial { key: number; tool: string; name: string; group: string; year: number; eventId: number; before: Reading; samples: Reading[]; predicted?: -1 | 0 | 1;
+  /** A prediction about something the world did by itself. */
+  natural?: boolean }
 export const readingOf = (st: WorldStats): Reading => ({ year: st.simYear, temp: st.meanTemp, oxygen: st.oxygen, ice: st.iceFraction, species: st.livingSpecies, pop: st.population, towns: st.settlements, land: st.landCover, tide: (st.sky?.tide ?? 1.46) / 1.46, moons: st.moons, extremes: st.woes?.recent ?? 0 });
 
 export interface UIState {

@@ -137,7 +137,7 @@ export class Industry {
 
     // ---- E63: electric light, a few years after the first engines, spreading town by town
     if (civ.maxTech >= 0.92 && this.electric < 1) {
-      this.once('electric', () => sim.emit({ type: 'electrification', cellId: lead.cell, title: `${lead.name} is lit without fire`, description: `One evening the streets of ${lead.name} are lit all at once, by lamps that do not flicker and burn nothing. From above, one amber town has turned white. The others will follow, as fast as wire can be strung.`, causes: [industry, lead.eventId].filter((x) => x >= 0), importance: 2 }));
+      this.once('electric', () => sim.emit({ type: 'electrification', cellId: lead.cell, title: `${lead.name} is lit without fire`, description: `One evening the streets of ${lead.name} come on all at once, by lamps that do not flicker and burn nothing. From above, one amber town has turned white. The moths are beside themselves.`, causes: [industry, lead.eventId].filter((x) => x >= 0), importance: 2 }));
       this.electric = Math.min(1, this.electric + dt / 120);
       if (this.electric >= 1) this.once('grid', () => sim.emit({ type: 'grid-complete', title: 'No town is lit by fire any more', description: 'The last lamplighters have put away their poles. Every town of any size is on the wire, and the night side of the world is a different colour than it was a lifetime ago.', causes: [this.noted['electric']!], importance: 1 }));
     }
@@ -147,20 +147,20 @@ export class Industry {
       // (the simulation's own rule adds their emissions to the greenhouse; a council's agreement takes some back)
       if (this.cut > 0) sim.climate.greenhouse = Math.max(this.baseline, sim.climate.greenhouse - this.cut * 1.2e-5 * Math.min(dt, 5000) * civ.living);
       this.warming = Math.max(0, sim.climate.greenhouse - this.baseline);
-      if (this.warming > 1.5) this.once('warming', () => sim.emit({ type: 'warming', title: 'The world they warmed', description: `Since the first engines the air has grown ${this.warming.toFixed(1)} degrees warmer than it would have been, and the cause is in the smoke. The ice is drawing back, and the tide lines are higher than the old harbour walls were built for.`, causes: [industry], importance: 3, data: { degrees: this.warming } }));
+      if (this.warming > 1.5) this.once('warming', () => sim.emit({ type: 'warming', title: 'The world they warmed', description: `Since the first engines the air has grown ${this.warming.toFixed(1)} degrees warmer than it would have been, and the cause is coming out of the chimneys. The ice is drawing back. The tide is at the top of harbour walls built for another sea.`, causes: [industry], importance: 3, data: { degrees: this.warming } }));
     }
 
     // ---- E65: the first broadcast
     if (civ.maxTech >= 0.98 && this.firstBroadcast < 0) {
       this.firstBroadcast = year; this.firstMessage = this.rng.pick(FIRST_WORDS);
-      this.once('radio', () => sim.emit({ type: 'radio', cellId: lead.cell, title: 'The first broadcast', description: `From a mast outside ${lead.name}, a signal goes out to anyone with a receiver. ${this.firstMessage} It also goes straight up, and keeps going: from this year a shell of their voices spreads out among the stars, a light year further every year.`, causes: [this.noted['electric'] ?? industry], importance: 2 }));
+      this.once('radio', () => sim.emit({ type: 'radio', cellId: lead.cell, title: 'The first broadcast', description: `From a mast outside ${lead.name}, a signal goes out to anyone with a receiver. ${this.firstMessage} It also goes straight up, and does not stop. From this year a shell of their voices spreads out among the stars, a light year further every year, beginning with that.`, causes: [this.noted['electric'] ?? industry], importance: 2 }));
     }
 
     // ---- E66: the network
     if (civ.maxTech >= 1.04 && this.network < 1) {
-      this.once('network', () => sim.emit({ type: 'network', cellId: lead.cell, title: 'Cables under the sea', description: 'Lines are laid along the sea bed from coast to coast, and through them towns half a world apart talk as if they shared a wall. There are halls now that hold nothing but what people have written to each other.', causes: [this.noted['radio'] ?? industry], importance: 2 }));
+      this.once('network', () => sim.emit({ type: 'network', cellId: lead.cell, title: 'Cables under the sea', description: 'Lines are laid along the sea bed from coast to coast, and towns half a world apart talk as if they shared a wall. They use it mainly to ask about the weather.', causes: [this.noted['radio'] ?? industry], importance: 2 }));
       this.network = Math.min(1, this.network + dt / 90);
-      if (this.network >= 1) this.once('network-complete', () => sim.emit({ type: 'network-complete', title: 'Every great town is on the network', description: 'There is no city left that the cables do not reach. Seen from the night side, pulses run along lines no ship follows.', causes: [this.noted['network']!], importance: 1 }));
+      if (this.network >= 1) this.once('network-complete', () => sim.emit({ type: 'network-complete', title: 'Every great town is on the network', description: 'There is no city left that the cables do not reach. From above, on the night side, you can watch the gossip go by.', causes: [this.noted['network']!], importance: 1 }));
     }
 
     // ---- E67: launches, debris, and a sky that can close
@@ -186,7 +186,7 @@ export class Industry {
     // ---- E68: a base on the moon
     if (!this.moonBase && sim.moons > 0 && sim.milestones.has('space-age') && civ.maxTech >= 1.1 && !this.skyClosed(year) && this.rng.chance(Math.min(0.5, dt / 250))) {
       this.moonBase = true;
-      this.once('moon', () => sim.emit({ type: 'moon-base', cellId: lead.cell, title: 'Lights on the moon', description: `On the dark part of the moon's face there is a point of light that was not there last year. People from ${lead.name} are living there, under a roof, on air they brought with them.`, causes: [sim.milestones.get('space-age')!, lead.eventId].filter((x) => x >= 0), importance: 3 }));
+      this.once('moon', () => sim.emit({ type: 'moon-base', cellId: lead.cell, title: 'Lights on the moon', description: `On the dark part of the moon there is a point of light that was not there last year. People from ${lead.name} are living in it, under a roof, on air they brought with them.`, causes: [sim.milestones.get('space-age')!, lead.eventId].filter((x) => x >= 0), importance: 3 }));
     }
     if (this.moonBase && sim.moons === 0) this.moonBase = false;
 
@@ -195,19 +195,19 @@ export class Industry {
       const members = Math.max(3, civ.h.nations.filter((n) => n.ended < 0).length);
       const cause = this.crisis >= 0 ? this.crisis : this.noted['warming'] ?? industry;
       this.council = { since: year, members, decisions: [] };
-      this.once('council', () => sim.emit({ type: 'world-council', cellId: lead.cell, title: 'A council of the world', description: `After what has happened, ${members} countries send people to sit in one room at ${lead.name} and agree to be bound by what the room decides. It has no army. It has the fact that everyone remembers why it was made.`, causes: [cause], importance: 3 }));
+      this.once('council', () => sim.emit({ type: 'world-council', cellId: lead.cell, title: 'A council of the world', description: `After what has happened, ${members} countries send people to sit in one room at ${lead.name}, and agree to do what the room decides. It has no army. It has everyone's memory of why it was built.`, causes: [cause], importance: 3 }));
     }
     if (this.council && this.cut === 0 && this.warming > 1) {
       // its first real decision: burn less
       this.cut = 0.6;
       this.council.decisions.push('to burn less: emissions cut by six parts in ten');
-      sim.emit({ type: 'council-decision', title: 'The council rations the smoke', description: 'Every member agrees to burn less, by a share written into the treaty, and to be watched while it does. From this year the warming slows.', causes: [this.noted['council']!, this.noted['warming'] ?? -1].filter((x) => x >= 0), importance: 2, data: { cut: 0.6 } });
+      sim.emit({ type: 'council-decision', title: 'The council rations the smoke', description: 'Every member agrees to burn less, by a share written into the treaty, and to let the others check. From this year the warming slows.', causes: [this.noted['council']!, this.noted['warming'] ?? -1].filter((x) => x >= 0), importance: 2, data: { cut: 0.6 } });
     }
 
     // ---- E70: watching the sky for rocks
     if (!this.defence && sim.milestones.has('space-age') && civ.maxTech >= 1.08) {
       this.defence = true;
-      this.once('defence', () => sim.emit({ type: 'sky-watch', cellId: lead.cell, title: 'They begin to watch for falling rocks', description: 'Every rock larger than a house that crosses the world\'s path is now found, followed and listed, and there are machines kept ready to go out and meet one.', causes: [sim.milestones.get('space-age')!], importance: 2 }));
+      this.once('defence', () => sim.emit({ type: 'sky-watch', cellId: lead.cell, title: 'They begin to watch for falling rocks', description: "Every rock larger than a house that crosses the world's path is found, followed and put on a list. Machines are kept ready to go and have a word with one.", causes: [sim.milestones.get('space-age')!], importance: 2 }));
     }
   }
 
@@ -241,15 +241,15 @@ export class Industry {
     for (const r of pick(this.coal, 5)) {
       const plant = this.coalPlant[r]! >= 0 ? pl.species[this.coalPlant[r]!] : undefined;
       // (most kinds of plant are never given a name: a seam laid down by one of those used to read "It is the  forests that stood here")
-      const source = plant && plant.name ? `the ${plant.name} forests` : 'forests no one has a name for';
+      const source = plant && plant.name ? `the ${plant.name} forests` : 'forests nobody was there to name';
       const sourceEvent = plant && plant.eventId >= 0 ? plant.eventId : forest;
-      const ev = sim.emit({ type: 'coal-field', cellId: reg.centre[r]!, title: 'A coal field is opened', description: `Under these hills lies a black seam as thick as a house. It is ${source} that stood here from ${ago(this.coalFrom[r]!)} to ${ago(this.coalTo[r]!)}: every tree that fell into that wet ground and did not rot. It took that long to make, and it will be burned in a few lifetimes.`, causes: [industry, sourceEvent].filter((x) => x >= 0), importance: 1, data: { region: r } });
+      const ev = sim.emit({ type: 'coal-field', cellId: reg.centre[r]!, title: 'A coal field is opened', description: `Under these hills lies a black seam as thick as a house. It is ${source} that stood here from ${ago(this.coalFrom[r]!)} to ${ago(this.coalTo[r]!)}: every tree that fell into that wet ground and did not rot. It took that long to make. They will get through it in a few lifetimes.`, causes: [industry, sourceEvent].filter((x) => x >= 0), importance: 1, data: { region: r } });
       this.deposits.push({ kind: 'coal', region: r, cell: reg.centre[r]!, amount: this.coal[r]!, from: this.coalFrom[r]!, to: this.coalTo[r]!, source, sourceEvent, eventId: ev.id });
     }
     const life = sim.milestones.get('first-life') ?? -1;
     for (const r of pick(this.oil, 4)) {
       const source = `the plankton seas of ${ago((this.oilFrom[r]! + this.oilTo[r]!) / 2)}`;
-      const ev = sim.emit({ type: 'oil-field', cellId: reg.centre[r]!, title: 'An oil field is opened', description: `What comes up the well here was alive once. This oil formed from ${source}: a warm shallow sea so thick with drifting life that it rained down on the sea bed for ages and was buried. They are burning the sunlight of that sea.`, causes: [industry, life].filter((x) => x >= 0), importance: 1, data: { region: r } });
+      const ev = sim.emit({ type: 'oil-field', cellId: reg.centre[r]!, title: 'An oil field is opened', description: `What comes up this well used to be alive. It formed from ${source}: a warm shallow sea so thick with drifting life that it rained down on the bed for ages and was buried. They are burning the sunshine of that sea.`, causes: [industry, life].filter((x) => x >= 0), importance: 1, data: { region: r } });
       this.deposits.push({ kind: 'oil', region: r, cell: reg.centre[r]!, amount: this.oil[r]!, from: this.oilFrom[r]!, to: this.oilTo[r]!, source, sourceEvent: life, eventId: ev.id });
     }
   }
@@ -264,7 +264,7 @@ export class Industry {
     // Crashes in orbit go on happening for as long as there are machines up, and the orbit tracker counts them. Only
     // the first cascade is told in the chronicle, quietly: it was a headline every few seconds at speed.
     if (this.cascades > 1) return null;
-    const ev = sim.emit({ type: 'debris-cascade', title: 'Wreckage closes the sky', description: 'Two dead machines meet in orbit, and their pieces meet others. Within a year there is a shell of wreckage round the world moving faster than any shot, and nothing that goes up through it comes back. They can see the stars. They cannot reach them.', causes: [sim.milestones.get('space-age') ?? -1].filter((x) => x >= 0), importance: 1, data: { years } });
+    const ev = sim.emit({ type: 'debris-cascade', title: 'Wreckage closes the sky', description: 'Two dead machines meet in orbit, and the pieces meet others. Within a year there is a shell of wreckage round the world, moving faster than any shot, and nothing that goes up through it comes back. They can see the stars perfectly well.', causes: [sim.milestones.get('space-age') ?? -1].filter((x) => x >= 0), importance: 1, data: { years } });
     this.noted['cascade'] = ev.id;
     return ev;
   }
@@ -278,7 +278,7 @@ export class Industry {
     // the bigger the rock, the harder to move in time
     if (!this.rng.chance(Math.max(0.25, 0.9 - size * 0.5))) return null;
     this.deflected++;
-    return sim.emit({ type: 'meteor-deflected', cellId: cell, title: 'A falling rock is turned aside', description: 'It was found months out, on a path that ended on the ground. Machines went up to meet it, and pushed, for weeks. It crosses the sky in one night as a slow bright streak and is gone, and the next day is an ordinary day.', causes: [this.noted['defence'] ?? -1].filter((x) => x >= 0), importance: 3, data: { size } });
+    return sim.emit({ type: 'meteor-deflected', cellId: cell, title: 'A falling rock is turned aside', description: 'It was found months out, on a path that ended on the ground. Machines went up to meet it, and pushed, for weeks. It crosses the sky in one night as a slow bright streak. The next day is an ordinary day, which is the whole point.', causes: [this.noted['defence'] ?? -1].filter((x) => x >= 0), importance: 3, data: { size } });
   }
 
   info(): IndustryInfo {

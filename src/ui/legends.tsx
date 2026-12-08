@@ -15,8 +15,8 @@ export function LegendsPanel() {
       <div class={css.head} data-tag="OLD-01"><h2>Old bones</h2><span class={css.sub}>{list ? `${list.length} stories` : ''}</span><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'peoples' })}>✕</button></div>
       <div class={css.scroll}>
         {!list && <p class={css.sub}>Asking the storytellers.</p>}
-        {list && list.length === 0 && <p class={css.sub}>No one has dug up anything they could not explain. It takes a mine, a well or a new field, and an animal that died out near there long ago.</p>}
-        {list && list.length > 0 && <p class={css.sub} style={{ margin: '0 0 10px' }}>People who dig find the bones of animals that died out before there were people, and explain them as well as they can. Every story here is about a real species in the tree of life.</p>}
+        {list && list.length === 0 && <p class={css.sub}>Nobody has dug up anything they could not explain. It takes a mine, a well or a new field, and an animal that died there long ago.</p>}
+        {list && list.length > 0 && <p class={css.sub} style={{ margin: '0 0 10px' }}>Dig anywhere for long enough and you find bones that belong to nothing alive. This is what people made of them. On Earth the skulls of small extinct elephants, with one great hole in the middle, may be where the one-eyed giants came from. Every story here is about a real species in the tree of life.</p>}
         {(list ?? []).map((L) => (
           <div key={L.id} class={css.entry} style={{ cursor: 'default', color: L.known ? '#b9d7a8' : 'var(--accent)' }}>
             <i class={css.dot} />

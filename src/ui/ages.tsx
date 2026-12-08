@@ -7,27 +7,27 @@ import { exactYear, formatYear } from './format';
 import css from './ui.module.css';
 
 const ABOUT: Record<string, string> = {
-  life: 'A young world: bare rock, warm seas, and the first living cells.',
-  seas: 'The seas turn green and the air begins to change.',
-  animals: 'Seas and land full of animals, long before anyone builds anything.',
-  land: 'The first plants creep out of the tide onto bare rock.',
-  giants: 'The largest animals this world has made.',
-  fires: 'One kind of animal has learned to keep a fire.',
-  camps: 'The first camps: fire, huts, and the first stories.',
-  fields: 'Farming begins. Villages stay where they are.',
-  kilns: 'Fired clay, metal, the first towns.',
-  walls: 'Walled towns, countries, wars and writing.',
-  sails: 'Ships cross the seas. Colonies and trade.',
-  presses: 'Printing, science, museums.',
-  engines: 'Factories, chimneys, railways, long rows of houses.',
-  signals: 'Electric light, radio, tall blocks and masts.',
-  orbit: 'Towers and launch sheds. The first machines leave the world.',
-  beyond: 'Whole quarters under one roof, needles, homes on stalks.',
-  rings: 'A ring of stations closes round the world.',
+  life: 'Bare rock and warm seas, and something very small that has just worked out how to copy itself.',
+  seas: 'The seas turn green. The air is next.',
+  animals: 'Seas and land full of animals, and nobody to give them names.',
+  land: 'A green smear above the tide line. Everything in a forest starts here.',
+  giants: 'The largest animals this world has made. Stand well back.',
+  fires: 'One kind of animal has looked at a fire and kept it.',
+  camps: 'A few huts, a fire, and somebody telling a long story about the one that got away.',
+  fields: 'Someone has planted something and is waiting for it. Villages stay where they are.',
+  kilns: 'Fired clay, then metal, then towns to argue about it in.',
+  walls: 'Walled towns, countries, taxes and writing. Mostly writing about taxes.',
+  sails: 'Ships cross the open sea and come back with spices, maps and tall stories.',
+  presses: 'Printing, lenses, museums. People start to check things.',
+  engines: 'Factories, chimneys and railways. It is all very impressive and you can taste it.',
+  signals: 'Electric light, radio and tall blocks. Nobody goes to bed on time again.',
+  orbit: 'Towers and launch sheds. The first machines leave, and one of them beeps.',
+  beyond: 'Whole quarters under one roof, and homes on stalks.',
+  rings: 'A ring of stations closes round the world. Mind your head.',
   'made-moons': 'New moons rise, with streets on them.',
-  fleets: 'Great ships in rows overhead, and battles in the sky.',
+  fleets: 'Great ships in rows overhead, and battles where the clouds end.',
   'war-moons': 'A weapon the size of a moon, and what it is used for.',
-  'many-worlds': 'Worlds from other stars arrive, and bring their own life.',
+  'many-worlds': 'Whole worlds arrive from other stars, with everyone still on them.',
 };
 
 /** A small drawn skyline for each age, so that the choice is seen as well as read (no figures, only what is built). */
@@ -100,7 +100,7 @@ export function Ages() {
     <div class={`${css.panel} ${css.side} ${css.wide}`} style={{ width: 'min(600px, calc(100vw - 32px))' }}>
       <div class={css.head} data-tag="AGE-18"><h2>Ages</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
-        <p class={css.sub} style={{ marginTop: 0 }}>Begin in any age. Each of these is the same world, <b>{ready?.seed ?? 'amber-reef-101'}</b>, kept ready at the first year of that age: it opens in a few seconds, and from there time runs on as usual.{s.seed !== (ready?.seed ?? '') && ready ? ' It is a different world from the one on screen now, which is left as it is in its own save.' : ''}</p>
+        <p class={css.sub} style={{ marginTop: 0 }}>Drop into any age. Each of these is the same world, <b>{ready?.seed ?? 'amber-reef-101'}</b>, kept ready at the first year of that age: it opens in a few seconds, and from there time runs on as usual.{s.seed !== (ready?.seed ?? '') && ready ? ' It is a different world from the one on your screen, which keeps its own save.' : ''}</p>
         {!ready && <p class={css.sub}>The ready-made ages are not here (this copy of the game was built without them). The world on screen can still be sent ahead, below.</p>}
         {s.readyBusy && <div class={css.goal}><b>{s.readyBusy}</b></div>}
         {ready && parts.map((p) => (
