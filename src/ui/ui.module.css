@@ -1171,3 +1171,58 @@ body { font-weight: 500; }
    and since it held its place its lower part, the answers to "what will happen", could not be scrolled to: no
    prediction could be made there (decision 281). There it scrolls with the list. */
 @media (max-height: 520px), (max-width: 720px) and (max-height: 700px) { .labPick { position: static; } }
+
+/* ==== Cosmos (owner, 7 Dec: "more space and the cosmos related colours, themes and vibes ... an exploring the world or
+   cosmos kind of vibe"). Over the survey HUD: the ground goes from flat black to deep space (indigo to violet), panels
+   carry a faint nebula and a scatter of stars, edges are hairlines of starlight with a glow, the chosen things keep the
+   stage's solid colour, and everything has more room. ==== */
+.root {
+  --space: #060818; --space-2: #0b0f2a; --nebula-a: rgb(110 76 255 / 0.16); --nebula-b: rgb(40 190 255 / 0.10);
+  --starlight: rgb(190 210 255 / 0.55);
+  --stars: radial-gradient(1px 1px at 12% 18%, rgb(255 255 255 / 0.7) 50%, transparent 51%),
+    radial-gradient(1px 1px at 68% 9%, rgb(200 220 255 / 0.6) 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 85% 42%, rgb(255 240 220 / 0.7) 50%, transparent 51%),
+    radial-gradient(1px 1px at 34% 63%, rgb(255 255 255 / 0.5) 50%, transparent 51%),
+    radial-gradient(1px 1px at 52% 88%, rgb(190 210 255 / 0.55) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 8% 79%, rgb(255 255 255 / 0.6) 50%, transparent 51%),
+    radial-gradient(1px 1px at 93% 73%, rgb(210 200 255 / 0.5) 50%, transparent 51%);
+}
+/* panels and cards: deep space with a nebula drifting through and stars behind the words */
+.side, .campCard, .tourCard, .figCard, .labPick, .doomBox {
+  background-color: rgb(6 8 24 / 0.9);
+  background-image: var(--stars), radial-gradient(ellipse 80% 60% at 100% 0%, var(--nebula-a), transparent 70%), radial-gradient(ellipse 70% 50% at 0% 100%, var(--nebula-b), transparent 70%);
+  background-size: 260px 260px, 100% 100%, 100% 100%;
+}
+.side { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 30%, rgb(140 160 255 / 0.25)), inset 0 3px 0 var(--accent), 0 0 40px rgb(80 90 255 / 0.12); }
+.side .scroll { padding-left: 20px; padding-right: 20px; }
+.now, .trial, .campHud, .feedCard, .notice, .goalMarker {
+  background-color: rgb(6 8 24 / 0.86);
+  background-image: var(--stars), radial-gradient(ellipse 90% 80% at 100% 0%, var(--nebula-a), transparent 75%);
+  background-size: 220px 220px, 100% 100%;
+  padding-left: 18px;
+}
+.now, .trial, .campHud, .feedCard, .notice, .goalMarker { filter: drop-shadow(0 0 18px rgb(80 90 255 / 0.14)); }
+/* the strip, the rail and the clock: their edge-shade from black to the blue of deep space */
+.rail { background: linear-gradient(to left, rgb(6 8 24 / 0.75), rgb(6 8 24 / 0)); }
+.strip { background: linear-gradient(to bottom, rgb(6 8 24 / 0.8), rgb(6 8 24 / 0)); }
+.clock { background: linear-gradient(to top, rgb(6 8 24 / 0.8), rgb(6 8 24 / 0)); }
+/* headings and rules glow a little, like instruments read in the dark */
+.head h2, .titleName, .doomWord { text-shadow: 0 0 18px color-mix(in oklab, var(--accent) 35%, transparent); }
+.head h2 { text-shadow: none; box-shadow: 0 0 22px color-mix(in oklab, var(--accent) 35%, transparent); }
+.stats b, .year { text-shadow: 0 0 14px rgb(150 170 255 / 0.35), var(--over); }
+.labGroupHead, .field { border-color: rgb(150 170 255 / 0.18); }
+/* an orbit, faint, behind the year's emblem: the mark of an explorer's instrument */
+.seal { position: relative; }
+.seal::after { content: ''; position: absolute; inset: -7px -11px; border: 1px solid rgb(150 170 255 / 0.35); border-radius: 50%; transform: rotate(-18deg); pointer-events: none; animation: orbitSpin 40s linear infinite; }
+@keyframes orbitSpin { to { transform: rotate(342deg); } }
+/* tiles and choices: glassy, with a starlit edge */
+.labTile, .titleMode { background-image: var(--stars), linear-gradient(160deg, color-mix(in oklab, var(--accent) 12%, rgb(14 18 50 / 0.92)), rgb(6 8 24 / 0.92)); background-size: 200px 200px, 100% 100%; }
+.labTile { min-height: 118px; padding: 12px 14px 11px; }
+.labGrid { gap: 10px; }
+/* the title screen: a wash of nebula over the planet's dark side */
+.welcomeBack:has(.splash) { background:
+  radial-gradient(ellipse 50% 60% at 18% 30%, rgb(110 76 255 / 0.22), transparent 70%),
+  radial-gradient(ellipse 40% 50% at 90% 85%, rgb(40 190 255 / 0.14), transparent 70%),
+  linear-gradient(90deg, rgb(6 8 24 / 0.92) 0, rgb(6 8 24 / 0.65) 34%, transparent 62%),
+  linear-gradient(0deg, rgb(6 8 24 / 0.95) 0, rgb(6 8 24 / 0.55) 30%, transparent 52%); }
+@media (prefers-reduced-motion: reduce) { .seal::after { animation: none; } }
