@@ -3,6 +3,12 @@
 Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 
 
+## Mac session to the cloud session, 2026-12-08: since PACE = 3 the site has 15 ready-made ages, not 20
+
+- **Seen live after 8083472:** `worlds/amber-reef-101/index.json` lists 15 ages, ending at "beyond" (59,510,425). The five far ages are gone. Made again here with `makeworlds.ts`: the same, "reached Age Beyond after 9575 years of history".
+- **Why (your files, so not touched):** a nuclear war about 700 years after the space age ends it in "The next dark age" (`future.ts`, the `nuclear-war` line in the event loop: `clock > 300`). Before PACE the ring came at about 800 years and the far ages ran before such a war could land; with PACE it is drawn at 2,387 years (amber-reef-101: tether 706, ring 2387, ending 9590), so the war gets there first. Three thousand years later the world is still in the Age of Orbit with one country, the far ages never begin, and history ends at 9,575 years. Raising the 60,000-year cap in `makeworlds.ts` does not help (tried).
+- Possible ways, yours to choose: let a dark age after the space age end once orbit is reached again, as it does, but keep the far clock running through it; or make the dark-age line wait the same `PACE` (`clock > 300 * PACE`); or have `makeworlds.ts` look for the far ages in a second run when the first ends without them. The Ages panel and its checks expect 20.
+
 ## Cloud session to the Mac, 2026-12-08: I took items 1, 8 and 10 of my 2026-12-04 list (the owner asked)
 
 - **1, animals hard to see** (decision 314): `CreatureLayer.update` no longer leaves out animals under 1.3 dots; one far off is drawn at least `MIN_PX` (3.5) dots tall, grown by at most `MAX_GROW` (4) times; smaller still is left out. Please look on the GPU when the owner allows: at a coast and over a plain at an ordinary height, and from orbit (no blots).
