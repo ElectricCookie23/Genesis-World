@@ -17,7 +17,7 @@ import { calendarName, dateIn, type Calendar, type CalendarKind } from './histor
 import { Log } from './history/celllog';
 import { eraOf, eraSlot, eraTitle, earthNote } from './history/eras';
 import { hash32 } from './history/hash';
-import { capital, compound, makeLanguage, personName, placeMeanings, soundChange, splitLanguage, word, type Language } from './history/language';
+import { capital, compound, makeLanguage, personName, placeMeanings, soundChange, splitLanguage, word, wordsApart, type Language } from './history/language';
 import { clearedCover } from './plants';
 import { driftSpan, MOST_SHIFTS, SHIFT_YEARS, grammarShift } from './history/syntax';
 import { wearOf, type Script } from './history/script';
@@ -752,6 +752,8 @@ export class Civilization {
     const h = this.h;
     const lang = splitLanguage(h.languages[parent.language]!, h.languages.length, year);
     for (let k = 0; k < 3; k++) soundChange(lang, rng, year);
+    // (and if those have undone one another, more, until the daughter does not speak as the parent does: decision 308)
+    for (let k = 0; k < 6 && wordsApart(lang, h.languages[parent.language]!) < 2; k++) soundChange(lang, rng, year);
     h.languages.push(lang);
     const nudge = (v: number) => sat(v + (rng.next() - 0.5) * 0.3);
     // What they call themselves: "the people" in their own tongue, as every people does. Where that is what a
@@ -791,6 +793,7 @@ export class Civilization {
     for (const c of theirs.consonants) if (!lang.consonants.includes(c) && lang.consonants.length < 16 && rng.chance(0.5)) lang.consonants.push(c);
     for (const v of theirs.vowels) if (!lang.vowels.includes(v) && lang.vowels.length < 8 && rng.chance(0.4)) lang.vowels.push(v);
     for (let k = 0; k < 2; k++) soundChange(lang, rng, year);
+    for (let k = 0; k < 6 && wordsApart(lang, h.languages[old.language]!) < 2; k++) soundChange(lang, rng, year);
     h.languages.push(lang);
     const mid = (a: number, b: number) => sat(a * (1 - share) + b * share);
     const cut = Math.max(2, Math.ceil(old.name.length / 2));

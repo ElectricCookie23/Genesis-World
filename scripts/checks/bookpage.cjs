@@ -18,7 +18,8 @@
 const fs = require('fs'), zlib = require('zlib');
 const { open } = require('./h.cjs');
 (async () => {
-  const out = process.argv[2];
+  // (with no folder named, the book goes to a folder of its own under the system's temporary one, not to one called "undefined" here)
+  const out = process.argv[2] || require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'book-'));
   let bad = 0;
   const wrong = (what) => { bad++; console.log('   ' + what); };
   const h = await open('webgl', '&noadapt&dsize=96&esize=96&eiter=40', [1280, 720]);

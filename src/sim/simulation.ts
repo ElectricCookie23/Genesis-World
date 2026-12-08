@@ -1029,6 +1029,7 @@ export class Simulation {
     const regs = [region];
     for (let j = 0; j < this.regions.grid.ncount[region]!; j++) regs.push(this.regions.grid.neighbors[region * 6 + j]!);
     for (const reg of regs) this.creatures.spawn(sp.id, reg, 4000, g, 0);
+    this.creatures.recount([sp.id]);
     nameSpecies(this.creatures, sp, 'isolation', this.world.biome[cell]!, this.nameRng, this.taken);
     return sp;
   }
@@ -1627,6 +1628,7 @@ export class Simulation {
       // seed in the richest algae waters
       const order = [...Array(reg.count).keys()].sort((a, b) => this.plants.seaFood[b]! - this.plants.seaFood[a]!).slice(0, 8);
       for (const reg0 of order) this.creatures.spawn(sp.id, reg0, 5000, g, 0);
+      this.creatures.recount([sp.id]);
       nameSpecies(this.creatures, sp, 'sea', this.world.biome[reg.centre[order[0]!]!]!, this.nameRng, this.taken);
       const ev = this.emit({
         type: 'milestone', title: 'First animals', cellId: reg.centre[order[0]!]!,

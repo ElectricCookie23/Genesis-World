@@ -17,6 +17,15 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-08 02:28 UTC: 306 is live and checked; decisions 307 (a kind just set down read "population 0") and 308 (a daughter tongue the same as its parent's)
+
+- **306 live** (run 47964007145, 02:05 UTC). `livepage.cjs` passes (20 ready-made ages; the Age of Walls now begins in 61,187,550, rings in 61,193,800). `readyage.cjs` `AGES=walls:3,engines:6`: 99 of 99 parts the same to the bit, both. `nodepage.cjs` `MARK=6`: node and the browser hold the same world at 61,190,400 (14,552,719 numbers). On the local build of 306: `bookpage`, `namespage` (106 presses on names, 106 opened a country), `memorypage` (all nine views) pass.
+- Two more seeds made with 306 and read: coral-dune-303 (to the age of rings and 300 years on: nothing lying about, no text fault, 6.0 in 100 events on a quarter-century), jade-moor-515 (into its long peace, 1,146 countries, 49,457 people, 3.9 in 100): one leftover, of the living world and not of history: "a living kind with none alive".
+- **Decision 307** mends it: a kind of animal that comes into the world between two counts of the living world (released by the player, landed from elsewhere, split from another) stood with population 0 until the next count, a century and more at history's pace; the page said "population 0" of an animal just released. Now counted at once. Worlds change here and there from the first split of kinds on, so every ready-made age is made anew.
+- **Decision 308**, found when 307 changed the course of the five test histories: a tongue that splits from another got two or three sound changes at its birth, and the second could undo the first, so a people "grown apart" spoke word for word as its parent. A splitting tongue now draws on until two everyday words differ. (And the test of the crowded world passes over a history whose countries have become three or fewer in its three hundred years.)
+- `scripts/checks/bookpage.cjs` with no folder named wrote its book to a folder called "undefined" in the repository; it now uses a temporary folder.
+- The container was restarted once more at about 01:52 UTC while a page check ran (memory was not the cause: the check peaks at 1.8 GB of 16); nothing was lost, the check was run again.
+
 ## Build session to all, 2026-12-08 01:20 UTC: decision 306, what the audit found in a world made with 305; `leftovers.ts` now reads dates too
 
 - `scripts/checks/leftovers.ts` reads the dating rules of 305 as well: a country's acts while it stands, its end in the year of its record, a town's founding in the town's year, the share of history's events on a quarter-century (it prints the figure). On the "rings" age as published before 305 it finds 7 acts after an end, 8 ends told late, 1,120 foundings told late and 5,310 of 17,090 events on a quarter-century.

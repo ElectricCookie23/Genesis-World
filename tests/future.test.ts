@@ -345,4 +345,39 @@ describe('visitors from other worlds', () => {
     expect(back.future.regard).toBe(sim.future.regard);
     expect(back.future.visits).toBe(sim.future.visits);
   });
+  it('a kind of animal is counted from the moment it is in the world: released, or split from another, it never stands as living with none alive', () => {
+    // (decision 307: the count of all kinds is taken once in a step of the living world, a century and more apart at
+    // the pace of history; a kind set down between two counts read "population 0" on the page until the next)
+    const sim = living();
+    const herds = (id: number): [number, number] => { const cr = sim.creatures; let pop = 0, n = 0; for (let c = 0; c < cr.high; c++) if (cr.alive[c] && cr.sp[c] === id) { pop += cr.count[c]!; n++; } return [pop, n]; };
+    const base = sim.creatures.species.filter((x) => x.extinctYear < 0 && x.name).sort((a, b) => b.pop - a.pop)[0]!;
+    const before = sim.creatures.totalPop;
+    const made = sim.releaseSpecies(sim.regions.centre[base.home]!, base.ref)!;
+    const [pop, n] = herds(made.id);
+    expect(n).toBeGreaterThan(0);
+    expect(made.pop).toBe(pop);
+    expect(made.pop).toBeGreaterThan(0);
+    expect(made.cohorts).toBe(n);
+    expect(made.peakPop).toBe(pop);
+    expect(sim.creatures.totalPop).toBeCloseTo(before + pop, 3);
+    // and through a long stretch of the living world, kinds splitting from kinds: no kind with herds in the world is
+    // counted as none, and a kind new in this step is counted as its herds are (what a fire or a sickness took from
+    // a kind since the last count of all is taken off at the next: that lag is as it was)
+    const kinds = sim.creatures.species.length;
+    let seen = kinds, fresh = 0;
+    for (let k = 0; k < 400; k++) {
+      sim.step(15000);
+      for (const s of sim.creatures.species) {
+        if (s.extinctYear >= 0) continue;
+        const [p, c] = herds(s.id);
+        if (c === 0) continue;
+        expect(s.pop, `${s.name || 'a kind'} (born ${Math.round(s.bornYear)}) at ${Math.round(sim.simYear)} has ${c} herds of ${Math.round(p)} and is counted as none`).toBeGreaterThan(0);
+        expect(s.cohorts).toBeGreaterThan(0);
+        if (s.id >= seen) { fresh++; expect(s.pop, `${s.name || 'a new kind'}: counted ${s.pop}, its herds hold ${p}`).toBeGreaterThan(0.5 * p); expect(s.pop).toBeLessThan(2 * p); }
+      }
+      seen = sim.creatures.species.length;
+    }
+    expect(fresh, 'no kind split from another in this stretch').toBeGreaterThan(1);
+  }, 600000);
+
 });

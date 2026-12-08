@@ -668,6 +668,30 @@ export class Creatures {
     return true;
   }
 
+  /**
+   * Counts the herds of some kinds now. (The count of all, below, is taken once in a step of the living world, which
+   * at the pace of history is once in a century and more. A kind that arrives between two counts, released by hand,
+   * landed from elsewhere or split from another, stood on record as living with none alive until the next, and the
+   * page said "population 0" of an animal just set down; the kind it split from kept the herds it had lost. Decision
+   * 307.) Nothing dies out here: that is the whole count's to say.
+   */
+  recount(ids: number[]): void {
+    for (const id of ids) {
+      const s = this.species[id];
+      if (!s || s.extinctYear >= 0) continue;
+      let pop = 0, bio = 0, cohorts = 0;
+      for (let c = 0; c < this.high; c++) {
+        if (!this.alive[c] || this.sp[c] !== id) continue;
+        const n = this.count[c]!;
+        pop += n; bio += n * this.phen[c * PHEN_COUNT + P.Mass]!; cohorts++;
+      }
+      this.totalPop += pop - s.pop; this.totalBiomass += bio - s.biomass;
+      s.pop = pop; s.biomass = bio; s.cohorts = cohorts; s.regions = cohorts;
+      if (s.pop > s.peakPop) s.peakPop = s.pop;
+      if (s.regions > s.peakRegions) s.peakRegions = s.regions;
+    }
+  }
+
   private tally(year: number): void {
     const { species } = this;
     for (const s of species) { s.pop = 0; s.biomass = 0; s.cohorts = 0; s.regions = 0; }
@@ -832,6 +856,7 @@ export class Creatures {
       const ns = this.addSpecies(centroid, 0, sid, year, '', sameGenus ? s.genus : '', sameGenus ? s.genusRef : centroid.slice());
       for (const c of group) this.sp[c] = ns.id;
       this.founded(ns, group, rng);
+      this.recount([ns.id, sid]);
       ns.home = this.region[seed]!;
       this.newSpecies.push({ species: ns, reason: reason || 'isolation', isolated });
     }

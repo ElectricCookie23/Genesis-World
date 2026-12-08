@@ -216,6 +216,18 @@ export function soundChange(lang: Language, rng: RNG, year: number): SoundChange
   return null;
 }
 
+/**
+ * How many everyday words two tongues say differently. (A daughter tongue's first changes are drawn one after another,
+ * and the second can undo the first: "zh became z everywhere", then "z became zh at the start of a word", and a
+ * people that had grown apart spoke word for word as its parent. Whoever splits a tongue draws on until this is two
+ * or more: decision 308.)
+ */
+export function wordsApart(a: Language, b: Language): number {
+  let n = 0;
+  for (const m of PROBE) if (word(a, m) !== word(b, m)) n++;
+  return n;
+}
+
 /** A daughter language splits off: it starts identical and drifts apart from here on. */
 export function splitLanguage(parent: Language, id: number, year: number): Language {
   const d: Language = { ...parent, id, parent: parent.id, bornYear: year, consonants: parent.consonants.slice(), vowels: parent.vowels.slice(), changes: parent.changes.map((c) => ({ ...c })) };
