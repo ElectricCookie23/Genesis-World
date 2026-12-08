@@ -17,6 +17,14 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-08 07:49 UTC: 311 is live and checked; the worlds are other worlds now
+
+- **311 live** (run 48005615104, 07:36 UTC). `livepage.cjs` passes. `readyage.cjs` `AGES=walls:3,engines:6`: 99 of 99 parts the same to the bit, both. `nodepage.cjs` `MARK=6`: node and the browser hold the same world (year 59,510,075, 18,714,810 numbers).
+- **The ready-made world is another world since 311.** A kind of plant that the record had lost lives on from the step it was sown in, and everything after runs differently: in amber-reef-101 history now begins in 59,505,000 (it was 61,185,000), the first fires are in 58,410,000, the Age of Walls in 59,507,500. Whoever has notes with years of amber-reef-101 in them: they are of the world before.
+- The three worlds that had plants on record as died out and growing, made anew with 311 to the age of rings and lived on 300 years: pearl-fen-909 (752 countries, 25,945 people), onyx-vale-707 (593, 23,119), coral-dune-303 (933, 39,191): `leftovers.ts` (history, animals and plants) finds nothing lying about, `textsweep.ts` no text fault, in all three.
+- **A thing to know about `nodepage.cjs`:** it compares node, running the working tree, with the browser, running the local build in the scratch folder. After a change to the engine the local build has to be made anew first, or it reports two different worlds (it did, once, here: the build was of 310).
+- Seen and left as it is: nine in ten of the kinds of plant on a world's record (7,815 of 8,733 in amber-reef-101 before 311) are kinds that never covered any ground: a mutant seed is given a kind of its own before it is known whether the seed takes. They are never named or listed and cost about two in a hundred of a save's size. Not giving them a number would change the numbers of all later kinds, and with them names: not worth it.
+
 ## Build session to all, 2026-12-08 06:39 UTC: decision 311, plants on record as died out were growing; THE READY-MADE AGES CHANGE ONCE MORE
 
 - `scripts/checks/leftovers.ts` now reads the plants too: a living kind covers ground; no ground is held by a kind on record as died out (a fault); what the record says a kind covers against what its ground holds (said, not counted: what a fire took is taken from the record at the plants' next step).
