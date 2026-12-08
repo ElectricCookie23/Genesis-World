@@ -112,6 +112,12 @@ for (const d of h.dynasties) if (d.ended < 0 && !live(d.nation)) fault('an open 
   // holds; a difference is said, not counted, since what a fire took is taken from the record at the plants' next step)
   {
     const pl = sim.plants, held = new Float64Array(pl.species.length);
+    // (and the numbers the world keeps of its living kinds are the numbers of kinds alive on its records)
+    const alive = pl.species.filter((k: { extinctYear: number }) => k.extinctYear < 0), wet = alive.filter((k: { aquatic: boolean }) => k.aquatic).length;
+    if (pl.living !== alive.length) fault('the world counts other living kinds of plant than its record holds', `${pl.living} for ${alive.length}`);
+    if (pl.livingAquatic !== wet) fault('the world counts other living kinds of water plant than its record holds', `${pl.livingAquatic} for ${wet}`);
+    const beasts = sim.creatures.species.filter((k: { extinctYear: number }) => k.extinctYear < 0).length;
+    if (sim.creatures.livingSpecies !== beasts) fault('the world counts other living kinds of animal than its record holds', `${sim.creatures.livingSpecies} for ${beasts}`);
     for (let i = 0; i < pl.slotSp.length; i++) if (pl.slotSp[i]! >= 0) held[pl.slotSp[i]!] += pl.slotCover[i]!;
     for (const k of pl.species) {
       if (k.extinctYear >= 0) { if (held[k.id]! > 0) fault('a plant on record as died out that covers ground', `${k.name || 'a plant never named'} (${Math.round(k.bornYear)} to ${Math.round(k.extinctYear)}): its ground holds ${held[k.id]!.toFixed(2)}`); continue; }
