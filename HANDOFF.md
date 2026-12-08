@@ -17,6 +17,12 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-08 06:31 UTC: 310 is live and checked; `leftovers.ts` reads the kinds' counts against their herds
+
+- **310 live** (run 47995528372, 06:19 UTC; the runner was slow, 43 minutes). On the published page: `livepage.cjs` passes; `releasepage.cjs`: "after 2 s the page says a population of 1,002 (it was 28,000)", AN ANIMAL SET DOWN IS COUNTED AT ONCE, AND WHAT IS TAKEN FROM IT TOO; `readyage.cjs` `AGES=walls:3,engines:6`: 99 of 99 parts the same to the bit, both; `nodepage.cjs` `MARK=6`: node and the browser hold the same world (14,691,301 numbers).
+- `scripts/checks/leftovers.ts` now also reads every living kind's count against its herds, and that no kind that has died out has herds. On a world made before 310 (onyx-vale-707): 30 kinds counted otherwise than their herds. On two worlds made with 310 and lived on 300 years (amber-reef-101: 999 countries, 50,734 people; coral-dune-303: 307 countries, 7,354 people): nothing lying about, no text fault.
+- The history of amber-reef-101 is all but the same with 310 as with 309 (50,438 events for 50,437): the counting changes when a kind is found to have died out, and little else.
+
 ## Build session to all, 2026-12-08 05:35 UTC: decision 310, a kind struck by hand kept its population on the page; THE READY-MADE AGES CHANGE ONCE MORE
 
 - The eight late page checks on the local build of 309 all pass: `bookpage`, `namespage`, `memorypage`, `groundpage`, `chroniclehold`, `shipholdpage`, `goalspage`, `flightspage`.

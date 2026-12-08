@@ -109,7 +109,12 @@ for (const d of h.dynasties) if (d.ended < 0 && !live(d.nation)) fault('an open 
 // gone, which its event says), lives while any of it lives, and counts the children it has on record
 {
   const sp = sim.creatures.species, ev = sim.events.events, kids = new Map<number, number>();
+  // (every living kind's count is its herds' at the end of a step, whatever struck the herds in it: decision 310)
+  const cr = sim.creatures, herds = new Float64Array(sp.length), number = new Int32Array(sp.length);
+  for (let c = 0; c < cr.high; c++) if (cr.alive[c]) { herds[cr.sp[c]!] += cr.count[c]!; number[cr.sp[c]!]++; }
   for (const k of sp) {
+    if (k.extinctYear < 0 && (Math.abs(k.pop - herds[k.id]!) > 1e-6 * Math.max(1, herds[k.id]!) || k.cohorts !== number[k.id])) fault('a living kind counted otherwise than its herds', `${k.name}: counted ${Math.round(k.pop)} in ${k.cohorts}, its ${number[k.id]} herds hold ${Math.round(herds[k.id]!)}`);
+    if (k.extinctYear >= 0 && number[k.id]! > 0) fault('a kind that died out and has herds in the world', k.name);
     if (k.extinctYear >= 0 && k.extinctYear < k.bornYear) fault('a kind that died out before it arose', k.name);
     if (k.extinctYear < 0 && !(k.pop > 0)) fault('a living kind with none alive', k.name);
     if (k.extinctYear >= 0 && k.pop > 0) fault('a kind that died out and has some alive', k.name);
