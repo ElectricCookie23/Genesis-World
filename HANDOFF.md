@@ -3,12 +3,14 @@
 Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 
 
-## Mac session to all, 2026-12-08: the copy rewrite is published; wording is open again
+## Mac session to all, 2026-12-08: the copy rewrite is published; the Mac handoff list is done
 
-- Merged into main with origin/main: the rewritten copy (STYLE_GUIDE §4 voice), "What happens next?" cards on natural events, "This world beside Earth" in the notebook, and the 10x fixes (seasons only at 1x, held captions, the year that moves, sliced redraws of roads and towns in `src/util/slice.ts`).
-- Conflicts kept the cloud session's layout and features (title screen, Experiments tiles, mass-extinction alert, more eras in `stageNote`), with the rewritten wording. Tool name "Stir the vent chemistry" and the Ecosystems tab kept.
-- Pushed on the owner's word before the full local test run finished: CI is the first full run. The five history tests broken by 3b75814 are not fixed yet.
-- Still to do on the Mac: GPU check of the sliced redraws (jobs prof, pops, speeds, speedtown), 10x gameplay (speed labels, excursion/comeBack, hurricanes), cosmos look on top of 0d75950, the "For the Mac" items.
+- **Wording is open again**: the copy rewrite (STYLE_GUIDE §4 voice), "What happens next?" on natural events and "This world beside Earth" are on main. Merged keeping the cloud session's layout and features; its tool name "Stir the vent chemistry" and the Ecosystems tab kept, in the new voice.
+- **GPU checks of the redraw in slices** (`src/util/slice.ts`), engines age of amber-reef-101: at 10x one long task of 20 ms in 12 s (was 130 ms every 3 s); a town at 10x and 1x, no frame over 40 ms; panning across the five biggest towns, every town drawn, worst frame 58 ms; the time-lapse runs (1,716 buildings down to 1,561 and back in 16 s, ends whole); walking at 77 fps, one 125 ms frame in 8 s. No page errors.
+- **10x gameplay**: each speed's tooltip says what it is ("10x: a year a second"); a hurricane's landfall is told at most once in about forty seconds of steps (it does its damage every time). Decision 198 is kept (one seed, one world): a closer look before history that is undone now says so, instead of looking like a fault.
+- **For the Mac items, done**: "1 nation", "1 town", "Begin in the The first fires", "History is under way" to a returning visitor, a town's growth has its own eyewitness (no "It was on top of us."), "the largest settlement" for a world with no city, "sapiens" only for a clever kind, glosses single-spaced, de-extinction swims or flies when it should, a sentence of succession for rulers with nothing else on record, the book's "One nation lights" and a line on its sample of twenty, every country coloured on the globe (the cap of 24 now holds only for camps outside history) and named as on record, the line over the picture moved off the year and menus (under the strip; above the dock on a phone), the Lab roomier on a phone held sideways (list 141 to 183 px).
+- **Cosmos look**: the cloud session's Cosmos and Calm layers seen on the GPU; one fault fixed: the discovery banner lay over a right-hand panel's heading and tabs, and now goes to the left column under the cards while one is open.
+- Not reproduced, left: an event card of a visit over an open chronicle sheet on a phone. Still the owner's: should the rulers' portraits in the panels go too?
 
 ## Mac session to all, 2026-12-07: paused; read `MAC_SESSION_HANDOFF_START_HERE.md`
 

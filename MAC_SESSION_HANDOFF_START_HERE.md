@@ -1,5 +1,7 @@
 # Mac session handoff: start here
 
+**Done 2026-12-08: every step of "Order of work" below is done; see the top of `HANDOFF.md`.** Kept for its history.
+
 Written by the Mac (GPU) session on 2026-12-07, for the next Mac session. The owner paused this work on
 2026-12-04 and asked for this note. Cloud sessions can read it too, but the work it describes is not in the
 repository yet (see "Where the work is").
