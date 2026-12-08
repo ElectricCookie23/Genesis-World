@@ -309,7 +309,7 @@ Exo Planet Simulator is under active development. The original brief (150 featur
 
 ## How it is built
 
-Exo Planet Simulator is written with [Claude Code](https://claude.com/claude-code). Several AI coding sessions work on the same repository under the project owner's direction: a cloud session builds and fixes the interface and features and checks them in a headless browser, and a session on a Mac with a real GPU owns the simulation and the visuals and checks the look and the frame rate on real hardware. The handoff, decision and review documents above are how those sessions keep track of each other's work.
+Exo Planet Simulator is written with [Claude Code](https://claude.com/claude-code). Several AI coding sessions work on the same repository under the project owner's direction: a cloud session builds and fixes the interface and features and checks them in a headless browser, and a session on a Mac with a real GPU owns the simulation and the visuals and checks the look and the frame rate on real hardware. The handoff, decision and review documents above are how those sessions keep track of each other's work. Much of the design was the sessions' own work: they turned the owner's requests into rules (the style guide), looked at how other simulation games teach their players before designing Game mode, wrote the prompts for the concept art and turned the images into rules for the generators, wrote tests that run whole planets, checked their own work in scripted browsers and on a real GPU, and recorded every decision with its reason.
 
 ## Credits
 

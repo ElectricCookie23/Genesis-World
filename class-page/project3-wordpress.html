@@ -78,6 +78,38 @@
 <li>Ask before using my browser or my computer's graphics card for checks.</li>
 </ul>
 
+<h2>What the AI figured out on its own</h2>
+
+<p>I gave the direction, but a lot of the thinking was done by Claude itself, between my messages. It didn't just type what I asked for; it worked out <em>how</em>, and often <em>what else</em> was needed. In its own words, this is how it did that:</p>
+
+<h3>Turning a wish into a design</h3>
+<p>Most of my requests were a feeling, like "make it more punchy", "it should feel like exploring the cosmos" or "it's overwhelming". Claude turned each one into concrete rules. For "overwhelming", it decided that the accent colour may only mark what is chosen or what needs you right now. It then went through every screen and removed whatever broke that rule: decorative tags, glows, a spinning ring, extra numbers.</p>
+
+<h3>Research</h3>
+<p>When I said Game mode could be won just by speeding up time, Claude looked at how other simulation games teach their players. Kerbal Space Program's career mode unlocks tools a few at a time and pays for set tasks. Terra Nil gives each map a short ordered list of steps. Frostpunk keeps one clear goal in sight with a reason to care. From that it designed the "fieldwork": three ordered tasks per chapter, each with a "Show me" pointer and a "why it matters", with fast time locked until they are done. For the science, it checked real figures, for example how warm Earth was in the last ice age, or how much oxygen the air held when insects grew huge.</p>
+
+<h3>Writing the prompts for the concept art</h3>
+<p>The Midjourney prompts were written by the Mac session, which knew what the game's code was missing. Then it studied the images and wrote down what to take from each one (shape, proportion, layout) and what to ignore (Earth-like species, realistic detail). Those notes became changes to the code that builds animal bodies and towns.</p>
+
+<h3>Testing its own work</h3>
+<ul>
+<li><strong>Automated tests:</strong> it wrote tests that run whole planets from formation to the space age, to catch anything that breaks.</li>
+<li><strong>Looking at the game:</strong> it wrote scripts that open the game in a hidden browser, click through it like a player and take screenshots. Then it looked at the screenshots itself to check layout, overlaps and anything cut off. The Mac session did the same on a real graphics card and measured the frame rate.</li>
+<li><strong>Checking the live site</strong> after each release, to make sure the new version was really deployed.</li>
+</ul>
+
+<h3>Debugging like a detective</h3>
+<p>When I said "I barely see the animals anymore", Claude traced it to a speed optimisation that hid creatures it judged too small on screen. When five history tests suddenly failed, it rebuilt older versions side by side and narrowed the failure to one change. It wrote up the cause for the session that owned that code instead of changing it itself.</p>
+
+<h3>Keeping a memory</h3>
+<p>An AI session forgets when it ends, so Claude wrote everything down: more than 300 numbered decisions with the reason for each, a style guide, handoff notes for the other session, and a list of open problems in priority order. That is how work carried on across weeks and across two separate sessions.</p>
+
+<h3>Coordinating with the other session</h3>
+<p>The two sessions split the work by area: the cloud one had the interface, the Mac one had the simulation and graphics. They left each other notes, sent messages directly, and passed on tasks the other was better placed to do. When the Mac session was rewriting all the game's text, the cloud session agreed to leave the wording alone so their changes wouldn't clash.</p>
+
+<h3>Knowing its limits</h3>
+<p>Claude was open about what it could not do. It can't feel whether something is fun, and it can't see the game exactly as I do. It also told me when something had only been checked in a software renderer and not yet on a real graphics card. That honesty is why my playtesting mattered so much.</p>
+
 <h2>Concept art: Midjourney and Higgsfield</h2>
 
 <p>The game draws everything with code, so the AI needed a clear picture of what "good" should look like. I used two tools:</p>
