@@ -11,7 +11,7 @@
 ![Three.js](https://img.shields.io/badge/Three.js-WebGPU%20%2B%20WebGL2-000000?logo=threedotjs&logoColor=white)
 ![Runs in the browser](https://img.shields.io/badge/runs%20in-the%20browser-4c8bf5)
 
-![An Exo Planet Simulator world seen from orbit, half in daylight](docs/images/hero-terminator.jpg)
+![An Exo Planet Simulator world seen from orbit](docs/images/now-orbit.jpg)
 
 </div>
 
@@ -41,19 +41,19 @@ The project began on 2026-11-19 as a low-poly globe in a software renderer. Thes
   <tr><th width="50%">Before (2026-11-19)</th><th width="50%">Now</th></tr>
   <tr>
     <td><img src="docs/screenshots/before/1-space-day.jpg" alt="The first planet: flat-shaded, blocky clouds"></td>
-    <td><img src="docs/images/hero-terminator.jpg" alt="The planet now: atmosphere, volumetric cloud, night lights"></td>
+    <td><img src="docs/images/now-orbit.jpg" alt="The planet now: atmosphere, cloud, ice caps and moons"></td>
   </tr>
-  <tr><td colspan="2" align="center"><sub>From orbit. Flat colours and sprite clouds became ray-marched atmosphere, volumetric cloud and a terminator with night lights.</sub></td></tr>
+  <tr><td colspan="2" align="center"><sub>From orbit. Flat colours and sprite clouds became ray-marched atmosphere, cloud and the seed's own colours of sea and land.</sub></td></tr>
   <tr>
     <td><img src="docs/screenshots/before/5-coast-mid.jpg" alt="An early coast: flat sea, dotted plants"></td>
-    <td><img src="docs/images/coast.jpg" alt="A coast now: eroded land, rivers, forests and an FFT ocean"></td>
+    <td><img src="docs/images/now-coast.jpg" alt="A coast now: eroded land, roads and towns, cloud and an FFT ocean"></td>
   </tr>
-  <tr><td colspan="2" align="center"><sub>A coast. Dots for plants and a flat sea became GPU-eroded terrain, rivers, instanced forests and a wave-spectrum ocean.</sub></td></tr>
+  <tr><td colspan="2" align="center"><sub>A coast. Dots for plants and a flat sea became eroded terrain, roads between towns, cloud and a wave-spectrum ocean.</sub></td></tr>
   <tr>
     <td><img src="docs/screenshots/before/6-forest-ground.jpg" alt="Early ground view: identical cone trees"></td>
-    <td><img src="docs/images/animals.jpg" alt="Ground view now: animals built from their genomes"></td>
+    <td><img src="docs/images/now-town.jpg" alt="Close to the ground now: a town's streets, houses and lights"></td>
   </tr>
-  <tr><td colspan="2" align="center"><sub>On the ground. Rows of identical cones became plants grown from their own species' genes, and animals whose bodies are built from 50 genes.</sub></td></tr>
+  <tr><td colspan="2" align="center"><sub>Close to the ground. Rows of identical cones became towns laid out on street plans, with traffic, lamps and lit windows, among plants grown from their species' genes.</sub></td></tr>
   <tr>
     <td><img src="docs/images/welcome.jpg" alt="The first welcome card"></td>
     <td><img src="docs/images/ui-experiments.jpg" alt="The interface now: figures, the Lab's experiment tiles, the line of time"></td>
@@ -138,8 +138,8 @@ The interface is a light Preact overlay with CSS modules. Its style guide is [`d
 
 Every screenshot in this repository is a capture of the running game. None is painted over or generated.
 
-- **Real GPU captures** (the gallery, `docs/images/`, `docs/screenshots/gpu/`) were taken on an Apple M3 Pro MacBook in Chrome, on WebGPU at the High preset. A Claude Code session on that Mac drives the page with scripted camera positions and a fixed seed (`amber-reef-101` unless noted), so the same view can be retaken after every change and compared. The same runs record frame times ([`docs/PERFORMANCE.md`](docs/PERFORMANCE.md)).
-- **Software-renderer captures** (`docs/screenshots/before`, `after`, `expansion`, and the interface pictures above) come from headless Chromium driven by Playwright in the cloud, with WebGL2 running on SwiftShader (`--use-gl=swiftshader`). They are slower and plainer than a GPU, but exactly repeatable. Address options such as `&webgl&noadapt&dsize=96` fix the quality settings, and the page exposes its state to the script so a capture can wait for the world to reach a given year. The scripts are in [`scripts/checks`](scripts/checks).
+- **Real GPU captures** (`docs/screenshots/gpu/`) were taken on an Apple M3 Pro MacBook in Chrome, on WebGPU at the High preset. A Claude Code session on that Mac drives the page with scripted camera positions and a fixed seed (`amber-reef-101` unless noted), so the same view can be retaken after every change and compared. The same runs record frame times ([`docs/PERFORMANCE.md`](docs/PERFORMANCE.md)).
+- **Software-renderer captures** (`docs/screenshots/before`, `after`, `expansion`, the gallery and every picture of the game as it is now in this README) come from headless Chromium driven by Playwright in the cloud, with WebGL2 running on SwiftShader (`--use-gl=swiftshader`). They are slower and plainer than a GPU, but exactly repeatable. Address options such as `&webgl&noadapt&dsize=96` fix the quality settings, and the page exposes its state to the script so a capture can wait for the world to reach a given year. The scripts are in [`scripts/checks`](scripts/checks).
 - **Before and after** pairs were taken with the same scripts at the start of the project and after each graphics pass. The eight fixed views (space by day and night, the terminator, the night map, a coast, forest ground, ground at night, under water) are in [`docs/screenshots/before`](docs/screenshots/before) and [`after`](docs/screenshots/after).
 
 ### Concept art: Midjourney and Higgsfield
@@ -164,9 +164,9 @@ Then the game's own rules took over. Every animal is still built from its genes,
 
 <table>
   <tr><th width="50%">Concept (Midjourney)</th><th width="50%">In the game</th></tr>
-  <tr><td><img src="docs/concepts/01-grazer-a.jpg" alt="Concept: a four-legged grazer"></td><td><img src="docs/images/animals.jpg" alt="Animals in the game, built from their genomes"></td></tr>
-  <tr><td><img src="docs/concepts/13-town-night-a.jpg" alt="Concept: a town at night"></td><td><img src="docs/images/nations-at-night.jpg" alt="Countries as lights on the night side"></td></tr>
-  <tr><td><img src="docs/concepts/16-planet-orbit-a.jpg" alt="Concept: the planet from orbit"></td><td><img src="docs/images/hero-terminator.jpg" alt="The planet from orbit in the game"></td></tr>
+  <tr><td><img src="docs/concepts/10-market-town-a.jpg" alt="Concept: a market town on a headland"></td><td><img src="docs/images/now-harbour.jpg" alt="A harbour city in the game"></td></tr>
+  <tr><td><img src="docs/concepts/13-town-night-a.jpg" alt="Concept: a town at night"></td><td><img src="docs/images/now-city-night.jpg" alt="A city at night in the game"></td></tr>
+  <tr><td><img src="docs/concepts/16-planet-orbit-a.jpg" alt="Concept: the planet from orbit"></td><td><img src="docs/images/now-orbit-nations.jpg" alt="The planet from orbit in the game, with its countries named"></td></tr>
 </table>
 
 ### Models and sounds
@@ -175,25 +175,22 @@ Apart from a small set of public-domain (CC0) models and sound loops from Kenney
 
 ## Gallery
 
-Captured on a real GPU (WebGPU, High preset) during review. The ages strip at the bottom comes from the software renderer used in testing.
-
+Taken from the current build (the ready-made world `amber-reef-101`, in the Age of Engines and the Age of Orbit) in the software renderer used for testing. On a real GPU the same views are sharper and brighter.
 
 <table>
   <tr>
-    <td width="50%" align="center"><img src="docs/images/coast.jpg" alt="A coastline with forests and rivers"><br><sub>A coast with its forests and rivers</sub></td>
-    <td width="50%" align="center"><img src="docs/images/aurora-forest.jpg" alt="Aurora over a forest at night"><br><sub>Aurora over a forest at night</sub></td>
+    <td width="50%" align="center"><img src="docs/images/now-orbit-nations.jpg" alt="The planet from orbit with its countries named"><br><sub>The planet from orbit, its countries named in their own languages</sub></td>
+    <td width="50%" align="center"><img src="docs/images/now-city-night.jpg" alt="A city at night"><br><sub>A city at dusk in the Age of Orbit: towers, domes and lit streets</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><img src="docs/images/nations-at-night.jpg" alt="Countries seen as lights on the night side"><br><sub>Countries as networks of light on the night side</sub></td>
-    <td width="50%" align="center"><img src="docs/images/animals.jpg" alt="Animals on open ground"><br><sub>Animals built from their genomes</sub></td>
+    <td width="50%" align="center"><img src="docs/images/now-harbour.jpg" alt="A harbour city with a bridge and ships"><br><sub>A harbour city on a hillside, with a bridge, docks and ships</sub></td>
+    <td width="50%" align="center"><img src="docs/images/now-town.jpg" alt="A town's streets with traffic and lamps"><br><sub>Streets laid out from the place and its past, with traffic and lamps</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><img src="docs/images/town-wonder.jpg" alt="A harbour town with a domed wonder"><br><sub>A harbour town with a wonder raised for a real event</sub></td>
-    <td width="50%" align="center"><img src="docs/images/town-streets.jpg" alt="A town's streets and building sites"><br><sub>Streets, plots and building sites from above</sub></td>
+    <td width="50%" align="center"><img src="docs/images/now-island.jpg" alt="An island country from above"><br><sub>An island country from above, its shipping lanes out to sea</sub></td>
+    <td width="50%" align="center"><img src="docs/images/now-towers.jpg" alt="Towers on the waterfront"><br><sub>Towers on the waterfront, close up</sub></td>
   </tr>
 </table>
-
-<p align="center"><img src="docs/images/ages.jpg" alt="One town drawn in four late ages"><br><sub>The same town in four late ages. Each age builds what the one before it could not.</sub></p>
 
 ## Controls
 
