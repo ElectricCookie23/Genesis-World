@@ -309,8 +309,9 @@ export function witness(sim: Simulation, eventId: number): Witness | null {
             : e.type === 'comet' ? 'It hung over the roofs for nine nights, tail up, like something pinned there.'
               : e.type === 'eclipse' ? 'The birds stopped. The light went the colour of old metal, and for a hundred heartbeats there was a hole where the sun is.'
                 : e.type === 'tsunami' || e.type.includes('flood') ? 'The sea went out first, further than anyone had seen it. The children ran down to look.'
+                  : e.type === 'settlement' ? 'Every year more strangers in the market, and new roofs where there was field. Nobody decided it. It just kept happening.'
                   : `I was there for it: ${inSentence(e.title)}.`;
-    return { eventId, cell: best.cell, target: e.cellId, km: Math.round(bestA * KM), who, kind: 'citizen', line: `${saw} ${far(bestA)}`, ref: { kind: 'place', id: best.id } };
+    return { eventId, cell: best.cell, target: e.cellId, km: Math.round(bestA * KM), who, kind: 'citizen', line: e.type === 'settlement' ? saw : `${saw} ${far(bestA)}`, ref: { kind: 'place', id: best.id } };
   }
   // no town: an animal that lives there, and what its senses would have made of it
   const region = sim.regions.regionOf[e.cellId]!;

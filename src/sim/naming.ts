@@ -26,7 +26,8 @@ function traitRoots(cr: Creatures, s: Species, parent: Species | undefined): str
     { root: ['mitis', 'placidus', 'herbarius'], value: -d(G.Diet) * 2.5 },
     { root: ['gregarius', 'socialis'], value: d(G.Sociality) * 2.5 },
     { root: ['solitarius', 'eremita'], value: -d(G.Sociality) * 2 },
-    { root: ['sapiens', 'sagax', 'prudens'], value: d(G.Intelligence) * 4 + (g[G.Intelligence]! > 0.6 ? 0.8 : 0) },
+    // (only a kind that is clever, not one a little less dull than its parent: a small swimmer was "sapiens")
+    { root: ['sapiens', 'sagax', 'prudens'], value: g[G.Intelligence]! > 0.6 ? d(G.Intelligence) * 4 + 0.8 : 0 },
     { root: ['lanatus', 'hirsutus', 'plumosus'], value: d(G.Insulation) * 2.5 },
     { root: ['fossor', 'subterraneus'], value: d(G.Burrow) * 2.5 },
     { root: ['vagans', 'peregrinus', 'migrans'], value: d(G.Migration) * 2 },

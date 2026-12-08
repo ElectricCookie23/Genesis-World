@@ -110,7 +110,7 @@ export function Ages() {
             {p.ages.map((a) => {
               const here = s.seed === ready.seed && st?.history && ERAS[st.topEra ?? 0]?.name === a.name;
               return (
-                <button class={`${css.ageCard} ${here ? css.active : ''}`} key={a.key} disabled={!!s.readyBusy} onClick={() => actions.beginIn(a.key)} title={`Begin in the ${a.name}`}>
+                <button class={`${css.ageCard} ${here ? css.active : ''}`} key={a.key} disabled={!!s.readyBusy} onClick={() => actions.beginIn(a.key)} title={`Begin in the ${a.name.replace(/^the /i, '')}`}>
                   <Skyline k={a.key} />
                   <span class={css.ageText}>
                     <b>{a.name}</b>

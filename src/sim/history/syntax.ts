@@ -143,7 +143,7 @@ export function say(lang: Language, what: Saying, year = Infinity): { text: stri
     else { v = `${v} ${before}`; vg = `${vg} BEFORE`; }
   }
   const parts: [string, string][] = g.order === 'SOV' ? [[s, sg], [o, og], [v, vg]] : g.order === 'SVO' ? [[s, sg], [v, vg], [o, og]] : [[v, vg], [s, sg], [o, og]];
-  return { text: `${capital(parts.map((p) => p[0]).join(' '))}.`, gloss: parts.map((p) => p[1]).join('  ') };
+  return { text: `${capital(parts.map((p) => p[0]).join(' '))}.`, gloss: parts.map((p) => p[1]).join(' ') };
 }
 
 /** A language's grammar in a sentence or two of plain words. */

@@ -248,7 +248,7 @@ export function App() {
           <footer class={css.clock}>
             <div class={css.speeds} data-tour="time" role="group" aria-label="Time">
               {SPEEDS.map((sp, i) => (
-                <button key={sp.label} class={`${i === s.speedIndex ? css.active : ''} ${locked && i > HISTORY_SPEED ? css.speedLocked : ''}`} onClick={() => actions.setSpeed(i)} title={locked && i > HISTORY_SPEED ? 'Locked: finish this chapter\'s fieldwork first (mission card, top left)' : `${sp.label} (${i === 0 ? 'Space' : i})`} aria-label={i === 0 ? 'Pause' : `Speed: ${sp.label}`} aria-pressed={i === s.speedIndex}>
+                <button key={sp.label} class={`${i === s.speedIndex ? css.active : ''} ${locked && i > HISTORY_SPEED ? css.speedLocked : ''}`} onClick={() => actions.setSpeed(i)} title={locked && i > HISTORY_SPEED ? 'Locked: finish this chapter\'s fieldwork first (mission card, top left)' : `${sp.label}: ${sp.rate} (${i === 0 ? 'Space' : i})`} aria-label={i === 0 ? 'Pause' : `Speed: ${sp.label}, ${sp.rate}`} aria-pressed={i === s.speedIndex}>
                   {locked && i > HISTORY_SPEED && <svg class={css.lockMark} viewBox="0 0 10 12" width="9" height="11" aria-label="locked"><path d="M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5M1.5 5h7v6h-7z" fill="none" stroke="currentColor" stroke-width="1.4" /></svg>}
                   {i === 0 ? <svg viewBox="0 0 12 12" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z" /></svg> : sp.label.replace(/^(\d+)x$/, '$1×')}
                 </button>

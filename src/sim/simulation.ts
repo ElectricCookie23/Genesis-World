@@ -175,6 +175,8 @@ export class Simulation {
   private deltaLand = 0;
   private dustCells?: Float32Array;
   storms: { cell: number; strength: number; years: number; ticks: number; eternal?: boolean; hurricane?: boolean }[] = [];
+  /** The year the last landfall was told. Not saved: after a load the next landfall is told at once. */
+  private landfallTold = -Infinity;
   private eternalHome = 0;
   /** Cells on fire right now (low time speeds only), with days left to burn. */
   private burning = new Map<number, number>();
@@ -606,7 +608,9 @@ export class Simulation {
         }
         if (!overSea) {
           // landfall: the storm tears at the coast, then dies without warm water under it
-          if (dt < 1) {
+          // (told at most once in about forty seconds of steps, twenty a second: one came ashore every three seconds at 1x and 10x)
+          if (dt < 1 && this.simYear - this.landfallTold > Math.max(0.08, 800 * dt)) {
+            this.landfallTold = this.simYear;
             const ev = this.emit({ type: 'hurricane', cellId: s.cell, title: 'A hurricane makes landfall', description: this.say('hurricane', ['A wheel of cloud the size of a country comes ashore, and the forest lies down in front of it.', 'A hurricane crosses the coast, pushing the sea ahead of it. Over land it begins to starve.'], ['A wheel of cloud the size of a country comes ashore, and the rain takes the slopes down to rock.', 'A hurricane crosses the coast, pushing the sea ahead of it. Over land it begins to starve.']), importance: 0 });
             this.civ.witness(this, ev.id, [this.regions.regionOf[s.cell]!], [0.15]);
           }
