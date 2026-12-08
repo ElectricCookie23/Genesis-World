@@ -182,7 +182,7 @@ function AtlasView() {
         <input type="range" min="0" max={a.frames.length - 1} step="1" value={frame} style={{ flex: 1 }} onInput={(e) => { setPlaying(false); setFrame(Number((e.target as HTMLInputElement).value)); }} />
         <button class={css.btn} onClick={() => setByLanguage(!byLanguage)}>{byLanguage ? 'by language' : 'by nation'}</button>
       </div>
-      <div><When year={f.year} />: {owners.size} {owners.size === 1 ? 'nation' : 'nations'}, {f.towns.length / 3} towns, {languages.size} {languages.size === 1 ? 'language' : 'languages'}{f.wars.length ? `, fighting in ${f.wars.length} ${f.wars.length === 1 ? 'place' : 'places'}` : ''}.</div>
+      <div><When year={f.year} />: {owners.size} {owners.size === 1 ? 'nation' : 'nations'}, {f.towns.length / 3} {f.towns.length === 3 ? 'town' : 'towns'}, {languages.size} {languages.size === 1 ? 'language' : 'languages'}{f.wars.length ? `, fighting in ${f.wars.length} ${f.wars.length === 1 ? 'place' : 'places'}` : ''}.</div>
       <div class={css.sub} style={{ margin: '4px 0' }}>Each frame is {years(a.step)} after the last. A town colours the country around it in its nation's colour{byLanguage ? ' (here, the colour of the language spoken there)' : ''}; thin lines are made roads and wires; a red cross is a war.</div>
       <div class={css.entries}>
         {top.map(([id, n]) => { const nat = a.nations.find((x) => x.id === id); return nat ? <button key={id} class={css.ref} style={{ color: hsl(nat.hue, 80, 76) }} onClick={() => actions.openArticle({ kind: 'nation', id })}>{nat.name} ({n})</button> : null; })}

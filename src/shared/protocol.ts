@@ -16,14 +16,15 @@ import type { FutureInfo } from '../sim/future';
 import type { IndustryInfo } from '../sim/industry';
 
 export const SPEEDS = [
-  { key: 'pause', label: 'Pause', yearsPerSecond: 0 },
-  { key: '1x', label: '1x', yearsPerSecond: 1 / 365 },
-  { key: '10x', label: '10x', yearsPerSecond: 1 },
+  // (the labels are names, not ratios: "10x" is a year a second, 365 times 1x; `rate` says what each one is)
+  { key: 'pause', label: 'Pause', yearsPerSecond: 0, rate: 'time stopped' },
+  { key: '1x', label: '1x', yearsPerSecond: 1 / 365, rate: 'a day a second' },
+  { key: '10x', label: '10x', yearsPerSecond: 1, rate: 'a year a second' },
   // the pace of history: a reign passes in about a second, an era in a minute or two
-  { key: 'history', label: 'History', yearsPerSecond: 25 },
-  { key: '100x', label: '100x', yearsPerSecond: 30_000 },
-  { key: '1000x', label: '1000x', yearsPerSecond: 100_000 },
-  { key: 'epoch', label: 'Epoch', yearsPerSecond: 300_000 },
+  { key: 'history', label: 'History', yearsPerSecond: 25, rate: '25 years a second' },
+  { key: '100x', label: '100x', yearsPerSecond: 30_000, rate: '30,000 years a second' },
+  { key: '1000x', label: '1000x', yearsPerSecond: 100_000, rate: '100,000 years a second' },
+  { key: 'epoch', label: 'Epoch', yearsPerSecond: 300_000, rate: '300,000 years a second' },
 ] as const;
 export type SpeedIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 /** Index of the speed history is watched at. */

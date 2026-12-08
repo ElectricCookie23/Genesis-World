@@ -166,7 +166,7 @@ export const GOALS: Goal[] = [
     id: 'nations', title: 'A world of nations',
     brief: 'Have ten nations on the map at once.',
     hint: 'Nations multiply where the land is broken up by seas and mountains.',
-    check: (v) => ({ progress: clamp01(v.nations / 10), done: v.nations >= 10, note: `${v.nations} nations` }),
+    check: (v) => ({ progress: clamp01(v.nations / 10), done: v.nations >= 10, note: `${v.nations} ${v.nations === 1 ? 'nation' : 'nations'}` }),
   },
   {
     id: 'stars', title: 'Leave home',

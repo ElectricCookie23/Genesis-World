@@ -294,7 +294,7 @@ async function boot(): Promise<void> {
     if (what === 'space') { const f = scene.cam.focusDir(new Vector3()); scene.cam.flyTo(Math.atan2(f.z, f.x), Math.asin(Math.max(-1, Math.min(1, f.y))), 2.6); return; }
     if (what === 'city') {
       const st = [...state.settlements].filter((t) => t.ruined < 0).sort((a, b) => b.pop - a.pop)[0];
-      if (st) { actions.flyToCell(st.cell, st.tech > 1 ? 0.05 : 0.02); update({ notice: `${st.name}, the greatest city on this world.` }); fadeNotice(5000); }
+      if (st) { actions.flyToCell(st.cell, st.tech > 1 ? 0.05 : 0.02); update({ notice: `${st.name}, the ${st.tech >= 0.6 ? 'greatest city' : 'largest settlement'} on this world.` }); fadeNotice(5000); }
       return;
     }
     if (what === 'herd') {
@@ -1896,7 +1896,7 @@ async function boot(): Promise<void> {
   };
 
   let lastHud = 0;
-  let heldNoted = false;
+  let heldNoted = false, sawBefore = false;
   let bannerTimer = 0;
   const resetHistory = () => {
     state.events = [];
@@ -2046,9 +2046,9 @@ async function boot(): Promise<void> {
         scene.applyStats(msg.stats);
         if (msg.stats.historyHeld && !heldNoted) {
           heldNoted = true;
-          update({ notice: 'History has begun. Time now runs at 25 years a second so you can follow it. Pick a faster speed to skip ahead.' });
+          update({ notice: `${sawBefore ? 'History has begun.' : 'History is under way.'} Time now runs at 25 years a second so you can follow it. Pick a faster speed to skip ahead.` });
           fadeNotice(9000);
-        } else if (!msg.stats.history) heldNoted = false;
+        } else if (!msg.stats.history) { heldNoted = false; sawBefore = true; }
         // the HUD refreshes four times a second; the scene gets every update
         if (performance.now() - lastHud > 250) { lastHud = performance.now(); update({ stats: msg.stats, fps: scene.fpsAvg }); } else state.stats = msg.stats;
         {
