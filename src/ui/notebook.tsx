@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { formatYear } from './format';
 import { Gloss } from './glossary';
-import { allIdeas, eventScience, SCIENCE } from './learn';
+import { allIdeas, besideEarth, eventScience, SCIENCE } from './learn';
 import { toolInfo } from './modes';
 import { togglePanel, update, useStore } from './store';
 import css from './ui.module.css';
@@ -30,7 +30,7 @@ export function useIdeas(): Idea[] {
     }
     for (const t of s.trials) {
       const sci = SCIENCE[t.tool];
-      if (!sci || got.has(sci.why)) continue;
+      if (!sci || t.natural || got.has(sci.why)) continue;
       got.set(sci.why, { key: t.tool, title: toolInfo(t.tool).name, year: t.year, text: sci.why, earth: sci.earth, eventId: t.eventId, by: 'done' });
     }
     return [...got.values()].sort((a, b) => a.year - b.year);
@@ -67,7 +67,7 @@ function TestYourself({ ideas }: { ideas: Idea[] }) {
   return (
     <section class={css.quizBox} aria-label="Test yourself">
       <div class={css.noteHead}><span class={css.quizKick}>Test yourself</span>{score.asked > 0 && <span>{score.right} of {score.asked} right</span>}</div>
-      <h3>Why: {q.idea.title}?</h3>
+      <h3>Which of these goes with “{q.idea.title}”?</h3>
       <div class={css.quizOptions}>
         {q.options.map((o, i) => (
           <button key={i} class={picked < 0 ? '' : o.right ? css.quizRight : i === picked ? css.quizWrong : css.quizDim} onClick={() => answer(i)} disabled={picked >= 0 && i !== picked && !o.right}>
@@ -77,11 +77,30 @@ function TestYourself({ ideas }: { ideas: Idea[] }) {
       </div>
       {picked >= 0 && (
         <p class={css.sub} style={{ margin: '8px 0 0' }}>
-          {q.options[picked]!.right ? 'Right. ' : 'Not quite: the right one is marked. '}
+          {q.options[picked]!.right ? 'Right. ' : 'No: the right one is marked. You will remember it better for having been wrong. '}
           <button class={css.link} onClick={() => { setPicked(-1); setN(n + 1); }}>another question</button>
         </p>
       )}
     </section>
+  );
+}
+
+/** The steps this world has taken beside Earth's, and the first pair it took the other way round. */
+function BesideEarth() {
+  const s = useStore();
+  const { steps, swapped } = useMemo(() => besideEarth(s.events), [s.events.length]);
+  if (steps[0]!.year < 0) return null;
+  return (
+    <details class={css.note}>
+      <summary><b>This world beside Earth</b></summary>
+      <p>{swapped
+        ? <>Here, <b>{swapped[0].name.toLowerCase()}</b> came before <b>{swapped[1].name.toLowerCase()}</b>. On Earth it was the other way round. Earth's order is the only one we had ever seen, which is not the same as the only one there is.</>
+        : <>So far this world has taken the same steps as Earth, in the same order. Some steps need the one before: no forest without oxygen, no city without a farm.</>} Time is squeezed here: what took Earth a billion years takes this world about fifteen million.</p>
+      <table class={css.trialTable}>
+        <thead><tr><th scope="col">step</th><th scope="col">here</th><th scope="col">Earth, years ago</th></tr></thead>
+        <tbody>{steps.map((x) => <tr key={x.key}><th scope="row">{x.name}</th><td>{x.year < 0 ? 'not yet' : formatYear(x.year).toLowerCase()}</td><td>{x.earth}</td></tr>)}</tbody>
+      </table>
+    </details>
   );
 }
 
@@ -95,10 +114,11 @@ export function Notebook() {
     <div class={`${css.panel} ${css.side}`} role="dialog" aria-label="Field notebook">
       <div class={css.head}><h2>Field notebook</h2><button class={css.close} onClick={() => togglePanel('notebook')} aria-label="Close">✕</button></div>
       <div class={css.scroll}>
-        <p class={css.sub} style={{ margin: '0 0 10px' }}>Every idea of science this world has shown you, with the same thing on Earth. Watch great events and make experiments to fill it. Point at an underlined word to see what it means.</p>
+        <p class={css.sub} style={{ margin: '0 0 10px' }}>Everything this world has taught you so far. It fills up when something great happens, and when you break something and see why. Point at an underlined word to find out what it means.</p>
         <div class={css.noteCount}><b>{ideas.length}</b> of {total} ideas found<span class={css.noteBar}><i style={{ width: `${Math.round((ideas.length / Math.max(1, total)) * 100)}%` }} /></span></div>
         {ideas.length >= 3 && <TestYourself ideas={ideas} />}
-        {ideas.length === 0 && <p class={css.sub}>Nothing yet. Let time run, or try an experiment.</p>}
+        <BesideEarth />
+        {ideas.length === 0 && <p class={css.sub}>Nothing yet. Let time run, or go and break something in Experiments.</p>}
         {ideas.slice().reverse().map((x) => (
           <article key={x.key + x.year} class={css.note}>
             <div class={css.noteHead}><span>{x.by === 'done' ? 'You tried' : 'Seen'} · {formatYear(x.year)}</span>
@@ -108,7 +128,7 @@ export function Notebook() {
             {x.earth && <p class={css.noteEarth}><span>On Earth</span> {x.earth}</p>}
           </article>
         ))}
-        {ideas.length < total && <p class={css.sub} style={{ marginTop: '14px' }}>{total - ideas.length} more to find: oxygen filling the air, the first forests, a mass extinction, the first fire, the space age and more.</p>}
+        {ideas.length < total && <p class={css.sub} style={{ marginTop: '14px' }}>{total - ideas.length} more to find. Some need patience, some need a catastrophe, and a few need you to cause it.</p>}
       </div>
     </div>
   );

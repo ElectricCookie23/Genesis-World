@@ -110,23 +110,23 @@ export class ClimateWoes {
     switch (kind) {
       case 'heat':
         title = `A heatwave ${where}`;
-        text = `For ${Math.round(8 + sev * 30)} days the heat does not break: ${Math.round(peak)} degrees by day, and nights too warm to sleep. The old and the very young die first; crops wilt in the field.`;
+        text = `For ${Math.round(8 + sev * 30)} days the heat does not break: ${Math.round(peak)} degrees by day, and nights too warm to sleep. Sweat stops working when the air is full. The old and the very young die first.`;
         kill = 0.02 + 0.08 * sev; life = 0.04 + 0.1 * sev; green = 1 - 0.25 * sev; break;
       case 'drought':
         title = sev > 0.7 ? `A megadrought ${where}` : `A drought ${where}`;
-        text = sev > 0.7 ? `The rains fail, and fail again the next year, and the next. Rivers that never ran dry are beds of cracked mud; the wells go deeper and deeper and then there is nothing. Herds are driven off or die where they stand.` : `A season with almost no rain. The grass goes brown, the rivers shrink, and the harvest is thin.`;
+        text = sev > 0.7 ? 'The rains fail, and fail again the next year, and the next. Rivers that never ran dry are beds of cracked mud. The wells go deeper, and then there is nothing to go deeper for. The herds die standing.' : 'A season with almost no rain. The grass goes brown, the rivers shrink, and the harvest is thin.';
         kill = 0.02 + 0.1 * sev; life = 0.05 + 0.15 * sev; green = 1 - 0.5 * sev; break;
       case 'flood':
         title = `Floods ${where}`;
-        text = `Rain on rain for weeks, ${x > 1.5 ? 'heavier than the old records allow for, ' : ''}until the rivers leave their beds. Fields and low streets are under brown water, and what was stored for winter rots.`;
+        text = `Rain on rain for weeks, ${x > 1.5 ? 'heavier than the old records allow for, ' : ''}until the rivers get out of bed. The fields and the low streets are under brown water, and what was stored for winter is rotting in it.`;
         kill = 0.02 + 0.07 * sev; life = 0.03 + 0.06 * sev; green = 1 - 0.1 * sev; break;
       case 'surge':
         title = `The sea comes over ${lowTown ? lowTown.name : 'the coast'}`;
-        text = `A storm drives the sea up the shore${sea > 2 ? `, a sea already ${Math.round(sea)} metres higher than it was,` : ''} and over the walls. Streets near the water are drowned, the salt spoils the fields behind them, and some of it will not drain away.`;
+        text = `A storm drives the sea up the shore${sea > 2 ? `, a sea already ${Math.round(sea)} metres higher than it was,` : ''} and over the walls. The water goes back. The salt stays, and nothing will grow in those fields for years.`;
         kill = 0.04 + 0.12 * sev; life = 0.02; green = 1 - 0.15 * sev; break;
       case 'fire':
         title = `A fire season ${where}`;
-        text = `Heat and drought together: the forests and the dry grass burn for months, faster than anything can be done about it. The smoke darkens the sky as far as the next country.`;
+        text = 'Heat and drought together. The forest and the dry grass burn for months, faster than anyone can dig, and the next country along has brown skies and no idea why.';
         kill = 0.02 + 0.05 * sev; life = 0.06 + 0.12 * sev; green = 1 - 0.55 * sev; break;
       case 'famine': break;
     }
@@ -135,7 +135,7 @@ export class ClimateWoes {
     const score = kind === 'heat' ? peak : sev;
     const isRecord = this.total > 6 && score > (this.record[recordKey] ?? -1e9) + (kind === 'heat' ? 1.5 : 0.05);
     this.record[recordKey] = Math.max(this.record[recordKey] ?? -1e9, score);
-    if (isRecord) text += kind === 'heat' ? ' It is the hottest ever written down.' : ' Nothing like it has been written down before.';
+    if (isRecord) text += kind === 'heat' ? ' It is the hottest ever written down.' : ' Nothing in the records comes near it.';
     if (x > 1) text += ` (The air is ${x.toFixed(1)} degrees warmer than this world was used to: a year like this is now about ${Math.round(this.odds())} times as likely as it was.)`;
     const firstOf = !this.first.has(kind) && (towns.length > 0);
     if (firstOf) this.first.add(kind);
@@ -165,7 +165,7 @@ export class ClimateWoes {
         const share = Math.min(0.25, 0.06 + (x - 2.5) * 0.04);
         const f = sim.emit({
           type: 'climate-famine', title: `The harvests fail across ${nation.name}`,
-          description: `It is not one region this time. Across ${nation.name}, ${mine.length} towns' fields give a fraction of what they should, and the stores run out before spring. About ${Math.round(share * 100)} in every hundred people die of hunger or the sicknesses that follow it, and many more take to the roads to find somewhere that can feed them.`,
+          description: `It is everywhere this time. Across ${nation.name}, ${mine.length} towns' fields give a fraction of what they should, and the stores run out before spring. About ${Math.round(share * 100)} in every hundred people die, of hunger or of the sicknesses that come after it. Many more take to the roads.`,
           cellId: this.cellOf(sim, nation.capital), causes: [ev.id], importance: this.kinds.famine === 0 ? 3 : 2, data: { nation: nation.id },
         });
         civ.witness(sim, f.id, mine.map((st) => st.region), mine.map(() => share));

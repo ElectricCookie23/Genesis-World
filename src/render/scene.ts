@@ -194,6 +194,7 @@ export class GenesisScene {
   moonAngle = 2.2;
   /** Sun declination (radians) for seasons. */
   declination = 0;
+  private seasonSun = 0;
   tilt = 0.4;
   daySpeed = 1;
   /** Era grade targets: -1 ice age .. +1 greenhouse, plus impact-winter haze 0..1. */
@@ -1177,10 +1178,9 @@ export class GenesisScene {
   applyStats(stats: WorldStats): void {
     this.tilt = stats.tilt;
     this.simYearSeen = stats.simYear; this.yearsPerSecond = stats.yearsPerSecond;
-    // seasons are only shown when a year lasts long enough to see them
-    if (stats.yearsPerSecond > 0 && stats.yearsPerSecond <= 1.01) {
-      this.declination = stats.tilt * Math.sin(stats.yearFrac * Math.PI * 2);
-    }
+    // seasons are only shown when a year lasts long enough to see them: at 10x a year is a second, and the sun used to
+    // leap up to 25 degrees between two frames. At every faster speed it stands over the equator
+    if (stats.yearsPerSecond > 0) this.seasonSun = stats.yearsPerSecond < 0.5 ? stats.tilt * Math.sin(stats.yearFrac * Math.PI * 2) : 0;
     this.eraWarmth = Math.max(-1, Math.min(1, (stats.meanTemp - 14.5) / 7));
     this.eraHazeTarget = stats.era === 'winter' ? 1 : 0;
     this.stormCells = stats.storms;
@@ -1300,12 +1300,13 @@ export class GenesisScene {
     const pace = this.daySpeed * (this.skyLook ? 0.06 : 1);
     this.dayAngle += dt * ((Math.PI * 2) / 80) * pace;
     this.moonAngle += dt * ((Math.PI * 2) / 140) * pace * (this.look?.moonPace ?? 1);
+    this.declination += (this.seasonSun - this.declination) * Math.min(1, dt * 2);
     const cd = Math.cos(this.declination);
     (uSunDir.value as Vector3).set(cd * Math.cos(this.dayAngle), Math.sin(this.declination), cd * Math.sin(this.dayAngle)).normalize();
     uSkyAngle.value = -this.dayAngle;
     // the comet: far out in one part of the sky, its tail streaming away from the sun
     // (at the fast speeds the other worlds would leap about the sky every frame: they keep the places they had)
-    if (this.yearsPerSecond <= 5) this.skyYear = this.simYearShown;
+    if (this.yearsPerSecond < 0.5) this.skyYear = this.simYearShown;
     this.skyworks?.update(this.time, this.skyYear, uSunDir.value as Vector3);
     this.farSky.update(this.time, dt, this.cam.camera.position);
     if (this.cometMesh) {

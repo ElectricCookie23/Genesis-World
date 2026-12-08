@@ -30,6 +30,7 @@ import { architectureOf, borrowFashion, builtTech, builtYear, fashionOf, materia
 import type { SpeciesInfo, WonderInfo } from '../../shared/protocol';
 import { groundRadiusNode } from './terrain';
 import { eclipseLight } from './eclipse';
+import { carryOn } from '../../util/slice';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -1001,7 +1002,7 @@ export class Towns {
   }
 
   /** What is being built in each town drawn lately (system E12): for the info card. */
-  readonly sites = new Map<number, { what: string; progress: number; years: number; stage: string }[]>();
+  sites = new Map<number, { what: string; progress: number; years: number; stage: string }[]>();
   private lastYear = -1;
   private lastBuilt = 0;
   /** Is any town in view a wreck or being built again after a calamity (system E20)? Then it is redrawn as the years pass. */
@@ -1416,6 +1417,7 @@ export class Towns {
     const cells = this.cells;
     const show = dist < 0.55 && !!cells && this.settlements.length > 0;
     if (!show) {
+      this.job = null;
       if (this.lastDist >= 0) { for (const [k, s] of this.slots) if (!WONDER_MODELS.has(k)) s.mesh.count = 0; this.lastDist = -1; }
       this.drawWonders(focus, dist, simYear);
       return;
@@ -1423,8 +1425,6 @@ export class Towns {
     const moved = this.lastDist < 0 || focus.distanceToSquared(this.lastFocus) > Math.pow(Math.min(0.03, dist * 0.15), 2) || dist > this.lastDist * 1.22 || Math.abs(townBoost(dist) - townBoost(this.lastDist)) > 0.15
       // (coming nearer, what stands is already there and keeps its size: made again only where more of it is drawn)
       || (dist < 0.2) !== (this.lastDist < 0.2) || (dist < 0.05) !== (this.lastDist < 0.05);
-    const { pos, neighbors, ncount } = this.grid;
-    const { elevation, seaLevel } = cells!;
     const boost = townBoost(dist);
     const wall = performance.now() / 1000;
     if (this.lapse && wall - this.lapse.start > this.lapse.seconds + 0.5) { this.lapse = null; this.dirty = true; }
@@ -1432,373 +1432,21 @@ export class Towns {
     for (const [cell, until] of this.burning) if (until <= wall) { this.burning.delete(cell); this.dirty = true; }
     // building sites are worth drawing from close by, while time runs slowly enough to watch them: then the towns
     // are redrawn as the work advances, a dozen times a second at most
-    const working = dist < 0.14 && yearsPerSecond <= 3.01;
+    // (not at 10x: a year a second, cranes and half-built houses came and went like a flickering lamp)
+    const working = dist < 0.14 && yearsPerSecond < 0.5;
     if (working && Math.abs(simYear - this.lastYear) > 0.0008 && wall - this.lastBuilt > 0.12) this.dirty = true;
     // a town building itself again after a calamity changes over years, not days: watched at any speed, twice a second
-    if (this.mending && dist < 0.3 && Math.abs(simYear - this.lastYear) > 0.5 && wall - this.lastBuilt > 0.5) this.dirty = true;
-    if (moved || this.dirty || this.lapse) {
+    if (this.mending && dist < 0.3 && Math.abs(simYear - this.lastYear) > 0.5 && wall - this.lastBuilt > 1) this.dirty = true;
+    if (!this.job && (moved || this.dirty || this.lapse)) {
       this.dirty = false;
       this.lastYear = simYear; this.lastBuilt = wall;
-      this.mending = false;
-      this.sites.clear();
       this.lastFocus.copy(focus);
+      // (the first towns to come into view, and a time-lapse, are drawn at once; the rest a few milliseconds a frame)
+      const whole = this.lastDist < 0 || !!this.lapse;
       this.lastDist = dist;
-      for (const [k, s] of this.slots) if (k !== 'boat' && !WONDER_MODELS.has(k)) s.n = 0;
-      this.grounds.length = 0;
-      const reachCos = Math.cos(Math.min(0.5, 0.08 + dist * 0.7));
-      const up = new Vector3(), east = new Vector3(), north = new Vector3(), c = new Vector3(), fwd = new Vector3();
-      let total = 0;
-      for (const st of this.settlements) {
-        if (total >= this.budget) continue;
-        // A town no one lives in still stands, for a while (system E18): fewer of its buildings each century, and
-        // less of each. Plants do not keep clear of it, so the forest comes up through its streets.
-        // (one destroyed at a stroke is roofless from the first day; five numbers a scar: year, kind, share, ...)
-        const blow = st.scars?.length ? st.scars.slice(-5) : undefined, razed = blow && blow[2]! >= 0.85 && st.ruined - blow[0]! < 60;
-        const left = st.ruined >= 0 ? standing(Math.max(0, simYear - st.ruined) + (razed ? 160 : 0), st.tech) : null;
-        if (left && (left.share <= 0.02 || st.tech < 0.3)) continue;
-        c.set(pos[st.cell * 3]!, pos[st.cell * 3 + 1]!, pos[st.cell * 3 + 2]!);
-        if (c.dot(focus) < reachCos) continue;
-        const nat = this.nationOf.get(st.id);
-        const tint = nat ? nat.signature : [0.6, 0.4, 0.3];
-        const festival = st.ruined < 0 && st.nation !== undefined && st.nation >= 0 ? this.feasts.get(st.nation) : undefined;
-        const light = festival && festival.colour ? festival.colour : nat ? nat.color : [1.0, 0.5, 0.14];
-        const size = settlementSize(left ? st.peak ?? st.pop : st.pop);
-        east.set(-c.z, 0, c.x).normalize();
-        north.crossVectors(c, east);
-        // about half the windows at most: with four in five lit and bright, every tower wore a wide pink halo at night
-        // (system E30) a town of a country keeping a festival is lit for it from close by as well as from orbit: its
-        // windows burn brighter and in the festival's colour, or on the night of no lamps hardly at all
-        const feast = left ? undefined : festival;
-        const ablaze = !left && (this.burning.get(st.cell) ?? 0) > wall;
-        const lit = left ? 0 : feastLit(st.tech < 0.3 ? 0.15 : Math.min(0.55, 0.22 + 0.3 * st.tech), feast);
-        // What gets built follows how many people there are as well as what they know: a few hundred farmers with
-        // advanced neighbours do not raise tower blocks and domes. (Seen on a real GPU: a town of 503 drawn as a
-        // modern skyline.) Small places stay huts, houses and a hall whatever the age.
-        // A time-lapse (system E11) replays the same town from its first huts to what it is now.
-        const lapse = this.lapse && this.lapse.id === st.id ? Math.min(1, Math.max(0, wall - this.lapse.start) / this.lapse.seconds) : 1;
-        // A small town lags behind what its country knows. (The lag used to be a ceiling set by size alone, at a
-        // level below the last two ages: no town of any size could look like the Age of Orbit or the Age Beyond,
-        // and every late city was the same city. From the Age of Engines on a small town is at most a third of an age
-        // behind, and a great city hardly at all.)
-        // And a town builds in the manner of its country and its day, not only by what its own people have learned:
-        // in a world that had reached the Age Beyond, one town in a thousand had the knowledge of the Age of Orbit
-        // and three quarters still looked like the Age of Sails, so the world never looked like its age. A town is
-        // drawn part of the way from what it knows toward the best of its country (and no further than the world
-        // has got), the larger the town the further.
-        // (toward the best of its country, and at least toward a quarter of an age behind the world's leading country:
-        // ways of building travel)
-        const reach = Math.max(st.tech, Math.min(Math.max((nat ? nat.tech : st.tech) + 0.12, this.worldTech - 0.25), this.worldTech));
-        const drawnAs = st.tech + (reach - st.tech) * (0.35 + 0.6 * size);
-        const eraNow = Math.min(drawnAs, Math.max(0.15 + size * 0.95, drawnAs >= 0.85 ? drawnAs - 0.3 * (1 - size) * (1 - size) : 0));
-        const era = lapse < 1 ? Math.min(eraNow, 0.12 + (eraNow - 0.12) * Math.pow(lapse, 0.8)) : eraNow;
-        // ---- the town is laid out on its plan: roads, streets, plots in the order they were built, walls
-        // ---- how these builders build, and with what (system E13)
-        const arch = this.architectureFor(st.species);
-        const stuff = arch ? this.materialAt(st, arch) : null;
-        const plain = [1, 1, 0, 0];
-        const shapedForm = arch ? [arch.rise, arch.girth, arch.lift, arch.wade] : plain;
-        this.wallColour = stuff ? stuff.wall : [0.5, 0.38, 0.27];
-        const ownStyle = arch ? [arch.pitch, arch.windows, arch.ornament] : [1, 1, 0];
-        this.style = ownStyle;
-        // ---- the fashion of the day (system E14): each plot is built in the style of the years it was built in,
-        // so the middle of an old town is old and its edge is new. Fashions are worked out a lifetime at a time.
-        const culture = nat?.cultureId ?? st.species * 7919 + 5, lender = nat?.fashionFrom ?? -1, lent = nat?.fashionShare ?? 0;
-        // (one people builds most worlds' towns: each culture turns its outline and its windows its own way)
-        const base = arch ? arch.shape : [0, 0, 0, 0], own = (k: number): number => hash(culture * 3.17 + k * 11.3);
-        this.shape = [base[0]! + (own(1) - 0.5) * 0.4, base[1]! + own(2) * 0.25, base[2]! + (own(3) - 0.5) * 1.6, (base[3]! + Math.floor(own(4) * 4)) % 4];
-        const fashions = new Map<number, { style: number[]; tint: number[] }>();
-        const fashionAt = (year: number): { style: number[]; tint: number[] } => {
-          const span = Math.floor(year / 40);
-          let f = fashions.get(span);
-          if (!f) {
-            let fashion: Fashion = fashionOf(culture, span * 40);
-            if (lender >= 0 && lent > 0) fashion = borrowFashion(fashion, fashionOf(lender, span * 40), lent);
-            f = { style: [roofCode(Math.max(0.5, Math.min(2.4, ownStyle[0]! * fashion.pitch)), fashion.roof), Math.max(0.5, Math.min(2, ownStyle[1]! * fashion.windows)), Math.max(0, Math.min(1, ownStyle[2]! + fashion.ornament))], tint: turnHue(tint, fashion.hue, fashion.tone) };
-            fashions.set(span, f);
-          }
-          return f;
-        };
-        const nowYear = Math.max(simYear, st.founded);
-        // (a ruin's roofs and walls go the colour of moss and lichen as it stands)
-        const mossy = left ? [tint[0]! * left.share * 0.5 + 0.2 * (1 - left.share), tint[1]! * left.share * 0.5 + 0.3 * (1 - left.share), tint[2]! * left.share * 0.5 + 0.17 * (1 - left.share)] : tint;
-        if (left) this.wallColour = this.wallColour.map((v, i) => v * (0.5 + 0.4 * left.share) + [0.1, 0.14, 0.08][i]! * (1 - left.share));
-        this.form = plain;
-        const laid = this.planFor(st, c, east, north, nat, cells!, arch ? arch.wade : 0);
-        const plan = laid.plan, wetAt = laid.wet;
-        // (a people that lives packed together builds its streets closer; the late ages build larger and spread wider,
-        // so a city of the Age Beyond covers twice the ground of a town of the Age of Engines)
-        const U = 0.00062 * boost * (arch ? arch.spacing : 1) * (era >= 1.18 ? 1.45 : era >= 1.1 ? 1.3 : era >= 1.0 ? 1.15 : 1);
-        const full = Math.min(plan.plots.length, townPlots(left ? st.peak ?? st.pop : st.pop, st.tech));
-        const count = Math.max(lapse < 1 ? 3 : 0, Math.round(full * lapse * lapse));
-        const talls: number[][] = [];
-        // (the ground this town stands on, for whoever walks into it: a town people live in, out to its last plot and a little over)
-        if (!left) { let reach = 2; for (let k = 0; k < count; k++) reach = Math.max(reach, Math.hypot(plan.plots[k]!.x, plan.plots[k]!.y)); this.grounds.push({ id: st.id, x: c.x, y: c.y, z: c.z, r: (reach + 1.5) * U }); }
-        let px = 0, py = 0;
-        const at = (x: number, y: number): Vector3 => { px = x; py = y; return up.copy(c).addScaledVector(east, x * U).addScaledVector(north, y * U).normalize(); };
-        const toward = (h: number): Vector3 => fwd.copy(east).multiplyScalar(Math.cos(h)).addScaledVector(north, Math.sin(h));
-        // (streets and walls keep to dry land; buildings of a people that wades may stand in the shallows)
-        let shallows = false;
-        const wet = (): boolean => {
-          // by the ground as it is drawn, where that can be sampled (and remembered for this place in this town); else by the nearest cell
-          if (this.ground) {
-            const k = Math.round(px * 4) * 8192 + Math.round(py * 4) + Math.round(boost * 8) * 67108864 + (shallows ? 1073741824 : 0);
-            let w = wetAt.get(k);
-            if (w === undefined) { w = this.ground.heightAt(up.x, up.y, up.z, this.ground.cellAt(up.x, up.y, up.z, st.cell)) <= this.ground.sea + 0.012 - (shallows ? 0.1 * (arch ? arch.wade : 0) : 0); wetAt.set(k, w); }
-            return w;
-          }
-          let cell = st.cell, best = up.x * pos[cell * 3]! + up.y * pos[cell * 3 + 1]! + up.z * pos[cell * 3 + 2]!;
-          for (let j = 0; j < ncount[st.cell]!; j++) { const nb = neighbors[st.cell * 6 + j]!; const d = up.x * pos[nb * 3]! + up.y * pos[nb * 3 + 1]! + up.z * pos[nb * 3 + 2]!; if (d > best) { best = d; cell = nb; } }
-          return elevation[cell]! <= seaLevel + 0.01;
-        };
-        // the ground its wonders stand on is kept clear of everything else (system E19)
-        const great = st.wonders && st.wonders.length ? this.spotsOf(st, c, east, north, cells!, U, Math.round(boost * 4)) : null;
-        const taken = (x: number, y: number): boolean => { if (great) for (const g of great) if (Math.hypot(x - g.x, y - g.y) < g.r) return true; return false; };
-        // the school on the high ground: the largest hall in town, once its people write
-        if (plan.school && lapse > 0.3 && (!left || left.share > 0.25)) { at(plan.school[0], plan.school[1]); if (!wet() && !taken(px, py)) { this.form = shapedForm; this.put('hall', up, 0, 0.00078 * boost * (arch ? arch.scale : 1), hash(st.id), left ? -Math.max(0.08, left.height) : lit, Math.min(era, 0.6), left ? mossy : tint, light, toward(Math.atan2(-plan.school[1], -plan.school[0]))); this.form = plain; total++; } }
-        // streets: a stretch of road for every step of every street the town has reached (lanes stay footpaths)
-        for (const street of plan.streets) {
-          if (street.order > count || street.rank > 1 || (left && left.share < 0.75)) continue;
-          const pts = street.points;
-          const broad = !left && streetBroad(street.rank, street.order, count, st.founded, nowYear, st.codes ? st.codes[0]! : -1);
-          // a road out of town is only made as far as the town has grown along it
-          const made = street.rank === 0 ? Math.min(pts.length - 1, 2 + Math.ceil(Math.sqrt(count) * 1.25)) : pts.length - 1;
-          for (let i = 1; i <= made; i++) {
-            const [x0, y0] = pts[i - 1]!, [x1, y1] = pts[i]!;
-            at((x0 + x1) / 2, (y0 + y1) / 2);
-            if (wet() || taken(px, py)) continue;
-            const along = Math.atan2(y1 - y0, x1 - x0);
-            if (broad) {
-              // (system E20) laid out after the law that followed the great fire: twice as broad, so that a fire cannot cross
-              for (const side of [-BROAD_STREET, BROAD_STREET]) {
-                at((x0 + x1) / 2 + Math.cos(along + Math.PI / 2) * side, (y0 + y1) / 2 + Math.sin(along + Math.PI / 2) * side);
-                if (!wet()) this.put('road', up, 0, U, 0.5, 0, era, tint, light, toward(along));
-              }
-            } else this.put('road', up, 0, U, 0.5, 0, era, tint, light, toward(along));
-            if (street.rank === 0 && !left && era >= 1 && size > 0.2 && dist < 0.2) { at((x0 + x1) / 2, (y0 + y1) / 2); this.put('skyrail', up, 0, U, i, 0, era, tint, light, toward(along)); }
-          }
-        }
-        // walls: each as it was built, round the town of its day, with gates where the roads go through
-        for (const wall of plan.walls) {
-          if (wall.order > count || (left && left.share < 0.35)) continue;
-          const pts = wall.points;
-          for (let i = 1; i < pts.length; i++) {
-            const [x0, y0] = pts[i - 1]!, [x1, y1] = pts[i]!;
-            if (Number.isNaN(x0) || Number.isNaN(x1)) continue;
-            // (not across a gateway)
-            const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-            if (wall.gates.some((g) => (g[0] - mx) * (g[0] - mx) + (g[1] - my) * (g[1] - my) < 0.5)) continue;
-            // in stretches about a plan unit long, however far apart the corners of the wall are
-            const len = Math.hypot(x1 - x0, y1 - y0), parts = Math.max(1, Math.round(len)), heading = Math.atan2(y1 - y0, x1 - x0);
-            for (let k = 0; k < parts; k++) {
-              const t = (k + 0.5) / parts;
-              at(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
-              if (!wet()) this.put('wall', up, 0, U * (len / parts), 0.3, 0, era, tint, light, toward(heading));
-            }
-          }
-          for (const g of wall.gates) { at(g[0], g[1]); if (!wet()) this.put('gate', up, 0, U * 1.25, 0.7, 0, era, tint, light, toward(Math.atan2(g[1], g[0]))); }
-        }
-        // ---- (system E16) the lake behind its dam: level water on the side of town the dammed river comes from, a little
-        // way out past the last houses, and the dam itself across the valley on the town's side of it
-        if (!left && lapse >= 1 && st.damAt !== undefined && st.damAt >= 0) {
-          const gp = this.grid.pos, dc = st.damAt * 3;
-          const de = gp[dc]! * east.x + gp[dc + 1]! * east.y + gp[dc + 2]! * east.z, dn = gp[dc]! * north.x + gp[dc + 1]! * north.y + gp[dc + 2]! * north.z;
-          const bearing = Math.atan2(dn, de);
-          let edge = 4;
-          for (let k = 0; k < count; k += 7) edge = Math.max(edge, Math.hypot(plan.plots[k]!.x, plan.plots[k]!.y));
-          const out = edge + LAKE_RADIUS + 1.5;
-          at(Math.cos(bearing) * out, Math.sin(bearing) * out);
-          if (!wet() && !taken(px, py)) {
-            this.put('lake', up, 0, U * LAKE_RADIUS, hash(st.id * 71), 0, Math.max(era, 0.5), tint, light);
-            for (const k of [-2.2, -1.1, 0, 1.1, 2.2]) {
-              at(Math.cos(bearing) * (out - LAKE_RADIUS * 0.92) + Math.cos(bearing + Math.PI / 2) * k, Math.sin(bearing) * (out - LAKE_RADIUS * 0.92) + Math.sin(bearing + Math.PI / 2) * k);
-              if (!wet()) this.put('wall', up, 0, U * 1.15, 0.3, 0, Math.max(era, 0.5), tint, light, toward(bearing + Math.PI / 2));
-            }
-          }
-        }
-        // ---- (system E37) a town that has shut its gates against a sickness, while the sickness is about: a barrier
-        // of rough timber across every road where the made road ends, a watch hut beside it with its lamp burning
-        // all night, and the gateways of its walls closed. (The wall a quarantine leaves behind is an ordinary wall,
-        // drawn above; this is what marks the years of the quarantine itself.)
-        if (!left && lapse >= 1 && st.cordon && simYear >= st.cordon.year && simYear - st.cordon.year < CORDON_SHOWN) {
-          for (const street of plan.streets) {
-            if (street.rank !== 0 || street.order > count) continue;
-            const pts = street.points, made = Math.min(pts.length - 1, 2 + Math.ceil(Math.sqrt(count) * 1.25));
-            if (made < 1) continue;
-            const [x0, y0] = pts[made - 1]!, [x1, y1] = pts[made]!, heading = Math.atan2(y1 - y0, x1 - x0), across = heading + Math.PI / 2;
-            at(x1, y1);
-            if (wet() || taken(px, py)) continue;
-            this.put('wall', up, 0, U * 1.4, 0.3, 0, 0.1, CORDON_TIMBER, light, toward(across));
-            at(x1 + Math.cos(across) * 1.1 - Math.cos(heading) * 0.4, y1 + Math.sin(across) * 1.1 - Math.sin(heading) * 0.4);
-            if (!wet() && !taken(px, py)) this.put('hut', up, 0, 0.00028 * boost * (arch ? arch.scale : 1), hash(st.id * 53 + street.order), 1, Math.max(era, 0.5), CORDON_TIMBER, CORDON_LAMP, toward(heading + Math.PI));
-          }
-          for (const wall of plan.walls) {
-            if (wall.order > count) continue;
-            for (const g of wall.gates) { at(g[0], g[1]); if (!wet()) this.put('wall', up, 0, U * 1.25, 0.3, 0, 0.1, CORDON_TIMBER, light, toward(Math.atan2(g[1], g[0]) + Math.PI / 2)); }
-          }
-        }
-        // ---- what joins this town to others (system E15): each kind runs out of town toward the town it leads to, beside the road
-        if (st.links && lapse >= 1 && dist < 0.2 && !left) {
-          let edge = 4;
-          for (let k = 0; k < count; k += 7) edge = Math.max(edge, Math.hypot(plan.plots[k]!.x, plan.plots[k]!.y));
-          const seen = new Set<number>();
-          for (let i = 0; i + 1 < st.links.length; i += 2) {
-            const other = this.byId.get(st.links[i]!), kindOf = st.links[i + 1]!;
-            const how = NETWORK_MODEL[kindOf];
-            if (!other || !how || seen.has(other.id * 8 + kindOf)) continue;
-            seen.add(other.id * 8 + kindOf);
-            // which way, and how far: half way to the other town at most (it draws its own half), a good stretch at least
-            const dx = pos[other.cell * 3]! - c.x, dy = pos[other.cell * 3 + 1]! - c.y, dz = pos[other.cell * 3 + 2]! - c.z;
-            const e = dx * east.x + dy * east.y + dz * east.z, nn = dx * north.x + dy * north.y + dz * north.z;
-            const heading = Math.atan2(nn, e), reach = Math.min(edge + 30, Math.max(edge + 6, (Math.hypot(e, nn) / U) * 0.5));
-            const sx = Math.cos(heading + Math.PI / 2) * how.aside, sy = Math.sin(heading + Math.PI / 2) * how.aside;
-            // an aqueduct comes right into the middle of town; the rest begin at its edge (roads within it are streets already)
-            for (let r = kindOf === 1 ? 1.6 : kindOf === 0 ? edge : Math.max(2, edge * 0.5); r < reach; r += how.every) {
-              at(Math.cos(heading) * r + sx, Math.sin(heading) * r + sy);
-              if (wet()) continue;
-              // (a railway's stretches are numbered along the line, for its trains)
-              this.put(how.model, up, 0, U, how.model === 'rail' ? Math.round(r) : 0.5, 0, era, tint, light, toward(heading));
-            }
-          }
-        }
-        // ---- what is being built just now (system E12): each crew at one plot, at its stage
-        const jobs: Site[] = working && lapse >= 1 && !left ? buildingSites(st.id * 7919 + 13, count, simYear, (i) => plan.plots[i]!.central).filter((j) => watchable(j, yearsPerSecond)) : [];
-        const shown: { what: string; progress: number; years: number; stage: string }[] = [];
-        const raise = (kind: Building, sz: number, seed: number, progress: number, heading: number, x: number, y: number): void => {
-          // scaffolding to the height the work has reached, a crane of the age beside anything tall, builders in the street
-          const tall = (HEIGHT[kind] ?? 1) * (arch ? arch.rise : 1);
-          this.form = arch ? [1, arch.girth, Math.max(0, arch.lift), 0] : plain;
-          this.put('scaffold', up, 0, sz * (kind === 'dome' || kind === 'hall' ? 1.45 : 1), seed, 0, tall * Math.min(1, progress + 0.2), tint, light, toward(heading));
-          if (kind !== 'hut' && kind !== 'house' && progress < 0.96) { at(x + Math.cos(heading + 2.2) * 0.62, y + Math.sin(heading + 2.2) * 0.62); this.put(era >= 0.85 ? 'crane' : 'hoist', up, 0, sz * (era >= 0.85 ? 1 : 0.8) * Math.max(0.8, tall / (era >= 0.85 ? 3 : 1.7)), seed, 0, era, tint, light, toward(heading)); }
-          this.form = plain;
-          for (let w = 0; w < (kind === 'hut' ? 2 : 4); w++) { at(x + Math.cos(heading) * 0.5 + Math.cos(heading + 1.57) * (w - 1.5) * 0.22, y + Math.sin(heading) * 0.5 + Math.sin(heading + 1.57) * (w - 1.5) * 0.22); this.put('cart', up, 0, 0.00006 * boost, hash(seed * 977 + w * 31 + st.id), 0, era, tint, light, toward(heading + 1.57)); }
-        };
-        // great works (system E10): each one built stands on its place near the square; in a golden age the next is going up
-        const works = Math.min(plan.monuments.length, st.monuments ?? 0);
-        for (let m = 0; m < plan.monuments.length && lapse >= 1; m++) {
-          const [mx, my] = plan.monuments[m]!;
-          const going = m === works && !!nat?.golden && working && !left;
-          if (m >= works && !going) break;
-          at(mx, my);
-          if (wet() || taken(mx, my)) continue;
-          this.form = shapedForm;
-          const kind: Building = m % 2 ? 'dome' : 'spire', sz = 0.00094 * boost, seed = hash(st.id * 53 + m * 7), heading = Math.atan2(-my, -mx);
-          // a great work takes a generation: thirty years, which is how often the chronicle records one in a golden age
-          const progress = going ? Math.max(0.04, (simYear / 30 + hash(st.id * 3 + m)) % 1) : 1;
-          this.put(kind, up, 0, sz, seed, going ? -progress : left ? -Math.max(0.08, left.height) : lit, Math.max(era, 0.5), left ? mossy : tint, light, toward(heading));
-          if (going) { raise(kind, sz, seed, progress, heading, mx, my); shown.push({ what: `a great ${kind}`, progress, years: 30, stage: stageOf(progress) }); }
-          total++;
-        }
-        // a wonder going up: the cranes of its age at its foot, and it is listed with the other works
-        if (great && !left && lapse >= 1) for (const g of great) {
-          const progress = (simYear - g.w.year) / Math.max(1, g.w.done - g.w.year);
-          if (progress >= 1) continue;
-          for (let q = 0; q < 3; q++) { const a = q * 2.1 + g.w.id; at(g.x + Math.cos(a) * g.r * 0.95, g.y + Math.sin(a) * g.r * 0.95); if (!wet()) this.put(era >= 0.85 ? 'crane' : 'hoist', up, 0, 0.001 * boost * (era >= 0.85 ? 1 : 0.85), hash(g.w.id * 13 + q), 0, era, tint, light, toward(a)); }
-          shown.push({ what: g.w.name, progress: Math.max(0, progress), years: g.w.done - g.w.year, stage: stageOf(Math.max(0.01, progress)) });
-        }
-        // ---- what calamities have done to it, and how it has built again (system E20)
-        const scars: Scar[] = [];
-        if (!left && st.scars) for (let i = 0; i + 4 < st.scars.length; i += 5) scars.push({ year: st.scars[i]!, kind: CALAMITIES[st.scars[i + 1]!] ?? 'fire', share: st.scars[i + 2]!, eventId: -1, rebuilt: REBUILDS[st.scars[i + 3]!] ?? '', toward: st.scars[i + 4]! >= 0 ? st.scars[i + 4]! : undefined });
-        const codes = !left && st.codes ? st.codes : null;
-        const marked = scars.length > 0 || !!codes;
-        let townR = 3;
-        if (marked) for (let k = 0; k < count; k++) { const r = Math.hypot(plan.plots[k]!.x, plan.plots[k]!.y); if (r > townR) townR = r; }
-        // (in a time-lapse the town's whole life goes by in seconds: its calamities come at their place in it and last long enough to see)
-        const lived = Math.max(1, nowYear - st.founded);
-        const yearShown = lapse < 1 ? st.founded + lived * lapse : nowYear;
-        const stretch = lapse < 1 ? Math.max(1, (0.07 * lived) / rebuildYears(st.tech)) : 1;
-        const bearingTo = (cell: number): number => { const dx = pos[cell * 3]! - c.x, dy = pos[cell * 3 + 1]! - c.y, dz = pos[cell * 3 + 2]! - c.z; return Math.atan2(dx * north.x + dy * north.y + dz * north.z, dx * east.x + dy * east.y + dz * east.z); };
-        const townWall = this.wallColour;
-        for (let k = 0; k < count && total < this.budget; k++) {
-          const plot = plan.plots[k]!;
-          if (taken(plot.x, plot.y)) continue;
-          const h3 = hash(st.id * 1299709 + k * 7), h2 = hash(st.id * 104729 + k * 17);
-          at(plot.x, plot.y);
-          // not in the sea (unless its builders wade)
-          shallows = true;
-          const drowned = wet();
-          shallows = false;
-          if (drowned) continue;
-          const fate = marked ? plotFate(k, plot.x, plot.y, townR, lapse < 1 ? st.founded + lived * Math.sqrt(k / Math.max(1, full)) : builtYear(k, count, st.founded, nowYear), scars, codes ?? [-1, -1, -1], yearShown, st.tech, st.id, laid.water, bearingTo, stretch) : null;
-          let kind = buildingFor(plot.district, plot.central, era, h3, arch ?? undefined);
-          // (a town that has learned what an earthquake does builds nothing tall)
-          if (fate && fate.braced && (kind === 'tower' || kind === 'spire')) kind = 'hall';
-          if (fate && fate.braced && (kind === 'highrise' || kind === 'skytower' || kind === 'needle' || kind === 'mast')) kind = 'slab';
-          // (a late city has quarters of its own kinds, and the greatest a ring that stands over all of it)
-          const quarter = era >= 1 && !(fate && (fate.braced || fate.state !== 'standing')) ? quarterOf(plot.x, plot.y, st.id) : 'plain';
-          if (era >= 1.02 && size > 0.3 && k === 7) kind = 'halo'; else if (quarter !== 'plain') kind = inQuarter(quarter, kind, era, h3);
-          // (a park has no walls to raise: what is being built on its plot is a tower)
-          if (kind === 'garden' && jobs.some((j) => j.plot === k)) kind = 'grove';
-          this.form = shapedForm;
-          if (fate && (fate.braced || fate.raised)) this.form = [shapedForm[0]! * (fate.braced ? 0.72 : 1), shapedForm[1]! * (fate.braced ? 1.12 : 1), fate.raised ? Math.max(shapedForm[2]!, 0.34) : shapedForm[2]!, shapedForm[3]!];
-          const job = !fate || fate.state === 'standing' ? (jobs.length ? jobs.find((j) => j.plot === k) : undefined) : undefined;
-          // built in the fashion of its day, of the stuff its builders could then work (what is going up now is of today)
-          const look = fashionAt(job ? nowYear : fate ? fate.born : builtYear(k, count, st.founded, nowYear));
-          let age = job ? era : Math.min(era, builtTech(k, count, era));
-          // (stone and tile where the law, or the last fire, says so)
-          // (pale dressed stone under roofs of fired tile, all of one red: the quarter that burned shows from the air for centuries)
-          let roofTint = look.tint;
-          if (fate && fate.stone) { this.wallColour = [0.74 * 0.8 + townWall[0]! * 0.2, 0.71 * 0.8 + townWall[1]! * 0.2, 0.65 * 0.8 + townWall[2]! * 0.2]; age = Math.max(age, 0.58); roofTint = [0.95 * 0.8 + look.tint[0]! * 0.2, 0.4 * 0.8 + look.tint[1]! * 0.2, 0.26 * 0.8 + look.tint[2]! * 0.2]; }
-          this.style = look.style;
-          // towers and spires stand above the trees and the largest animals (on a real GPU, animals on the skyline were
-          // as tall as tower blocks, and from low altitude the blocks read as pins)
-          const sz = (kind === 'hut' ? 0.00028 : kind === 'house' ? 0.0004 : kind === 'hall' ? 0.00048 : LATE_SIZE[kind] ?? 0.00064) * boost * (0.85 + 0.3 * h3) * (arch ? arch.scale : 1);
-          // it faces its street
-          if (ablaze && fate && fate.cause === 'fire' && fate.state === 'wreck') {
-            // (system E20) the fire itself, for the few seconds after word of it arrives: the quarter that is about
-            // to be black stumps stands in flames
-            this.put(kind, up, 0, sz, h2, 2, age, roofTint, FIRE_LIGHT, toward(plot.yaw));
-            this.mending = true;
-          } else if (fate && (fate.state === 'wreck' || fate.state === 'given-up')) {
-            // what a calamity left: black stumps after a fire, heaps after an earthquake, mud to the eaves after a flood, grey mounds under ash
-            const gone = fate.state === 'given-up';
-            const [stump, shade] = fate.cause === 'fire' ? [0.3, [0.09, 0.08, 0.07]] : fate.cause === 'quake' ? [0.2, [0.42, 0.4, 0.37]] : fate.cause === 'flood' ? [0.7, [0.34, 0.29, 0.21]] : [0.3, [0.5, 0.49, 0.48]];
-            this.wallColour = gone ? shade.map((v, i) => v * 0.6 + [0.16, 0.22, 0.13][i]! * 0.4) : shade;
-            this.put(kind, up, 0, sz, h2, -Math.max(0.06, (gone ? 0.45 : 1) * stump * (0.5 + hash(st.id * 31 + k * 13))), -1, this.wallColour, light, toward(plot.yaw));
-            if (!gone) this.mending = true;
-          } else if (fate && fate.state === 'rebuilding') {
-            const progress = Math.max(0.04, fate.progress);
-            this.put(kind, up, 0, sz, h2, -progress, age, roofTint, light, toward(plot.yaw));
-            at(plot.x, plot.y);
-            this.style = ownStyle;
-            if (dist < 0.14) raise(kind, sz, h2, progress, plot.yaw, plot.x, plot.y);
-            if (shown.length < 6) shown.push({ what: `a ${kind} again after the ${fate.cause === 'quake' ? 'earthquake' : fate.cause === 'ash' ? 'ashfall' : fate.cause}${fate.stone ? ', in stone' : fate.braced ? ', low and braced' : fate.raised ? ', on posts' : ''}`, progress, years: Math.round(rebuildYears(st.tech) * 0.3), stage: stageOf(progress) });
-            this.mending = true;
-          } else if (job) {
-            const progress = Math.max(0.04, job.progress);
-            this.put(kind, up, 0, sz, h2, -progress, age, roofTint, light, toward(plot.yaw));
-            at(plot.x, plot.y);
-            this.style = ownStyle;
-            raise(kind, sz, h2, progress, plot.yaw, plot.x, plot.y);
-            shown.push({ what: `a ${kind} in the ${plot.district === 'homes' ? 'streets of houses' : plot.district === 'market' ? 'market' : plot.district === 'school' ? 'school quarter' : plot.district}`, progress, years: job.years, stage: stageOf(progress) });
-          } else if (left) {
-            // what still stands of it: some buildings are gone altogether, the rest are broken off at some height
-            if (h3 * 0.999 < left.share) this.put(kind, up, 0, sz, h2, -Math.max(0.08, left.height * (0.55 + 0.9 * hash(st.id * 31 + k * 13))), Math.min(age, 0.55), mossy, light, toward(plot.yaw));
-          } else {
-            this.put(kind, up, 0, sz, h2, lit, age, roofTint, light, toward(plot.yaw));
-            if (era >= 1 && TALL.has(kind)) talls.push([plot.x, plot.y, (HEIGHT[kind]! * sz * this.form[0]!) / U, 0]);
-          }
-          this.style = ownStyle;
-          this.wallColour = townWall;
-          total++;
-        }
-        // covered ways between neighbouring towers, half way up the lower of the two; two to a tower at most
-        if (dist < 0.2) for (let i = 0; i < talls.length; i++) for (let j = i + 1; j < talls.length; j++) {
-          const p = talls[i]!, q = talls[j]!, dx = q[0]! - p[0]!, dy = q[1]! - p[1]!, far = Math.hypot(dx, dy), low = Math.min(p[2]!, q[2]!);
-          if (far < 0.9 || far > 2.3 || low < 1.1 || p[3]! > 1 || q[3]! > 1 || hash(st.id * 3.1 + i * 17 + j) > 0.6) continue;
-          p[3]!++; q[3]!++;
-          at((p[0]! + q[0]!) / 2, (p[1]! + q[1]!) / 2);
-          this.form = [low * (0.45 + 0.25 * hash(i * 7.7 + j)), far, 0, 0];
-          this.put('bridge', up, 0, U, hash(i + j * 3.3), lit, era, tint, light, toward(Math.atan2(dy, dx)));
-        }
-        this.form = plain;
-        if (shown.length) this.sites.set(st.id, shown);
-      }
-      for (const [k, s] of this.slots) {
-        if (k === 'boat' || WONDER_MODELS.has(k)) continue;
-        s.mesh.count = s.n;
-        s.iDir.needsUpdate = true; // one shared buffer: this uploads all of the instance data
-      }
-    }
+      this.job = this.raise(cells!, dist, simYear, yearsPerSecond, working);
+      if (whole) { carryOn(this.job, Infinity); this.job = null; }
+    } else if (this.job && carryOn(this.job, 4)) this.job = null;
     // ---- boats: a few on every sea lane, sailing back and forth
     const boats = this.slots.get('boat')!;
     boats.n = 0;
@@ -1827,5 +1475,374 @@ export class Towns {
     boats.mesh.count = boats.n;
     boats.iDir.needsUpdate = true;
     this.drawWonders(focus, dist, simYear);
+  }
+
+  /** The towns being drawn again (see `raise`): what is on screen stays as it was until they are all done. */
+  private job: Iterator<unknown> | null = null;
+
+  /** Draw the towns near `lastFocus` afresh, one town at a time. */
+  private *raise(cells: CellSnapshot, dist: number, simYear: number, yearsPerSecond: number, working: boolean): Generator<void> {
+    const { pos, neighbors, ncount } = this.grid;
+    const { elevation, seaLevel } = cells;
+    const focus = this.lastFocus, boost = townBoost(dist), wall = performance.now() / 1000;
+    const sites: typeof this.sites = new Map(), grounds: typeof this.grounds = [];
+    this.mending = false;
+    for (const [k, s] of this.slots) if (k !== 'boat' && !WONDER_MODELS.has(k)) s.n = 0;
+    const reachCos = Math.cos(Math.min(0.5, 0.08 + dist * 0.7));
+    const up = new Vector3(), east = new Vector3(), north = new Vector3(), c = new Vector3(), fwd = new Vector3();
+    let total = 0;
+    for (const st of this.settlements) {
+      if (total >= this.budget) continue;
+      // A town no one lives in still stands, for a while (system E18): fewer of its buildings each century, and
+      // less of each. Plants do not keep clear of it, so the forest comes up through its streets.
+      // (one destroyed at a stroke is roofless from the first day; five numbers a scar: year, kind, share, ...)
+      const blow = st.scars?.length ? st.scars.slice(-5) : undefined, razed = blow && blow[2]! >= 0.85 && st.ruined - blow[0]! < 60;
+      const left = st.ruined >= 0 ? standing(Math.max(0, simYear - st.ruined) + (razed ? 160 : 0), st.tech) : null;
+      if (left && (left.share <= 0.02 || st.tech < 0.3)) continue;
+      c.set(pos[st.cell * 3]!, pos[st.cell * 3 + 1]!, pos[st.cell * 3 + 2]!);
+      if (c.dot(focus) < reachCos) continue;
+      const nat = this.nationOf.get(st.id);
+      const tint = nat ? nat.signature : [0.6, 0.4, 0.3];
+      const festival = st.ruined < 0 && st.nation !== undefined && st.nation >= 0 ? this.feasts.get(st.nation) : undefined;
+      const light = festival && festival.colour ? festival.colour : nat ? nat.color : [1.0, 0.5, 0.14];
+      const size = settlementSize(left ? st.peak ?? st.pop : st.pop);
+      east.set(-c.z, 0, c.x).normalize();
+      north.crossVectors(c, east);
+      // about half the windows at most: with four in five lit and bright, every tower wore a wide pink halo at night
+      // (system E30) a town of a country keeping a festival is lit for it from close by as well as from orbit: its
+      // windows burn brighter and in the festival's colour, or on the night of no lamps hardly at all
+      const feast = left ? undefined : festival;
+      const ablaze = !left && (this.burning.get(st.cell) ?? 0) > wall;
+      const lit = left ? 0 : feastLit(st.tech < 0.3 ? 0.15 : Math.min(0.55, 0.22 + 0.3 * st.tech), feast);
+      // What gets built follows how many people there are as well as what they know: a few hundred farmers with
+      // advanced neighbours do not raise tower blocks and domes. (Seen on a real GPU: a town of 503 drawn as a
+      // modern skyline.) Small places stay huts, houses and a hall whatever the age.
+      // A time-lapse (system E11) replays the same town from its first huts to what it is now.
+      const lapse = this.lapse && this.lapse.id === st.id ? Math.min(1, Math.max(0, wall - this.lapse.start) / this.lapse.seconds) : 1;
+      // A small town lags behind what its country knows. (The lag used to be a ceiling set by size alone, at a
+      // level below the last two ages: no town of any size could look like the Age of Orbit or the Age Beyond,
+      // and every late city was the same city. From the Age of Engines on a small town is at most a third of an age
+      // behind, and a great city hardly at all.)
+      // And a town builds in the manner of its country and its day, not only by what its own people have learned:
+      // in a world that had reached the Age Beyond, one town in a thousand had the knowledge of the Age of Orbit
+      // and three quarters still looked like the Age of Sails, so the world never looked like its age. A town is
+      // drawn part of the way from what it knows toward the best of its country (and no further than the world
+      // has got), the larger the town the further.
+      // (toward the best of its country, and at least toward a quarter of an age behind the world's leading country:
+      // ways of building travel)
+      const reach = Math.max(st.tech, Math.min(Math.max((nat ? nat.tech : st.tech) + 0.12, this.worldTech - 0.25), this.worldTech));
+      const drawnAs = st.tech + (reach - st.tech) * (0.35 + 0.6 * size);
+      const eraNow = Math.min(drawnAs, Math.max(0.15 + size * 0.95, drawnAs >= 0.85 ? drawnAs - 0.3 * (1 - size) * (1 - size) : 0));
+      const era = lapse < 1 ? Math.min(eraNow, 0.12 + (eraNow - 0.12) * Math.pow(lapse, 0.8)) : eraNow;
+      // ---- the town is laid out on its plan: roads, streets, plots in the order they were built, walls
+      // ---- how these builders build, and with what (system E13)
+      const arch = this.architectureFor(st.species);
+      const stuff = arch ? this.materialAt(st, arch) : null;
+      const plain = [1, 1, 0, 0];
+      const shapedForm = arch ? [arch.rise, arch.girth, arch.lift, arch.wade] : plain;
+      this.wallColour = stuff ? stuff.wall : [0.5, 0.38, 0.27];
+      const ownStyle = arch ? [arch.pitch, arch.windows, arch.ornament] : [1, 1, 0];
+      this.style = ownStyle;
+      // ---- the fashion of the day (system E14): each plot is built in the style of the years it was built in,
+      // so the middle of an old town is old and its edge is new. Fashions are worked out a lifetime at a time.
+      const culture = nat?.cultureId ?? st.species * 7919 + 5, lender = nat?.fashionFrom ?? -1, lent = nat?.fashionShare ?? 0;
+      // (one people builds most worlds' towns: each culture turns its outline and its windows its own way)
+      const base = arch ? arch.shape : [0, 0, 0, 0], own = (k: number): number => hash(culture * 3.17 + k * 11.3);
+      this.shape = [base[0]! + (own(1) - 0.5) * 0.4, base[1]! + own(2) * 0.25, base[2]! + (own(3) - 0.5) * 1.6, (base[3]! + Math.floor(own(4) * 4)) % 4];
+      const fashions = new Map<number, { style: number[]; tint: number[] }>();
+      const fashionAt = (year: number): { style: number[]; tint: number[] } => {
+        const span = Math.floor(year / 40);
+        let f = fashions.get(span);
+        if (!f) {
+          let fashion: Fashion = fashionOf(culture, span * 40);
+          if (lender >= 0 && lent > 0) fashion = borrowFashion(fashion, fashionOf(lender, span * 40), lent);
+          f = { style: [roofCode(Math.max(0.5, Math.min(2.4, ownStyle[0]! * fashion.pitch)), fashion.roof), Math.max(0.5, Math.min(2, ownStyle[1]! * fashion.windows)), Math.max(0, Math.min(1, ownStyle[2]! + fashion.ornament))], tint: turnHue(tint, fashion.hue, fashion.tone) };
+          fashions.set(span, f);
+        }
+        return f;
+      };
+      const nowYear = Math.max(simYear, st.founded);
+      // (a ruin's roofs and walls go the colour of moss and lichen as it stands)
+      const mossy = left ? [tint[0]! * left.share * 0.5 + 0.2 * (1 - left.share), tint[1]! * left.share * 0.5 + 0.3 * (1 - left.share), tint[2]! * left.share * 0.5 + 0.17 * (1 - left.share)] : tint;
+      if (left) this.wallColour = this.wallColour.map((v, i) => v * (0.5 + 0.4 * left.share) + [0.1, 0.14, 0.08][i]! * (1 - left.share));
+      this.form = plain;
+      const laid = this.planFor(st, c, east, north, nat, cells!, arch ? arch.wade : 0);
+      const plan = laid.plan, wetAt = laid.wet;
+      // (a people that lives packed together builds its streets closer; the late ages build larger and spread wider,
+      // so a city of the Age Beyond covers twice the ground of a town of the Age of Engines)
+      const U = 0.00062 * boost * (arch ? arch.spacing : 1) * (era >= 1.18 ? 1.45 : era >= 1.1 ? 1.3 : era >= 1.0 ? 1.15 : 1);
+      const full = Math.min(plan.plots.length, townPlots(left ? st.peak ?? st.pop : st.pop, st.tech));
+      const count = Math.max(lapse < 1 ? 3 : 0, Math.round(full * lapse * lapse));
+      const talls: number[][] = [];
+      // (the ground this town stands on, for whoever walks into it: a town people live in, out to its last plot and a little over)
+      if (!left) { let reach = 2; for (let k = 0; k < count; k++) reach = Math.max(reach, Math.hypot(plan.plots[k]!.x, plan.plots[k]!.y)); grounds.push({ id: st.id, x: c.x, y: c.y, z: c.z, r: (reach + 1.5) * U }); }
+      let px = 0, py = 0;
+      const at = (x: number, y: number): Vector3 => { px = x; py = y; return up.copy(c).addScaledVector(east, x * U).addScaledVector(north, y * U).normalize(); };
+      const toward = (h: number): Vector3 => fwd.copy(east).multiplyScalar(Math.cos(h)).addScaledVector(north, Math.sin(h));
+      // (streets and walls keep to dry land; buildings of a people that wades may stand in the shallows)
+      let shallows = false;
+      const wet = (): boolean => {
+        // by the ground as it is drawn, where that can be sampled (and remembered for this place in this town); else by the nearest cell
+        if (this.ground) {
+          const k = Math.round(px * 4) * 8192 + Math.round(py * 4) + Math.round(boost * 8) * 67108864 + (shallows ? 1073741824 : 0);
+          let w = wetAt.get(k);
+          if (w === undefined) { w = this.ground.heightAt(up.x, up.y, up.z, this.ground.cellAt(up.x, up.y, up.z, st.cell)) <= this.ground.sea + 0.012 - (shallows ? 0.1 * (arch ? arch.wade : 0) : 0); wetAt.set(k, w); }
+          return w;
+        }
+        let cell = st.cell, best = up.x * pos[cell * 3]! + up.y * pos[cell * 3 + 1]! + up.z * pos[cell * 3 + 2]!;
+        for (let j = 0; j < ncount[st.cell]!; j++) { const nb = neighbors[st.cell * 6 + j]!; const d = up.x * pos[nb * 3]! + up.y * pos[nb * 3 + 1]! + up.z * pos[nb * 3 + 2]!; if (d > best) { best = d; cell = nb; } }
+        return elevation[cell]! <= seaLevel + 0.01;
+      };
+      // the ground its wonders stand on is kept clear of everything else (system E19)
+      const great = st.wonders && st.wonders.length ? this.spotsOf(st, c, east, north, cells!, U, Math.round(boost * 4)) : null;
+      const taken = (x: number, y: number): boolean => { if (great) for (const g of great) if (Math.hypot(x - g.x, y - g.y) < g.r) return true; return false; };
+      // the school on the high ground: the largest hall in town, once its people write
+      if (plan.school && lapse > 0.3 && (!left || left.share > 0.25)) { at(plan.school[0], plan.school[1]); if (!wet() && !taken(px, py)) { this.form = shapedForm; this.put('hall', up, 0, 0.00078 * boost * (arch ? arch.scale : 1), hash(st.id), left ? -Math.max(0.08, left.height) : lit, Math.min(era, 0.6), left ? mossy : tint, light, toward(Math.atan2(-plan.school[1], -plan.school[0]))); this.form = plain; total++; } }
+      // streets: a stretch of road for every step of every street the town has reached (lanes stay footpaths)
+      for (const street of plan.streets) {
+        if (street.order > count || street.rank > 1 || (left && left.share < 0.75)) continue;
+        const pts = street.points;
+        const broad = !left && streetBroad(street.rank, street.order, count, st.founded, nowYear, st.codes ? st.codes[0]! : -1);
+        // a road out of town is only made as far as the town has grown along it
+        const made = street.rank === 0 ? Math.min(pts.length - 1, 2 + Math.ceil(Math.sqrt(count) * 1.25)) : pts.length - 1;
+        for (let i = 1; i <= made; i++) {
+          const [x0, y0] = pts[i - 1]!, [x1, y1] = pts[i]!;
+          at((x0 + x1) / 2, (y0 + y1) / 2);
+          if (wet() || taken(px, py)) continue;
+          const along = Math.atan2(y1 - y0, x1 - x0);
+          if (broad) {
+            // (system E20) laid out after the law that followed the great fire: twice as broad, so that a fire cannot cross
+            for (const side of [-BROAD_STREET, BROAD_STREET]) {
+              at((x0 + x1) / 2 + Math.cos(along + Math.PI / 2) * side, (y0 + y1) / 2 + Math.sin(along + Math.PI / 2) * side);
+              if (!wet()) this.put('road', up, 0, U, 0.5, 0, era, tint, light, toward(along));
+            }
+          } else this.put('road', up, 0, U, 0.5, 0, era, tint, light, toward(along));
+          if (street.rank === 0 && !left && era >= 1 && size > 0.2 && dist < 0.2) { at((x0 + x1) / 2, (y0 + y1) / 2); this.put('skyrail', up, 0, U, i, 0, era, tint, light, toward(along)); }
+        }
+      }
+      // walls: each as it was built, round the town of its day, with gates where the roads go through
+      for (const wall of plan.walls) {
+        if (wall.order > count || (left && left.share < 0.35)) continue;
+        const pts = wall.points;
+        for (let i = 1; i < pts.length; i++) {
+          const [x0, y0] = pts[i - 1]!, [x1, y1] = pts[i]!;
+          if (Number.isNaN(x0) || Number.isNaN(x1)) continue;
+          // (not across a gateway)
+          const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+          if (wall.gates.some((g) => (g[0] - mx) * (g[0] - mx) + (g[1] - my) * (g[1] - my) < 0.5)) continue;
+          // in stretches about a plan unit long, however far apart the corners of the wall are
+          const len = Math.hypot(x1 - x0, y1 - y0), parts = Math.max(1, Math.round(len)), heading = Math.atan2(y1 - y0, x1 - x0);
+          for (let k = 0; k < parts; k++) {
+            const t = (k + 0.5) / parts;
+            at(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
+            if (!wet()) this.put('wall', up, 0, U * (len / parts), 0.3, 0, era, tint, light, toward(heading));
+          }
+        }
+        for (const g of wall.gates) { at(g[0], g[1]); if (!wet()) this.put('gate', up, 0, U * 1.25, 0.7, 0, era, tint, light, toward(Math.atan2(g[1], g[0]))); }
+      }
+      // ---- (system E16) the lake behind its dam: level water on the side of town the dammed river comes from, a little
+      // way out past the last houses, and the dam itself across the valley on the town's side of it
+      if (!left && lapse >= 1 && st.damAt !== undefined && st.damAt >= 0) {
+        const gp = this.grid.pos, dc = st.damAt * 3;
+        const de = gp[dc]! * east.x + gp[dc + 1]! * east.y + gp[dc + 2]! * east.z, dn = gp[dc]! * north.x + gp[dc + 1]! * north.y + gp[dc + 2]! * north.z;
+        const bearing = Math.atan2(dn, de);
+        let edge = 4;
+        for (let k = 0; k < count; k += 7) edge = Math.max(edge, Math.hypot(plan.plots[k]!.x, plan.plots[k]!.y));
+        const out = edge + LAKE_RADIUS + 1.5;
+        at(Math.cos(bearing) * out, Math.sin(bearing) * out);
+        if (!wet() && !taken(px, py)) {
+          this.put('lake', up, 0, U * LAKE_RADIUS, hash(st.id * 71), 0, Math.max(era, 0.5), tint, light);
+          for (const k of [-2.2, -1.1, 0, 1.1, 2.2]) {
+            at(Math.cos(bearing) * (out - LAKE_RADIUS * 0.92) + Math.cos(bearing + Math.PI / 2) * k, Math.sin(bearing) * (out - LAKE_RADIUS * 0.92) + Math.sin(bearing + Math.PI / 2) * k);
+            if (!wet()) this.put('wall', up, 0, U * 1.15, 0.3, 0, Math.max(era, 0.5), tint, light, toward(bearing + Math.PI / 2));
+          }
+        }
+      }
+      // ---- (system E37) a town that has shut its gates against a sickness, while the sickness is about: a barrier
+      // of rough timber across every road where the made road ends, a watch hut beside it with its lamp burning
+      // all night, and the gateways of its walls closed. (The wall a quarantine leaves behind is an ordinary wall,
+      // drawn above; this is what marks the years of the quarantine itself.)
+      if (!left && lapse >= 1 && st.cordon && simYear >= st.cordon.year && simYear - st.cordon.year < CORDON_SHOWN) {
+        for (const street of plan.streets) {
+          if (street.rank !== 0 || street.order > count) continue;
+          const pts = street.points, made = Math.min(pts.length - 1, 2 + Math.ceil(Math.sqrt(count) * 1.25));
+          if (made < 1) continue;
+          const [x0, y0] = pts[made - 1]!, [x1, y1] = pts[made]!, heading = Math.atan2(y1 - y0, x1 - x0), across = heading + Math.PI / 2;
+          at(x1, y1);
+          if (wet() || taken(px, py)) continue;
+          this.put('wall', up, 0, U * 1.4, 0.3, 0, 0.1, CORDON_TIMBER, light, toward(across));
+          at(x1 + Math.cos(across) * 1.1 - Math.cos(heading) * 0.4, y1 + Math.sin(across) * 1.1 - Math.sin(heading) * 0.4);
+          if (!wet() && !taken(px, py)) this.put('hut', up, 0, 0.00028 * boost * (arch ? arch.scale : 1), hash(st.id * 53 + street.order), 1, Math.max(era, 0.5), CORDON_TIMBER, CORDON_LAMP, toward(heading + Math.PI));
+        }
+        for (const wall of plan.walls) {
+          if (wall.order > count) continue;
+          for (const g of wall.gates) { at(g[0], g[1]); if (!wet()) this.put('wall', up, 0, U * 1.25, 0.3, 0, 0.1, CORDON_TIMBER, light, toward(Math.atan2(g[1], g[0]) + Math.PI / 2)); }
+        }
+      }
+      // ---- what joins this town to others (system E15): each kind runs out of town toward the town it leads to, beside the road
+      if (st.links && lapse >= 1 && dist < 0.2 && !left) {
+        let edge = 4;
+        for (let k = 0; k < count; k += 7) edge = Math.max(edge, Math.hypot(plan.plots[k]!.x, plan.plots[k]!.y));
+        const seen = new Set<number>();
+        for (let i = 0; i + 1 < st.links.length; i += 2) {
+          const other = this.byId.get(st.links[i]!), kindOf = st.links[i + 1]!;
+          const how = NETWORK_MODEL[kindOf];
+          if (!other || !how || seen.has(other.id * 8 + kindOf)) continue;
+          seen.add(other.id * 8 + kindOf);
+          // which way, and how far: half way to the other town at most (it draws its own half), a good stretch at least
+          const dx = pos[other.cell * 3]! - c.x, dy = pos[other.cell * 3 + 1]! - c.y, dz = pos[other.cell * 3 + 2]! - c.z;
+          const e = dx * east.x + dy * east.y + dz * east.z, nn = dx * north.x + dy * north.y + dz * north.z;
+          const heading = Math.atan2(nn, e), reach = Math.min(edge + 30, Math.max(edge + 6, (Math.hypot(e, nn) / U) * 0.5));
+          const sx = Math.cos(heading + Math.PI / 2) * how.aside, sy = Math.sin(heading + Math.PI / 2) * how.aside;
+          // an aqueduct comes right into the middle of town; the rest begin at its edge (roads within it are streets already)
+          for (let r = kindOf === 1 ? 1.6 : kindOf === 0 ? edge : Math.max(2, edge * 0.5); r < reach; r += how.every) {
+            at(Math.cos(heading) * r + sx, Math.sin(heading) * r + sy);
+            if (wet()) continue;
+            // (a railway's stretches are numbered along the line, for its trains)
+            this.put(how.model, up, 0, U, how.model === 'rail' ? Math.round(r) : 0.5, 0, era, tint, light, toward(heading));
+          }
+        }
+      }
+      // ---- what is being built just now (system E12): each crew at one plot, at its stage
+      const jobs: Site[] = working && lapse >= 1 && !left ? buildingSites(st.id * 7919 + 13, count, simYear, (i) => plan.plots[i]!.central).filter((j) => watchable(j, yearsPerSecond)) : [];
+      const shown: { what: string; progress: number; years: number; stage: string }[] = [];
+      const raise = (kind: Building, sz: number, seed: number, progress: number, heading: number, x: number, y: number): void => {
+        // scaffolding to the height the work has reached, a crane of the age beside anything tall, builders in the street
+        const tall = (HEIGHT[kind] ?? 1) * (arch ? arch.rise : 1);
+        this.form = arch ? [1, arch.girth, Math.max(0, arch.lift), 0] : plain;
+        this.put('scaffold', up, 0, sz * (kind === 'dome' || kind === 'hall' ? 1.45 : 1), seed, 0, tall * Math.min(1, progress + 0.2), tint, light, toward(heading));
+        if (kind !== 'hut' && kind !== 'house' && progress < 0.96) { at(x + Math.cos(heading + 2.2) * 0.62, y + Math.sin(heading + 2.2) * 0.62); this.put(era >= 0.85 ? 'crane' : 'hoist', up, 0, sz * (era >= 0.85 ? 1 : 0.8) * Math.max(0.8, tall / (era >= 0.85 ? 3 : 1.7)), seed, 0, era, tint, light, toward(heading)); }
+        this.form = plain;
+        for (let w = 0; w < (kind === 'hut' ? 2 : 4); w++) { at(x + Math.cos(heading) * 0.5 + Math.cos(heading + 1.57) * (w - 1.5) * 0.22, y + Math.sin(heading) * 0.5 + Math.sin(heading + 1.57) * (w - 1.5) * 0.22); this.put('cart', up, 0, 0.00006 * boost, hash(seed * 977 + w * 31 + st.id), 0, era, tint, light, toward(heading + 1.57)); }
+      };
+      // great works (system E10): each one built stands on its place near the square; in a golden age the next is going up
+      const works = Math.min(plan.monuments.length, st.monuments ?? 0);
+      for (let m = 0; m < plan.monuments.length && lapse >= 1; m++) {
+        const [mx, my] = plan.monuments[m]!;
+        const going = m === works && !!nat?.golden && working && !left;
+        if (m >= works && !going) break;
+        at(mx, my);
+        if (wet() || taken(mx, my)) continue;
+        this.form = shapedForm;
+        const kind: Building = m % 2 ? 'dome' : 'spire', sz = 0.00094 * boost, seed = hash(st.id * 53 + m * 7), heading = Math.atan2(-my, -mx);
+        // a great work takes a generation: thirty years, which is how often the chronicle records one in a golden age
+        const progress = going ? Math.max(0.04, (simYear / 30 + hash(st.id * 3 + m)) % 1) : 1;
+        this.put(kind, up, 0, sz, seed, going ? -progress : left ? -Math.max(0.08, left.height) : lit, Math.max(era, 0.5), left ? mossy : tint, light, toward(heading));
+        if (going) { raise(kind, sz, seed, progress, heading, mx, my); shown.push({ what: `a great ${kind}`, progress, years: 30, stage: stageOf(progress) }); }
+        total++;
+      }
+      // a wonder going up: the cranes of its age at its foot, and it is listed with the other works
+      if (great && !left && lapse >= 1) for (const g of great) {
+        const progress = (simYear - g.w.year) / Math.max(1, g.w.done - g.w.year);
+        if (progress >= 1) continue;
+        for (let q = 0; q < 3; q++) { const a = q * 2.1 + g.w.id; at(g.x + Math.cos(a) * g.r * 0.95, g.y + Math.sin(a) * g.r * 0.95); if (!wet()) this.put(era >= 0.85 ? 'crane' : 'hoist', up, 0, 0.001 * boost * (era >= 0.85 ? 1 : 0.85), hash(g.w.id * 13 + q), 0, era, tint, light, toward(a)); }
+        shown.push({ what: g.w.name, progress: Math.max(0, progress), years: g.w.done - g.w.year, stage: stageOf(Math.max(0.01, progress)) });
+      }
+      // ---- what calamities have done to it, and how it has built again (system E20)
+      const scars: Scar[] = [];
+      if (!left && st.scars) for (let i = 0; i + 4 < st.scars.length; i += 5) scars.push({ year: st.scars[i]!, kind: CALAMITIES[st.scars[i + 1]!] ?? 'fire', share: st.scars[i + 2]!, eventId: -1, rebuilt: REBUILDS[st.scars[i + 3]!] ?? '', toward: st.scars[i + 4]! >= 0 ? st.scars[i + 4]! : undefined });
+      const codes = !left && st.codes ? st.codes : null;
+      const marked = scars.length > 0 || !!codes;
+      let townR = 3;
+      if (marked) for (let k = 0; k < count; k++) { const r = Math.hypot(plan.plots[k]!.x, plan.plots[k]!.y); if (r > townR) townR = r; }
+      // (in a time-lapse the town's whole life goes by in seconds: its calamities come at their place in it and last long enough to see)
+      const lived = Math.max(1, nowYear - st.founded);
+      const yearShown = lapse < 1 ? st.founded + lived * lapse : nowYear;
+      const stretch = lapse < 1 ? Math.max(1, (0.07 * lived) / rebuildYears(st.tech)) : 1;
+      const bearingTo = (cell: number): number => { const dx = pos[cell * 3]! - c.x, dy = pos[cell * 3 + 1]! - c.y, dz = pos[cell * 3 + 2]! - c.z; return Math.atan2(dx * north.x + dy * north.y + dz * north.z, dx * east.x + dy * east.y + dz * east.z); };
+      const townWall = this.wallColour;
+      for (let k = 0; k < count && total < this.budget; k++) {
+        const plot = plan.plots[k]!;
+        if (taken(plot.x, plot.y)) continue;
+        const h3 = hash(st.id * 1299709 + k * 7), h2 = hash(st.id * 104729 + k * 17);
+        at(plot.x, plot.y);
+        // not in the sea (unless its builders wade)
+        shallows = true;
+        const drowned = wet();
+        shallows = false;
+        if (drowned) continue;
+        const fate = marked ? plotFate(k, plot.x, plot.y, townR, lapse < 1 ? st.founded + lived * Math.sqrt(k / Math.max(1, full)) : builtYear(k, count, st.founded, nowYear), scars, codes ?? [-1, -1, -1], yearShown, st.tech, st.id, laid.water, bearingTo, stretch) : null;
+        let kind = buildingFor(plot.district, plot.central, era, h3, arch ?? undefined);
+        // (a town that has learned what an earthquake does builds nothing tall)
+        if (fate && fate.braced && (kind === 'tower' || kind === 'spire')) kind = 'hall';
+        if (fate && fate.braced && (kind === 'highrise' || kind === 'skytower' || kind === 'needle' || kind === 'mast')) kind = 'slab';
+        // (a late city has quarters of its own kinds, and the greatest a ring that stands over all of it)
+        const quarter = era >= 1 && !(fate && (fate.braced || fate.state !== 'standing')) ? quarterOf(plot.x, plot.y, st.id) : 'plain';
+        if (era >= 1.02 && size > 0.3 && k === 7) kind = 'halo'; else if (quarter !== 'plain') kind = inQuarter(quarter, kind, era, h3);
+        // (a park has no walls to raise: what is being built on its plot is a tower)
+        if (kind === 'garden' && jobs.some((j) => j.plot === k)) kind = 'grove';
+        this.form = shapedForm;
+        if (fate && (fate.braced || fate.raised)) this.form = [shapedForm[0]! * (fate.braced ? 0.72 : 1), shapedForm[1]! * (fate.braced ? 1.12 : 1), fate.raised ? Math.max(shapedForm[2]!, 0.34) : shapedForm[2]!, shapedForm[3]!];
+        const job = !fate || fate.state === 'standing' ? (jobs.length ? jobs.find((j) => j.plot === k) : undefined) : undefined;
+        // built in the fashion of its day, of the stuff its builders could then work (what is going up now is of today)
+        const look = fashionAt(job ? nowYear : fate ? fate.born : builtYear(k, count, st.founded, nowYear));
+        let age = job ? era : Math.min(era, builtTech(k, count, era));
+        // (stone and tile where the law, or the last fire, says so)
+        // (pale dressed stone under roofs of fired tile, all of one red: the quarter that burned shows from the air for centuries)
+        let roofTint = look.tint;
+        if (fate && fate.stone) { this.wallColour = [0.74 * 0.8 + townWall[0]! * 0.2, 0.71 * 0.8 + townWall[1]! * 0.2, 0.65 * 0.8 + townWall[2]! * 0.2]; age = Math.max(age, 0.58); roofTint = [0.95 * 0.8 + look.tint[0]! * 0.2, 0.4 * 0.8 + look.tint[1]! * 0.2, 0.26 * 0.8 + look.tint[2]! * 0.2]; }
+        this.style = look.style;
+        // towers and spires stand above the trees and the largest animals (on a real GPU, animals on the skyline were
+        // as tall as tower blocks, and from low altitude the blocks read as pins)
+        const sz = (kind === 'hut' ? 0.00028 : kind === 'house' ? 0.0004 : kind === 'hall' ? 0.00048 : LATE_SIZE[kind] ?? 0.00064) * boost * (0.85 + 0.3 * h3) * (arch ? arch.scale : 1);
+        // it faces its street
+        if (ablaze && fate && fate.cause === 'fire' && fate.state === 'wreck') {
+          // (system E20) the fire itself, for the few seconds after word of it arrives: the quarter that is about
+          // to be black stumps stands in flames
+          this.put(kind, up, 0, sz, h2, 2, age, roofTint, FIRE_LIGHT, toward(plot.yaw));
+          this.mending = true;
+        } else if (fate && (fate.state === 'wreck' || fate.state === 'given-up')) {
+          // what a calamity left: black stumps after a fire, heaps after an earthquake, mud to the eaves after a flood, grey mounds under ash
+          const gone = fate.state === 'given-up';
+          const [stump, shade] = fate.cause === 'fire' ? [0.3, [0.09, 0.08, 0.07]] : fate.cause === 'quake' ? [0.2, [0.42, 0.4, 0.37]] : fate.cause === 'flood' ? [0.7, [0.34, 0.29, 0.21]] : [0.3, [0.5, 0.49, 0.48]];
+          this.wallColour = gone ? shade.map((v, i) => v * 0.6 + [0.16, 0.22, 0.13][i]! * 0.4) : shade;
+          this.put(kind, up, 0, sz, h2, -Math.max(0.06, (gone ? 0.45 : 1) * stump * (0.5 + hash(st.id * 31 + k * 13))), -1, this.wallColour, light, toward(plot.yaw));
+          if (!gone) this.mending = true;
+        } else if (fate && fate.state === 'rebuilding') {
+          const progress = Math.max(0.04, fate.progress);
+          this.put(kind, up, 0, sz, h2, -progress, age, roofTint, light, toward(plot.yaw));
+          at(plot.x, plot.y);
+          this.style = ownStyle;
+          if (dist < 0.14) raise(kind, sz, h2, progress, plot.yaw, plot.x, plot.y);
+          if (shown.length < 6) shown.push({ what: `a ${kind} again after the ${fate.cause === 'quake' ? 'earthquake' : fate.cause === 'ash' ? 'ashfall' : fate.cause}${fate.stone ? ', in stone' : fate.braced ? ', low and braced' : fate.raised ? ', on posts' : ''}`, progress, years: Math.round(rebuildYears(st.tech) * 0.3), stage: stageOf(progress) });
+          this.mending = true;
+        } else if (job) {
+          const progress = Math.max(0.04, job.progress);
+          this.put(kind, up, 0, sz, h2, -progress, age, roofTint, light, toward(plot.yaw));
+          at(plot.x, plot.y);
+          this.style = ownStyle;
+          raise(kind, sz, h2, progress, plot.yaw, plot.x, plot.y);
+          shown.push({ what: `a ${kind} in the ${plot.district === 'homes' ? 'streets of houses' : plot.district === 'market' ? 'market' : plot.district === 'school' ? 'school quarter' : plot.district}`, progress, years: job.years, stage: stageOf(progress) });
+        } else if (left) {
+          // what still stands of it: some buildings are gone altogether, the rest are broken off at some height
+          if (h3 * 0.999 < left.share) this.put(kind, up, 0, sz, h2, -Math.max(0.08, left.height * (0.55 + 0.9 * hash(st.id * 31 + k * 13))), Math.min(age, 0.55), mossy, light, toward(plot.yaw));
+        } else {
+          this.put(kind, up, 0, sz, h2, lit, age, roofTint, light, toward(plot.yaw));
+          if (era >= 1 && TALL.has(kind)) talls.push([plot.x, plot.y, (HEIGHT[kind]! * sz * this.form[0]!) / U, 0]);
+        }
+        this.style = ownStyle;
+        this.wallColour = townWall;
+        total++;
+      }
+      // covered ways between neighbouring towers, half way up the lower of the two; two to a tower at most
+      if (dist < 0.2) for (let i = 0; i < talls.length; i++) for (let j = i + 1; j < talls.length; j++) {
+        const p = talls[i]!, q = talls[j]!, dx = q[0]! - p[0]!, dy = q[1]! - p[1]!, far = Math.hypot(dx, dy), low = Math.min(p[2]!, q[2]!);
+        if (far < 0.9 || far > 2.3 || low < 1.1 || p[3]! > 1 || q[3]! > 1 || hash(st.id * 3.1 + i * 17 + j) > 0.6) continue;
+        p[3]!++; q[3]!++;
+        at((p[0]! + q[0]!) / 2, (p[1]! + q[1]!) / 2);
+        this.form = [low * (0.45 + 0.25 * hash(i * 7.7 + j)), far, 0, 0];
+        this.put('bridge', up, 0, U, hash(i + j * 3.3), lit, era, tint, light, toward(Math.atan2(dy, dx)));
+      }
+      this.form = plain;
+      if (shown.length) sites.set(st.id, shown);
+      yield;
+    }
+    for (const [k, s] of this.slots) {
+      if (k === 'boat' || WONDER_MODELS.has(k)) continue;
+      s.mesh.count = s.n;
+      s.iDir.needsUpdate = true; // one shared buffer: this uploads all of the instance data
+    }
+    this.sites = sites;
+    this.grounds = grounds;
   }
 }

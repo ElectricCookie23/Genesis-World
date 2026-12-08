@@ -185,7 +185,7 @@ export function Why() {
             </div>
           </>
         ))}
-        {chain.length === 1 && <p class={css.sub} style={{ marginLeft: '46px' }}>Nothing caused this. It is where a story begins.</p>}
+        {chain.length === 1 && <p class={css.sub} style={{ marginLeft: '46px' }}>Nothing caused this. Stories have to start somewhere.</p>}
       </div>
     </div>
   );
@@ -363,7 +363,7 @@ function renderTree(s: UIState) {
         <button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button>
       </div>
       <div class={css.scroll}>
-        {all.length === 0 && <p class={css.sub}>No animals yet. The tree will grow from the first one: each branch a new <Gloss text="species" />, each fork a split by <Gloss text="evolution" />, and each branch that stops an <Gloss text="extinction" />.</p>}
+        {all.length === 0 && <p class={css.sub}>No animals yet. The tree grows from the first one, and each branch is a new <Gloss text="species" />, each fork a split by <Gloss text="evolution" />, and each branch that stops an <Gloss text="extinction" />.</p>}
         <svg class={css.tree} viewBox={`0 0 ${W} ${H}`} style={{ height: `${H}px` }}>
           {all.map((sp) => {
             const r = rows.get(sp.id);
@@ -398,9 +398,9 @@ export function Help() {
     <div class={`${css.panel} ${css.side}`}>
       <div class={css.head}><h2>Controls</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
-        <button class={css.tourStart} onClick={() => actions.startTour()}><b>Show me around</b><span class={css.sub}>A short guided tour of the screen: what each part is for, and how to run an experiment.</span></button>
+        <button class={css.tourStart} onClick={() => actions.startTour()}><b>Show me around</b><span class={css.sub}>A short tour of the screen: what each part is for, and how to run an experiment.</span></button>
         <div class={css.help}>{keys.map(([k, v]) => <><kbd>{k}</kbd><span>{v}</span></>)}</div>
-        <p class={css.sub} style={{ marginTop: '14px' }}>Click any line in the chronicle to trace what caused it. Click a branch of the tree to meet that species.</p>
+        <p class={css.sub} style={{ marginTop: '14px' }}>Click any line in the chronicle to find out what caused it. Click a branch of the tree to meet that species.</p>
       </div>
     </div>
   );
@@ -413,44 +413,44 @@ export function Help() {
 export const TOOL_GROUPS: [string, string, [string, string, string][]][] = [
   ['Astronomical', 'the sky and the orbit', [
     ['meteor', 'Meteor', 'Shockwave, crater, impact winter.'],
-    ['comet', 'Send a comet', 'Put a comet on a path past the world. Peoples will remember it.'],
-    ['shatter', 'Break up the moon', 'The largest moon is broken. How close its pieces pass the world decides what follows: a ring with a cold shadow on the equator, a ring that gathers into a new moon, a rain of rock and then a moon again, or pieces lost to space. The tides fall with it, and the nights go dark.'],
-    ['rogue', 'Rogue planet', 'A wandering world passes through the system. The orbit shifts, the axis rocks, comets fall.'],
-    ['burst', 'Gamma-ray burst', 'A dying star\'s beam strikes the side of the world you click.'],
+    ['comet', 'Send a comet', 'Send a comet past. It does no harm, and everyone will remember it.'],
+    ['shatter', 'Break up the moon', 'Break the largest moon. What happens next depends on how close the pieces pass: a ring with a cold shadow under it, a new moon, or rock falling for years. Either way the tides drop and the nights go dark.'],
+    ['rogue', 'Rogue planet', 'A world with no star wanders through. The orbit shifts, the axis rocks, comets fall.'],
+    ['burst', 'Gamma-ray burst', "Point a dying star's beam at the side of the world you click."],
     ['tilt', 'Tilt the axis', 'Change the seasons for good.'],
   ]],
   ['Cosmic', 'the star, the orbit, the moons and the core', [
-    ['flare', 'Make the star flare', 'A fit of flares for 400,000 years: the open land is scorched, the young are born changed, the sea and the burrows are safe.'],
-    ['orbit', 'Stretch the orbit', 'An oval path round the star: the world swings through bright ages and dim ones every 400,000 years.'],
-    ['moon', 'Catch a moon', 'A new moon steadies the axis and brings new tides. (With no moon at all, the axis wanders and the world can lie over on its side.)'],
-    ['core', 'Still the core', 'No core, no field: the star\'s wind thins the air age by age and hard light reaches the ground. Choose again to start it.'],
-    ['companion', 'Light a second sun', 'A dim companion star flares into life: two suns, two shadows, a warmer world.'],
+    ['flare', 'Make the star flare', '400,000 years of bad temper from the star. Open land is scorched and the young are born changed. The sea and the burrows barely notice.'],
+    ['orbit', 'Stretch the orbit', 'Stretch the orbit. The world swings between bright ages and dim ones, every 400,000 years.'],
+    ['moon', 'Catch a moon', 'Hang a new moon: steadier seasons, stronger tides. (With no moon at all, the axis wanders, and a world can lie down on its side.)'],
+    ['core', 'Still the core', "Stop the core turning. With no magnetic field, the star's wind takes the air away, very slowly. Choose again to start it."],
+    ['companion', 'Light a second sun', 'Light a companion star. Two suns, two shadows, warmer weather.'],
   ]],
   ['Geological', 'the rock and what lies under it', [
-    ['mountain', 'Raise mountains', 'Lift the land where you click. Winds and rivers change with it.'],
-    ['flip', 'Flip the magnetic poles', 'The field turns over. Auroras wander, travellers lose their way, more young are born changed.'],
-    ['volcano', 'Wake a volcano', 'The volcano nearest where you click erupts: ash, lava, a colder year, and new land where it meets the sea.'],
-    ['quake', 'Earthquake', 'The ground lurches. Under or beside the sea it raises a tsunami.'],
-    ['sink', 'Sink the land', 'Lower the ground where you click. Below sea level the sea comes in.'],
+    ['mountain', 'Raise mountains', 'Lift the land where you click. The winds and the rivers will have to go round.'],
+    ['flip', 'Flip the magnetic poles', 'Turn the magnetic field over. Auroras wander, travellers get lost, and more young are born changed.'],
+    ['volcano', 'Wake a volcano', 'Wake the volcano nearest to where you click: ash, lava, a cold year, and new land where it meets the sea.'],
+    ['quake', 'Earthquake', 'Shake the ground. Near the sea, stand back.'],
+    ['sink', 'Sink the land', 'Lower the land where you click. Below sea level, the sea takes an interest.'],
   ]],
   ['Environmental', 'climate, sea and fire', [
-    ['iceage', 'Cool the world', 'Take nine degrees out of the air. Ice spreads, seas fall.'],
-    ['heat', 'Warm the world', 'Add nine degrees to the air. Ice melts, seas rise.'],
-    ['flood', 'Raise the sea', 'Lowlands drown. What lives there must move.'],
-    ['drain', 'Lower the sea', 'Shallows become land: islands join the mainland and animals can walk where they swam.'],
-    ['carbon', 'Pour carbon into the air', 'A burning age\'s worth of carbon at once. The world warms over the following centuries, and the heatwaves, droughts and floods come more often and hit harder. The climate tracker counts them.'],
-    ['scrub', 'Draw carbon out', 'Take most of the carbon out of the air. The world cools, ice spreads, seas fall.'],
-    ['veil', 'Veil the sky', 'Fine dust in the high air for forty years: sunlight turned back, a cooler world while it lasts, then the warmth returns.'],
-    ['current', 'Stall the ocean currents', 'The sea stops carrying warmth toward the poles for three thousand years: coasts kept mild by the sea turn cold.'],
-    ['lightning', 'Wildfire', 'One bolt on dry land. See what grows back.'],
-    ['shield', 'Sheltered region', 'A control: keep disasters out of one region for three million years.'],
+    ['iceage', 'Cool the world', 'Take nine degrees out of the air. Ice spreads and the sea drops.'],
+    ['heat', 'Warm the world', 'Put nine degrees into the air. The ice goes and the sea comes up.'],
+    ['flood', 'Raise the sea', 'Raise the sea. The low ground goes first, and the low ground is where everyone lives.'],
+    ['drain', 'Lower the sea', 'Lower the sea. Islands join the mainland, and what used to swim there can walk.'],
+    ['carbon', 'Pour carbon into the air', "Burn an age's worth of carbon at once. Heatwaves, droughts and floods come more often for centuries. The climate tracker keeps count."],
+    ['scrub', 'Draw carbon out', 'Take most of the carbon out of the air. The world cools, the ice spreads and the sea drops.'],
+    ['veil', 'Veil the sky', 'Forty years of fine dust, high up. The sunlight is turned back and the world cools. Then the dust falls out, and the heat is waiting.'],
+    ['current', 'Stall the ocean currents', 'For three thousand years the sea stops carrying warmth toward the poles. The mild coasts find out what latitude they are at.'],
+    ['lightning', 'Wildfire', 'One bolt, on dry land. See what grows back.'],
+    ['shield', 'Sheltered region', 'Keep disasters out of one region for three million years. This is your control: without one, you are only breaking things.'],
   ]],
   ['Ecological', 'what lives where', [
-    ['dying', 'Mass extinction', 'Lava floods, a sea without oxygen or a sudden ice age, drawn at random. Most kinds die, and many towns are left as ruins.'],
-    ['plague', 'Disease outbreak', 'Sickness among the most crowded animals there.'],
-    ['life', 'Seed life', 'Start life early on a bare world, or scatter every plant across it.'],
-    ['bloom', 'Make it bloom', 'Kind rains on one region: it turns green and food is easy. Who takes the most of it?'],
-    ['drought', 'Drought', 'The rains stop in one region. Plants wither, and what eats them must move or go hungry.'],
+    ['dying', 'Mass extinction', 'Lava floods, a suffocated sea or a sudden ice age, whichever comes up. Most kinds will die, and many towns will be left as ruins.'],
+    ['plague', 'Disease outbreak', 'Sickness among whichever animals are most crowded.'],
+    ['life', 'Seed life', 'Start life early on a bare world, or scatter every plant across a living one.'],
+    ['bloom', 'Make it bloom', 'Kind rains on one region, and food for everyone. See who gets fat on it.'],
+    ['drought', 'Drought', 'Stop the rain in one region. The plants go first, then whatever ate them.'],
   ]],
 ];
 
@@ -484,7 +484,7 @@ export function Designer() {
           </div>
         ))}
         <div class={css.row}>
-          <span class={css.sub}>{s.tool === 'species' ? 'Now click the planet where it should live.' : 'Animals must already exist for a new one to survive.'}</span>
+          <span class={css.sub}>{s.tool === 'species' ? 'Now click the planet where it should live.' : 'There are no animals yet, so it would have nothing to live with.'}</span>
           <button class={css.btn} onClick={() => {
             const design: Record<number, number> = {};
             for (const [gi, , def] of DESIGN_GENES) design[gi] = value(gi, def);
@@ -608,7 +608,7 @@ export function FlatMap() {
         {s.mapOf === -7 && (
           <div style={{ margin: '8px 0 0', maxHeight: '38vh', overflowY: 'auto' }}>
             {!s.greatWars && <p class={css.sub}>Asking the chroniclers.</p>}
-            {s.greatWars && s.greatWars.length === 0 && <p class={css.sub}>No war has yet drawn in the allies of those who began it. Alliances are followed into war while time runs at the pace of history or slower.</p>}
+            {s.greatWars && s.greatWars.length === 0 && <p class={css.sub}>No war has dragged in anybody's friends yet. Alliances are followed into war while time runs at the pace of history or slower.</p>}
             {s.greatWars && s.greatWars.length > 0 && (
               <div class={css.sub} style={{ margin: '0 0 6px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <span>War</span>
@@ -638,7 +638,7 @@ export function FlatMap() {
         {s.mapOf === -6 && (
           <div style={{ margin: '8px 0 0', maxHeight: '38vh', overflowY: 'auto' }}>
             {!s.plagues && <p class={css.sub}>Asking the chroniclers.</p>}
-            {s.plagues && s.plagues.length === 0 && <p class={css.sub}>No sickness has yet travelled from town to town. A plague is followed while time runs at the pace of history or slower.</p>}
+            {s.plagues && s.plagues.length === 0 && <p class={css.sub}>No sickness has travelled from town to town yet. Plagues are followed while time runs at the pace of history or slower.</p>}
             {s.plagues && s.plagues.length > 0 && (
               <div class={css.sub} style={{ margin: '0 0 6px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <span>Plague</span>
@@ -686,7 +686,7 @@ export function FlatMap() {
             {war && <div class={css.when} style={{ color: 'var(--ink-soft)' }}>{war.ended < 0 ? 'It is still being fought.' : war.outcome === 'attacker' ? `${war.attacker} had what it came for.` : war.outcome === 'defender' ? `${war.defender} threw the invaders back.` : 'Neither side could end it.'}{war.peaceEvent >= 0 && <> <button class={css.link} style={{ marginRight: 0 }} onClick={() => update({ whyEvent: war.peaceEvent })}>the peace</button></>}</div>}
           </div>
         )}
-        {whose && <div class={css.when} style={{ color: 'var(--ink)', margin: '8px 0 0' }}>{s.mapNote} Their own country is in the middle. Filled marks are their towns, hollow ones towns they have heard of; blank paper is what they have never seen{(whose.monsters ?? []).length ? `; in the sea are the great animals their sailors have met (${(whose.monsters ?? []).map((m) => m.name).join(', ')})` : ''}.</div>}
+        {whose && <div class={css.when} style={{ color: 'var(--ink)', margin: '8px 0 0' }}>{s.mapNote} Their own country is in the middle, as it is on everybody's first map. Filled marks are their towns, hollow ones are towns they have heard of, and blank paper is where nobody has been{(whose.monsters ?? []).length ? `; in the sea are the great animals their sailors have met (${(whose.monsters ?? []).map((m) => m.name).join(', ')})` : ''}.</div>}
         {!whose && s.mapOf >= -1 && recentMigrations(s.events).length > 0 && <div class={css.sub} style={{ margin: '6px 0 0' }}>Arrows: peoples on the move (<span style={{ color: MOVE_COLOUR.ice }}>driven by ice</span>, <span style={{ color: MOVE_COLOUR.sea }}>by the sea</span>, <span style={{ color: MOVE_COLOUR.famine }}>by hunger</span>). Click one to see why.</div>}
       </div>
     </div>
@@ -717,9 +717,9 @@ export function Experiments() {
         </div>
       )}
       <div class={css.scroll}>
-        <p class={css.sub} style={{ margin: '0 0 6px' }}>Change one thing and watch what follows from it. Choose a change, then click the planet where it should happen. The chronicle records it and traces what it leads to.</p>
-        {s.handsOff && <p class={css.sub}>Hands-off mode: the world runs untouched. Choose Experiment mode at the top left to make changes.</p>}
-        {game && <div class={css.campBank}><span class={css.insight}>◆ {s.campaign!.insight}</span><span class={css.sub}>Insight to spend. Each nudge shows its price; more kinds open as the mission goes on.</span></div>}
+        <p class={css.sub} style={{ margin: '0 0 6px' }}>Change one thing and see what follows. Choose it, then click the planet where it should happen. The chronicle keeps track of everything it leads to.</p>
+        {s.handsOff && <p class={css.sub}>Hands-off mode: the world runs untouched, and you may only watch. Choose Experiment mode at the top left to interfere.</p>}
+        {game && <div class={css.campBank}><span class={css.insight}>◆ {s.campaign!.insight}</span><span class={css.sub}>Insight to spend. Each nudge shows its price, and more kinds open as the mission goes on.</span></div>}
         {!s.handsOff && shown.map(([g, about, tools]) => (
           <div key={g}>
             <div class={css.toolGroup}><b>{GROUP_TAB[g]?.[0] ?? g}</b><span class={css.sub}>{about}</span>{open && !open.has(g) && <span class={css.campLocked}>opens later in the mission</span>}</div>
@@ -756,7 +756,7 @@ function Predict({ tool }: { tool: string }) {
         ))}
       </div>
       <div class={css.learnKick} style={{ marginTop: '8px' }}>2 · PLACE IT</div>
-      <p class={css.sub}>{said === null ? 'Choose an answer, or skip it,' : 'Noted.'} then click the planet where the change should happen. The card that follows shows what changed, and the science behind it.</p>
+      <p class={css.sub}>{said === null ? 'Choose an answer, or skip it,' : 'Noted.'} then click the planet where it should happen. The card that follows shows what changed, and why.</p>
     </div>
   );
 }
@@ -1146,11 +1146,11 @@ export function Peoples() {
     <div class={`${css.panel} ${css.side}`}>
       <div class={css.head}><h2>Peoples</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
-        {s.settlements.length === 0 && <p class={css.sub}>No one has lit a fire yet. In some worlds, no one ever does.</p>}
+        {s.settlements.length === 0 && <p class={css.sub}>No one has lit a fire yet. On some worlds, no one ever does.</p>}
         {(s.stats?.longPeace ?? -1) >= 0 && s.nations.length > 0 && (
-          <p class={css.sub} style={{ margin: '0 0 8px' }}>The long peace, {years(Math.max(0, Math.round((s.stats?.simYear ?? 0) - (s.stats?.longPeace ?? 0))))} old. History is no longer made here: these nations and their towns live on as they are, by custom, until the planet disturbs them.</p>
+          <p class={css.sub} style={{ margin: '0 0 8px' }}>The long peace, {years(Math.max(0, Math.round((s.stats?.simYear ?? 0) - (s.stats?.longPeace ?? 0))))} old. History has stopped here: these countries and their towns go on as they are, by habit, until the planet disturbs them.</p>
         )}
-        {s.realms.some((r) => r.ended < 0) && <div class={css.chronicleFilter} style={{ padding: '0 0 8px' }}><button title="The family tree of the languages spoken now, and their words side by side" onClick={() => actions.openLanguages()}>the languages they speak</button><button title="Paintings of things that happened, in the manner of each age" onClick={() => actions.openGallery()}>what they have painted</button><button title="Stories told about the bones of animals that died out long ago" onClick={() => actions.openLegends()}>old bones</button><button title="What each good has cost over the years, and the panics" onClick={() => actions.openMarket()}>markets</button><button title="Each war on the map, battle by battle" onClick={() => actions.openWars()}>wars</button><button title="Each plague on the map, town by town, over the ways trade travels" onClick={() => actions.openPlagues()}>plagues</button><button title="The wars that drew in the allies of those who began them, and what the peace set up" onClick={() => actions.openGreatWars()}>great wars</button><button title="Who is allied with whom, who trades, who is at war, and what is remembered" onClick={() => actions.openDiplomacy()}>diplomacy</button></div>}
+        {s.realms.some((r) => r.ended < 0) && <div class={css.chronicleFilter} style={{ padding: '0 0 8px' }}><button title="The family tree of the languages spoken now, and their words side by side" onClick={() => actions.openLanguages()}>the languages they speak</button><button title="Pictures of things that happened, painted the way each age painted" onClick={() => actions.openGallery()}>what they have painted</button><button title="What people made of very old bones, before anyone worked out what they were" onClick={() => actions.openLegends()}>old bones</button><button title="What each good has cost over the years, and the panics" onClick={() => actions.openMarket()}>markets</button><button title="Each war on the map, battle by battle" onClick={() => actions.openWars()}>wars</button><button title="Each plague on the map, town by town, over the ways trade travels" onClick={() => actions.openPlagues()}>plagues</button><button title="The wars that drew in the allies of those who began them, and what the peace set up" onClick={() => actions.openGreatWars()}>great wars</button><button title="Who is allied with whom, who trades, who is at war, and what is remembered" onClick={() => actions.openDiplomacy()}>diplomacy</button></div>}
         {s.nations.length > 0 && <div class={css.sub} style={{ margin: '4px 0 6px' }}>Nations</div>}
         {[...s.nations].sort((a, b) => b.pop - a.pop).slice(0, 24).map((n) => {
           const cap = s.settlements.find((x) => x.id === n.capital);
@@ -1352,13 +1352,13 @@ export function Graphs() {
   // experiments made are marked on every graph, so their effect can be seen against what came before
   const marks = s.trials.map((t) => t.year);
   const rows: [string, number[], string, (n: number) => string, string][] = [
-    ['Mean temperature', h.map((x) => x.temp), '#ffb26b', (n) => `${n.toFixed(1)} °C`, 'How warm the world is on average. Ice ages and hot ages show as long dips and rises.'],
-    ['Oxygen in the air', h.map((x) => x.oxygen * 100), '#a8e6ff', (n) => `${n.toFixed(1)}%`, 'Made by plants and algae. Large animals need a lot of it.'],
+    ['Mean temperature', h.map((x) => x.temp), '#ffb26b', (n) => `${n.toFixed(1)} °C`, 'The average over the whole world. Ice ages are the long dips.'],
+    ['Oxygen in the air', h.map((x) => x.oxygen * 100), '#a8e6ff', (n) => `${n.toFixed(1)}%`, 'All of it is made by plants and algae. Large animals need a lot.'],
     ['Plant cover on land', h.map((x) => x.land * 100), '#b7e07a', (n) => `${n.toFixed(0)}%`, 'How much of the land is green.'],
     ['Living animal species', h.map((x) => x.species), '#8fe3a0', (n) => n.toFixed(0), 'Sudden drops are mass extinctions.'],
     ['Animals alive', h.map((x) => Math.log10(x.pop + 1)), '#e9e4d8', (n) => bigNumber(Math.pow(10, n)), 'On a scale where each step up is ten times more.'],
     ['Plant poisons', h.map((x) => x.toxin * 100), '#d58cff', (n) => `${n.toFixed(0)}%`, 'An arms race: plants grow more poisonous…'],
-    ['Animal resistance', h.map((x) => x.resist * 100), '#ff9d9d', (n) => `${n.toFixed(0)}%`, '…and the animals that eat them evolve to bear it.'],
+    ['Animal resistance', h.map((x) => x.resist * 100), '#ff9d9d', (n) => `${n.toFixed(0)}%`, '…and whatever eats them evolves a stronger stomach.'],
   ];
   return (
     <div class={`${css.panel} ${css.side}`}>

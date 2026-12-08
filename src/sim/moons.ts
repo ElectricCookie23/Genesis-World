@@ -83,14 +83,14 @@ export class Moons {
     const rainFor = outcome === 'rubble' ? r.range(40e3, 120e3) : outcome === 'scatter' ? 20e3 : r.range(1.5e6, 3e6);
     const gatherAt = outcome === 'rubble' ? year + r.range(30e3, 400e3) : outcome === 'ringmoon' ? year + r.range(0.6e6, 2.5e6) : -1;
     const words: Record<BreakOutcome, string> = {
-      ring: 'Its pieces pass so close to the world that its tides pull them apart again and again. They will not gather: they are spreading along the moon\'s old path, and will close into a ring.',
-      ringmoon: 'Most of its pieces swing close to the world and are kept apart by its tides; they are spreading into a ring. Further out, where the tides are weaker, some of them are slowly gathering.',
-      rubble: heavy ? 'The pieces cross the planet\'s path. For the next ages rock will fall from the night sky, hard and often, until what is left gathers into a moon again.' : 'The pieces drift in a cloud along the old path. Some will fall on the world; most will in time pull each other together into a moon again.',
-      scatter: 'The blow was hard enough to throw most of the pieces clear. They scatter outward and are lost; a few fall back.',
+      ring: "Its pieces pass so close that the planet's tides keep tearing them apart. They will never gather. They are spreading along the moon's old path, and will close into a ring.",
+      ringmoon: 'Most of its pieces swing close to the planet and are kept apart by the tides there. Those are spreading into a ring. Further out, where the pull is gentler, some are starting to clump.',
+      rubble: heavy ? "The pieces cross the planet's path. Rock will fall out of the night sky, hard and often, until what is left has gathered into a moon again." : 'The pieces drift along the old path in a cloud. Some will come down. Most will pull each other together, in time, into a moon.',
+      scatter: 'It was hit hard enough to throw most of the pieces clear. They are leaving, and they will not be back.',
     };
     const ev = sim.emit({
       type: 'moon-broken', title: 'The moon is broken',
-      description: `The moon cracks, glows along its seams and comes apart. ${words[outcome]}`,
+      description: `It cracks, glows along its seams and comes apart, in silence, in front of everyone. ${words[outcome]}`,
       importance: 3, data: { outcome, peri: Math.round(peri * 10) / 10, ...(byHand ? { byHand: 1 } : {}) },
     });
     this.breakup = { moon, outcome, start: year, eventId: ev.id, peri, rain, rainUntil: year + rainFor, gatherAt, stage: 0 };
@@ -105,7 +105,7 @@ export class Moons {
     if (after < before * 0.65) {
       const ev = sim.emit({
         type: 'tides-fall', title: 'The tides fall slack',
-        description: `With ${this.list.length ? 'one moon fewer' : 'no moon left'} the sea hardly rises and falls: the tides are ${Math.round((after / before) * 100)}% of what they were. The wide strips of shore that were drowned and bared twice a day, and all that lived by them, dry out or stay under. And the nights are darker${this.list.length ? '' : ': nothing lights them now but the stars'}; animals that bred or hunted by the moon have lost their clock.`,
+        description: `With ${this.list.length ? 'one moon fewer' : 'no moon left'} the sea hardly bothers: the tides are ${Math.round((after / before) * 100)}% of what they were. The wide shore that was drowned and bared twice a day has dried out or gone under, along with everything that lived by it. The nights are darker${this.list.length ? '' : ': there are only the stars'}. Animals that bred or hunted by the moon have lost their clock.`,
         causes: [cause], importance: 2,
       });
       const hit = this.shoreRegions(sim, r, 8);
@@ -113,7 +113,7 @@ export class Moons {
     } else if (after > before * 1.5) {
       sim.emit({
         type: 'tides-rise', title: 'The tides return',
-        description: `The sea keeps time again: the tides are ${(after / before).toFixed(1)} times what they were. Shores are drowned and bared twice a day, and the strip between is open to whatever can live in it.`,
+        description: `The sea is keeping time again, with tides ${(after / before).toFixed(1)} times what they were. The shore is drowned and bared twice a day. Anything that can stand both is welcome to it.`,
         causes: [cause], importance: 2,
       });
     }
@@ -139,8 +139,8 @@ export class Moons {
       // the pieces spread along the old path
       if (b.stage === 0 && t > 2000) {
         b.stage = 1;
-        if (b.outcome === 'scatter') sim.emit({ type: 'moon-pieces', title: 'The pieces are lost', description: 'What is left of the moon has gone out past the sky\'s reach. A few bright points can still be seen for a while, smaller each night.', causes: [b.eventId], importance: 1 });
-        else sim.emit({ type: 'moon-pieces', title: 'A river of rock in the sky', description: b.outcome === 'rubble' ? 'Where the moon was there is a long glittering cloud, brighter at one end. Every night it is a little more spread out, and every night some of it falls.' : 'The pieces have spread out along the whole of the moon\'s old path: a thin bright band is drawn across the night, and it is widening.', causes: [b.eventId], importance: 1 });
+        if (b.outcome === 'scatter') sim.emit({ type: 'moon-pieces', title: 'The pieces are lost', description: 'The last of the moon has gone out past where the eye can follow. For a while there are a few bright points, smaller each night.', causes: [b.eventId], importance: 1 });
+        else sim.emit({ type: 'moon-pieces', title: 'A river of rock in the sky', description: b.outcome === 'rubble' ? 'Where the moon was, there is a long glittering cloud. It is a little longer every night, and every night some of it falls.' : "The pieces have spread along the whole of the moon's old path. A thin bright band is drawn right across the night, and it is getting wider.", causes: [b.eventId], importance: 1 });
       }
       // pieces fall on the world while they last
       if (b.rain > 0 && year < b.rainUntil) {
@@ -153,14 +153,14 @@ export class Moons {
         const before = this.tide;
         if (b.outcome === 'ringmoon') {
           const m = this.add(b.moon.size * r.range(0.3, 0.5), ROCHE * r.range(1.3, 1.8));
-          const ev = sim.emit({ type: 'moon-gathers', title: 'A moon is born from the ring', description: `At the outer edge of the ring, where the world's pull is too weak to keep them apart, the pieces have gathered into a new small moon, ${m.size < 0.4 ? 'a fraction' : 'about half'} the size of the old one and much closer in. The ring is thinner for it.`, causes: [b.eventId], importance: 3 });
+          const ev = sim.emit({ type: 'moon-gathers', title: 'A moon is born from the ring', description: `At the outer edge of the ring the planet's pull is too weak to keep things apart, and the pieces have made a moon of themselves: ${m.size < 0.4 ? 'a fraction' : 'about half'} the size of the old one and much closer in. The ring is thinner for it.`, causes: [b.eventId], importance: 3 });
           this.ring *= 0.6;
           this.tidesChanged(sim, r, before, ev.id);
         } else {
           const two = r.chance(0.3);
           const m = this.add(b.moon.size * (two ? r.range(0.55, 0.7) : r.range(0.75, 0.92)), b.moon.dist * r.range(0.8, 1.1));
           if (two) this.add(b.moon.size * r.range(0.3, 0.42), b.moon.dist * r.range(1.2, 1.6));
-          const ev = sim.emit({ type: 'moon-gathers', title: two ? 'Two moons from one' : 'A moon again', description: two ? 'The cloud of pieces has pulled itself together, not into one moon but two: a larger, closer one and a small one beyond it. They are rough, and glow faintly where they have been newly struck together.' : `The pieces have pulled each other together into a moon again, ${m.size > b.moon.size * 0.85 ? 'nearly' : 'not quite'} as large as the old one: a rough, dark, new face in the sky.`, causes: [b.eventId], importance: 3 });
+          const ev = sim.emit({ type: 'moon-gathers', title: two ? 'Two moons from one' : 'A moon again', description: two ? 'The cloud has pulled itself together into two moons: a large close one and a small one beyond it. Both are rough, and still glow a little where they have been hitting each other.' : `The pieces have pulled each other together into a moon again, ${m.size > b.moon.size * 0.85 ? 'nearly' : 'not quite'} as large as the old one. It is dark and lumpy, and everyone is very glad to see it.`, causes: [b.eventId], importance: 3 });
           this.tidesChanged(sim, r, before, ev.id);
         }
       }
@@ -173,7 +173,7 @@ export class Moons {
       this.ring = Math.max(this.ring, Math.min(1, (year - b.start) / 30e3));
       if (!this.ringNoted && this.ring >= 0.99) {
         this.ringNoted = true;
-        sim.emit({ type: 'ring-formed', title: 'A ring round the world', description: 'The band of pieces has closed into a ring. It stands over the equator as a bright arch by night, and by day it throws a long band of shadow across the tropics, which are colder for it.', causes: [b.eventId], importance: 2 });
+        sim.emit({ type: 'ring-formed', title: 'A ring round the world', description: 'The band of pieces has closed into a ring. By night it is a bright arch over the equator. By day it throws a band of shadow across the tropics, and it is cold in there.', causes: [b.eventId], importance: 2 });
       }
     } else if (b && b.outcome === 'rubble' && year - b.start < (b.gatherAt - b.start)) {
       // (the cloud of pieces is a faint, broken band while it lasts)
@@ -184,7 +184,7 @@ export class Moons {
       this.ring *= Math.pow(1 / 3, dt / Math.max(1, this.ringLife));
       if (this.ring < 0.04) {
         this.ring = 0; this.ringLife = 0;
-        if (was >= 0.04 && this.ringNoted) sim.emit({ type: 'ring-gone', title: 'The ring is gone', description: 'The last of the ring has spread thin and rained down. The sky over the equator is open again, and the tropics are warm.', causes: b ? [b.eventId] : [], importance: 2 });
+        if (was >= 0.04 && this.ringNoted) sim.emit({ type: 'ring-gone', title: 'The ring is gone', description: "The last of the ring has spread thin and rained down. Under the equator's sky it is warm again.", causes: b ? [b.eventId] : [], importance: 2 });
       }
     }
     c.ringShadow = Math.max(sim.future.ring >= 2 ? 0.35 : 0, 5 * this.ring);

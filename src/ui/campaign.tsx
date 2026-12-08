@@ -94,7 +94,7 @@ export function CampaignCards() {
         <div class={`${css.panel} ${css.campCard}`} role="dialog" aria-modal="true" aria-labelledby="stuck-t">
           <EscCross />
           <div class={css.campKick} style={{ color: 'var(--learn)' }}>From the field team</div>
-          <h2 id="stuck-t">This chapter has stalled</h2>
+          <h2 id="stuck-t">This chapter has got stuck</h2>
           <p>{k.says}</p>
           <div class={css.campGoal}><span class={css.campKick}>Offer</span>{toolInfo(k.tool).name} at half price: <b class={css.insight}>{k.price} ◆</b> (you have {c.insight}).</div>
           <div class={css.campActions}><button class={css.link} onClick={() => actions.campaignDismiss()}>no thanks, keep waiting</button><button class={css.tourBtn + ' ' + css.tourNext} disabled={k.price > c.insight} onClick={() => actions.campaignHelp()} autoFocus>Choose where</button></div>
@@ -116,7 +116,7 @@ export function CampaignCards() {
               <button key={i} class={css.crisisChoice} disabled={o.cost > c.insight} onClick={() => actions.campaignChoose(i)}>
                 <b>{o.label}</b>
                 <em>{o.cost ? `${o.cost} ◆` : `+${o.gain} ◆`}</em>
-                <span>{o.cost > c.insight ? `Needs ${o.cost} ◆; you have ${c.insight}.` : o.tool ? 'A nudge: you will see what it does on the experiment card.' : o.look === 'why' ? 'Open the chain of causes that led to it.' : o.look ? 'Open the view that shows it, and read what it says.' : 'Let the world recover by itself, and see how it does.'}</span>
+                <span>{o.cost > c.insight ? `Needs ${o.cost} ◆; you have ${c.insight}.` : o.tool ? 'A nudge: you will see what it does on the experiment card.' : o.look === 'why' ? 'Open the chain of causes that led to it.' : o.look ? 'Open the view that shows it, and read what it says.' : 'Leave it alone, and see how the world copes.'}</span>
               </button>
             ))}
           </div>
@@ -161,7 +161,7 @@ export function CampaignCards() {
           <div class={css.campKick}>Mission complete</div>
           <h2 id="camp-t">They have left for the stars</h2>
           <div class={css.campBigStars}><Stars n={c.stars.reduce((a, b) => a + (b ?? 0), 0)} of={CHAPTERS.length * 3} /></div>
-          <p>From a lifeless sea to a people among the stars. {(c.times ?? []).length ? `In ${clock((c.times ?? []).reduce((x, y) => x + (y ?? 0), 0))} of running time. ` : ''}You earned {c.earned} Insight on the way, did {c.requestsDone ?? 0} research requests and answered {c.right ?? 0} field questions right.</p>
+          <p>From a lifeless sea to a people among the stars. {(c.times ?? []).length ? `In ${clock((c.times ?? []).reduce((x, y) => x + (y ?? 0), 0))} of running time. ` : ''}You earned {c.earned} From a lifeless sea to the stars, and you saw all of it. {c.requestsDone ?? 0} research requests and answered {c.right ?? 0} field questions right.</p>
           <div class={css.campGoal}><span class={css.campKick}>Score</span><b class={css.insight}>{c.score ?? 0}</b> · rank: <b>{c.rank}</b>{(c.best ?? 0) > (c.score ?? 0) ? ` · best on this world ${c.best}` : ''}</div>
           <div class={css.campActions}><button class={css.link} onClick={() => actions.campaignRestart()}>start the mission again</button><button class={css.tourBtn + ' ' + css.tourNext} onClick={() => actions.campaignNext()} autoFocus>Keep watching</button></div>
           <TodaysWorld seed={s.seed} /><CopyResult seed={s.seed} />

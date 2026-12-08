@@ -196,8 +196,8 @@ export class Cosmos {
       const stage = b.life > b.room * 0.75 && b.room > 0.25 ? 3 : b.life > b.room * 0.3 ? 2 : 1;
       if (stage > b.lifeStage) {
         b.lifeStage = stage;
-        if (stage === 2) sim.emit({ type: 'neighbour-life', title: `${b.name} is alive`, description: `What reached ${b.name} has held on. Dark films now coat its wet places, a second living world under the same star.`, causes: [b.lifeEvent], importance: 2, data: { body: b.name } });
-        else if (stage === 3) sim.emit({ type: 'neighbour-life', title: `${b.name} turns colour`, description: `Seen from here, the face of ${b.name} is no longer bare. Something that came from this world has learned to live in the open there.`, causes: [b.lifeEvent], importance: 2, data: { body: b.name } });
+        if (stage === 2) sim.emit({ type: 'neighbour-life', title: `${b.name} is alive`, description: `What reached ${b.name} has held on. Dark films coat its wet places now: a second living world, round the same star, related to this one.`, causes: [b.lifeEvent], importance: 2, data: { body: b.name } });
+        else if (stage === 3) sim.emit({ type: 'neighbour-life', title: `${b.name} turns colour`, description: `From here, the face of ${b.name} is no longer bare. Something whose ancestors came from this world is living out in the open there.`, causes: [b.lifeEvent], importance: 2, data: { body: b.name } });
       }
       // a swollen star ends it
       if (this.starPhase >= 2 && b.kind === 'rock' && b.au < 1.2) { b.life = 0; b.lifeStage = 0; }
@@ -223,7 +223,7 @@ export class Cosmos {
     if (!this.rng.chance(0.25 + 0.6 * size)) return;
     const ev = sim.emit({
       type: 'panspermia', cellId: impact.cellId, title: `Life reaches ${b.name}`,
-      description: `${impact.title} threw rock clear of the world, and some of it carried passengers. Ages later a few of those stones fall on ${b.name}, the neighbouring planet, and what was inside them wakes.`,
+      description: `${impact.title} threw rock clear off the world, and some of it had passengers. Ages later a few of those stones come down on ${b.name}, the planet next door. What was inside them wakes up.`,
       causes: [impact.id], importance: 2, data: { body: b.name },
     });
     b.life = 0.004; b.lifeSince = sim.simYear; b.lifeStage = 1; b.lifeEvent = ev.id;
@@ -251,7 +251,7 @@ export class Cosmos {
     const degrees = -2 * shift * 60;
     const ev = sim.emit({
       type: 'rogue-planet', title: 'A dark world passes',
-      description: `A planet with no sun of its own crosses the sky, a black disc with a pale rim, larger each night and then smaller. When it has gone the year is ${shift > 0 ? 'longer' : 'shorter'} than it was, the seasons sit differently, and the tides took an age to calm. The world now circles ${shift > 0 ? 'a little further from' : 'a little closer to'} its star, and will be about ${Math.abs(degrees).toFixed(1)} degrees ${degrees > 0 ? 'warmer' : 'colder'} for it.`,
+      description: `A planet with no sun of its own crosses the sky: a black disc with a pale rim, larger every night, and then smaller. It leaves a mess. The year is ${shift > 0 ? 'longer' : 'shorter'} than it was, the seasons have moved, and the tides took an age to calm. The world now goes round ${shift > 0 ? 'a little further from' : 'a little closer to'} its star, and will be about ${Math.abs(degrees).toFixed(1)} degrees ${degrees > 0 ? 'warmer' : 'colder'} for it.`,
       importance: 3, data: { byHand: byHand ? 1 : 0, auBefore: before, auAfter: this.au, tilt: lean },
     });
     this.lastFlyby = ev.id; this.flybys++;
@@ -283,7 +283,7 @@ export class Cosmos {
     }
     const ev = sim.emit({
       type: 'gamma-burst', cellId: centre, title: 'The burning sky',
-      description: 'For a few seconds one half of the sky is brighter than the sun, though nothing can be seen there. Far away a star has died with its beam turned this way. On the side that faced it the high air is stripped, and everything living in the open is burned by a light it cannot feel. The other side of the world sees a glow on the horizon and nothing more.',
+      description: 'For a few seconds one half of the sky is brighter than the sun, though there is nothing there to see. Far away a star has died with its beam pointing this way. On the side that faced it the ozone is gone, and living things are burned by a light they cannot feel. On the other side there was an odd glow on the horizon.',
       importance: 3, data: { byHand: byHand ? 1 : 0, x: dir[0], y: dir[1], z: dir[2] },
     });
     for (const k of regions) sim.regionEvent[k] = ev.id;
@@ -305,7 +305,7 @@ export class Cosmos {
     const once = (key: string, make: () => SimEvent): number => { if (this.noted[key] === undefined) this.noted[key] = make().id; return this.noted[key]!; };
     const first = once('swelling', () => sim.emit({
       type: 'red-giant', title: `${this.starName} begins to swell`,
-      description: `The star has burned through the heart of itself. From now on it grows, slowly at first: larger in the sky each age, and redder, and harder to live under.`,
+      description: 'The star has used up the hydrogen in its heart. It will grow now, slowly at first: larger in the sky each age, and redder, and harder to live under.',
       importance: 3, data: { phase: 1 },
     }));
     if (this.starPhase < 1) this.starPhase = 1;
@@ -313,15 +313,15 @@ export class Cosmos {
       const giant = once('giant', () => {
         const ev = sim.emit({
           type: 'red-giant', title: 'The red giant',
-          description: `${this.starName} is no longer a disc but a wall of dull fire across the sky. Nothing that happens on the world now matters as much as that.`,
+          description: `${this.starName} has stopped being a disc. It is a wall of dull fire from one side of the sky to the other, and there is no evening.`,
           causes: [first], importance: 3, data: { phase: 2 },
         });
         // those who can leave, leave
         if (sim.civ.living > 0) {
           const out = sim.milestones.has('departure') || sim.civ.maxTech >= 1.1;
           const last = sim.emit(out
-            ? { type: 'exodus', title: 'The last ships', description: 'Everything that can fly is sent up. There is no plan for those who are left, and they know it.', causes: [ev.id], importance: 3 }
-            : { type: 'exodus', title: 'No way off', description: 'They can see what the star is doing and they have the numbers to prove it. They have no way to leave. They build deeper, and write everything down.', causes: [ev.id], importance: 3 });
+            ? { type: 'exodus', title: 'The last ships', description: 'Everything that can fly goes up. There is no plan for those who are left, and they know it.', causes: [ev.id], importance: 3 }
+            : { type: 'exodus', title: 'No way off', description: 'They can see what the star is doing, and they have the numbers. What they do not have is a way off. They dig deeper, and write everything down.', causes: [ev.id], importance: 3 });
           if (out) this.launch(sim, last, true);
         }
         return ev;
@@ -332,12 +332,12 @@ export class Cosmos {
       if (hot > 50) {
         this.seaLoss += (dt / 1e6) * 0.3 * Math.min(2, (hot - 50) / 15);
         const boil = once('boil', () => {
-          const ev = sim.emit({ type: 'seas-boil', title: 'The seas begin to boil', description: 'Along the equator the water steams at noon. The clouds never part now, and the shorelines walk downhill year by year.', causes: [giant], importance: 3 });
+          const ev = sim.emit({ type: 'seas-boil', title: 'The seas begin to boil', description: 'Along the equator the sea steams at noon. The clouds never part now, and each year the beach is further down the hill.', causes: [giant], importance: 3 });
           sim.civ.devastate();
           return ev;
         });
         sim.scorch(Math.min(0.5, 0.04 * (dt / 1e6) * Math.min(3, (hot - 50) / 10)), boil);
-        if (this.seaLoss > 5.5) once('dry', () => sim.emit({ type: 'seas-boil', title: 'The last sea', description: 'The deepest basin holds a salt lake, and then a white plain. There is no more sea anywhere on the world.', causes: [boil], importance: 3 }));
+        if (this.seaLoss > 5.5) once('dry', () => sim.emit({ type: 'seas-boil', title: 'The last sea', description: 'The deepest basin holds a salt lake, and then a white plain. That was the sea.', causes: [boil], importance: 3 }));
       }
     }
   }
@@ -355,8 +355,8 @@ export class Cosmos {
       const ev = sim.emit({
         type: 'fleet', title: kind === 'probe' ? `The ${name} probe leaves for ${s.name}` : `The ark ${name} leaves for ${s.name}`,
         description: kind === 'probe'
-          ? `A machine no bigger than a house is flung toward ${s.name}, ${s.ly} light years away. It will take ${Math.round(travel)} years to get there, and its makers will not be the ones who hear from it.`
-          : `A ship that is also a town sets out for ${s.name}, ${s.ly} light years away. At its speed the crossing takes ${Math.round(travel).toLocaleString('en-US')} years. Those who arrive will have never seen the world that sent them.`,
+          ? `A machine no bigger than a house is flung toward ${s.name}, ${s.ly} light years away. It will take ${Math.round(travel)} years to get there. Its makers have written down, for somebody not born yet, which way to point the dish.`
+          : `A ship that is also a town sets out for ${s.name}, ${s.ly} light years away. The crossing takes ${Math.round(travel).toLocaleString('en-US')} years. The ones who arrive will have heard a great deal about the world that sent them, and will never have seen it.`,
         causes: [cause.id], importance: kind === 'probe' ? 1 : 2, data: { fleet: this.fleets.length, star: s.name },
       });
       this.fleets.push({ id: this.fleets.length, name, kind, star, speed, launched: year, arrives: year + travel, heard: year + travel + s.ly, arrived: false, reported: false, eventId: ev.id });
@@ -383,8 +383,8 @@ export class Cosmos {
       const ev = sim.emit({
         type: 'transmission', year: f.heard, title: f.kind === 'probe' ? `Word from ${s.name}` : `The ark ${f.name} has landed`,
         description: f.kind === 'probe'
-          ? `A whisper arrives from ${s.name}, ${s.ly} years old: the ${f.name} probe got there, and it is sending pictures. ${summary}`
-          : `After ${Math.round(f.arrives - f.launched).toLocaleString('en-US')} years in the dark, the ark ${f.name} has made landfall at ${s.name}. The message took ${s.ly} years to come back. ${summary}`,
+          ? `A whisper arrives from ${s.name}, ${s.ly} years old: the ${f.name} probe got there, and it works. There are pictures. ${summary}`
+          : `After ${Math.round(f.arrives - f.launched).toLocaleString('en-US')} years in the dark, the ark ${f.name} has come down at ${s.name}. The message took ${s.ly} years to get back here. ${summary}`,
         causes: [f.eventId], importance: 2, data: { fleet: f.id, star: s.name, seed: s.seed },
       });
       this.reports.push({ fleet: f.id, year: f.heard, star: s.name, seed: s.seed, land: look.land, ice: look.ice, temp: look.temp, map: look.map, summary, eventId: ev.id });

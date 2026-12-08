@@ -33,7 +33,7 @@ import { shareLink } from './game/share';
 import type { SlotInfo, UIState } from './ui/store';
 import { GOALS, emptyRecord, evaluateGoals, type GoalRecord } from './game/goals';
 import { begunAgain, CHAPTERS, DISCOVERIES, EARN, INSTRUMENTS, REQUESTS, STUCK_HELP, chapterProgress, crisisFrom, insightFromEvents, newCampaign, nextQuestion, nudgePrice, paperPrice, rankOf, scoreOf, starsFor, topUpRequests, upgradeCampaign, type CampaignRecord, type Looking } from './game/campaign';
-import { SCIENCE } from './ui/learn';
+import { NATURAL, SCIENCE } from './ui/learn';
 import { planFilm, shotAt, type Shot } from './game/film';
 import { vision } from './sim/senses';
 import { READY_SEED, loadReadyAge, readyWorld } from './game/readyworlds';
@@ -373,7 +373,7 @@ async function boot(): Promise<void> {
       const o = outcome; outcome = null;
       const held = st.livingSpecies >= o.species * 0.9 && (st.health ?? 1) >= o.health - 0.05;
       const bonus = held ? (has('forecast') ? 20 : 10) : 3;
-      const text = `After "${o.title}": ${o.species} kinds then, ${st.livingSpecies} now. ${held ? 'Life came through.' : 'Life lost ground; it may yet recover.'}`;
+      const text = `After "${o.title}": ${o.species} kinds then, ${st.livingSpecies} now. ${held ? 'Life came through.' : 'Life lost ground. It may get it back.'}`;
       update({ notice: text }); window.setTimeout(() => { if (state.notice === text) update({ notice: '' }); }, 7000);
       gain(bonus, held ? 'life came through' : 'crisis report');
     }
@@ -383,7 +383,7 @@ async function boot(): Promise<void> {
     if (camp.lifeEver && st.stage === 'barren' && has('seedbank') && !camp.seedbankUsed) {
       // the seed bank brings life back once
       camp.seedbankUsed = true; send({ type: 'tool', tool: 'life', cell: 0, power: 0.8 });
-      const text = 'Every living thing died, and the seed bank was opened: life is seeded again. The mission goes on.';
+      const text = 'Every living thing died, so the seed bank was opened, and life is seeded again. The mission goes on.';
       update({ notice: text }); window.setTimeout(() => { if (state.notice === text) update({ notice: '' }); }, 9000);
       saveCamp(); showCamp(); return;
     }
@@ -1182,7 +1182,7 @@ async function boot(): Promise<void> {
       let kx = 10;
       ctx.font = '11px system-ui, sans-serif';
       for (const k of used) { ctx.fillStyle = IDEA_COLOUR[k]; ctx.fillRect(kx, H - 18, 12, 8); ctx.fillStyle = '#ece7db'; ctx.fillText(IDEA_LABEL[k], kx + 16, H - 10); kx += 22 + ctx.measureText(IDEA_LABEL[k]).width + 10; }
-      update({ mapNote: ruled + rising ? `${ruled} ${ruled === 1 ? 'country is' : 'countries are'} governed by an idea its people rose for (filled). In ${rising} an idea is gaining ground (a ring, wider as more hold it). The colour is what the idea wants: who should rule.` : 'No one has yet had an idea of how a country should be run, other than the way it is.' });
+      update({ mapNote: ruled + rising ? `${ruled} ${ruled === 1 ? 'country is' : 'countries are'} governed by an idea its people rose for (filled). In ${rising} an idea is gaining ground (a ring, wider as more hold it). The colour is what the idea wants: who should rule.` : 'No one has had an idea yet about how a country should be run, other than the way it is.' });
     }
     // ---- a great war (system E40): the towns of one side in red and of the other in blue, as they stand now, and the
     // seat of what the peace set up ringed in white
@@ -1621,7 +1621,7 @@ async function boot(): Promise<void> {
     doc.jpeg(portrait.data, portrait.w, portrait.h, margin, 220, iw, ih);
     let y = 220 + ih + 34;
     y = doc.paragraph(`From its forming to ${formatYear(state.stats?.simYear ?? 0).toLowerCase()}. ${state.species.size} kinds of animal are named in these pages; ${living} are still alive. ${state.nations.length ? `${state.nations.length} nations light its night side.` : ''}`, margin, y, 13, iw, 'serif', ink);
-    doc.paragraph('Every event in this book happened on its own. Nothing was scripted.', margin, y + 8, 12, iw, 'italic', soft);
+    doc.paragraph('Every event in this book happened by itself. Nobody wrote it in advance, and nobody could have.', margin, y + 8, 12, iw, 'italic', soft);
     // chapters
     doc.addPage(); paper();
     y = 84;
@@ -1663,7 +1663,7 @@ async function boot(): Promise<void> {
   let trialSampled = 0;
   // great events come in as cards down the side, a few at a time, each staying about twenty seconds (owner,
   // 2026-12-03: no black bars, "the event could come on the side")
-  let lastClimateCard = -1e9;
+  let lastClimateCard = -1e9, lastAsked = -1e9;
   const feedIn = (item: Omit<FeedItem, 'until'>, now = performance.now()) => {
     const feed = [{ ...item, until: now + 20000 }, ...state.feed.filter((f) => f.key !== item.key)].slice(0, 4);
     update({ feed });
@@ -1744,6 +1744,8 @@ async function boot(): Promise<void> {
         if (t) t.eventId = ev.id;
       }
       if (ev.importance >= 3) toasts.push(ev);
+      // a lesser one gets a card too if the visitor can be asked what will follow from it, at most one every forty seconds
+      else if (NATURAL[ev.type] && ev.importance >= 2 && ev.data?.byHand !== 1 && performance.now() - lastAsked > 40_000) { lastAsked = performance.now(); toasts.push(ev); }
       // a notable bad year (a record, a hard one) gets a card too, but at most one every ten seconds: a warm world has many
       else if (ev.type.startsWith('climate-') && ev.importance >= 2 && performance.now() - lastClimateCard > 10_000) {
         lastClimateCard = performance.now();
@@ -1817,7 +1819,7 @@ async function boot(): Promise<void> {
           break;
         }
         opening = new Opening(scene, reducedMotion);
-        opening.onChronicle = () => update({ chronicleLine: 'Year 0. The world is quiet. The water is warm.' });
+        opening.onChronicle = () => update({ chronicleLine: 'Year 0. It is quiet. The water is warm.' });
         if (store.get(openedKey) === '1' || params.has('skip') || pendingLoad) opening.skip();
         if (pendingLoad) {
           if (arriving >= 0) { setSpeed(arriving); arriving = -1; }
@@ -1839,7 +1841,7 @@ async function boot(): Promise<void> {
         scene.applyStats(msg.stats);
         if (msg.stats.historyHeld && !heldNoted) {
           heldNoted = true;
-          update({ notice: 'History has begun. Time now runs at 25 years a second so it can be followed. Pick a faster speed to skip ahead.' });
+          update({ notice: 'History has begun. Time now runs at 25 years a second so you can follow it. Pick a faster speed to skip ahead.' });
           window.setTimeout(() => update({ notice: '' }), 9000);
         } else if (!msg.stats.history) heldNoted = false;
         // the HUD refreshes four times a second; the scene gets every update
@@ -2074,7 +2076,7 @@ async function boot(): Promise<void> {
       pendingLoad = saved ?? null;
       recovering = true;
       startWorker();
-      update({ notice: saved ? 'The simulation stumbled. Restored from the last autosave.' : 'The simulation stumbled and was restarted.' });
+      update({ notice: saved ? 'The simulation stumbled. It is back, from the last autosave.' : 'The simulation stumbled and was restarted.' });
       window.setTimeout(() => update({ notice: '' }), 6000);
     });
   };

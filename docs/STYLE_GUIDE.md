@@ -40,12 +40,20 @@ with a date or a place.
 
 ## 4. Voice
 
-- Plain English, short sentences, active voice. Name things by what they are ("mean temperature", not "T̄").
-- Say why, not only what. "The air holds more heat, so ice melts" rather than "ice −4%".
-- Be honest about uncertainty and about time scales. Use years, not ticks.
+The owner, on the first version of the game's text: "It seems so AI generated. Please have some flair and some actual science and some fun lines but also serious lines." The old text was correct, and every line of it was the same length and the same temperature. This is what replaced it.
+
+**The voice is a field naturalist who has been watching this planet for a very long time.** Curious, exact, dry, fond of most of it.
+
+- **Say the mechanism first, in one sentence that stands alone.** "Test yourself" in the notebook shows only that sentence.
+- **Then one particular thing**, not a general one: a number, a date, a named animal. "Corals add a thin line every day" teaches more than "evidence shows days were shorter". Check the fact before it goes in. If it is disputed, say so in the same breath ("probably", "may have").
+- **Roughly one line in four may be funny, and it has to be true as well.** Dry, never cute. No joke at the end of every entry: that is a pattern too.
+- **Deaths, extinctions, wars and famines are plain and serious.** Short sentences. No jokes about the dead.
+- **Let lengths differ.** A four-word sentence next to a long one. Not three balanced clauses in a row.
+- **Cut** "a testament to", "a new chapter", "nothing will be the same", "It is not X, it is Y", "forever", "for the first time" (once a world is enough), and any last line that only repeats the mood of the one before.
+- Name things by what they are ("mean temperature", not "T̄"). Numbers carry units. Changes carry a sign and an arrow: `▲ +2.1 °C`.
+- Buttons and labels say what they do. The flair belongs in what is read at leisure.
 - No religion, and no "god". The visitor is an experimenter, not a creator.
-- No people are shown, and none are described as looking like people.
-- Numbers carry units. Changes carry a sign and an arrow: `▲ +2.1 °C`.
+- No people are shown, and none of the game's peoples are described as looking like people.
 
 ## 5. Design tokens
 

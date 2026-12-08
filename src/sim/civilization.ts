@@ -188,13 +188,13 @@ const GOLDEN_NAMES: [string, string, string][] = [
 ];
 /** How the chronicle tells of the first of each kind of network: a title and a line, with the two towns and the nation. */
 const FIRST_LINK: [string, string][] = [
-  ['The first made road', 'Between {a} and {b} the track has been dug out, drained and laid with stone. Carts cross in a day what took a week in the rains.'],
-  ['The first aqueduct', 'Water from the hills now runs into {b} along a channel carried on arches. For the first time a town has more water than its wells could ever give.'],
-  ['The first barge canal', '{n} has cut a level waterway from {a} to {b}. One animal on the towpath now pulls what took a hundred on the road.'],
-  ['The first railway', 'Iron rails join {a} and {b}, and an engine on them hauls more in a morning than the canal carries in a week. Distance in {n} will never mean what it did.'],
-  ['The first telegraph', 'A wire runs from {a} to {b}, and a message sent along it arrives before the sender has put down the key. News in {n} has stopped travelling at the speed of a horse.'],
-  ['The first pipeline', 'Rock oil now flows from {a} to {b} through an iron pipe laid across the country, day and night, with no one carrying it.'],
-  ['The first power line', 'A line on tall towers carries power from {a} to {b}. That night the streets of {b} are lit by something made a long way off.'],
+  ['The first made road', "Between {a} and {b} the track has been dug out, drained and laid with stone. Carts cross in a day what took a week in the rains. The stone was somebody's hillside."],
+  ['The first aqueduct', "Water from the hills runs into {b} along a channel carried on arches, dropping a hand's width every few hundred paces. There is enough of it to be wasteful. Someone is already planning a fountain."],
+  ['The first barge canal', '{n} has cut a level waterway from {a} to {b}. One animal on the towpath pulls what took a hundred on the road, because water does the lifting.'],
+  ['The first railway', 'Iron rails join {a} and {b}, and an engine on them hauls more in a morning than the canal carries in a week. The animals in the fields beside it run away every time. They will stop in about a month.'],
+  ['The first telegraph', 'A wire runs from {a} to {b}, and a message sent along it arrives before the sender has put down the key. Until this year nothing in {n} had ever gone faster than something running.'],
+  ['The first pipeline', 'Rock oil flows from {a} to {b} through an iron pipe laid across the country, day and night, with no one carrying it.'],
+  ['The first power line', 'A line on tall towers carries power from {a} to {b}. That night the streets of {b} are lit by a fire somebody else has to look at.'],
 ];
 const NTH = ['Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth'];
 /** How far from its capital a nation of each era can hold a town, counted in regions (the spacing of neighbouring towns). */
@@ -475,9 +475,9 @@ export class Civilization {
         const ev = sim.emit({
           type: 'era', year, cellId: cap.cell, title: again ? `The ${title} comes again` : first ? `The ${title} begins` : `${n.name} enters its ${title}`,
           description: again
-            ? `What the world lost has been made again. In ${n.name} they have climbed back to where their forebears stood before the ruin. ${eraLine(era)} They call these years ${own}.`
+            ? `What the world lost has been made again. In ${n.name} they have climbed back to where their forebears stood before the ruin, and some of the tools fit their hands oddly well. ${eraLine(era)} They call these years ${own}.`
             : first
-            ? `In ${n.name} something has changed for good. ${eraLine(era)} They will come to call these years ${own}. No one alive will see the world go back.`
+            ? `In ${n.name} something has changed, and it is not going to change back. ${eraLine(era)} They will come to call these years ${own}.`
             : `${n.name} has come to a new age of its own, which it calls ${own}. ${eraLine(era)}`,
           causes: [n.eventId].filter((x) => x >= 0), importance: first ? 2 : 0, speciesIds: [n.species], data: again ? { nation: n.id, era, earth: earthNote(era), own, name: n.name, again: 1 } : { nation: n.id, era, earth: earthNote(era), own, name: n.name },
         });
@@ -781,7 +781,7 @@ export class Civilization {
     const cap = this.settlements[host.capital]!;
     sim.emit({
       type: 'culture', year, cellId: cap.cell, title: `A new people: the ${c.name}`,
-      description: `In ${host.name} the newcomers and the old families have become one people. They call themselves the ${c.name}. Their speech is still that of the ${old.name}, with sounds and words the ${guest.name} brought, and their customs are a little of both.`,
+      description: `In ${host.name} nobody can say any longer which families were the newcomers. They call themselves the ${c.name}. They speak as the ${old.name} did, with sounds and words the ${guest.name} brought, and cook like both.`,
       causes: [cause, host.eventId].filter((x, i, a) => x >= 0 && a.indexOf(x) === i), importance: 1, speciesIds: [host.species], data: { nation: host.id, culture: c.id, parent: old.id, other: guest.id },
     });
     return c;
@@ -932,7 +932,7 @@ export class Civilization {
     const count = Math.max(1, Math.round(people));
     const ev = sim.emit({
       type: 'migration', year, cellId: target.cell, title: `The ${n.name} migration`,
-      description: `${push} From ${from}${towns > 1 ? ` and ${towns - 1} other ${towns - 1 === 1 ? 'town' : 'towns'}` : ''} some ${count.toLocaleString('en-US')} thousand of ${sp.name} take what they can carry and go. They settle ${where}${host ? ', bringing their speech, their stories and their crafts with them' : ''}.`,
+      description: `${push} From ${from}${towns > 1 ? ` and ${towns - 1} other ${towns - 1 === 1 ? 'town' : 'towns'}` : ''} some ${count.toLocaleString('en-US')} thousand of ${sp.name} take what they can carry, and leave the rest with the doors open. They settle ${where}${host ? ', bringing their speech, their stories and their crafts with them' : ''}.`,
       causes: [cause, n.eventId].filter((x, i, a) => x >= 0 && a.indexOf(x) === i), importance: why === 'famine' ? 1 : 2, speciesIds: [n.species],
       data: host ? { nation: n.id, cause: why, from: origin.cell, to: target.cell, people: count, host: host.id } : { nation: n.id, cause: why, from: origin.cell, to: target.cell, people: count },
     });
@@ -1007,7 +1007,7 @@ export class Civilization {
     const cap = this.settlements[n.capital]!;
     const ev = sim.emit({
       type: 'knowledge-lost', year, cellId: cap.cell, title: `Lost knowledge in ${n.name}`,
-      description: `${how} ${n.name} no longer knows ${names.length === 1 ? `the secret of ${names[0]}` : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`}. What was made that way still stands, and no one alive can make more.`,
+      description: `${how} ${n.name} no longer knows ${names.length === 1 ? `the secret of ${names[0]}` : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`}. What was made that way is still standing. People go and look at it.`,
       causes: [cause, n.eventId].filter((x) => x >= 0), importance: 1, speciesIds: [n.species], data: { nation: n.id, lost: names.length },
     });
     this.credit(sim, rng, n, ev.id, how.includes('library') ? '{name}, its keeper, saved what could be carried.' : '{name} wrote down what little was remembered.', 'scholar', year);
@@ -1072,10 +1072,10 @@ export class Civilization {
       if (!rng.chance(1 - Math.exp(-hazard * y))) continue;
       p.died = year;
       p.fate = p.role === 'general' ? (old ? 'died in bed, to the surprise of many' : rng.pick(['fell in battle', 'died of a wound that would not heal', 'was put to death by a jealous ruler']))
-        : p.role === 'reformer' ? (old ? 'died old, still arguing' : rng.pick(['was driven out by a crowd', 'walked into the hills and was not seen again', 'died in prison']))
+        : p.role === 'reformer' ? (old ? 'died old, in the middle of an argument' : rng.pick(['was driven out by a crowd', 'walked into the hills and was not seen again', 'died in prison']))
         : p.role === 'teller' ? (old ? 'died old, still telling it' : rng.pick(['died on the road between two towns', 'died of a fever', 'died with the story half told']))
         : p.role === 'explorer' ? (old ? 'died at home, still talking of the sea' : rng.pick(['was lost with all hands', 'died of a fever far from home', 'never came back']))
-        : p.role === 'artist' ? (old ? 'died old and famous' : rng.pick(['died poor', 'died young, with the great work unfinished', 'drank to death']))
+        : p.role === 'artist' ? (old ? 'died old and famous' : rng.pick(['died poor, and is famous now', 'died young, with the great work unfinished', 'drank to death']))
         : p.role === 'consort' ? (old ? 'died old at court' : rng.pick(['died of a fever', 'died young, far from home', 'died in the same year as the wedding feast was remembered']))
         : p.role === 'claimant' ? (old ? 'died old, never crowned' : rng.pick(['died in exile', 'was killed by order of the crown', 'died a prisoner']))
         : old ? 'died old, still at work' : rng.pick(['died of a fever', 'died in an accident in the workshop', 'died in the night']);
@@ -1145,7 +1145,7 @@ export class Civilization {
     if (n.stability < 0.12 && towns.length >= 5 && rng.chance(1 - Math.exp(-y / 25))) {
       const ev = sim.emit({
         type: 'nation-collapse', year, cellId: cap.cell, title: `The fall of ${n.name}`,
-        description: `${n.name} is gone. At its height it held ${n.peakTowns} towns; ${because}. ${cap.name} is half empty, and every province looks to itself.`,
+        description: `${n.name} is gone. At its height it held ${n.peakTowns} towns; ${because}. ${cap.name} is half empty, and every province is looking after itself.`,
         causes: [n.eventId, ...causes].filter((x) => x >= 0), importance: 2, speciesIds: [n.species], data: { nation: n.id, towns: towns.length },
       });
       this.credit(sim, rng, n, ev.id, '{name} was the last to rule it.');
@@ -1209,7 +1209,7 @@ export class Civilization {
       { const col = seed.colony !== undefined ? h.colonies?.[seed.colony] : undefined; if (col && col.mother === n.id && col.freed < 0 && col.gone < 0 && col.child < 0) { const part = towns.filter((st) => st.colony === col.id); if (ready({ identity: col.identity + 0.4, crushed: col.crushed }, part.length, this.standingOf(sim, n, col, part, year).share, year)) this.declare(sim, n, col, year); return false; } }
       const ev = sim.emit({
         type: 'secession', year, cellId: seed.cell, title: `${seed.name} breaks away from ${n.name}`,
-        description: `The far province around ${seed.name} has stopped sending its taxes and its sons: ${because}.`,
+        description: `The far province around ${seed.name} has stopped sending its taxes, and then its soldiers, and then its regrets: ${because}.`,
         causes: [n.eventId, ...causes].filter((x) => x >= 0), importance: 1, speciesIds: [n.species], data: { nation: n.id },
       });
       const other = this.newNation(sim, rng, seed, year, n, 'breakaway', [ev.id]);
@@ -1329,17 +1329,17 @@ export class Civilization {
     const ev = sim.emit({
       type: 'long-peace', year, cellId: lead ? lead.cell : -1, title: 'The long peace',
       description: why === 'stayed'
-        ? `Not everyone left. Those of ${who} who stayed keep the old cities lit and the fields in order, and want for nothing. Nothing in their world is new any more, and no one counts the years by kings.`
+        ? `Not everyone left. Those of ${who} who stayed keep the old cities lit and the fields in order, and want for nothing. Nothing has happened in years. They seem to like it.`
         : why === 'summit'
-          ? `There is nothing left that ${who} wants and cannot make. The quarrels of its nations fade into custom, its ruling houses into ceremony. Its cities will shine like this for as long as the planet lets them.`
-          : `${n ? `The people of ${n.name}` : who} have lived the same way for longer than any of them can reckon, and no longer expect anything else. From here their story is one of seasons, not of kings.`,
+          ? `There is nothing left that ${who} wants and cannot make. The quarrels of its nations have turned into customs, and its ruling houses into ceremonies, with hats. Its cities will shine like this for as long as the planet lets them.`
+          : `${n ? `The people of ${n.name}` : who} have lived the same way for longer than any of them can reckon, and no longer expect anything else. From here their story is made of seasons.`,
       causes: [n ? n.eventId : -1].filter((x) => x >= 0), importance: 3, speciesIds: sp ? [sp.id] : [], data: { why },
     });
     if (n) this.credit(sim, null, n, ev.id, 'The last ruler anyone troubled to remember was {name}.');
     // and the last great work of the old kind (system E19): a hall for the peace itself
     if (n && lead && ev.id >= 0 && n.era >= 2) this.raise(sim, null, n, lead, 'peace-hall', ev.id, `${compound(this.languageOf(n), 'hold', 'great', year)}, the hall of the long peace`, 'a domed hall open to anyone',
       'It was raised when the quarrels of the nations faded into custom, and it belongs to none of them.',
-      `At ${lead.name} they raise a hall under a single dome, with a door on every side and no throne in it. It belongs to no country. Anyone may come in.`, year);
+      `At ${lead.name} they raise a hall under a single dome, with a door on every side and no throne in it. It belongs to no country. Anyone may come in. Most come in out of the rain.`, year);
     // the records of rulers close: from here no one keeps them
     for (const x of h.nations) {
       if (x.ended >= 0) continue;
@@ -1405,7 +1405,7 @@ export class Civilization {
     const because = cause >= 0 && sim.events.events[cause] ? sim.events.events[cause]!.title : '';
     const ev = sim.emit({
       type: 'peace-broken', year, cellId: lead ? lead.cell : -1, title: 'The long peace ends',
-      description: `${because ? `After ${because.charAt(0).toLowerCase()}${because.slice(1)}, m` : 'M'}ost of the people are gone, and with them most of what was known. The survivors need leaders again, and granaries, and walls. Their years are worth counting once more.`,
+      description: `${because ? `After ${because.charAt(0).toLowerCase()}${because.slice(1)}, m` : 'M'}ost of the people are gone, and with them most of what was known. Those who are left need leaders again, and granaries, and walls. Somebody starts to count the years.`,
       causes: [cause].filter((x) => x >= 0), importance: 3, speciesIds: lead ? [lead.species] : [], data: {},
     });
     for (const n of h.nations) {
@@ -1449,11 +1449,11 @@ export class Civilization {
       const ev = sim.emit({
         type: 'contact', year, cellId: far.cell, title: `${n.name} meets ${o.name}`,
         description: (way === 1
-          ? `A ship out of ${cap.name} makes land on a shore where the fires are not its own people's. The country is ${o.name}.`
+          ? `A ship out of ${cap.name} makes land on a shore where the fires are not its own people's. Both sides stand very still. The country is ${o.name}.`
           : way === 2
-            ? `A voice from ${o.name} is heard in ${cap.name}, carried on nothing but air. Until now neither country knew the other was there.`
+            ? `A voice from ${o.name} is heard in ${cap.name}, carried on nothing but air. Until tonight neither country knew there was anybody to overhear.`
             : `Travellers from ${n.name} come over the last hill and find tilled fields that are not theirs. The country is ${o.name}.`)
-          + (apart >= 2 ? ` ${ahead.name} is in its ${this.eraName(ahead)}; ${behind.name} is still in its ${this.eraName(behind)}, and has never seen such things.` : ''),
+          + (apart >= 2 ? ` ${ahead.name} is in its ${this.eraName(ahead)}; ${behind.name} is still in its ${this.eraName(behind)}, and would like to know what all that is.` : ''),
         causes: [n.eventId, o.eventId].filter((x) => x >= 0), importance: (apart >= 2 || way === 1) && this.notable(n) && this.notable(o) ? 1 : 0, speciesIds: n.species === o.species ? [n.species] : [n.species, o.species], data: { nation: n.id, other: o.id, way },
       });
       // a crossing or a meeting of unequal peoples makes a name; a meeting at a border is only dated by who ruled
@@ -1489,7 +1489,7 @@ export class Civilization {
       end = `${ruler.name} has ${who.name} put to death, and the words spread the faster for it.`;
     } else if (ruler && ruler.open > 0.55) {
       n.stability = sat(n.stability + 0.08);
-      end = `${ruler.name} sends for ${who.name} and listens, and the country is quieter for it.`;
+      end = `${ruler.name} sends for ${who.name}, and listens. Nobody had thought of that. The country is quieter for it.`;
     } else {
       n.stability = sat(n.stability - 0.03); n.inequality = sat(n.inequality - 0.05);
       end = `The poor follow ${who.name}; the court does not, and the granaries are opened to keep the peace.`;
@@ -1581,7 +1581,7 @@ export class Civilization {
         const capTown = this.settlements[n.capital]!;
         const again = sim.emit({
           type: 'knowledge-regained', year, cellId: capTown.cell, title: `${capital(way.name)} found again`,
-          description: `${n.name} can make ${way.name} once more, ${gone.toLocaleString('en-US')} years after the knowledge was lost${relicHere ? `. They learned it from what the old builders left standing in ${towns.find((st) => st.relic === i)!.name}` : ''}.`,
+          description: `${n.name} can make ${way.name} once more, ${gone.toLocaleString('en-US')} years after the last person who knew how${relicHere ? `. They learned it from what the old builders left standing in ${towns.find((st) => st.relic === i)!.name}` : ''}.`,
           causes: [n.know.lostEvent[i]!, n.eventId].filter((x) => x >= 0), importance: slot.key || gone > 300 ? 1 : 0, speciesIds: [n.species], data: { nation: n.id, slot: slot.id, years: gone },
         });
         n.know.lost[i] = 0;
@@ -1666,7 +1666,7 @@ export class Civilization {
       const settled = house && house.reigns >= 3 ? h.people[house.founder]?.events[0] ?? -1 : -1;
       const ev = sim.emit({
         type: 'golden-age', year, cellId: cap.cell, title: `The golden age of ${n.name}`,
-        description: `${n.name} is at peace, its granaries are full, and its traders reach ${partners} other ${partners === 1 ? 'country' : 'countries'}. The workshops and schools of ${cap.name} are crowded and its builders are never without work. Its people will remember these years as ${own}, ${gloss}.`,
+        description: `${n.name} is at peace, its granaries are full, and its traders reach ${partners} other ${partners === 1 ? 'country' : 'countries'}. In ${cap.name} the workshops and schools are crowded, the builders are never without work, and people complain about the noise. They will remember these years as ${own}, ${gloss}.`,
         causes: [n.eventId, settled, ...friends.slice(-2)].filter((x, i, a) => x >= 0 && sim.events.events[x] && a.indexOf(x) === i), importance: 2, speciesIds: [n.species], data: { nation: n.id, own, gloss },
       });
       n.golden = { since: year, eventId: ev.id, own, works: 0 };
@@ -1822,7 +1822,7 @@ export class Civilization {
     if (h.firstPath === undefined && cur === to.cell && steps >= 2 && w.trail[from.cell]! > 0.5) {
       const ev = sim.emit({
         type: 'trail', year, cellId: from.cell, title: 'The first path between two towns',
-        description: `Nobody made the path from ${from.name} to ${to.name}. People going between them took the same way each time, round the wet ground and over the low place in the hills, until the grass stopped growing on it. It will be a long time before anyone thinks of laying stone there.`,
+        description: `Nobody made the path from ${from.name} to ${to.name}. People took the same way each time, round the wet ground and over the low place in the hills, until the grass gave up. In a few thousand years someone will lay stone on it, and take the credit.`,
         causes: [from.eventId, to.eventId].filter((x) => x >= 0), importance: 2, speciesIds: [n.species], data: { nation: n.id, from: from.id, to: to.id },
       });
       h.firstPath = ev.id >= 0 ? ev.id : -1;
@@ -1880,7 +1880,7 @@ export class Civilization {
           const ev = sim.emit({
             type: 'landscape', year, cellId: site, title: first ? 'The first dam' : `A dam above ${st.name}`,
             description: first
-              ? `Above ${st.name} the people of ${n.name} have closed the valley with a wall of earth and stone. The river stops, spreads and becomes a lake, and below it the mills turn all year.`
+              ? `Above ${st.name} the people of ${n.name} have closed the valley with a wall of earth and stone. The river stops, spreads and becomes a lake. Below it the mills turn all year. The fish have questions.`
               : `${n.name} has dammed the river above ${st.name}. A lake stands where there were meadows.`,
             causes: [st.eventId, n.eventId].filter((x) => x >= 0), importance: first ? 2 : 0, speciesIds: [n.species], data: { nation: n.id, settlement: st.id, work: 'dam' },
           });
@@ -1902,8 +1902,8 @@ export class Civilization {
           const ev = sim.emit({
             type: 'landscape', year, cellId: site, title: first ? 'The first mine' : `A mine in the hills of ${st.name}`,
             description: first
-              ? `In the hills above ${st.name} they no longer gather ore from the surface. They follow the vein into the rock, and a grey scar of broken stone spreads down the slope below the adit.`
-              : `${n.name} has opened a mine above ${st.name}. The hillside below it is bare spoil.`,
+              ? `In the hills above ${st.name} they used to pick ore up off the ground. Now they follow the vein into the rock, and a grey scar of broken stone is spreading down the slope below the hole.`
+              : `${n.name} has opened a mine above ${st.name}. The hillside below it is bare broken stone.`,
             causes: [st.eventId, n.eventId].filter((x) => x >= 0), importance: first ? 2 : 0, speciesIds: [n.species], data: { nation: n.id, settlement: st.id, work: 'mine' },
           });
           // (ore to sell: system E31)
@@ -1935,8 +1935,8 @@ export class Civilization {
           if (steep >= 2) {
             st.terraced = year;
             made('terraces', st.cell, `Terraces above ${st.name}`, 'The first terraces',
-              `The people of ${st.name} have cut the slopes above the town into steps and walled each one. There are fields now where there was only hillside.`,
-              `The hills above ${st.name} were too steep to plough, and the people of ${n.name} had run out of level ground. They have cut the slope into steps, a wall of dry stone under each, and carried the soil up in baskets. From below the hill looks like a stair.`);
+              `The people of ${st.name} have cut the slopes above the town into steps and walled each one. There are fields where there was only hillside.`,
+              `The hills above ${st.name} were too steep to plough, and the people of ${n.name} had run out of flat ground. So they made some. They cut the slope into steps, built a dry stone wall under each, and carried the soil up in baskets. From below, the hill looks like a stair for something enormous.`);
           }
         }
         // dry country with a river in it: the river is led out over the fields
@@ -1949,7 +1949,7 @@ export class Civilization {
             st.irrigated = site;
             made('irrigation', site, `${st.name} waters its fields from the river`, 'The first watered fields',
               `${st.name} has dug channels from its river out over the dry ground. A green strip follows the water through brown country.`,
-              `Rain cannot be counted on at ${st.name}, and the river can. The people of ${n.name} have cut a channel from it above the town and smaller ones from that, and let the water out over ground that was dust. Where it reaches, the land is green all year; a step beyond the last ditch it is as it always was.`);
+              `Rain cannot be counted on at ${st.name}, and the river can. The people of ${n.name} have cut a channel from it above the town, and smaller ones from that, and let the water out over ground that was dust. Where it reaches, the land is green all year. One step past the last ditch it is a desert again.`);
           }
         }
         // a marsh at its door: ditched, banked and ploughed
@@ -1960,7 +1960,7 @@ export class Civilization {
             st.drained = site;
             made('drained', site, `The marsh by ${st.name} is drained`, 'The first marsh drained',
               `${st.name} has ditched and banked the marsh beside it and ploughed what was under the water.`,
-              `Beside ${st.name} lay a marsh that fed birds and bred fevers. The people of ${n.name} have cut straight ditches through it to the river, raised a bank against the floods, and ploughed the black ground that came up out of the water. It is the best land they have.`);
+              `Beside ${st.name} lay a marsh that was good for birds and bad for everyone else. The people of ${n.name} have cut straight ditches through it to the river, raised a bank against the floods, and ploughed the black ground that came up out of the water. It is the best land they have. The birds have not been told where to go.`);
           }
         }
       }
@@ -1975,7 +1975,7 @@ export class Civilization {
         const cap = this.settlements[n.capital]!;
         const ev = sim.emit({
           type: 'landscape', year, cellId: cap.cell, title: first ? 'The forests fall' : `The forests of ${n.name} are cut`,
-          description: `Round the towns of ${n.name} the woods have gone for fields, beams and charcoal, a ring at a time, and the rings have met. Where the trees stood the ground dries sooner after rain, and the rain itself comes a little less often.`,
+          description: `Round the towns of ${n.name} the woods have gone for fields, beams and charcoal, a ring at a time, and the rings have met. Trees breathe out a great deal of water. Without them the ground dries sooner after rain, and the rain itself comes a little less often.`,
           causes: [n.eventId].filter((x) => x >= 0), importance: first ? 2 : 1, speciesIds: [n.species], data: { nation: n.id, work: 'felling', towns: cut },
         });
         if (first && ev.id >= 0) firsts.felled = ev.id;
@@ -2254,7 +2254,7 @@ export class Civilization {
         const seen = fall.simYear >= h.began && h.began >= 0;
         plans.push({ kind: 'crater-stair', cause: fall.id, at: st, toward: fall.cellId, name: `${called('stone', 'star', 'high', 'fire')}, the stair of the fallen star`, what: 'a stepped mound whose great stair faces the crater',
           why: seen ? `It faces the crater of ${fall.title.replace(/^The /, 'the ')}, which their forebears saw fall.` : `It faces the great ring of hills left by ${fall.title.replace(/^The /, 'the ')}, which no river made and no one living saw.`,
-          say: seen ? `The day the sky fell is still told in ${n.name}. At ${st.name} they raise a mound of many steps so that it is never forgotten, and its great stair faces the crater.` : `The surveyors of ${n.name} have walked the ring of hills and found it a perfect round. At ${st.name} they raise a mound of many steps, from the top of which the whole ring can be seen at once, and its great stair faces the crater.` });
+          say: seen ? `The day the sky fell is still told in ${n.name}. At ${st.name} they raise a mound of many steps so that nobody forgets, and its great stair faces the crater.` : `The surveyors of ${n.name} have walked the ring of hills and found it a perfect round. Rivers do not do that. At ${st.name} they raise a mound of many steps, from the top of which the whole ring can be seen at once, and wonder what could have.` });
       }
     }
     // ---- a mountain that burned, or any other disaster the land sent
@@ -2268,20 +2268,20 @@ export class Civilization {
           say: `No one in ${n.name} means to be caught asleep by the mountain again after "${ev.title}". At ${st.name} they raise a mound of many steps facing it and set a watch on the summit, with a beacon to light as a warning.` });
       } else if (!has('memorial', ev.id)) plans.push({ kind: 'memorial', cause: ev.id, at: cap, name: `${called('stone', 'long', 'cold', 'black')}, the stone of remembrance`, what: 'a single standing stone taller than any tower',
         why: `It was raised for the dead of "${ev.title}".`,
-        say: `No one in ${n.name} is without someone lost in "${ev.title}". At ${cap.name} they quarry a single stone taller than any tower and stand it upright, with no name on it, because there were too many.` });
+        say: `No one in ${n.name} is without someone lost in "${ev.title}". At ${cap.name} they quarry a single stone taller than any tower and stand it upright. There is no name on it. There were too many.` });
     }
     if (woe && woe.kind === 'plague' && real(woe.eventId) && year - woe.year < 60 && year - woe.year > 4 && !has('memorial', woe.eventId)) {
       const ev = sim.events.events[woe.eventId]!;
       plans.push({ kind: 'memorial', cause: ev.id, at: cap, name: `${called('stone', 'white', 'cold', 'salt')}, the stone of remembrance`, what: 'a single standing stone taller than any tower',
         why: `It was raised for the dead of "${ev.title}".`,
-        say: `The sickness has passed. At ${cap.name} those who are left quarry a single stone taller than any tower and stand it upright for those who are not.` });
+        say: `The sickness has passed. At ${cap.name} those who are left quarry a single stone taller than any tower, and stand it up for those who are not.` });
     }
     // ---- a war won
     if (woe && woe.kind === 'war' && real(woe.eventId) && year - woe.year < 40 && !has('victory', woe.eventId)) {
       const ev = sim.events.events[woe.eventId]!;
       plans.push({ kind: 'victory', cause: ev.id, at: cap, name: `${called('king', 'high', 'red', 'great')}, the column of the victory`, what: 'a column with the whole war carved in a spiral up it',
         why: `It tells the story of "${ev.title}" as ${n.name} wishes it remembered.`,
-        say: `${n.name} has come out of "${ev.title}" the stronger. At ${cap.name} it raises a column higher than the walls, with the whole war carved in a spiral up it and the enemy always shown running.` });
+        say: `${n.name} has come out of "${ev.title}" the stronger. At ${cap.name} it raises a column higher than the walls, with the whole war carved in a spiral up it. The enemy is always running. The top is too high to see, and there the carvers have put some of their own opinions.` });
     }
     // ---- the sky: the comet that keeps its appointments, and the day the sun went dark
     const watches = n.know.way[SLOT_INDEX.get('sky1')!]! >= 0;
@@ -2291,7 +2291,7 @@ export class Civilization {
       const bearing = ((hash32(this.seedNum, 0xc0e9) % 360) * Math.PI) / 180;
       plans.push({ kind: 'observatory', cause: v.last, at: cap, bearing, name: `${called('star', 'well', 'long', 'cold', 'high')}, the house of the Visitor`, what: 'an observatory whose slot lies along the comet\'s path',
         why: `It was built to watch for the Visitor, the small comet that returns every ${v.period} years, and its slot lies along the comet\'s path down the sky.`,
-        say: `The Visitor came back when the count said it would. ${n.name} resolves never to miss it again: at ${cap.name} it raises a great round house with a slot in its roof that lies along the comet's path, and sets watchers there for the ${v.period} years until the next return.` });
+        say: `The Visitor came back when the count said it would. ${n.name} resolves never to miss it again. At ${cap.name} it raises a great round house with a slot in its roof that lies along the comet's path, and gives some people the job of watching it for the ${v.period} years until anything happens.` });
     }
     const sign = h.sign;
     if (watches && sign && sign.kind === 'eclipse' && real(sign.eventId) && year - sign.year < 50 && !has('sungate', sign.eventId)) {
@@ -2299,7 +2299,7 @@ export class Civilization {
       const at = this.settlements.find((st) => st.cell === ev.cellId && st.ruined < 0 && st.nation === n.id);
       if (at) plans.push({ kind: 'sungate', cause: ev.id, at, bearing: ((hash32(this.seedNum, ev.id, 0x5a7e) % 360) * Math.PI) / 180, name: `${called('sun', 'cross', 'black', 'stone')}, the gate of the dark sun`, what: 'a gate of three stones, and a ring of stones round it',
         why: `Through it, on one day of the year, the sun rises where it stood when it went dark in "${ev.title}".`,
-        say: `No one who stood in the streets of ${at.name} when the sun went dark has forgotten it. They raise a gate of three stones, each the size of a hill, set so that once a year the sun rises through it where it stood that noon.` });
+        say: `No one who stood in the streets of ${at.name} when the sun went dark has forgotten it. They raise a gate of three stones, each the size of a hill, set so that once a year the sun comes up through it where it stood that noon.` });
     }
     // ---- the founder of an old house
     const house = h.dynasties[n.dynasty];
@@ -2308,7 +2308,7 @@ export class Civilization {
       const first = founder ? founder.events.find((e) => real(e)) : undefined;
       if (founder && real(first) && !has('tomb', first)) plans.push({ kind: 'tomb', cause: first, at: cap, name: `${called('hill', 'king', 'old', 'great')}, the tomb of ${founder.name}`, what: 'a pyramid over the founder of the ruling house',
         why: `It holds ${founder.name}, who founded the ${house.name}, ${house.generations} generations before it was built.`,
-        say: `The ${house.name} has ruled ${n.name} for ${house.generations} generations and wishes to be thought eternal. It moves the bones of its founder, ${founder.name}, to ${cap.name} and raises a mountain of dressed stone over them.` });
+        say: `The ${house.name} has ruled ${n.name} for ${house.generations} generations, and would like to be thought eternal. It moves the bones of its founder, ${founder.name}, to ${cap.name}, and puts a mountain of dressed stone on top of them.` });
     }
     // ---- towns across the sea
     const far = towns.find((st) => st.overseas && real(st.eventId)), port = cap.overseas ? towns.find((st) => !st.overseas) : cap;
@@ -2321,7 +2321,7 @@ export class Civilization {
     const g = n.golden;
     if (g && real(g.eventId) && year - g.since > 30 && !has('great-bell', g.eventId)) plans.push({ kind: 'great-bell', cause: g.eventId, at: cap, name: `${called('great', 'sun', 'red', 'bright')}, the great bell of ${cap.name}`, what: 'a bell of bronze as tall as a hill',
       why: `It was cast in ${g.own}, the golden age of ${n.name}, to show what its makers could do.`,
-      say: `In ${g.own} there is nothing ${n.name} thinks beyond it. At ${cap.name} its founders cast a bell in bronze as tall as a hill, in a single pour that takes a year to cool, and hang it between two piers of stone. It is rung once in a generation and heard for a day's walk.` });
+      say: `In ${g.own} there is nothing ${n.name} thinks beyond it. At ${cap.name} its founders cast a bell in bronze as tall as a hill, in a single pour that takes a year to cool, and hang it between two piers of stone. It is rung once in a generation and heard for a day's walk. Nobody lives very near it.` });
     // ---- the place where the first city stood
     const firstCity = sim.milestones.get('first-city');
     if (real(firstCity) && n.era >= 3 && !all.some((w) => w.kind === 'first-tower')) {
@@ -2334,8 +2334,8 @@ export class Civilization {
         if (site && d < 0.35 && (site.ruined >= 0 || site.nation === n.id)) plans.push({ kind: 'first-tower', cause: firstCity, at: site, name: `${called('town', 'old', 'high', 'great')}, the tower of the first city`, what: 'a tower where the first city stood',
           why: `It stands where ${site.name}, the first city in the world, ${site.ruined >= 0 ? 'stood' : 'was founded'}, ${Math.round((year - ev.simYear) / 100) * 100} years before.`,
           say: site.ruined >= 0
-            ? `The scholars of ${n.name} have found the place where the first city stood. There is little left of ${site.name} but mounds. Among them they raise a tower higher than anything its builders could have imagined, so that the place is not lost again.`
-            : `${site.name} was the first city in the world, and ${n.name}, which holds it now, wants that remembered. In the oldest part of the town it raises a tower higher than anything the first builders could have imagined.` });
+            ? `The scholars of ${n.name} have found where the first city stood. There is little left of ${site.name} but mounds. Among them they raise a tower higher than anything its builders could have imagined, so that nobody loses it again.`
+            : `${site.name} was the first city in the world, and ${n.name}, which holds it now, would like that mentioned. In the oldest part of the town it raises a tower higher than anything the first builders could have imagined.` });
       }
     }
     if (!plans.length) return;
@@ -2452,7 +2452,7 @@ export class Civilization {
         const cap = this.settlements[n.capital]!;
         const ev = sim.emit({
           type: 'language', year, cellId: cap.cell, title: first ? `The first parting of tongues: ${c.name} and ${old.name}` : `${n.name} speaks a tongue of its own`,
-          description: `It is ${Math.round((year - since) / 10) * 10} years since ${n.name} and ${home.name} were one people${touch ? '' : ', and for most of them neither has had word of the other'}. A traveller from one can still pick out words in the other${shown.length ? ` (${shown.map((x) => `"${x[0]}" is ${x[1]} there and ${x[2]} here`).join(', ')})` : ''}, but can no longer follow what is said. The speech of ${n.name} is now a language of its own, ${c.name}.`,
+          description: `It is ${Math.round((year - since) / 10) * 10} years since ${n.name} and ${home.name} were one people${touch ? '' : ', and for most of them neither has had word of the other'}. Nobody decided to speak differently. A traveller from one can still pick out words in the other${shown.length ? ` (${shown.map((x) => `"${x[0]}" is ${x[1]} there and ${x[2]} here`).join(', ')})` : ''}, but can no longer follow what is said. The speech of ${n.name} is a language of its own now, ${c.name}.`,
           causes: [n.eventId].filter((x) => x >= 0 && sim.events.events[x]), importance: first ? 2 : 0, speciesIds: [n.species], data: { nation: n.id, culture: c.id, parent: old.id },
         });
         if (first && ev.id >= 0) h.firstTongue = ev.id;
@@ -2497,7 +2497,7 @@ export class Civilization {
       const pact = pacts(j.nation).find((x) => x.id === j.with);
       const e = sim.emit({
         type: 'war', year, cellId: from.cell, title: `${X.name} joins the war against ${E.name}`,
-        description: `${X.name} is sworn to ${friend.name}${pact && pact.secret ? ', by a pact that was never read out' : ''}. ${friend.name} is at war with ${E.name}, and ${X.name} follows it in.`,
+        description: `${X.name} is sworn to ${friend.name}${pact && pact.secret ? ', by a pact that was never read out' : ''}. ${friend.name} is at war with ${E.name}, so ${X.name} is too.`,
         causes: [pact ? pact.eventId : -1, war.eventId].filter((x, i, a) => x >= 0 && ev[x] && a.indexOf(x) === i), importance: this.notable(X) ? 1 : 0, speciesIds: [X.species],
         data: { town: from.id, other: at.id, nation: X.id, foe: E.id, joins: war.id },
       });
@@ -2540,7 +2540,7 @@ export class Civilization {
       old.order.until = year;
       old.order.failEvent = sim.emit({
         type: 'order-fails', year, cellId: this.settlements[league.seat]?.cell ?? -1, title: `${capital(league.name)} fails`,
-        description: `${league.own}, ${league.name}, was founded ${Math.max(1, Math.round(year - old.order.year))} years ago so that there would not be another war like the last. Its members are on both sides of this one. The envoys go home.`,
+        description: `${league.own}, ${league.name}, was founded ${Math.max(1, Math.round(year - old.order.year))} years ago so that there would not be another war like the last. Its members are on both sides of this one. The envoys go home, separately.`,
         causes: [league.eventId, e.id].filter((x, i, a) => x >= 0 && ev[x] && a.indexOf(x) === i), importance: 1, speciesIds: [A.species], data: { great: old.id },
       }).id;
     }
@@ -2635,7 +2635,7 @@ export class Civilization {
       // (a settlement worth recording, once a generation)
       if (g.order.settled === undefined || year - g.order.settled > 25) {
         g.order.settled = year;
-        sim.emit({ type: 'arbitration', year, cellId: this.settlements[court.seat]?.cell ?? st.cell, title: `${n.name} and ${o.name} go to ${court.name}`, description: `${n.name} and ${o.name} have a quarrel over the land by ${st.name} that would once have been a war. They bring it to ${court.own}, ${court.name}, and both accept what it rules.`, causes: [court.eventId].filter((x) => x >= 0 && ev[x]), importance: 0, speciesIds: [n.species], data: { great: g.id, a: n.id, b: o.id } });
+        sim.emit({ type: 'arbitration', year, cellId: this.settlements[court.seat]?.cell ?? st.cell, title: `${n.name} and ${o.name} go to ${court.name}`, description: `${n.name} and ${o.name} have a quarrel over the land by ${st.name}. Not long ago it would have been a war. They take it to ${court.own}, ${court.name}, and both accept what it rules, with poor grace and no dead.`, causes: [court.eventId].filter((x) => x >= 0 && ev[x]), importance: 0, speciesIds: [n.species], data: { great: g.id, a: n.id, b: o.id } });
       }
       return true;
     }
@@ -2729,12 +2729,12 @@ export class Civilization {
       n.know.way[slot] = k; n.know.year[slot] = year;
       const hidden = sim.emit({
         type: 'theft', hidden: true, year, cellId: ocap.cell, title: `${n.name} steals the secret of ${way.name}`,
-        description: `A clerk in the ${room} at ${ocap.name} is paid more by ${n.name} than ${o.name} pays him. What ${o.name} knows of ${way.name} leaves the country in a bale of cloth.`,
+        description: `A clerk in the ${room} at ${ocap.name} is paid more by ${n.name} than by ${o.name}. What ${o.name} knows of ${way.name} leaves the country in a bale of cloth.`,
         causes: [cause].filter((x) => x >= 0), importance: 0, speciesIds: [n.species], data: { by: n.id, against: o.id, slot },
       });
       const cover = sim.emit({
         type: 'craft-learned', year, cellId: cap.cell, title: `${capital(way.name)} in ${n.name}`,
-        description: `${capital(way.name)} is known in ${cap.name} now, and practised. In ${n.name} it is said that their own ${WEB[slot]!.field === 'war' ? 'smiths' : 'scholars'} found the way.`,
+        description: `${capital(way.name)} is known in ${cap.name} now, and practised. In ${n.name} they say that their own ${WEB[slot]!.field === 'war' ? 'smiths' : 'scholars'} found the way.`,
         causes: [hidden.id].filter((x) => x >= 0), importance: 0, speciesIds: [n.species], data: { nation: n.id, slot },
       });
       if (hidden.id >= 0) push('theft', hidden.id, cover.id, o.id);
@@ -2827,7 +2827,7 @@ export class Civilization {
       r.ended = year;
       const e = sim.emit({
         type: 'arms-race-ends', year, cellId: this.settlements[(A.ended < 0 ? A : B).capital]?.cell ?? -1, title: `${A.name} and ${B.name} stand down`,
-        description: `${A.ended >= 0 || B.ended >= 0 ? `${(A.ended >= 0 ? A : B).name} is no more, and there is no one left to arm against.` : `It is two generations since ${A.name} and ${B.name} fought, and the arsenals are let run down.`} ${describeRace(r, A.name, B.name, year)}`,
+        description: `${A.ended >= 0 || B.ended >= 0 ? `${(A.ended >= 0 ? A : B).name} is no more, and there is no one left to arm against.` : `It is two generations since ${A.name} and ${B.name} fought, and the arsenals have begun to rust.`} ${describeRace(r, A.name, B.name, year)}`,
         causes: [r.eventId].filter((x) => x >= 0 && ev[x]), importance: 0, speciesIds: [A.species], data: { race: r.id, a: r.a, b: r.b },
       });
       r.endEvent = e.id;
@@ -2841,7 +2841,7 @@ export class Civilization {
     const war = ev[cause];
     const e = sim.emit({
       type: 'arms-race', year, cellId: this.settlements[n.capital]!.cell, title: first ? `The first arms race: ${A.name} and ${B.name}` : `${A.name} and ${B.name} arm against each other`,
-      description: `${war ? `Since "${war.title}"` : 'Since their last war'} neither ${A.name} nor ${B.name} has stood its soldiers down. Each watches what the other's smiths are making, and orders the same, and better. The workshops of both have never been so busy.`,
+      description: `${war ? `Since "${war.title}"` : 'Since their last war'} neither ${A.name} nor ${B.name} has stood its soldiers down. Each watches what the other's smiths are making, and orders the same, and better. Both are doing it purely in self-defence.`,
       causes: [cause].filter((x) => x >= 0 && ev[x]), importance: first ? 2 : 0, speciesIds: [n.species], data: { race: id, a: A.id, b: B.id },
     });
     list.push({ id, a: A.id, b: B.id, began: year, ended: -1, eventId: e.id, endEvent: -1, found: [0, 0], arms: [0, 0] });
@@ -3060,7 +3060,7 @@ export class Civilization {
     const far = away(target, o);
     const e = sim.emit({
       type: 'colony', year, cellId: d.cell, title: first ? `The first colony overseas: ${d.name}` : `${n.name} plants a colony at ${d.name}`,
-      description: `Ships from ${port.name} put settlers ashore ${far > 1.2 ? 'on the far side of the world' : far > 0.7 ? 'across the ocean' : 'across the sea'}, on land no one holds. They call the place ${d.name}. It answers to ${cap.name}: its governor is sent out and its taxes are sent back.`,
+      description: `Ships from ${port.name} put settlers ashore ${far > 1.2 ? 'on the far side of the world' : far > 0.7 ? 'across the ocean' : 'across the sea'}, on land no one holds. They call the place ${d.name}. It answers to ${cap.name}: its governor is sent out, and its taxes are sent back.`,
       causes: [d.eventId, n.trade ? n.trade.eventId : -1, n.eventId].filter((x, i, a) => x >= 0 && ev[x] && a.indexOf(x) === i).slice(0, 3), importance: first ? 2 : this.notable(n) ? 1 : 0, speciesIds: [n.species], data: { nation: n.id, colony: col.id, town: d.id },
     });
     col.eventId = e.id;
@@ -3092,7 +3092,7 @@ export class Civilization {
     col.declared = year;
     const decl = sim.emit({
       type: 'independence-declared', year, cellId: seat.cell, title: `${seat.name} declares itself free of ${n.name}`,
-      description: `It is ${Math.max(1, Math.round(year - col.founded))} years since ships from ${n.name} first put in at ${seat.name}. No one living there has seen ${cap.name}. This year the governor is put on a ship home with a letter: the colony will send no more taxes${stand.fatigue > 0.3 ? ' and no more soldiers for wars that are not its own' : stand.inequality > 0.55 ? ' to houses that own everything already' : ''}, and it will answer to itself.`,
+      description: `It is ${Math.max(1, Math.round(year - col.founded))} years since ships from ${n.name} first put in at ${seat.name}. No one living there has seen ${cap.name}. This year they put the governor on a ship home with a letter: the colony will send no more taxes${stand.fatigue > 0.3 ? ' and no more soldiers for wars that are not its own' : stand.inequality > 0.55 ? ' to houses that own everything already' : ''}, and it will answer to itself.`,
       causes: [col.eventId, woe, idea].filter((x, i, a) => x >= 0 && ev[x] && a.indexOf(x) === i).slice(0, 3), importance: this.notable(n) ? 1 : 0, speciesIds: [n.species], data: { nation: n.id, colony: col.id, town: seat.id },
     });
     const rng = new RNG(hash32(this.seedNum, col.id, Math.floor(year), 0xc4));
@@ -3189,7 +3189,7 @@ export class Civilization {
     if (seat.nation !== n.id || seat.ruined >= 0) { const left = this.settlements.filter((st) => st.ruined < 0 && st.nation === n.id && st.colony === col.id); if (left.length) col.seat = left.reduce((a, b) => (b.pop > a.pop ? b : a)).id; else col.gone = year; }
     sim.emit({
       type: 'rising-crushed', year, cellId: seat.cell, title: `${n.name} takes ${seat.name} back`,
-      description: `The country that called itself ${child.name} lasted ${Math.max(1, Math.round(year - col.declared))} ${Math.round(year - col.declared) <= 1 ? 'year' : 'years'}. ${seat.name} has a governor from ${this.settlements[n.capital]!.name} again, and a garrison. No one there has forgotten.`,
+      description: `The country that called itself ${child.name} lasted ${Math.max(1, Math.round(year - col.declared))} ${Math.round(year - col.declared) <= 1 ? 'year' : 'years'}. ${seat.name} has a governor from ${this.settlements[n.capital]!.name} again, and a garrison. Everyone is being very polite.`,
       causes, importance: 0, speciesIds: [n.species], data: { nation: n.id, colony: col.id },
     });
   }
@@ -3256,7 +3256,7 @@ export class Civilization {
       const idea: Ideology = { id: list.length, kind, name, own: compound(lang, head, modifier, year), born: year, nation: n.id, eventId: -1 };
       const e = sim.emit({
         type: 'ideology', year, cellId: cap.cell, title: first ? `The first idea of how to rule: ${name}` : `${name}: an idea takes hold in ${n.name}`,
-        description: `In ${cap.name} people have begun to say, first in the markets and then in writing, ${IDEA_SAYS[kind]}. They call it ${idea.own}, ${name}. ${kind === 'levelling' ? `A few houses in ${n.name} own most of it.` : kind === 'order' ? `${n.name} has not been steady for a generation.` : kind === 'reason' ? `${n.name} has learned more in a lifetime than in the thousand years before.` : kind === 'custom' ? `Nothing in ${n.name} is done the way it was done.` : `${n.name} lives by what it sells.`}`,
+        description: `In ${cap.name} people have begun to say, first in the markets and then in writing, ${IDEA_SAYS[kind]}. They call it ${idea.own}, ${name}. ${kind === 'levelling' ? `A few houses in ${n.name} own most of it.` : kind === 'order' ? `${n.name} has not been steady for a generation.` : kind === 'reason' ? `${n.name} has learned more in a lifetime than in the thousand years before, and has not slept well.` : kind === 'custom' ? `Nothing in ${n.name} is done the way it was done.` : `${n.name} lives by what it sells.`}`,
         causes: [woe, n.trade && kind === 'commons' ? n.trade.eventId : -1, n.eventId].filter((x, i, a) => x >= 0 && ev[x] && a.indexOf(x) === i).slice(0, 2), importance: first ? 2 : 0, speciesIds: [n.species], data: { nation: n.id, idea: idea.id, kind },
       });
       idea.eventId = e.id;
@@ -3281,7 +3281,7 @@ export class Civilization {
       n.flag = (n.flag ?? 0) + 1;
       const e = sim.emit({
         type: 'revolution', year, cellId: cap.cell, title: first ? `The first revolution: ${n.name} comes ${governedAs(wants).replace(/^an? /, 'to be a ')}` : `Revolution in ${n.name}`,
-        description: `For ${Math.max(1, Math.round(year - n.idea.since))} years more and more of ${n.name} has held with ${idea.own}, ${idea.name}. This year the gates of ${cap.name} are opened from inside. ${n.name}, which was ${governedAs(was)}, is ${governedAs(wants)} from today: ${idea.kind === 'levelling' ? 'the great estates are divided' : idea.kind === 'order' ? 'the assemblies are sent home and one voice gives the orders' : idea.kind === 'reason' ? 'offices go to those who can pass the examinations' : idea.kind === 'custom' ? 'the new laws are burned and the old ones read out' : 'the tolls and the courts are in the hands of the guilds'}. A quarter of the town by the gates burns before it is over. The old flag is taken down and another is raised.`,
+        description: `For ${Math.max(1, Math.round(year - n.idea.since))} years more and more of ${n.name} has held with ${idea.own}, ${idea.name}. This year the gates of ${cap.name} are opened from inside. ${n.name}, which was ${governedAs(was)}, is ${governedAs(wants)} from today: ${idea.kind === 'levelling' ? 'the great estates are divided' : idea.kind === 'order' ? 'the assemblies are sent home and one voice gives the orders' : idea.kind === 'reason' ? 'offices go to those who can pass the examinations' : idea.kind === 'custom' ? 'the new laws are burned and the old ones read out' : 'the tolls and the courts are in the hands of the guilds'}. A quarter of the town by the gates burns before it is over. The old flag comes down, and is cut up for something useful.`,
         causes: [idea.eventId, woe, n.eventId].filter((x, i, a) => x >= 0 && ev[x] && a.indexOf(x) === i).slice(0, 3), importance: first ? 2 : this.notable(n) ? 1 : 0, speciesIds: [n.species], data: { nation: n.id, idea: idea.id, kind: idea.kind, from: was, to: wants, flag: n.flag },
       });
       if (first && e.id >= 0) h.firstRevolution = e.id;
@@ -3315,8 +3315,8 @@ export class Civilization {
     const cap = this.settlements[a.capital]!;
     const e = sim.emit({
       type: 'treaty', year, cellId: cap.cell, title: first ? `The first treaty: ${a.name} and ${b.name}` : kind === 'peace' ? `${a.name} and ${b.name} swear peace` : kind === 'trade' ? `A pact of trade between ${a.name} and ${b.name}` : `${a.name} and ${b.name} become allies`,
-      description: kind === 'peace' ? `${a.name} and ${b.name} swear that neither will take up arms against the other for ${years} years. It is written twice, and each keeps a copy.`
-        : kind === 'trade' ? `The merchants of ${a.name} have carried their goods to ${b.name} for a generation. The two countries now agree on the tolls, the weights and the safety of the road, for ${years} years.`
+      description: kind === 'peace' ? `${a.name} and ${b.name} swear that neither will take up arms against the other for ${years} years. It is written twice, and each keeps a copy, in case.`
+        : kind === 'trade' ? `The merchants of ${a.name} have carried their goods to ${b.name} for a generation. The two countries now agree on the tolls, the safety of the road and, after some weeks, how heavy a weight is. It holds for ${years} years.`
           : `${a.name} and ${b.name} have the same enemy. They agree that an attack on one will be answered by both, for ${years} years.`,
       causes: [cause, a.eventId].filter((x, i, arr) => x >= 0 && ev[x] && arr.indexOf(x) === i), importance: first ? 2 : 0, speciesIds: [a.species], data: { a: a.id, b: b.id, kind, years },
     });
@@ -3610,7 +3610,7 @@ export class Civilization {
           const first = m.firstPanic === undefined;
           const e = sim.emit({
             type: 'panic', year, cellId: cap.cell, title: first ? `The first panic: ${good} in ${cap.name}` : `Panic in ${cap.name}: the price of ${good} collapses`,
-            description: `For ${Math.round(year - b.since)} years everyone in ${cap.name} with money to spare has bought ${good} to sell it dearer, until it cost ${b.froth.toFixed(1)} times what it was worth. This year there are sellers and no buyers. The price falls by ${Math.round((1 - 0.7 / b.froth) * 100)} parts in a hundred in a week, the lenders call in what they are owed, and no one can pay. ${caught.length > 1 ? `It reaches ${caught.length - 1} other ${caught.length === 2 ? 'country' : 'countries'} through the ports.` : 'It stops at the border: no one else had bought.'}`,
+            description: `For ${Math.round(year - b.since)} years everyone in ${cap.name} with money to spare has bought ${good} to sell it dearer, until it cost ${b.froth.toFixed(1)} times what it was worth. This year there are sellers and no buyers. The price falls by ${Math.round((1 - 0.7 / b.froth) * 100)} parts in a hundred in a week, the lenders ask for their money, and it turns out there was only ever the one lot of money. ${caught.length > 1 ? `It reaches ${caught.length - 1} other ${caught.length === 2 ? 'country' : 'countries'} through the ports.` : 'It stops at the border: no one else had bought.'}`,
             causes: [b.eventId, centre.eventId].filter((x, i, a) => x >= 0 && ev[x] && a.indexOf(x) === i), importance: first ? 2 : 1, speciesIds: [centre.species],
             data: { nation: centre.id, good, froth: Math.round(b.froth * 100) / 100, before: Math.round(before * 1000) / 1000, after: 0, caught: caught.length },
           });
@@ -3634,7 +3634,7 @@ export class Civilization {
           const good = n.trade!.good, cap = this.settlements[n.capital]!;
           const e = sim.emit({
             type: 'bubble', year, cellId: cap.cell, title: `${capital(GOODS[good]!)} fever in ${cap.name}`,
-            description: `In ${cap.name} the price of ${GOODS[good]} has gone up every month for a year, and people who have never dealt in it are borrowing to buy it. Everyone agrees it cannot fall.`,
+            description: `In ${cap.name} the price of ${GOODS[good]} has gone up every month for a year, and people who could not tell good from bad are borrowing to buy it. Everyone agrees it cannot fall.`,
             causes: [n.trade!.eventId, n.eventId].filter((x, i, a) => x >= 0 && ev[x] && a.indexOf(x) === i), importance: 0, speciesIds: [n.species], data: { nation: n.id, good: GOODS[good]! },
           });
           m.bubble = { good, nation: n.id, since: year, froth: 1.1, until: year + 8 + (hash32(this.seedNum, Math.floor(year), 0xb0d) % 26), eventId: e.id };
@@ -3764,11 +3764,11 @@ export class Civilization {
     };
     const dayOf = (y: number): number => y - Math.floor(y);
     // (one new festival in a year at most, and each kind in its own time)
-    if (!list.some((f) => f.kind === 'founding') && real(n.eventId)) { keep('founding', n.eventId, 'the Day of the Founding', 'land', 'new', dayOf(n.founded), 1, 3, `${n.name} has counted its years long enough to know which day it began on.`); return; }
+    if (!list.some((f) => f.kind === 'founding') && real(n.eventId)) { keep('founding', n.eventId, 'the Day of the Founding', 'land', 'new', dayOf(n.founded), 1, 3, `${n.name} has counted its years long enough to know which day it began on, and to want the day off.`); return; }
     if (!list.some((f) => f.kind === 'harvest') && n.era >= 1 && real(n.eventId) && year - n.founded > 40) {
       // (the harvest falls late in the warm season: a different time of year either side of the equator)
       const north = sim.grid.lat[cap.cell]! >= 0;
-      keep('harvest', real(cap.eventId) ? cap.eventId : n.eventId, 'the Harvest Fires', 'fire', 'field', north ? 0.72 : 0.22, 1, 5, `When the last field round ${cap.name} is cut, the stubble is burned and no one works for five days.`);
+      keep('harvest', real(cap.eventId) ? cap.eventId : n.eventId, 'the Harvest Fires', 'fire', 'field', north ? 0.72 : 0.22, 1, 5, `When the last field round ${cap.name} is cut, the stubble is burned and nobody works for five days.`);
       return;
     }
     const woe = n.woes.length ? n.woes[n.woes.length - 1]! : undefined;
@@ -3816,7 +3816,7 @@ export class Civilization {
         const text = `It was not what the story says: it was an animal, ${trueAnimal(sp.ref)}. Nothing like it is alive${kin ? `; its nearest living kin, a long way off, is ${kin.name}` : ''}.`;
         const e = sim.emit({
           type: 'bones-named', year, cellId: this.settlements[n.capital]!.cell, title: first ? `The first old bones understood: ${L.own}` : `${n.name} says what ${L.own} were`,
-          description: `The anatomists of ${n.name} have laid the bones from ${town.name}, the ones called ${L.own}, out in order on a floor, every joint against its neighbour. ${text} What the story got right is that it lived here, long before anyone. It is given a place in their books beside the living animals; this record knows it as ${sp.name}.`,
+          description: `The anatomists of ${n.name} have laid the bones from ${town.name}, the ones called ${L.own}, out in order on a floor, every joint against its neighbour. ${text} What the story got right is that it lived here, long before anyone. It has a place in their books now, beside the living animals. This record knows it as ${sp.name}.`,
           causes: [L.eventId, n.eventId].filter((x, i, a) => x >= 0 && ev[x] && a.indexOf(x) === i), importance: first ? 2 : 0, speciesIds: [sp.id, n.species], data: { nation: n.id, legend: L.id, species: sp.id },
         });
         L.known = { year, nation: n.id, text, eventId: e.id };
@@ -3919,7 +3919,7 @@ export class Civilization {
         const e = sim.emit({
           type: 'art-movement', year, cellId: cap.cell, title: first ? `The first school of painters: ${plain}` : mine ? `${capital(plain)}: the painters of ${n.name} turn against ${mine.name}` : `${capital(plain)}: a school of painters in ${n.name}`,
           description: mine
-            ? `The young painters of ${cap.name} have had enough of ${mine.name}. Where it was ${mine.loud > 0.5 ? 'loud' : 'muted'} they are ${use.loud > 0.5 ? 'loud' : 'muted'}; where it leaned ${mine.turn > 0 ? 'warm' : 'cool'} they lean ${use.turn > 0 ? 'warm' : 'cool'}${mine.style < style ? `; and they paint ${ART_STYLES[style]}, which no one did before` : ''}. They call themselves ${m.own}, ${plain}.`
+            ? `The young painters of ${cap.name} have had enough of ${mine.name}. Where it was ${mine.loud > 0.5 ? 'loud' : 'muted'} they are ${use.loud > 0.5 ? 'loud' : 'muted'}; where it leaned ${mine.turn > 0 ? 'warm' : 'cool'} they lean ${use.turn > 0 ? 'warm' : 'cool'}${mine.style < style ? `; and they paint ${ART_STYLES[style]}, which no one did before` : ''}. They call themselves ${m.own}, ${plain}. Their parents do not see it.`
             : `In ${cap.name} those who paint have begun to agree on how it should be done: ${ART_STYLES[style]}, ${use.loud > 0.5 ? 'in strong colour' : 'in quiet colour'}. They call their way ${m.own}, ${plain}.`,
           causes: [mine ? mine.eventId : -1, n.eventId].filter((x, i, a) => x >= 0 && ev[x] && a.indexOf(x) === i), importance: first ? 2 : 0, speciesIds: [n.species], data: { nation: n.id, movement: m.id, against: m.against },
         });
@@ -4005,7 +4005,7 @@ export class Civilization {
       type: 'script', year, cellId: cap.cell, title: first ? `The first writing: the ${sc.name}` : from ? `${n.name} takes up writing` : `${n.name} begins to write`,
       description: from
         ? `${n.name} has taken the writing of ${teacher!.name} and bent it to its own tongue. The signs are those of the ${from.name}, ${sc.hand ? 'drawn now with a brush' : 'cut now with a blade'}; within a few lifetimes no one from ${teacher!.name} will read them easily.`
-        : `In ${n.name} the tallies kept at ${cap.name} have become pictures, and the pictures have begun to stand for words: three waves for water, a ring with rays for the sun, the outline of one of themselves for "people". ${sc.hand ? 'They are drawn with a brush.' : 'They are cut and pressed, in straight strokes.'} Anything that can be said can now be kept.`,
+        : `In ${n.name} the tallies kept at ${cap.name} have become pictures, and the pictures have begun to stand for words: three waves for water, a ring with rays for the sun, the outline of one of themselves for "people". ${sc.hand ? 'They are drawn with a brush.' : 'They are cut and pressed, in straight strokes.'} Anything that can be said can be kept now, including who owes what.`,
       causes: [from ? from.eventId : -1, n.eventId].filter((x, i, a) => x >= 0 && sim.events.events[x] && a.indexOf(x) === i), importance: first ? 2 : 0, speciesIds: [n.species],
       data: { nation: n.id, script: sc.id, parent: sc.parent },
     });
@@ -4081,7 +4081,7 @@ export class Civilization {
       const seen = rng.pick(watchers), cap = this.settlements[seen.capital]!;
       const ev = sim.emit({
         type: 'comet', year, cellId: cap.cell, title: 'The Visitor returns',
-        description: v.last < 0 ? `A small comet hangs in the dusk over ${cap.name}. Those who keep the count of days mark it, in case it comes again.` : `The small comet is back over ${cap.name}, ${v.period} years after it was last seen, as the count said it would be.`,
+        description: v.last < 0 ? `A small comet hangs in the dusk over ${cap.name}. Those who keep the count of days mark it, in case it comes again.` : `The small comet is back over ${cap.name}, ${v.period} years after it was last seen, as the count said. The people who keep the count are unbearable about it.`,
         causes: v.last >= 0 ? [v.last] : [], importance: 0, speciesIds: [seen.species], data: { nation: seen.id },
       });
       if (ev.id >= 0) { v.last = ev.id; h.sign = { eventId: ev.id, year, kind: 'comet' }; this.credit(sim, null, seen, ev.id, 'It was seen in the reign of {name}.'); }
@@ -4090,7 +4090,7 @@ export class Civilization {
       const seen = rng.pick(watchers), cap = this.settlements[seen.capital]!;
       const ev = sim.emit({
         type: 'eclipse', year, cellId: cap.cell, title: `Eclipse over ${cap.name}`,
-        description: `At noon the sun goes dark over ${cap.name}. For a few minutes the stars come out and no one in the streets speaks.`,
+        description: `At noon the sun goes dark over ${cap.name}. For a few minutes the stars are out, and no one in the streets speaks.`,
         causes: [], importance: 0, speciesIds: [seen.species], data: { nation: seen.id },
       });
       if (ev.id >= 0) { h.sign = { eventId: ev.id, year, kind: 'eclipse' }; this.credit(sim, null, seen, ev.id, 'It was the reign of {name}.'); }
@@ -4125,7 +4125,7 @@ export class Civilization {
     const cap = this.settlements[n.capital]!;
     const ev = sim.emit({
       type: 'marriage', year, cellId: cap.cell, title: `${n.name} and ${other.name} joined by marriage`,
-      description: `${ruler.name} of ${n.name} weds ${consort.name} of the ${theirs.name}, which rules ${other.name}. While the match is remembered the two countries will not fight, and a child of it may one day claim both.`,
+      description: `${ruler.name} of ${n.name} weds ${consort.name} of the ${theirs.name}, which rules ${other.name}. While the match is remembered the two countries will not fight. A child of it may one day claim both, which is how the next war will start.`,
       causes: [n.eventId, other.eventId].filter((x) => x >= 0), importance: n.towns >= 6 && other.towns >= 6 ? 1 : 0, speciesIds: [n.species], data: { nation: n.id, other: other.id, person: consort.id },
     });
     this.note(consort, ev.id); this.note(ruler, ev.id);
@@ -4344,7 +4344,7 @@ export class Civilization {
     const sp = sim.creatures.species[newcomer.species]!;
     const ev = sim.emit({
       type: 'peace-broken', year, cellId: newcomer.cell, title: 'The long peace ends',
-      description: `At ${newcomer.name} another people, ${sp.name}, has planted fields of its own. The old nations look up from their customs: there is someone new in the world, and things to decide again.`,
+      description: `At ${newcomer.name} another people, ${sp.name}, has planted fields of its own. The old nations look up from their customs. There is someone new in the world, and things to decide again.`,
       causes: [newcomer.eventId].filter((x) => x >= 0), importance: 3, speciesIds: [newcomer.species], data: {},
     });
     let lead: Nation | undefined;
@@ -4413,7 +4413,7 @@ export class Civilization {
     const ev = sim.emit({
       type: 'nation', year, cellId: st.cell, title: dawn ? 'The dawn of history' : `${n.name} is founded`,
       description: dawn
-        ? `At ${st.name} the people of ${sp.name} have planted fields and stayed to guard them. They call their country ${n.name} and follow ${first.name}. From here on their years are worth counting one by one.`
+        ? `At ${st.name} the people of ${sp.name} have planted fields, and stayed to guard them. They call their country ${n.name} and follow ${first.name}. From here on their years are worth counting one by one.`
         : from && why === 'colony'
           ? `The colony at ${st.name} has declared that it is no one's colony. Its people were born there, as their parents were. They follow ${first.name} and call their country ${n.name}.`
           : from && why === 'breakaway'
@@ -4467,7 +4467,7 @@ export class Civilization {
         const cap = this.settlements[big.capital];
         const ev = sim.emit({
           type: 'last-border', year, cellId: cap?.cell ?? -1, title: 'The last border',
-          description: `${upperFirst(listing(was))} sign one treaty at ${cap ? cap.name : 'the old capital'}, and are countries no longer. There is one government for all of them now, ${big.name}, with one voice for every town and no frontier anywhere: the maps show coasts and rivers and nothing else. The guard posts on the old borders are kept as museums.`,
+          description: `${upperFirst(listing(was))} sign one treaty at ${cap ? cap.name : 'the old capital'}, and are countries no longer. There is one government for all of them now, ${big.name}, with one voice for every town and no frontier anywhere. The maps show coasts and rivers. The guard posts on the old borders are kept as museums, and children ask what they were for.`,
           causes: [big.eventId, h.lastUnionEvent ?? -1].filter((x) => x >= 0), importance: 3, speciesIds: [sp], data: { nation: big.id, joined: mine.length },
         });
         for (const n of mine.slice(1)) this.federate(sim, n, big, year, ev.id);
@@ -4568,7 +4568,7 @@ export class Civilization {
       const name = sim.creatures.species[st.species]!.name;
       sim.emit({
         type: 'people-end', year, cellId: st.cell, title: `The last town of the ${name}`,
-        description: `${st.name} was the last place where the ${name} lived together. All ${theirs.length} of their towns are ruins now, and no light is left in any of them.`,
+        description: `${st.name} was the last place where the ${name} lived together. All ${theirs.length} of their towns are ruins now, and there is no light in any of them.`,
         causes: [st.scars?.at(-1)?.eventId ?? -1, st.eventId].filter((x) => x >= 0 && sim.events.events[x]), importance: 3, speciesIds: [st.species],
       });
     }
@@ -4595,7 +4595,7 @@ export class Civilization {
         const first = firsts.feral === undefined;
         const ev = sim.emit({
           type: 'feral', year, cellId: st.cell, title: first ? 'The herds run wild' : `Wild herds in ${st.name}`,
-          description: `No one drives the ${tame.name} of ${st.name} out to pasture any more. They graze the fields that fed their keepers and shelter in the empty houses, and each generation is a little warier than the last.`,
+          description: `No one drives the ${tame.name} of ${st.name} out to pasture any more. They graze the fields that fed their keepers, and shelter in the empty houses. Each generation is a little warier than the last.`,
           causes: [ruin].filter((x) => x >= 0), importance: first ? 2 : 0, speciesIds: [tame.id], data: { settlement: st.id, species: tame.id },
         });
         if (first && ev.id >= 0) firsts.feral = ev.id;
@@ -4619,7 +4619,7 @@ export class Civilization {
         const first = firsts.nesting === undefined;
         const ev = sim.emit({
           type: 'feral', year, cellId: st.cell, title: first ? 'Nests in the towers' : `${sp.name} nests in ${st.name}`,
-          description: `The towers of ${st.name} are cliffs now, as far as ${sp.name} is concerned: high ledges out of reach of anything that hunts on the ground. The window openings fill with nests.`,
+          description: `The towers of ${st.name} are cliffs now, as far as ${sp.name} is concerned: high ledges, and nothing that hunts can climb to them. There is a nest in every window.`,
           causes: [ruin].filter((x) => x >= 0), importance: first ? 2 : 0, speciesIds: [sp.id], data: { settlement: st.id, species: sp.id },
         });
         if (first && ev.id >= 0) firsts.nesting = ev.id;
@@ -4814,7 +4814,7 @@ export class Civilization {
     const [type, title, description] = kind === 'fire'
       ? ['city-fire', great ? `The great fire of ${st.name}` : `Fire in ${st.name}`, rng.pick([`A fire that began in one kitchen crosses ${st.name} on the wind. By morning ${part} of the town is ash.`, `In a dry season ${st.name} burns for three days. ${capital(part)} of it is gone when the wind drops.`, `Fire runs along the roofs of ${st.name} faster than anyone can pull them down. ${capital(part)} of the town is lost.`])]
       : kind === 'quake'
-        ? ['city-quake', `${st.name} is thrown down`, rng.pick([`The ground under ${st.name} moves for less than a minute. ${capital(part)} of the town is rubble at the end of it.`, `An earthquake brings down ${part} of ${st.name}. ${st.tech < 0.8 && st.tech > 0.45 ? 'The tallest buildings fall first.' : 'What was built light is still standing.'}`])]
+        ? ['city-quake', `${st.name} is thrown down`, rng.pick([`The ground under ${st.name} moves for less than a minute. ${capital(part)} of the town is rubble at the end of it.`, `An earthquake brings down ${part} of ${st.name}. ${st.tech < 0.8 && st.tech > 0.45 ? 'The tallest buildings fell first.' : 'What was built light is still standing. It bent.'}`])]
         : kind === 'flood'
           ? ['city-flood', `The flood at ${st.name}`, rng.pick([`The water rises through ${st.name} in a night and stays for a month. ${capital(part)} of the town stood on the low ground.`, `After weeks of rain the water comes into ${st.name}. ${capital(part)} of the town is under it.`])]
           : ['eruption', `${capital(peakName)} buries ${st.name}`, `${capital(peakName)} wakes. Ash falls on ${st.name} for days, and ${part} of the town, the side toward the mountain, lies under it.`];
@@ -4846,12 +4846,12 @@ export class Civilization {
       const firsts = (this.h.firstCodes ??= {});
       const first = firsts[which] === undefined;
       const text = kind === 'fire'
-        ? [`${n.name} forbids thatch and timber in its towns`, `After the fire at ${st.name}, ${n.name} rules that within a town nothing may be roofed in thatch or fronted in timber. What burned is to be built again in stone and tile, and the streets made wide enough to stop a fire.`]
+        ? [`${n.name} forbids thatch and timber in its towns`, `After the fire at ${st.name}, ${n.name} rules that within a town nothing may be roofed in thatch or fronted in timber. What burned is to be built again in stone and tile, with streets too wide for a fire to step across.`]
         : kind === 'quake'
-          ? [`${n.name} rules how its towns may be built`, `After the earthquake at ${st.name}, ${n.name} rules that nothing in its towns may stand taller than three floors, and that every wall be tied with timber so that it bends before it breaks.`]
+          ? [`${n.name} rules how its towns may be built`, `After the earthquake at ${st.name}, ${n.name} rules that nothing in its towns may stand taller than three floors, and that every wall be tied with timber, so that it bends before it breaks.`]
           : rebuilt === 'moved'
-            ? [`${n.name} gives up the low ground`, `After the flood at ${st.name}, ${n.name} rules that no one may build again below the mark the water reached. The low quarter of ${st.name} is left to the reeds.`]
-            : [`${n.name} raises its floors`, `After the flood at ${st.name}, ${n.name} rules that by the water every floor must stand on posts, a man's height above the mark the water reached.`];
+            ? [`${n.name} gives up the low ground`, `After the flood at ${st.name}, ${n.name} rules that no one may build again below the mark the water reached. The low quarter of ${st.name} is left to the reeds, which had it first.`]
+            : [`${n.name} raises its floors`, `After the flood at ${st.name}, ${n.name} rules that by the water every floor must stand on posts, well clear of the mark the water reached.`];
       const ev = sim.emit({
         type: 'building-law', year, cellId: st.cell, title: first ? `The first building law: ${text[0]!}` : text[0]!, description: text[1]!,
         causes: [eventId, n.eventId].filter((x, i, a) => x >= 0 && sim.events.events[x] && a.indexOf(x) === i), causeWeights: [1, 0.3],
@@ -5024,15 +5024,15 @@ export class Civilization {
 /** One line on what changes when an era begins. */
 function eraLine(era: number): string {
   return [
-    'They wander and make camp.',
-    'They plant, they wait, and they stay where the harvest is.',
+    "They wander, and make camp, and know every plant for a week's walk.",
+    'They plant, and wait, and stay where the harvest is.',
     'Clay goes into the fire and comes out as jars, bricks and tallies that outlast the hand that made them.',
     'Stone is piled on stone until a town can shut its gates.',
-    'Ships leave sight of land on purpose, and come back.',
-    'What one person writes can now be read by thousands who never met them.',
-    'Fire is put to work. It pulls, it pumps, and it never tires.',
+    'Ships leave sight of land on purpose, and some of them come back.',
+    'What one person writes can be read by thousands who never met them, and who write in to disagree.',
+    'Fire is put to work. It pulls and it pumps, and it never asks for a day off.',
     'Voices and pictures cross the world faster than any messenger.',
-    'They have put their own machines above the sky.',
+    'They have put machines of their own above the sky.',
     'They are doing things their grandparents had no words for.',
   ][era] ?? '';
 }

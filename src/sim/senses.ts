@@ -32,11 +32,11 @@ export function vision(g: ArrayLike<number>): Vision {
   // colour needs daylight eyes: night animals trade it for sensitivity; four or more eyes and sharp sight reach past violet
   const colour = eyes ? Math.max(0, Math.min(1, g[G.Sight]! * 0.9 - g[G.Nocturnal]! * 0.5 + (eyes >= 4 ? 0.25 : 0))) : 0;
   const field = eyes ? Math.min(1, 0.3 + eyes * 0.12 + (g[G.Diet]! < 0.35 ? 0.25 : 0)) : 0;
-  const text = mode === 'echo' ? 'It calls and listens. The world is the shape of the echoes: near things bright, far things faint, and nothing has a colour.'
-    : mode === 'electric' ? 'It feels the faint current every living body makes. Rock and water are dark to it; anything alive glows.'
-      : mode === 'heat' ? 'It sees warmth. A warm body stands out against cold ground like a lamp.'
-        : !eyes ? 'It has no eyes. It knows light from dark through its skin, and nothing more.'
-          : `${acuity > 0.7 ? 'Sharp sight' : acuity > 0.4 ? 'Fair sight' : 'Poor sight: shapes and movement'}, ${colour > 0.8 ? 'with more colours than we have names for, into the ultraviolet' : colour > 0.45 ? 'in colour' : colour > 0.15 ? 'in a few dull colours' : 'without colour'}${night > 0.6 ? ', and good eyes for the dark' : ''}${field > 0.75 ? ', seeing almost all the way round' : ''}.`;
+  const text = mode === 'echo' ? 'It calls out and listens. The world is made of echoes: near things bright, far things faint, and no such thing as colour.'
+    : mode === 'electric' ? 'It feels the faint current every living body makes. Rock and water are dark. Anything alive glows, whether it likes it or not.'
+      : mode === 'heat' ? 'It sees heat. A warm body on cold ground stands out like a lamp, and hiding behind a leaf is no help at all.'
+        : !eyes ? 'It has no eyes. Its skin knows light from dark, and that is as far as it goes.'
+          : `${acuity > 0.7 ? 'Sharp sight' : acuity > 0.4 ? 'Fair sight' : 'Poor sight: shapes and movement'}, ${colour > 0.8 ? 'with more colours than we have words for, and one end of them in the ultraviolet' : colour > 0.45 ? 'in colour' : colour > 0.15 ? 'in a few dull colours' : 'without colour'}${night > 0.6 ? ', and good eyes for the dark' : ''}${field > 0.75 ? ', seeing almost all the way round' : ''}.`;
   return { mode, acuity, colour, night, field, text };
 }
 

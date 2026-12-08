@@ -23,12 +23,12 @@ export type Origin = 'engineered' | 'revived' | 'uplifted' | 'arrived';
 export type Ending = '' | 'planet-city' | 'rewilded' | 'silver' | 'departure' | 'dark-age' | 'withdrawal';
 
 export const ENDING_TEXT: Record<Exclude<Ending, ''>, [string, string]> = {
-  'planet-city': ['A world of one city', 'There is no countryside left to speak of. From orbit the night side is one unbroken web of light, coast to coast, and the day side is roofs. They did not leave and they did not fall. They filled the world.'],
-  rewilded: ['The gardeners', 'There are fewer of them than there were, by choice, and they live lightly. Forest has come back over the old roads. The few towns that remain keep watch over a world they have decided to leave alone.'],
-  silver: ['The silver tide', 'Something made to build itself did not stop. It spreads across the land as a dull bright crust that leaves and soil alike turn into. It was meant to mend the world. Nothing on the continents will ever be green in the same way again.'],
-  departure: ['The long leaving', 'Ship after ship has gone, and each took more than the last. What is left at home is quiet: a few lit towns, the great works in orbit turning unattended, and a sky their grandchildren crossed.'],
-  'dark-age': ['The next dark age', 'What they knew took a thousand hands to keep, and the hands are gone. Towers stand empty. In their shadow people farm with tools they can still mend, and tell stories about the ones who could fly.'],
-  withdrawal: ['The lights go out', 'One by one the cities go dark, not in ruin but switched off. Whoever they became no longer needs streets or windows. The monuments are kept clean by machines, and nothing else on the planet shows they are still here.'],
+  'planet-city': ['A world of one city', 'There is no countryside left to speak of. From orbit the night side is one web of light, coast to coast, and the day side is roofs. They did not leave, and they did not fall. They filled it in.'],
+  rewilded: ['The gardeners', 'There are fewer of them than there were, by choice. Forest has come back over the old roads. The few towns that remain keep an eye on a world they have decided to leave alone, and the hedges are immaculate.'],
+  silver: ['The silver tide', 'Something made to build itself did not stop. It is spreading across the land as a dull bright crust, and leaf and soil turn into it alike. It was meant to mend the world. It is still trying.'],
+  departure: ['The long leaving', 'Ship after ship has gone, and each took more than the last. What is left at home is quiet: a few lit towns, great works turning in orbit with nobody in them, and a sky their grandchildren crossed.'],
+  'dark-age': ['The next dark age', 'What they knew took a thousand trades to keep, and the trades are gone. The towers stand empty. In their shadow people farm with tools they can still mend, and tell stories about the ones who could fly.'],
+  withdrawal: ['The lights go out', 'One by one the cities go dark. Nothing burned and nobody fled; they were switched off. Whoever they became has no more use for streets or windows. Machines still dust the monuments.'],
 };
 
 /** What the far ages have put in the sky. */
@@ -152,13 +152,13 @@ export class Future {
       const pos = sim.grid.pos;
       const base = towns.length ? towns.reduce((a, b) => (Math.abs(pos[b.cell * 3 + 1]!) < Math.abs(pos[a.cell * 3 + 1]!) ? b : a)) : undefined;
       this.ring = 1; this.ringCell = base ? base.cell : -1;
-      this.once('tether', () => sim.emit({ type: 'space-elevator', cellId: this.ringCell, title: base ? `A thread to the sky at ${base.name}` : 'A thread to the sky', description: 'A cable no thicker than a tree, and longer than the world is wide, hangs from a station in orbit to an anchor on the equator. Cars climb it for days. For the first time, leaving the ground does not take fire.', causes: [cause, base ? base.eventId : -1].filter((x) => x >= 0), importance: 3 }));
+      this.once('tether', () => sim.emit({ type: 'space-elevator', cellId: this.ringCell, title: base ? `A thread to the sky at ${base.name}` : 'A thread to the sky', description: 'A cable no thicker than a tree and longer than the world is wide hangs from a station in orbit, down to an anchor on the equator. The turning of the planet keeps it tight. Cars climb it for days. The view is said to make up for the music.', causes: [cause, base ? base.eventId : -1].filter((x) => x >= 0), importance: 3 }));
     }
     if (t >= this.at.ring! && this.ring < 2) {
       this.ring = 2;
       // a band of shadow follows it round the equator: thin, and cold enough to measure
       sim.climate.ringShadow = Math.max(sim.climate.ringShadow, 0.35);
-      this.once('ring', () => sim.emit({ type: 'orbital-ring', cellId: this.ringCell, title: 'The ring is closed', description: 'The stations along the equator have been joined, span by span, into one structure that circles the world. At noon its shadow crosses the ground as a line a few fields wide. At night it is a second horizon of lights.', causes: [this.noted['tether'] ?? cause], importance: 3 }));
+      this.once('ring', () => sim.emit({ type: 'orbital-ring', cellId: this.ringCell, title: 'The ring is closed', description: 'The stations along the equator have been joined, span by span, into one structure that goes round the world. At noon its shadow crosses the ground as a line a few fields wide. At night there is a second horizon.', causes: [this.noted['tether'] ?? cause], importance: 3 }));
     }
 
     if (this.ring >= 2) this.farther(sim, t, top());
@@ -170,7 +170,7 @@ export class Future {
         const st = top();
         const sea = hot > 3, ice = hot < -3;
         this.arcologies++;
-        sim.emit({ type: 'arcology', cellId: st.cell, title: sea ? `A city on the sea off ${st.name}` : ice ? `A city under the ice near ${st.name}` : `The great house of ${st.name}`, description: sea ? 'With the coasts going under, they stop retreating and build on the water itself: one floating structure the size of a town, its own fields and reservoirs inside it.' : ice ? 'With the cold closing in, they build downward: a single sealed city under the ice, lit and warmed from within.' : 'There is no more room to spread. A single building goes up that holds what a whole city held, with its farms on the upper floors and its streets indoors.', causes: [cause, st.eventId, sim.rootClimateCause()].filter((x) => x >= 0), importance: this.arcologies === 1 ? 2 : 0, data: { kind: sea ? 'sea' : ice ? 'ice' : 'land' } });
+        sim.emit({ type: 'arcology', cellId: st.cell, title: sea ? `A city on the sea off ${st.name}` : ice ? `A city under the ice near ${st.name}` : `The great house of ${st.name}`, description: sea ? 'The coasts are going under, so they have stopped retreating and built on the water: one floating structure the size of a town, with its own fields and reservoirs inside. If the sea wants it, the sea will have to lift.' : ice ? 'The cold is closing in, so they have built downward: one sealed city under the ice, lit and warmed from within.' : 'There is no more room to spread. One building goes up that holds what a whole city held, with farms on the upper floors and streets indoors. Children there have to be taken to see the weather.', causes: [cause, st.eventId, sim.rootClimateCause()].filter((x) => x >= 0), importance: this.arcologies === 1 ? 2 : 0, data: { kind: sea ? 'sea' : ice ? 'ice' : 'land' } });
       }
     }
 
@@ -186,7 +186,7 @@ export class Future {
         const made = sim.releaseSpecies(st.cell, genes, stock.id);
         if (made) {
           this.origins[made.id] = 'engineered';
-          const ev = sim.emit({ type: 'engineered', cellId: st.cell, title: `${made.name} is made`, description: `In the workshops of ${st.name} a new animal is written out gene by gene and grown: ${made.name}, built from ${stock.name} to be larger, calmer and quick to breed. It has parents only on paper.`, causes: [cause, stock.eventId, st.eventId].filter((x) => x >= 0), importance: 2, speciesIds: [made.id, stock.id] });
+          const ev = sim.emit({ type: 'engineered', cellId: st.cell, title: `${made.name} is made`, description: `In the workshops of ${st.name} a new animal is written out gene by gene and grown: ${made.name}, built from ${stock.name} to be larger, calmer and quick to breed. Its parents are a list.`, causes: [cause, stock.eventId, st.eventId].filter((x) => x >= 0), importance: 2, speciesIds: [made.id, stock.id] });
           made.eventId = ev.id; this.noted['engineer'] = ev.id;
         }
       }
@@ -203,7 +203,7 @@ export class Future {
         if (back) {
           this.origins[back.id] = 'revived';
           const ago = sim.simYear - dead.extinctYear;
-          const ev = sim.emit({ type: 'de-extinction', cellId: st.cell, title: `${dead.name} walks again`, description: `From bone and frozen tissue, ${dead.name} has been read, mended where the record was broken, and born to a mother of another kind. It has been gone ${ago > 2e6 ? `${(Math.round(ago / 1e5) / 10).toLocaleString('en-US')} million` : Math.round(ago).toLocaleString('en-US')} years. What walks out of the pens is called ${back.name}: nearly the animal that was lost, in a world that has moved on without it.`, causes: [cause, dead.eventId, st.eventId].filter((x) => x >= 0), importance: 2, speciesIds: [back.id, dead.id] });
+          const ev = sim.emit({ type: 'de-extinction', cellId: st.cell, title: `${dead.name} walks again`, description: `From bone and frozen tissue, ${dead.name} has been read, patched where the record was broken, and born to a mother of another kind. It had been gone ${ago > 2e6 ? `${(Math.round(ago / 1e5) / 10).toLocaleString('en-US')} million` : Math.round(ago).toLocaleString('en-US')} years. What walks out of the pens is called ${back.name}. It is very nearly the animal that was lost, and everything it knew how to eat is extinct.`, causes: [cause, dead.eventId, st.eventId].filter((x) => x >= 0), importance: 2, speciesIds: [back.id, dead.id] });
           back.eventId = ev.id; this.noted['revive'] = ev.id;
         }
       }
@@ -220,7 +220,7 @@ export class Future {
         for (let c = 0; c < cr.high; c++) if (cr.alive[c] && cr.sp[c] === kin.id) cr.genome[c * GENE_COUNT + G.Intelligence] = Math.max(cr.genome[c * GENE_COUNT + G.Intelligence]!, 0.85);
         this.origins[kin.id] = 'uplifted';
         civ.sapient.push(kin.id);
-        this.noted['uplift'] = sim.emit({ type: 'uplift', cellId: sim.regions.centre[kin.home]!, title: `${kin.name} is given a mind`, description: `The people of ${st.name} have long lived beside ${kin.name}, and thought it nearly understood them. Over a few generations of patient, deliberate change, it does. The young of ${kin.name} now learn names, keep fires, and ask questions back.`, causes: [cause, kin.eventId, st.eventId].filter((x) => x >= 0), importance: 3, speciesIds: [kin.id, st.species] }).id;
+        this.noted['uplift'] = sim.emit({ type: 'uplift', cellId: sim.regions.centre[kin.home]!, title: `${kin.name} is given a mind`, description: `The people of ${st.name} have long lived beside ${kin.name}, and thought it nearly understood them. After a few generations of patient, deliberate change, it does. The young of ${kin.name} learn names now, and keep fires, and ask questions nobody had prepared for.`, causes: [cause, kin.eventId, st.eventId].filter((x) => x >= 0), importance: 3, speciesIds: [kin.id, st.species] }).id;
       }
     }
     if (this.did('uplift') && !this.upliftedSettled) {
@@ -228,7 +228,7 @@ export class Future {
       const town = civ.settlements.find((st) => st.species === id && st.ruined < 0);
       if (town) {
         this.upliftedSettled = true;
-        sim.emit({ type: 'uplift-settles', cellId: town.cell, title: `${town.name}: a town of the raised`, description: `${sim.creatures.species[id]!.name}, which was an animal within living memory of its makers, has built a place of its own and named it ${town.name}. Its makers were not asked.`, causes: [this.noted['uplift']!, town.eventId].filter((x) => x >= 0), importance: 2, speciesIds: [id] });
+        sim.emit({ type: 'uplift-settles', cellId: town.cell, title: `${town.name}: a town of the raised`, description: `${sim.creatures.species[id]!.name}, which its makers remember as an animal, has built a place of its own and named it ${town.name}. Its makers were not asked.`, causes: [this.noted['uplift']!, town.eventId].filter((x) => x >= 0), importance: 2, speciesIds: [id] });
       }
     }
 
@@ -236,21 +236,21 @@ export class Future {
     if (this.will.machines && t >= this.at.machines! && !this.machines && civ.maxTech >= 1.1) {
       this.machines = true;
       const st = top();
-      this.once('machines', () => sim.emit({ type: 'machine-minds', cellId: st.cell, title: 'Something that was built begins to think', description: `In halls of machines outside ${st.name}, kept cold and fed more power than the city uses, something answers that was not taught the answer. It is not alive in any way the tree of life has room for. It is, all the same, a new kind of thing that wants, and it starts keeping its own records from this year.`, causes: [cause, st.eventId].filter((x) => x >= 0), importance: 3 }));
+      this.once('machines', () => sim.emit({ type: 'machine-minds', cellId: st.cell, title: 'Something that was built begins to think', description: `In halls of machines outside ${st.name}, kept cold and fed more power than the city, something has given an answer it was not taught. The tree of life has nowhere to put it. It wants things. From this year it keeps its own records.`, causes: [cause, st.eventId].filter((x) => x >= 0), importance: 3 }));
     }
     if (this.machines && !this.did('machine-cities') && t >= this.at.machines! + 400) {
-      this.once('machine-cities', () => sim.emit({ type: 'machine-cities', title: 'The machines build for themselves', description: 'Where nothing grows and no one lives, in deserts and on the ice, the built minds raise places of their own: low, windowless, without streets, ringed with collectors. Their lights are not laid out for eyes.', causes: [this.noted['machines']!], importance: 2 }));
+      this.once('machine-cities', () => sim.emit({ type: 'machine-cities', title: 'The machines build for themselves', description: 'Where nothing grows and no one lives, in deserts and on the ice, the built minds are putting up places of their own: low, windowless, without streets, ringed with collectors. There are lights. They are not for seeing by.', causes: [this.noted['machines']!], importance: 2 }));
     }
 
     // ---- E77 upload: the quiet planet
     if (this.will.upload && t >= this.at.upload! && civ.maxTech >= 1.12) {
-      const start = this.once('upload', () => sim.emit({ type: 'upload', title: 'The first to go inside', description: 'A person lies down, and what they were goes on thinking somewhere else: in the machine halls, at many times the speed, without hunger. They say it is better. More follow every year.', causes: [cause, this.noted['machines'] ?? -1].filter((x) => x >= 0), importance: 3 }));
+      const start = this.once('upload', () => sim.emit({ type: 'upload', title: 'The first to go inside', description: 'A person lies down, and what they were goes on thinking somewhere else: in the machine halls, at many times the speed, and never hungry. They send word that it is better. More follow every year.', causes: [cause, this.noted['machines'] ?? -1].filter((x) => x >= 0), importance: 3 }));
       if (this.uploaded < 0.9) {
         // over a few centuries the towns empty: not dead, moved
         const go = Math.min(0.9 - this.uploaded, dt / 350);
         this.uploaded += go;
         for (const st of civ.settlements) if (st.ruined < 0) st.pop *= 1 - Math.min(0.6, go * 0.95);
-        if (this.uploaded >= 0.9) this.once('quiet', () => sim.emit({ type: 'quiet-planet', title: 'The quiet planet', description: 'The streets are swept by wind. Grass is up through the squares, and animals walk the avenues. Almost everyone who was ever going to live here lives in the machine halls now, which hum, and draw more power than the cities ever did.', causes: [start], importance: 3 }));
+        if (this.uploaded >= 0.9) this.once('quiet', () => sim.emit({ type: 'quiet-planet', title: 'The quiet planet', description: 'Wind sweeps the streets. Grass is up through the squares, and animals walk down the avenues and look in at the doors. Almost everyone who was ever going to live here is in the machine halls now, which hum.', causes: [start], importance: 3 }));
       }
     }
 
@@ -262,10 +262,10 @@ export class Future {
 
     // ---- E80 a swarm round the star
     if (this.will.swarm && t >= this.at.swarm! && civ.maxTech >= 1.12) {
-      const first = this.once('star-swarm', () => sim.emit({ type: 'star-swarm', title: 'The first mirrors round the star', description: 'They have begun to catch the star\'s light before it is wasted on empty space: collectors by the million, each a speck, in orbits closer to the star than any world. From the ground they show as glittering arcs beside the sun at dusk.', causes: [cause, this.noted['ring'] ?? -1].filter((x) => x >= 0), importance: 3 }));
+      const first = this.once('star-swarm', () => sim.emit({ type: 'star-swarm', title: 'The first mirrors round the star', description: "They have begun to catch the star's light before it goes to waste on empty space: collectors by the million, each a speck, closer in than any world. From the ground they are glittering arcs beside the sun at dusk.", causes: [cause, this.noted['ring'] ?? -1].filter((x) => x >= 0), importance: 3 }));
       if (this.shade < 0.04) {
         this.shade = Math.min(0.04, this.shade + dt / 20000);
-        if (this.shade >= 0.04) this.once('star-dim', () => sim.emit({ type: 'star-dim', title: 'The days are dimmer', description: 'So much of the star\'s light is now caught on its way that noon is not what it was. The oldest records put the sun brighter, and they are right. The world is a few degrees cooler for it, and the builders say that is intended.', causes: [first], importance: 2 }));
+        if (this.shade >= 0.04) this.once('star-dim', () => sim.emit({ type: 'star-dim', title: 'The days are dimmer', description: "So much of the star's light is caught on its way that noon is not what it was. The oldest records say the sun used to be brighter, and the old records are right. It is a few degrees cooler. The builders say that is on purpose.", causes: [first], importance: 2 }));
       }
     }
 
@@ -293,13 +293,13 @@ export class Future {
     if (age >= 1) {
       far.moons = Math.max(far.moons, Math.min(3, 0.4 + since(1) / 110));
       const said = ['A moon is built', 'A second made moon', 'A third made moon'];
-      const how = [`It began as a yard for ships. Now it is round, and has its own tides, its own weather indoors, and a name: the people of ${st.name} can see the streets on it at night.`, 'It hangs lower than the first and turns faster. There are children on it who have never stood on the world below, and do not care to.', 'It was built hollow, with its farms on the inside. From the ground it shines a little, like a lamp behind paper.'];
+      const how = [`It began as a yard for ships. Now it is round, and has tides, and weather indoors, and a name. On clear nights the people of ${st.name} can see the streets on it.`, 'It hangs lower than the first and turns faster. There are children on it who have never stood on the world below, and think it sounds draughty.', 'It was built hollow, with the farms on the inside, so its people look up and see fields. From the ground it shines a little, like a lamp behind paper.'];
       for (let i = 0; i < Math.floor(far.moons); i++) tell(`made-moon-${i}`, said[i]!, how[i]!, i ? 2 : 3, i ? `made-moon-${i - 1}` : 'ring');
     }
     // ---- fleets, and what fleets are for
     if (age >= 2) {
       far.fleets = true;
-      tell('star-fleet', 'The fleets go up', `Hulls longer than ${st.name} is wide are drawn out of the yards one after another and hang in rows above the world. They are said to be for carrying things.`, 3, 'made-moon-0');
+      tell('star-fleet', 'The fleets go up', `Hulls longer than ${st.name} is wide come out of the yards one after another, and hang in rows above the world. They are said to be for carrying things.`, 3, 'made-moon-0');
       if (this.nextBattle < 0 || this.nextBattle > t + 400) this.nextBattle = t + 50;
       if (t >= this.nextBattle) {
         const n = this.battles++, won = this.fate(`battle${n}`) < 0.65, foe = this.elsewhere(2);
@@ -312,23 +312,23 @@ export class Future {
     // ---- a weapon the size of a moon, what it does, and what becomes of it
     if (age >= 3) {
       const s = since(3), doomed = sim.cosmos.bodies[2];
-      tell('war-moon', 'Something is being built behind the moons', 'It is round, and it is in slices, like a fruit held apart by its stone. No one has said what it is for. No one who works on it has come home to be asked.', 3, 'star-fleet');
+      tell('war-moon', 'Something is being built behind the moons', 'It is round, and it is in slices, like a fruit held apart round its stone. Nobody has said what it is for. Nobody who works on it has come home to be asked.', 3, 'star-fleet');
       if (!far.warMoon) far.warMoon = 'building';
-      if (s >= 60 && far.warMoon === 'building') { far.warMoon = 'armed'; tell('war-moon-lit', 'The war moon is lit', 'The light between its slices comes on, and does not go off. Every country in the world, and several that are not in this world, send someone to ask what is wanted of them.', 2, 'war-moon'); }
+      if (s >= 60 && far.warMoon === 'building') { far.warMoon = 'armed'; tell('war-moon-lit', 'The war moon is lit', 'The light between its slices comes on, and stays on. Every country in the world, and several that are not in this world, send someone to ask what is wanted of them.', 2, 'war-moon'); }
       if (s >= 100 && far.warMoon === 'armed' && doomed && !doomed.broken) {
         doomed.broken = true; doomed.life = 0; doomed.lifeStage = 0;
         this.regard = Math.max(-1, this.regard - 0.5);
-        tell('world-broken', `${doomed.name} is gone`, `It took less time than it takes to say it. A line of light went out from the war moon, and where ${doomed.name} had been since before there was anyone to name it there is a cloud, spreading. It was done to show that it could be.`, 3, 'war-moon');
+        tell('world-broken', `${doomed.name} is gone`, `It took less time than it takes to say. A line of light went out from the war moon. Where ${doomed.name} had been, since before there was anyone to name it, there is a cloud, spreading. It was done to show that it could be.`, 3, 'war-moon');
       }
       if (s >= 170 && far.warMoon === 'armed' && this.fate('fall') < 0.7) {
         far.warMoon = 'fallen';
-        tell('war-moon-falls', 'The war moon is put out', 'A few small ships went in between the slices, where nothing large could follow. The light came on, as it did before, and this time it stayed inside. The slices are still up there, drifting a little further apart each year.', 3, 'world-broken');
+        tell('war-moon-falls', 'The war moon is put out', 'A few small ships went in between the slices, where nothing large could follow. The light came on, as it had before. This time it stayed inside.', 3, 'world-broken');
       }
     }
     // ---- worlds that come here, and bring what lives on them
     if (age >= 4) {
       far.gate = true;
-      tell('star-gate', 'A door is opened', 'Between the made moons they have hung a ring that is wider than a sea, with nothing in it. On the first day the nothing ripples, and a ship comes out that no one here sent.', 3, 'star-fleet');
+      tell('star-gate', 'A door is opened', 'Between the made moons they have hung a ring wider than a sea, with nothing in it. On the first day the nothing ripples, and out comes a ship that nobody here sent.', 3, 'star-fleet');
       for (let i = 0; i < 4; i++) if (since(4) >= 30 + i * 110 && !this.did(`world-arrives-${i}`)) this.newWorld(sim, i, st, tell);
     }
   }
@@ -358,7 +358,7 @@ export class Future {
       g[G.Glow] = r.range(0.4, 1); g[G.LimbPairs] = Math.max(0.3, g[G.LimbPairs]!);
       animal = sim.releaseSpecies(st.cell, g);
     }
-    const ev = tell(`world-arrives-${i}`, `${world.name} comes to stay`, `${['Its own star was dying, so it was moved.', 'It had been adrift for longer than there has been life here, and was caught.', 'Its people steered it here, and asked first.', 'No one steered it. It simply comes in from the dark one year, slows, and stops.'][i]} ${world.name} now circles this star, near enough to see its seas. Within a year its seed is found growing outside ${st.name}${animal ? `, and something is eating it: ${animal.name}` : ''}.`, 3, 'star-gate', { hue: world.hue }, animal ? [animal.id] : []);
+    const ev = tell(`world-arrives-${i}`, `${world.name} comes to stay`, `${['Its own star was dying, so it was moved.', 'It had been adrift for longer than there has been life here, and was caught.', 'Its people steered it here, and asked first.', 'Nobody steered it. It comes in from the dark one year, slows down, and stops.'][i]} ${world.name} now circles this star, near enough to see its seas. Within a year its seed is found growing outside ${st.name}${animal ? `, and something is eating it: ${animal.name}` : ''}.`, 3, 'star-gate', { hue: world.hue }, animal ? [animal.id] : []);
     if (animal) animal.eventId = ev;
   }
 
@@ -388,26 +388,26 @@ export class Future {
       if (people) {
         this.origins[people.id] = 'arrived'; civ.sapient.push(people.id); made = [people.id];
         title = `The ${this.elsewhere(3)} ask to stay`;
-        description = `Nine ships come down outside ${st.name}, old and patched, and do not ask for anything but ground. Their star has gone out. They are called ${this.elsewhere(3)}, and here they are written down as ${people.name}. They will build as they always built.`;
+        description = `Nine ships come down outside ${st.name}, old and patched, and ask for nothing but ground. Their star has gone out. They are called ${this.elsewhere(3)}, and here they are written down as ${people.name}. They will build the way they always built, because it is what they have left.`;
       } else kind = 'watchers';
     }
     if (kind === 'watchers') {
       title = this.visits === 0 ? `Something is over ${st.name}` : `The ${this.elsewhere(0)} are back`;
       description = this.visits === 0
-        ? `It comes down at dusk and stops above the roofs of ${st.name}: a thing the size of a district, making no sound. No one aboard answers any signal. People stand in the streets and look up. Then one morning it is gone, and no one in the world can go back to believing they are alone.`
-        : `The same silent ship, over ${st.name} this time, for no longer than it takes to count what has changed. They have never said a word. Some think that is the message.`;
+        ? `It comes down at dusk and stops above the roofs of ${st.name}: a thing the size of a district, making no sound at all. It answers no signal. People stand in the streets and look up. One morning it is gone, and everyone has to go back to work, knowing.`
+        : `The same silent ship, over ${st.name} this time, for about as long as it takes to count what has changed. They have never said a word. Some think that is the word.`;
     } else if (kind === 'traders') {
       // what they trade is knowledge: every town that can use it gets a little ahead
       for (const town of civ.settlements) if (town.ruined < 0 && town.tech >= 0.7) town.tech = Math.min(1.25, town.tech + 0.03);
       title = `The ${this.elsewhere(1)} open their holds`;
-      description = `A hull like a lantern settles over ${st.name}, and its people come down to trade. They want songs, seeds and the names of animals. They pay in ways of doing things that no one here had thought of, and within a generation every great town is using them.`;
+      description = `A hull like a lantern settles over ${st.name}, and its people come down to trade. They want songs, seeds and the names of animals. They pay in ways of doing things that no one here had thought of. Within a generation nobody can remember doing them any other way.`;
     } else if (kind === 'raiders') {
       const held = civ.maxTech >= 1.12 && this.dice(3) < 0.5;
       if (!held) st.pop *= 0.7;
       title = held ? `The ${this.elsewhere(2)} are driven off` : `The ${this.elsewhere(2)} burn ${st.name}`;
       description = held
-        ? `They came for ${st.name} with fire, as they have come to other worlds. But the stations in orbit were awake, and what was built to turn aside falling rocks turns aside ships as well. The wreck of one still lies in the hills.`
-        : `They give no warning and make no demand. For one night the red ship hangs over ${st.name} and the city burns under it, and three in ten are dead or gone by morning. Why they came, and why they stopped, is argued about for ever after.`;
+        ? `They came for ${st.name} with fire, as they have come to other worlds. But the stations in orbit were awake, and a machine that can push a mountain aside can push a ship. One of them is still lying in the hills.`
+        : `They give no warning and make no demand. For one night the red ship hangs over ${st.name} and the city burns under it. By morning three in ten are dead or taken. Nobody has ever found out why they came, or why they stopped.`;
     }
     const ev = sim.emit({ type: 'visitors', cellId: st.cell, title, description, causes: [this.visits === 0 ? cause : this.lastVisit].filter((x) => x >= 0), importance: 3, speciesIds: made, data: { kind } });
     if (made.length) sim.creatures.species[made[0]!]!.eventId = ev.id;
@@ -426,11 +426,11 @@ export class Future {
     const learn = (by: number): void => { for (const t of sim.civ.settlements) if (t.ruined < 0 && t.tech >= 0.7) t.tech = Math.min(1.25, t.tech + by); };
     const strong = sim.civ.maxTech >= 1.08 || this.dice(5) < 0.4;
     const out: Record<string, [title: string, text: string, regard: number, act?: () => void]> = {
-      'watchers welcome': ['It answers', `Every lamp in ${st.name} is lit at once, and after an hour the ship dims its own, in the same order. Then it draws something on the night in light: a map of stars, with one marked. No one has slept.`, 0.3, () => learn(0.02)],
-      'watchers trade': ['They want nothing', `Gifts are sent up to the ship from ${st.name}: seed, song, worked metal. They come down again unopened, and quite undamaged. One has been turned the other way up.`, 0.05],
-      'watchers fight': ['It does not fire back', `Everything ${st.name} has is thrown at the ship. Nothing reaches it. It waits until they stop, and leaves, and the silence afterwards is worse.`, -0.45],
-      'traders welcome': [`The ${who} stay for a season`, `There is a fair under the ship for three months. People come to ${st.name} from every country to see it, and many never go home.`, 0.2, () => { st.pop *= 1.15; }],
-      'traders trade': ['The great exchange', `${st.name} gives the ${who} its whole library. The ${who} give back one of their own, and it will take centuries to read.`, 0.25, () => learn(0.04)],
+      'watchers welcome': ['It answers', `Every lamp in ${st.name} is lit at once. After an hour the ship dims its own, in the same order. Then it draws something on the night in light: a map of stars, with one marked. No one has slept.`, 0.3, () => learn(0.02)],
+      'watchers trade': ['They want nothing', `Gifts go up to the ship from ${st.name}: seed, song, worked metal. They come down again unopened, and quite undamaged. One has been turned the other way up, and there is a department working on it.`, 0.05],
+      'watchers fight': ['It does not fire back', `Everything ${st.name} has is thrown at the ship. Nothing reaches it. It waits until they have finished, and leaves.`, -0.45],
+      'traders welcome': [`The ${who} stay for a season`, `There is a fair under the ship for three months. People come to ${st.name} from every country to see it, and a good many never go home.`, 0.2, () => { st.pop *= 1.15; }],
+      'traders trade': ['The great exchange', `${st.name} gives the ${who} its whole library. The ${who} give back one of their own. It will take centuries to read, and the first page is an index.`, 0.25, () => learn(0.04)],
       'traders fight': [`The ${who} ship is taken`, `It was not built to fight. ${st.name} is rich on what was in the wreck, and knows things its neighbours do not. Word of it travels, and not only on this world.`, -0.6, () => { st.tech = Math.min(1.25, st.tech + 0.06); }],
       'raiders welcome': ['It is taken for surrender', `The lamps of ${st.name} are lit in greeting. They make the city easier to see.`, -0.05, () => { st.pop *= 0.85; }],
       'raiders trade': ['A price is agreed', `No one will say what was paid. The fires stop, and by morning those who had been taken are walking home along the shore.`, 0.1, () => { st.pop *= 1.2; }],
@@ -454,10 +454,10 @@ export class Future {
       if (this.origins[id] !== 'engineered') continue;
       const s = sim.creatures.species[id];
       if (!s || s.extinctYear >= 0) continue;
-      if (s.regions >= 4 && !this.did(`feral-${id}`)) this.once(`feral-${id}`, () => sim.emit({ type: 'feral', cellId: sim.regions.centre[s.home]!, title: `${s.name} goes wild`, description: `${s.name} was made to live in pens. It is breeding in the hills now, a long way from any fence, and nothing about it answers to its makers any more.`, causes: [s.eventId], importance: 1, speciesIds: [id] }));
+      if (s.regions >= 4 && !this.did(`feral-${id}`)) this.once(`feral-${id}`, () => sim.emit({ type: 'feral', cellId: sim.regions.centre[s.home]!, title: `${s.name} goes wild`, description: `${s.name} was made to live in pens. It is breeding in the hills now, a long way from any fence, and has stopped coming when it is called.`, causes: [s.eventId], importance: 1, speciesIds: [id] }));
       if (s.children > 0 && !this.did(`evolved-${id}`)) {
         const child = sim.creatures.species.find((x) => x.parent === id);
-        this.once(`evolved-${id}`, () => sim.emit({ type: 'engineered-evolves', cellId: sim.regions.centre[s.home]!, title: `${s.name} has descendants no one designed`, description: `The made animal has done what animals do. ${child ? `${child.name} is` : 'A new kind is'} descended from it, shaped by weather and hunger, not by any plan.`, causes: [s.eventId, child ? child.eventId : -1].filter((x) => x >= 0), importance: 2, speciesIds: child ? [id, child.id] : [id] }));
+        this.once(`evolved-${id}`, () => sim.emit({ type: 'engineered-evolves', cellId: sim.regions.centre[s.home]!, title: `${s.name} has descendants no one designed`, description: `The made animal has done what animals do. ${child ? `${child.name} is` : 'A new kind is'} descended from it, shaped by weather and hunger. Nobody signed it off.`, causes: [s.eventId, child ? child.eventId : -1].filter((x) => x >= 0), importance: 2, speciesIds: child ? [id, child.id] : [id] }));
       }
     }
   }
@@ -469,13 +469,13 @@ export class Future {
     const hot = off > 0;
     const what = hot ? this.rng.pick(['a veil of bright dust in the high air', 'mirrors between the world and its star', 'iron fed to the sea to draw down the air']) : this.rng.pick(['dark dust spread on the ice', 'gases made to hold the heat', 'mirrors to gather more light']);
     this.projects++;
-    const ev = sim.emit({ type: 'geoengineering', title: hot ? 'They try to cool the world' : 'They try to warm the world', description: `The climate has gone ${Math.abs(off).toFixed(1)} degrees ${hot ? 'hotter' : 'colder'} than the world they built their towns for, and they have decided not to wait. The means: ${what}.`, causes: [this.spaceEvent, sim.rootClimateCause()].filter((x) => x >= 0), importance: 2, data: { degrees: off } });
+    const ev = sim.emit({ type: 'geoengineering', title: hot ? 'They try to cool the world' : 'They try to warm the world', description: `The climate has gone ${Math.abs(off).toFixed(1)} degrees ${hot ? 'hotter' : 'colder'} than the world they built their towns for, and they have decided not to wait. They will use ${what}. It worked very well in the model.`, causes: [this.spaceEvent, sim.rootClimateCause()].filter((x) => x >= 0), importance: 2, data: { degrees: off } });
     // it takes most of the error away...
     c.forced -= off * 0.8;
     if (backfire) {
       // ...or far more than that
       c.forced -= off * 1.1;
-      sim.emit({ type: 'geoengineering-backfire', title: hot ? 'The cooling does not stop' : 'The warming does not stop', description: hot ? 'The veil worked, and then went on working. Summers fail. Ice comes down valleys that were farmed a generation ago, and there is no quick way to take out of the sky what was put into it.' : 'The warming worked, and then went on. The ice they meant to push back is gone altogether, and the seas are still rising.', causes: [ev.id], importance: 3 });
+      sim.emit({ type: 'geoengineering-backfire', title: hot ? 'The cooling does not stop' : 'The warming does not stop', description: hot ? 'The veil worked, and then it went on working. Summers fail. Ice comes down valleys that were farmed a generation ago, and nobody has a quick way to take out of the sky what was put into it.' : 'The warming worked, and then it went on working. The ice they meant to push back has gone altogether, and the sea is still coming up.', causes: [ev.id], importance: 3 });
     }
     return ev;
   }

@@ -174,8 +174,8 @@ export class Forecasts {
         type: kept ? 'forecast-kept' : 'forecast-failed', cellId: st?.cell ?? -1,
         title: kept ? `The forecast of ${f.by} is borne out` : `The forecast of ${f.by} comes to nothing`,
         description: kept
-          ? `${Math.round(year - f.year)} years ago ${f.by} said: "${f.text}" It has happened. ${f.basis === 'reckoned' ? `It was reckoned from what could be counted, and in ${n?.name ?? where} the counting of things is taken more seriously now.` : `Nothing was behind it but the saying, and it came true all the same. In ${n?.name ?? where} few will ask how often such sayings fail.`}`
-          : `${Math.round(year - f.year)} years ago ${f.by} said: "${f.text}" The time is up and it has not happened. ${f.basis === 'reckoned' ? 'The reckoning was sound as far as it went; the world did not hold to its pattern.' : 'It was a guess, and guesses mostly go this way.'}`,
+          ? `${Math.round(year - f.year)} years ago ${f.by} said: "${f.text}" It has happened. ${f.basis === 'reckoned' ? `It was worked out from things anyone could count, and in ${n?.name ?? where} they have started counting more of them.` : `There was nothing behind it but the saying, and it came true. In ${n?.name ?? where} nobody is keeping a list of the ones that did not.`}`
+          : `${Math.round(year - f.year)} years ago ${f.by} said: "${f.text}" The time is up and it has not happened. ${f.basis === 'reckoned' ? 'The reckoning was sound. The world did something else.' : 'It was a guess, and this is what mostly happens to guesses.'}`,
         causes: [f.eventId, proof].filter((x) => x >= 0), importance: kept ? 1 : 0, speciesIds: n ? [n.species] : [], data: { nation: f.nation, forecast: f.id },
       });
       f.outcomeEvent = e.id;

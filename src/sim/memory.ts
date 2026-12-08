@@ -534,7 +534,7 @@ export function ancestry(sim: Simulation, settlement: number, index: number): { 
   const life = sim.milestones.get('first-life');
   const first = life !== undefined ? ev[life] : undefined;
   const root = sim.creatures.species[line[line.length - 1] ?? -1];
-  steps.push({ year: first ? first.simYear : Math.min(0, root?.bornYear ?? 0), kind: 'life', title: first?.title ?? 'The first life', text: first?.description ?? 'Before any animal, something in the sea began to copy itself. Everything above is descended from it.', eventId: first?.id });
+  steps.push({ year: first ? first.simYear : Math.min(0, root?.bornYear ?? 0), kind: 'life', title: first?.title ?? 'Before any animal, something in the sea began to copy itself. Everyone above is its descendant. So is their lunch.', text: first?.description ?? 'Before any animal, something in the sea began to copy itself. Everything above is descended from it.', eventId: first?.id });
   steps.sort((a, b) => b.year - a.year);
   // the first life is the end of the line, whatever the dates say
   const end = steps.findIndex((s) => s.kind === 'life');

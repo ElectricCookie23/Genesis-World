@@ -12,7 +12,7 @@ import css from './ui.module.css';
 import { years } from './words';
 
 const KIND = { rock: 'a bare rocky world', giant: 'a gas giant', ice: 'an ice world' } as const;
-const STAGES: Record<string, string> = { barren: 'still lifeless', microbes: 'microbes in its seas', algae: 'green seas, nothing that moves', animals: 'animals' };
+const STAGES: Record<string, string> = { barren: 'still nobody home', microbes: 'microbes in its seas', algae: 'green seas, and nothing that moves', animals: 'animals' };
 const MAP_COLOURS = ['#1c3f63', '#8a7a55', '#e9eef2', '#5f5446'];
 
 /**
@@ -62,7 +62,7 @@ export function SkyMessage() {
   });
   if (!m) return null;
   return (
-    <div ref={ref} style={{ position: 'absolute', left: 0, top: 0, opacity: 0, pointerEvents: 'auto', cursor: 'pointer', textAlign: 'center', maxWidth: '300px' }} onClick={() => update({ panel: 'system', skyMessage: null })} title="A message sent to the stars. Click to read it.">
+    <div ref={ref} style={{ position: 'absolute', left: 0, top: 0, opacity: 0, pointerEvents: 'auto', cursor: 'pointer', textAlign: 'center', maxWidth: '300px' }} onClick={() => update({ panel: 'system', skyMessage: null })} title="Someone here has sent a message to the stars. Click to read it.">
       <div style={{ display: 'inline-block' }}><Glyphs signs={m.glyphs} size={13} perRow={8} /></div>
       <div class={css.sub} style={{ marginTop: '3px' }}>{m.town} is sending this to the stars</div>
     </div>
@@ -172,9 +172,9 @@ export function System() {
       <div class={css.head}><h2>{c.starName} and its worlds</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         <Orrery c={c} />
-        {twin && <p class={css.sub} style={{ marginTop: '2px' }}>The star is taken from a real one: that of <b>{twin.name}</b>, {twin.away.toLocaleString('en-US')} light years from Earth, whose planet was found in {twin.found}. It is {twin.star.toLocaleString('en-US')} K at its surface, and from here it looks {twin.sun.toFixed(1)} times as wide as the Sun does from Earth.</p>}
+        {twin && <p class={css.sub} style={{ marginTop: '2px' }}>This star is copied from a real one, <b>{twin.name}</b>, {twin.away.toLocaleString('en-US')} light years from Earth. Its planet was found in {twin.found}. The star is {twin.star.toLocaleString('en-US')} K at its surface, and from here it looks {twin.sun.toFixed(1)} times as wide as the Sun does from Earth.</p>}
         <p class={css.sub} style={{ marginTop: '2px' }}>
-          {c.starPhase === 0 ? `${c.starName} is in its long steady life.` : c.starPhase === 1 ? `${c.starName} has begun to swell. It will not stop.` : `${c.starName} is a red giant, ${c.swell.toFixed(0)} times its old size in the sky.`}
+          {c.starPhase === 0 ? `${c.starName} is in its long steady middle age.` : c.starPhase === 1 ? `${c.starName} has begun to swell. Nothing can be done about it.` : `${c.starName} is a red giant, ${c.swell.toFixed(0)} times its old size in the sky.`}
           {Math.abs(shift) > 0.05 && ` This world now circles ${Math.abs(shift).toFixed(1)}% ${shift > 0 ? 'further out' : 'closer in'} than when it formed.`}
         </p>
         <SkyList />
@@ -185,7 +185,7 @@ export function System() {
             <div class={css.sub}>
               {b.au < c.au ? 'closer to the star' : `${(b.au / c.au).toFixed(1)} times as far from the star`}; its year is {b.period < 2 ? `${b.period.toFixed(2)} of ours` : `${b.period.toFixed(0)} of ours`}.
               {b.kind === 'giant' && ` Its slow cycle of ${shortYear(c.giantCycle)} sends the comet inward: ${toComet > 0 ? `next in ${shortYear(toComet)}` : 'it is due'}.`}
-              {b.lifeStage > 0 && ` Alive: ${LIFE_STAGES[b.lifeStage]}, since ${formatYear(b.lifeSince)}. ${b.guest ? 'It came with its own life.' : 'It came from here.'}`}
+              {b.lifeStage > 0 && ` Alive: ${LIFE_STAGES[b.lifeStage]}, since ${formatYear(b.lifeSince)}. ${b.guest ? 'It brought its own life with it.' : 'The life on it came from here, on a rock.'}`}
             </div>
           </div>
         ))}
@@ -216,15 +216,15 @@ export function System() {
           <div class={css.goal}>
             <div class={css.goalTitle}><b>This world</b><span class={css.sub}>pulse {s.strange.pulse.rate}</span></div>
             <div class={css.sub}>
-              {s.stats?.coreDead ? 'There is no magnetic field: the core is still, and the star\'s wind reaches the air.' : s.strange.poleFlip > 0 ? 'The magnetic field is turning over: the auroras have left the poles and wander.' : `The magnetic field is steady${s.strange.poleSign < 0 ? ', the other way up from how it began' : ''}.`}
+              {s.stats?.coreDead ? "There is no magnetic field. The core has gone still, and the star's wind is wearing the air away." : s.strange.poleFlip > 0 ? 'The magnetic field is turning over. The auroras have left the poles, and nothing that steers by compass is where it thinks it is.' : `The magnetic field is steady${s.strange.poleSign < 0 ? ', the other way up from how it began' : ''}.`}
               {' '}A swarm of falling stars crosses its path every {years(s.strange.swarm.period)}
               {year < 5e6 || s.strange.swarm.next - year > s.strange.swarm.period * 1.5 ? '.' : `; the next is ${years(Math.max(0, Math.round(s.strange.swarm.next - year)))} off.`}
               {s.strange.swarm.stage === 1 && ' Its people tell stories about it.'}
-              {s.strange.swarm.stage === 2 && ' Its people have worked out the year.'}
+              {s.strange.swarm.stage === 2 && ' Its people have worked out when.'}
               {s.strange.swarm.stage === 3 && ' Its people are ready for it.'}
               {s.strange.swarm.survived > 0 && ` They have come through ${s.strange.swarm.survived} of them prepared.`}
             </div>
-            {s.strange.hive && <div class={css.sub} style={{ marginTop: '3px' }}>{s.species.get(s.strange.hive.species)?.name ?? 'A small animal'} lives as one joined colony across {s.strange.hive.regions} countries{s.strange.hive.awake ? ', and it thinks.' : `; ${Math.round(s.strange.hive.mind * 100)}% of the way to a mind of its own.`}</div>}
+            {s.strange.hive && <div class={css.sub} style={{ marginTop: '3px' }}>{s.species.get(s.strange.hive.species)?.name ?? 'A small animal'} lives as one joined colony across {s.strange.hive.regions} countries{s.strange.hive.awake ? ', and it is thinking' : `; ${Math.round(s.strange.hive.mind * 100)}% of the way to a mind of its own.`}</div>}
             {s.strange.blooms > 0 && <div class={css.sub} style={{ marginTop: '3px' }}>{s.strange.blooms === 1 ? 'One kind of plant here drugs' : `${s.strange.blooms} kinds of plant here drug`} the animals that feed on it.</div>}
             {s.strange.mimics.length > 0 && <div class={css.sub} style={{ marginTop: '3px' }}>{s.strange.mimics.map((id) => s.species.get(id)?.name ?? 'An animal').join(', ')} build{s.strange.mimics.length === 1 ? 's' : ''} nests like the ruins they live among.</div>}
             <div style={{ marginTop: '4px' }}>
@@ -261,12 +261,12 @@ export function System() {
               {s.future.ring === 2 && 'A ring of stations circles the world above the equator, with a cable down to the ground. '}
               {s.future.far.moons >= 1 && `${['', 'A moon has', 'Two moons have', 'Three moons have'][Math.floor(s.future.far.moons)]} been built, and people live on ${s.future.far.moons >= 2 ? 'them' : 'it'}. `}
               {s.future.far.fleets && 'Fleets hang in rows above the world. '}
-              {s.future.far.warMoon && { building: 'Something round is being built that no one will explain. ', armed: 'A war moon is lit. ', fallen: 'What is left of a war moon drifts in slices. ' }[s.future.far.warMoon]}
+              {s.future.far.warMoon && { building: 'Something round is being built, by people who change the subject. ', armed: 'A war moon is lit. ', fallen: 'What is left of a war moon drifts in slices. ' }[s.future.far.warMoon]}
               {s.future.far.gate && 'A gate stands open to other stars. '}
               {s.future.arcologies > 0 && `${s.future.arcologies === 1 ? 'One city has' : `${s.future.arcologies} cities have`} been built as a single sealed structure. `}
-              {s.future.projects > 0 && `They have tried ${s.future.projects === 1 ? 'once' : `${s.future.projects} times`} to mend the climate by their own hand. `}
-              {s.future.machines && 'Minds that were built keep their own records now. '}
-              {s.future.uploaded > 0 && `${Math.round(s.future.uploaded * 100)}% of the people live inside machines; the towns are emptying. `}
+              {s.future.projects > 0 && `They have tried ${s.future.projects === 1 ? 'once' : `${s.future.projects} times`} to mend the climate by hand. `}
+              {s.future.machines && 'The minds they built now keep records of their own. '}
+              {s.future.uploaded > 0 && `${Math.round(s.future.uploaded * 100)}% of the people live inside machines, and the streets are quiet. `}
               {s.future.shade > 0 && `Collectors round the star catch ${(s.future.shade * 100).toFixed(1)}% of its light before it reaches the planet.`}
             </div>
             {Object.entries(s.future.origins).map(([id, how]) => {
@@ -284,13 +284,13 @@ export function System() {
                 {s.link.species > 0 && `, ${s.link.species} ${s.link.species === 1 ? 'kind' : 'kinds'} of animal`}
                 {s.link.towns > 0 && `, ${s.link.towns} ${s.link.towns === 1 ? 'town' : 'towns'}`}.
               </div>
-              {s.link.contact.length === 0 && <div class={css.sub} style={{ marginTop: '3px' }}>Neither world knows the other is there yet. A people needs lenses to see lights, and both need radio to talk.</div>}
+              {s.link.contact.length === 0 && <div class={css.sub} style={{ marginTop: '3px' }}>Neither world knows about the other yet. They will need lenses to see each other's lights, and radio to say anything.</div>}
               {s.link.contact.map((e) => <div key={e.title} style={{ marginTop: '3px' }}>{e.title} <span class={css.sub}>{formatYear(e.year)}</span></div>)}
               <div style={{ marginTop: '4px' }}><a class={css.link} href={`?seed=${encodeURIComponent(s.link.seed)}`} target="_blank" rel="noopener">open that world on its own</a></div>
             </>
           ) : (
             <>
-              <div class={css.sub}>Give another planet's seed code and the two run side by side. If both raise a people, they can come to see each other's lights, talk, and send machines across.</div>
+              <div class={css.sub}>Give another planet's seed code and the two run side by side. If both raise a people, they may spot each other's lights, start talking, and send machines across to look.</div>
               <div class={css.row}>
                 <input type="text" value={code} placeholder="a seed code, such as basalt-vale-202" style={{ flex: 1, minWidth: 0, font: 'inherit', color: 'inherit', background: '#ffffff12', border: '1px solid #ffffff22', borderRadius: 'var(--r-panel)', padding: '5px 8px' }} onInput={(e) => setCode((e.target as HTMLInputElement).value.trim())} />
                 <button class={css.btn} disabled={!code || code === s.seed} onClick={() => { location.href = `${location.pathname}?seed=${encodeURIComponent(s.seed)}&neighbor=${encodeURIComponent(code)}&fresh&skip`; }}>link</button>
@@ -300,9 +300,9 @@ export function System() {
           )}
         </div>
         <div class={css.goal}>
-          <div class={css.goalTitle}><b>The stars nearby</b><span class={css.sub}>{c.fleets.length ? `${c.fleets.length} ships sent` : 'no one has left yet'}</span></div>
+          <div class={css.goalTitle}><b>The stars nearby</b><span class={css.sub}>{c.fleets.length ? `${c.fleets.length} ships sent` : 'nobody has left yet'}</span></div>
           <StarMap c={c} year={year} radio={s.industry?.firstBroadcast ?? -1} firstWords={s.industry?.firstMessage ?? ''} />
-          {s.industry && s.industry.firstBroadcast >= 0 && <div class={css.sub}>The dashed shell is their own signals, {Math.round(year - s.industry.firstBroadcast).toLocaleString('en-US')} light years out and growing by one each year. The first thing sent: "{s.industry.firstMessage}"</div>}
+          {s.industry && s.industry.firstBroadcast >= 0 && <div class={css.sub}>The dashed shell is their own signals, {Math.round(year - s.industry.firstBroadcast).toLocaleString('en-US')} light years out, and growing by one each year. The first thing they ever said to the universe: "{s.industry.firstMessage}"</div>}
           {c.fleets.map((f) => {
             const star = c.stars[f.star]!;
             return (
@@ -334,7 +334,7 @@ export function System() {
                 <div class={css.sub}>sealed {formatYear(a.year)}{a.foundBy >= 0 ? `; opened ${formatYear(a.foundYear)} by a later people` : '; no one has found it'}</div>
                 <button class={css.link} onClick={() => setOpen(open === a.id ? -1 : a.id)}>{open === a.id ? 'close it' : 'open it'}</button>
                 {a.foundEvent >= 0 && <button class={css.link} onClick={() => update({ whyEvent: a.foundEvent, panel: 'none' })}>who found it?</button>}
-                {open === a.id && a.historian && <p class={css.sub} style={{ margin: '5px 0 0', fontStyle: 'italic' }}>As {a.historian} set it down. This is their own account, not the plain truth: what they won is enlarged and what shamed them is left out.</p>}
+                {open === a.id && a.historian && <p class={css.sub} style={{ margin: '5px 0 0', fontStyle: 'italic' }}>As {a.historian} set it down. This is their own account. The victories have grown and the embarrassments are missing.</p>}
                 {open === a.id && a.lines.map((line, i) => <p key={i} class={css.sub} style={{ margin: '5px 0 0' }}>{line}</p>)}
               </div>
             ))}

@@ -27,7 +27,7 @@ export function DiplomacyPanel() {
       <div class={css.head}><h2>Diplomacy</h2><span class={css.sub}>{d ? `${d.nations.length} ${d.nations.length === 1 ? 'country' : 'countries'}` : ''}</span><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'peoples' })}>✕</button></div>
       <div class={css.scroll}>
         {!d && <p class={css.sub}>Asking the envoys.</p>}
-        {d && d.nations.length < 2 && <p class={css.sub}>There are not yet two countries to have dealings with each other.</p>}
+        {d && d.nations.length < 2 && <p class={css.sub}>There is only one country. It has nobody to fall out with yet.</p>}
         {d && d.nations.length >= 2 && (
           <>
             {/* (on a phone it is wider than the panel and slides, so that the names can be read) */}
@@ -57,7 +57,7 @@ export function DiplomacyPanel() {
             <div class={css.sub} style={{ margin: '8px 0', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
               {TIE_KINDS.filter((k) => used.has(k)).map((k) => <span key={k}><span style={{ display: 'inline-block', width: '18px', height: '0', borderTop: `2px ${k === 'grudge' ? 'dashed' : 'solid'} ${TIE_COLOUR[k]}`, verticalAlign: 'middle', marginRight: '5px' }} />{WORDS[k]}</span>)}
             </div>
-            <p class={css.sub} style={{ margin: '0 0 8px' }}>Each country stands where its capital lies on the map. A line is the strongest thing between two countries. Click a country for its own page.</p>
+            <p class={css.sub} style={{ margin: '0 0 8px' }}>Each country stands where its capital lies on the map. A line is the strongest thing between two countries, good or bad. Click a country for its own page.</p>
             {shown.length > 0 && <div class={css.sub} style={{ margin: '8px 0 4px',  }}>How they stand</div>}
             {shown.slice(0, 40).map((t, i) => (
               <div key={i} class={css.when} style={{ color: 'var(--ink)', margin: '0 0 3px' }}>
