@@ -3,7 +3,7 @@
 // always be prompted at the start ... You can still switch later"). And the two things every mode shares: great
 // events coming in as cards down the side of the screen (no black bars, nothing across the middle), and, after an
 // experiment, a card that says what was done, what to expect, and what has changed since, in figures and in graphs.
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { SimEvent } from '../sim/events';
 import { actions, readingOf, togglePanel, update, useStore, type Mode, type Reading, type Trial } from './store';
 import { TOOL_GROUPS } from './panels';
@@ -132,6 +132,18 @@ function NextQuestion({ eventId }: { eventId: number }) {
 /** Great events, as cards down the side: each says when, what, and offers its causes and where it happened. */
 export function EventFeed() {
   const s = useStore();
+  // On a phone, the card found too high for its room with its note of the science (or its question) in it: which
+  // card, and in which room. The notes are of two lines or of seven, so this is measured on the card as drawn, before
+  // it is seen, and that card is drawn again without the note (decision 312).
+  const [noNote, setNoNote] = useState('');
+  const fit = useRef<{ mark: string; floor: number } | null>(null);
+  fit.current = null;
+  useLayoutEffect(() => {
+    const f = fit.current;
+    if (!f || f.mark === noNote) return;
+    const card = document.querySelector(`.${css.feedCard}`), note = card?.querySelector<HTMLElement>(`.${css.learn}`);
+    if (card && note && note.offsetHeight > 0 && card.getBoundingClientRect().bottom > f.floor + 0.5) setNoNote(f.mark);
+  });
   if (!s.feed.length) return null;
   const left = s.panel !== 'none';
   // On a phone the cards came in at the top left, where the mission's card is: each stays twenty seconds, a world
@@ -141,7 +153,7 @@ export function EventFeed() {
   // down to the clock, or to an open sheet, is small, and not at all where there is no room for the short form.
   // (and not while an experiment is chosen and waits to be placed: what is left of the planet is for the finger)
   if (s.mobile && s.tool) return null;
-  let place: { top?: string; width?: string } | undefined, short = false;
+  let place: { top?: string; width?: string } | undefined, short = false, tight = false, plain = false;
   // (on a computer, beside an open panel: as wide as the room that panel leaves, and not shown where a card could
   // not be read in it, `feedBeside`)
   if (!s.mobile && left) {
@@ -157,12 +169,20 @@ export function EventFeed() {
     const top = Math.max(100, foot + 8);
     const floor = Math.min(window.innerHeight - 50 - 104, ...[css.side, css.card, css.short, css.trial].flatMap(rect).map((r) => r.top));
     const room = floor - top - 8;
-    if (room < 96) return null;
+    // (the short form is 112 high with a title of one line and 131 with one of two: a title of two lines ran
+    // nineteen pixels under an open sheet, feedplace.cjs 2026-12-08. Where the room is for one line the title is
+    // held to one, and the short form to two. A sheet's head stands on a part of a pixel: 103, not 104.)
+    if (room < 103) return null;
     short = room < 215;
+    tight = room < 124;
+    // (and the whole form is 150 high without its note of the science and up to twice that with it: see above)
+    const mark = `${s.feed[0]!.key}:${Math.round(top)}:${Math.round(floor)}`;
+    if (!short) fit.current = { mark, floor };
+    plain = noNote === mark;
     place = { top: `${top}px` };
   }
   return (
-    <div class={`${css.feed} ${left ? css.feedLeft : ''} ${short ? css.feedShort : ''}`} style={place} aria-label="Great events">
+    <div class={`${css.feed} ${left ? css.feedLeft : ''} ${short ? css.feedShort : ''} ${tight ? css.feedTight : ''} ${plain ? css.feedPlain : ''}`} style={place} aria-label="Great events">
       {s.feed.slice(0, left || s.mobile ? 1 : 4).map((f, i) => (
         <div class={`${css.panel} ${css.feedCard} ${f.kind === 'age' ? css.feedAge : ''} ${(s.events[f.eventId]?.type ?? '').startsWith('climate-') ? css.feedClimate : ''}`} key={f.key}>
           <div class={css.feedKick}>{f.kind === 'age' ? 'A new age' : (s.events[f.eventId]?.type ?? '').startsWith('climate-') ? 'Climate' : 'Great event'} · {eventYear(f.year, s.stats?.historyBegan).toLowerCase()}</div>

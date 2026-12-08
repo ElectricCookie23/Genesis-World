@@ -3,7 +3,7 @@
 // stepped prehistory on fixed boundaries, six runs of one seed gave dawns between 83 and 144 million years.)
 // With a third number, the second visit also watches at a slow speed (1x by default, or the fourth argument: 2 is
 // 10x, 3 the pace of history) for that many seconds before the skip: a closer look, which should change nothing.
-// (Since decision 312 a slow look before history is kept, so a run with one is expected to differ.)
+// (Since decision 313 a slow look before history is kept, so a run with one is expected to differ.)
 // Usage: node samedawn.cjs [seconds before the skip in the first run] [in the second] [seconds slow] [speed]
 const { open } = require('./h.cjs');
 const run = async (delay, slow = 0, speed = 1) => {
