@@ -83,6 +83,26 @@ for (const d of h.dynasties) for (let i = 1; i < d.rulers.length; i++) { const a
     for (const c of e.causes ?? []) { const x = ev[c]; if (c < 0 || !x) fault('an event with a cause that is not on record', e.title); else if (x.simYear > e.simYear + 1e-6) fault('an event caused by a later one', `${e.title} by ${x.title}`); }
   }
 }
+// ---- the dates of what is told (decision 305): what a country does is dated while it stands, its end in the
+// year its own record gives, a town's founding in the town's year; and a history walked in strides of twenty-five
+// years does not date what happened within a stride to the stride's end
+{
+  const ev = sim.events.events;
+  const ACTS = new Set(['conquest', 'festival', 'ruler-death', 'trade-route', 'dynasty', 'building-law', 'marriage', 'treaty', 'colony']);
+  const ENDS = new Set(['nation-collapse', 'nation-fall', 'union', 'union-of-countries']);
+  let told = 0, onMark = 0;
+  for (const e of ev) {
+    if (!e || !(e.simYear > h.began)) continue;
+    told++; if (e.simYear % 25 === 0) onMark++;
+    const n = typeof e.data?.nation === 'number' ? h.nations[e.data.nation] : undefined;
+    if (n && ACTS.has(e.type) && n.ended >= 0 && e.simYear > n.ended + 1e-6) fault('something a country did, dated after its end', `${e.title} (${Math.round(e.simYear)}), ${n.name} ended ${Math.round(n.ended)}`);
+    const gone = ENDS.has(e.type) ? h.nations[Number(e.type.startsWith('union') ? e.data?.other : e.data?.nation)] : undefined;
+    if (gone && gone.ended >= 0 && Math.abs(gone.ended - e.simYear) > 1e-6) fault('the end of a country, told in another year than its record gives', `${e.title} (${Math.round(e.simYear)}), ${gone.name} ended ${Math.round(gone.ended)}`);
+  }
+  for (const t of st) { const e = ev[t.eventId]; if (e && Math.abs(e.simYear - t.founded) > 1e-6) fault('a town whose founding is told in another year than the town\'s', `${t.name}: founded ${Math.round(t.founded)}, told ${Math.round(e.simYear)}`); }
+  if (told > 400 && onMark / told > 0.12) fault('a history that dates what it tells to the quarter-centuries', `${onMark} of ${told} events of history`);
+  console.log(`events of history: ${told}; on a quarter-century: ${onMark} (${told ? (100 * onMark / told).toFixed(1) : '0'} in a hundred; four would be chance)`);
+}
 for (const id of h.notables) { const p = h.people[id]; if (!p) fault('one of note who is nobody', String(id)); else if (p.died >= 0) fault('one of note who is dead', `${p.name}, ${p.role}`); }
 for (const d of h.dynasties) if (d.ended < 0 && !live(d.nation)) fault('an open house of a country that is no more', d.name);
 // ---- the kinds of living things: a kind is born of a kind that was alive then (or brought back from one long

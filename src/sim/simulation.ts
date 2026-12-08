@@ -304,6 +304,14 @@ export class Simulation {
     }
     // (a fast-forwarded history keeps only its turning points: firsts of an era and milestones)
     const now = this.tickYear ?? this.simYear;
+    // (the weather, the ground and the sky are worked once for a whole stride, before history, and date what they
+    // tell to the stride's end: to a year of history earlier in the stride that is still to come, and is no cause
+    // of what happens in it. Left in, it carried the event forward to its own year: a country's fall was told
+    // thirteen years after the country's record ends. Decision 306)
+    if (this.tickYear !== undefined && e.causes?.length) {
+      const at = e.year ?? now, all = this.events.events, keep = e.causes.map((c) => !(all[c] && all[c]!.simYear >= at + 1));
+      if (keep.includes(false)) e = { ...e, causes: e.causes.filter((_, i) => keep[i]), ...(e.causeWeights ? { causeWeights: e.causeWeights.filter((_, i) => keep[i]) } : {}) };
+    }
     if (quiet && (e.importance ?? 1) < 2) return { id: -1, type: e.type, simYear: e.year ?? now, cellId: e.cellId ?? -1, title: one(upperFirst(e.title)), description: one(upperFirst(e.description)), causes: [], causeWeights: [], effects: [], importance: 0 };
     const ev = this.events.add(now, e);
     if (ev.importance > this.bigEvent) this.bigEvent = ev.importance;

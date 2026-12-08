@@ -804,6 +804,9 @@ describe('dynasties and succession (E7)', () => {
       // a parent is a fifth of a life old, at the least, when a child is born: a ruler who died young was given a
       // grown heir, and a young ruler abroad a child to send, born when the parent was seven (decision 304)
       for (const p of h.people) { const q = h.people[p.parent]; if (q) expect(p.born - q.born, `${p.name}, child of ${q.name}`).toBeGreaterThanOrEqual(0.2 * r.sim.civ.lifespan(r.sim, h.nations[p.nation]!.species) - 1e-6); }
+      // and nobody is born more than a year after the parent's death (decision 306: a brother found for a ruler who
+      // left no child was made by the ruler's age alone, and could be born a year after the father's fall)
+      for (const p of h.people) { const q = h.people[p.parent]; if (q && q.died >= 0) expect(p.born, `${p.name}, child of ${q.name}, who died in ${q.died}`).toBeLessThanOrEqual(q.died + 1); }
     }
     expect(marriages).toBeGreaterThan(10);
     expect(disputes).toBeGreaterThan(5);
@@ -3561,6 +3564,21 @@ describe('causes and their dates', () => {
       expect(named).toBeGreaterThan(100);
       expect(founded).toBeGreaterThan(5);
       expect(onMark / told, `${onMark} of ${told} events stand on a quarter-century`).toBeLessThan(0.12);
+    }
+    // and what the weather tells at a stride's end is no cause of what history tells of an earlier year of the stride
+    // (decision 306): the cause is left out, and the event keeps its own year
+    {
+      const before = ev.length;
+      const late = sim.emit({ type: 'climate-drought', title: 'A drought, told at the end of a stride', description: 'The rains fail.', importance: 0 });
+      sim.tickYear = sim.simYear - 13;
+      const early = sim.emit({ type: 'nation-collapse', year: sim.tickYear, title: 'A fall, thirteen years before the stride ends', description: 'It is gone.', causes: [late.id, 0], causeWeights: [1, 0.5], importance: 2 });
+      const near = sim.emit({ type: 'nation-collapse', year: sim.simYear - 0.4, title: 'A fall within the year', description: 'It is gone.', causes: [late.id], importance: 2 });
+      sim.tickYear = undefined;
+      expect(late.id).toBe(before);
+      expect(early.simYear).toBe(sim.simYear - 13);
+      expect(early.causes).toEqual([0]);
+      expect(early.causeWeights).toEqual([0.5]);
+      expect(near.causes).toEqual([late.id]);
     }
     // and every effect an event lists names that event among its causes
     for (const e of ev) for (const x of e.effects ?? []) expect(ev[x]?.causes.includes(e.id), `event ${e.id} (${e.type}) lists effect ${x}`).toBe(true);

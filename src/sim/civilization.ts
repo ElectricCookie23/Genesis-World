@@ -366,8 +366,15 @@ export class Civilization {
     const ticks = Math.floor(h.pending / years);
     const start = sim.simYear - h.pending;
     sim.quietEvents = years > SUMMARY_YEARS;
+    // (a blow the weather or the ground dealt a country in this stride is dated to the stride's end, and was dealt
+    // before history set out through the stride's years. It is kept aside until history has come to its year, so
+    // that no earlier year remembers it, answers it or blames a fall on it: decision 306)
+    const ahead: [Nation, Nation['woes'][number]][] = [];
+    if (ticks > 1) for (const n of h.nations) { if (n.ended >= 0) continue; for (let i = n.woes.length - 1; i >= 0; i--) if (n.woes[i]!.year >= start + years + 1) ahead.unshift([n, n.woes.splice(i, 1)[0]!]); }
+    const fallen = (by: number): void => { for (let i = 0; i < ahead.length;) { const [n, w] = ahead[i]!; if (w.year < by) { n.woes.push(w); if (n.woes.length > 8) n.woes.shift(); ahead.splice(i, 1); } else i++; } };
     // (what is told in a tick is dated to the tick's own year: decision 305)
-    for (let k = 0; k < ticks; k++) { sim.tickYear = start + (k + 1) * years; this.tick(sim, rng, years, sim.tickYear); }
+    for (let k = 0; k < ticks; k++) { sim.tickYear = start + (k + 1) * years; if (ahead.length) fallen(sim.tickYear + 1); this.tick(sim, rng, years, sim.tickYear); }
+    fallen(Infinity);
     sim.tickYear = undefined;
     sim.quietEvents = false;
     h.pending -= ticks * years;
@@ -4228,9 +4235,10 @@ export class Civilization {
     }
     // no child: a brother or sister of the dead ruler
     if (house && !refused && rng.chance(0.45)) {
-      // (a brother or sister is no older than the parent's age allows: a fifth of a life between them at the least)
+      // (a brother or sister is no older than the parent's age allows: a fifth of a life between them at the least;
+      // and no younger than the parent's death allows: decision 306)
       const elder = h.people[old.parent];
-      const kin = this.person(rng, n, 'ruler', year, Math.min(Math.max(span * 0.25, age - span * rng.next() * 0.12), elder ? Math.max(age, year - elder.born - PARENT_AT_LEAST * span) : Infinity), old.parent, house.id);
+      const kin = this.person(rng, n, 'ruler', year, Math.max(elder && elder.died >= 0 ? year - elder.died : 0, Math.min(Math.max(span * 0.25, age - span * rng.next() * 0.12), elder ? Math.max(age, year - elder.born - PARENT_AT_LEAST * span) : Infinity)), old.parent, house.id);
       kin.gen = old.gen ?? 0;
       crown(kin, house);
       return;
@@ -4275,7 +4283,7 @@ export class Civilization {
       // rule, and a brother or sister where not: decision 304)
       const theirAge = year - claimer.born, luck = rng.next(), sibling = theirAge < GROWN_HEIR * span, father = h.people[claimer.parent];
       const next = sibling
-        ? this.person(rng, n, 'ruler', year, Math.min(Math.max(span * 0.25, theirAge - span * luck * 0.12), father ? Math.max(theirAge, year - father.born - PARENT_AT_LEAST * span) : Infinity), claimer.parent, theirs.id)
+        ? this.person(rng, n, 'ruler', year, Math.max(father && father.died >= 0 ? year - father.died : 0, Math.min(Math.max(span * 0.25, theirAge - span * luck * 0.12), father ? Math.max(theirAge, year - father.born - PARENT_AT_LEAST * span) : Infinity)), claimer.parent, theirs.id)
         : this.person(rng, n, 'ruler', year, Math.max(span * 0.16, theirAge - span * (0.22 + luck * 0.1)), claimer.id, theirs.id);
       if (sibling) next.gen = claimer.gen ?? 0;
       const line = this.dynasty(n, next, year);

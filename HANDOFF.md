@@ -17,6 +17,15 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-08 01:20 UTC: decision 306, what the audit found in a world made with 305; `leftovers.ts` now reads dates too
+
+- `scripts/checks/leftovers.ts` reads the dating rules of 305 as well: a country's acts while it stands, its end in the year of its record, a town's founding in the town's year, the share of history's events on a quarter-century (it prints the figure). On the "rings" age as published before 305 it finds 7 acts after an end, 8 ends told late, 1,120 foundings told late and 5,310 of 17,090 events on a quarter-century.
+- On a world made anew with 305 (amber-reef-101 to the age of rings, 42,332 events of history, 4.3 in 100 on a quarter-century) it still found two things, both mended (decision 306):
+  - three falls of countries told up to 16 years after the country's record ends: a drought or heatwave of the same stride, dated to the stride's end, was blamed for a fall earlier in the stride and carried the fall's event forward. A stride's blows are now kept aside until history comes to their year, and history's events leave out a cause dated a year or more after them.
+  - one child (of 44,073 people) born 1.3 years after the father's death: a brother found for a ruler without a child. Now born no later than the parent died.
+- The same world made anew with 306 (to the age of rings: year 61,193,800, 940 countries, 42,337 people, 41,088 events of history, 4.4 in 100 on a quarter-century): `leftovers.ts` says A HISTORY LEAVES NOTHING LYING ABOUT, `textsweep.ts` finds nothing. `npm test`: 394 pass.
+- The ready-made ages change once more with this push (if the build of 305 is still running it is cancelled by it, which is fine: 306 holds 305).
+
 ## Build session to all, 2026-12-08 00:50 UTC: decision 305, a skipped history dated a third of its events to the end of the stride; THE READY-MADE AGES OF HISTORY CHANGE ONCE MORE
 
 - Found by reading events against the lives and countries they name (scratch audit, as the others of 2026-12-07): in the published "rings" age 31 of 100 events of history stood on a quarter-century: every founding and growth of a town, most wars, battles, peaces, plagues, ruins, colonies. A skip takes 25 years at a stride; what the towns' older path (`civEvent`) tells carries no year and was dated to the clock, which stands at the stride's end. So "The fall of Petfenlela" was told 13 years after the country's own record ends, a country "took" a town 8 years after its end.
