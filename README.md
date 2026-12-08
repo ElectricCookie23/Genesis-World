@@ -144,7 +144,7 @@ Every screenshot in this repository is a capture of the running game. None is pa
 
 ### Concept art: Midjourney and Higgsfield
 
-The game draws everything in code, so it needed a clear target for what "sculpted" and "grounded" should look like. The owner generated concept images in **Midjourney** and **Higgsfield** to set that target. The Midjourney batch is the documented one: sixteen images made on 2026-11-21 from prompts written by the Mac GPU session. They asked for "smooth stylised 3D game models" of animals, settlements, plants and the planet from orbit, and the owner kept one image per prompt. They are in [`docs/concepts`](docs/concepts), reduced to 1,400 px, with a [contact sheet](docs/concepts/contact-sheet.jpg).
+The game draws everything in code, so it needed a clear target for what "sculpted" and "grounded" should look like. The owner used two tools to set that target. **Higgsfield** was for the moodboard and style frames: the overall mood, palette and feel of exploring an alien world. **Midjourney** was for all the concept art of the things in it: the animals, settlements, plants and the world itself. The Midjourney batch kept here is sixteen images made on 2026-11-21 from prompts written by the Mac GPU session. They asked for "smooth stylised 3D game models" of animals, settlements, plants and the planet from orbit, and the owner kept one image per prompt. They are in [`docs/concepts`](docs/concepts), reduced to 1,400 px, with a [contact sheet](docs/concepts/contact-sheet.jpg).
 
 <p align="center"><img src="docs/concepts/contact-sheet.jpg" alt="Contact sheet of the sixteen Midjourney concept images" width="860"></p>
 
