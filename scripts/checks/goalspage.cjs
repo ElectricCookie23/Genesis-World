@@ -1,6 +1,7 @@
 // The goals, outside the mission: the small card "next goal" at the top left and the panel "Goals" it opens
-// (ui/goals.tsx), in a world of sixty-two million years (the first towns stand, four goals are reached: at forty
-// million none is yet, the first animal of this world goes ashore at 43.9), pressed through with real presses:
+// (ui/goals.tsx), in a world warped to the dawn of its history, where a warp stops (59.5 million years in the
+// ready-made world since decision 311: the first towns stand, three goals are reached; at forty million none is
+// yet, by forty-four the first animal has gone ashore), pressed through with real presses:
 //   1. the card offers the nearest goal not yet reached; a press on it opens the panel;
 //   2. the panel counts the goals reached in this world, and marks as many with a tick; every bar stands
 //      between empty and full; a goal reached is said to be reached here, with its year;

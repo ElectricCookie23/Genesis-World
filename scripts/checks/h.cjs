@@ -111,7 +111,19 @@ exports.open = async (backend = 'webgl', query = '', size = [640, 400]) => {
   const warp = async (my) => {
     await page.evaluate((my) => { const g = __genesis; g.setSpeed(1); g.scene.renderer.setSize(64, 40, false); g.send({ type: 'warp', years: my * 1e6 }); }, my);
     const t0 = Date.now();
-    for (;;) { await page.waitForTimeout(4000); const y = await page.evaluate(() => __genesis.state.stats.simYear).catch(() => 0); if (y > my * 0.97e6 || Date.now() - t0 > 2400000) break; }
+    // (a warp stops by itself at the dawn of history, wherever that falls in this world: 61.2 million years in the
+    // ready-made world until decision 311, 59.5 million since. A check that asked for 62 waited there for forty
+    // minutes, the year creeping on at the pace of history below the 97 in a hundred looked for. A warp goes by
+    // thousands of years in a second: a year that, having leapt, moves less than a thousand years between five
+    // looks running is the warp's end too.)
+    let last = -1, slow = 0, leapt = false;
+    for (;;) {
+      await page.waitForTimeout(4000);
+      const y = await page.evaluate(() => __genesis.state.stats.simYear).catch(() => 0);
+      if (y > my * 0.97e6 || Date.now() - t0 > 2400000) break;
+      if (last >= 0 && y - last >= 1000) { leapt = true; slow = 0; } else if (leapt && ++slow >= 5) break;
+      last = y;
+    }
     await page.waitForTimeout(1500);
     await page.evaluate(() => { const g = __genesis; g.setSpeed(0); g.scene.resize(); g.scene.daySpeed = 0; g.update({ uiHidden: true, hintStep: 9 }); });
   };

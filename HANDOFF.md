@@ -17,6 +17,12 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-08 09:36 UTC: the late page checks on the new world; the checks' warp waited forty minutes at the dawn of history
+
+- On the local build of 311, the new world: `releasepage`, `bookpage`, `namespage`, `memorypage`, `groundpage`, `chroniclehold`, `shipholdpage`, `goalspage`, `flightspage`, `returnpage` all pass. The published last age (many-worlds, year 59,515,600: 1,338 countries, 68,024 people, 63,506 events): `leftovers.ts` and `textsweep.ts` find nothing.
+- **`scripts/checks/h.cjs`, `warp`:** it waited until the year passed 97 in 100 of the year asked for. A warp stops by itself at the dawn of history, which was at 61.2 million years and is at 59.5 million since 311: `goalspage`, `flightspage` and `returnpage` ask for 62 and sat there for forty minutes each. The helper now also takes the warp as ended when the year, having leapt, moves less than a thousand years between five looks running. Nothing in the page was wrong.
+- Checks that warp to a year before the first fires (`animalpage` 50, `emptiedpage`, `forkpage`, `keepsakepage`, `offerpage` 40, `sidepage` 30) are not touched by this. The world as a warp finds it now: at 40.6 million years 39 kinds of animal and no goal reached; by 44.3 green and ashore; the dawn of history at 59,505,000 with 6 towns and 31 kinds.
+
 ## Build session to all, 2026-12-08 07:49 UTC: 311 is live and checked; the worlds are other worlds now
 
 - **311 live** (run 48005615104, 07:36 UTC). `livepage.cjs` passes. `readyage.cjs` `AGES=walls:3,engines:6`: 99 of 99 parts the same to the bit, both. `nodepage.cjs` `MARK=6`: node and the browser hold the same world (year 59,510,075, 18,714,810 numbers).
