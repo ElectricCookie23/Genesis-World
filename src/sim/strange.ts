@@ -185,7 +185,7 @@ export class Strange {
       for (let c = 0; c < cr.high; c++) {
         if (!cr.alive[c] || cr.sp[c] !== s.id) continue;
         const gone = cr.count[c]! * 0.22;
-        cr.count[c] = cr.count[c]! - gone; s.lossDisaster += gone; s.disasterEvent = ev.id;
+        cr.count[c] = cr.count[c]! - gone; s.lossDisaster += gone; s.disasterEvent = ev.id; cr.touched = true;
       }
       sim.emit({ type: 'migration-lost', cellId: sim.regions.centre[s.home]!, title: `${s.name} loses its way`, description: `${s.name} has always found its breeding grounds by a sense no one could see. This year the herds set out in the wrong direction, and many never arrive.`, causes: [ev.id, s.eventId].filter((x) => x >= 0), importance: 1, speciesIds: [s.id] });
     }
@@ -338,7 +338,7 @@ export class Strange {
       if (kill <= 0) continue;
       const s = cr.species[cr.sp[c]!]!;
       const gone = cr.count[c]! * kill;
-      cr.count[c] = cr.count[c]! - gone; s.lossDisaster += gone;
+      cr.count[c] = cr.count[c]! - gone; s.lossDisaster += gone; cr.touched = true;
       const key = `${byLight >= byNoise ? 'light' : 'noise'}:${s.id}`;
       this.lightLoss[s.id] = (this.lightLoss[s.id] ?? 0) + gone;
       // told once per species, when the loss is a real share of it

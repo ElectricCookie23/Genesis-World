@@ -423,6 +423,17 @@ export class Simulation {
       this.drainageTimer = 0;
       computeDrainage(w);
     }
+    this.countHerds();
+  }
+
+  /**
+   * Where the herds were struck, or added to, outside the living world's own step, all kinds are counted before the
+   * step is over, and what died out is told of in the year it died out (decision 310).
+   */
+  private countHerds(): void {
+    if (!this.creatures.touched || this.stage !== 'animals') return;
+    this.creatures.countNow(this.simYear);
+    this.creatureEvents();
   }
 
   // ---------------------------------------------------------------- climate eras
@@ -794,6 +805,7 @@ export class Simulation {
       cr.count[c] = cr.count[c]! - lost;
       sp.lossDisaster += lost;
       sp.disasterEvent = ev.id;
+      cr.touched = true;
     }
     return ev;
   }
@@ -989,6 +1001,8 @@ export class Simulation {
       this.interventions.push(ev.id);
       this.civ.sighting(this, ev.id, this.civRng);
     }
+    // (what an Experiment took from the herds is counted at once: with time stopped there is no step to wait for)
+    this.countHerds();
   }
 
   /** Slow geology between events: collisions raise mountains, glaciers cut fjords, weather wears peaks down. */

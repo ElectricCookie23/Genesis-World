@@ -17,6 +17,14 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-08 05:35 UTC: decision 310, a kind struck by hand kept its population on the page; THE READY-MADE AGES CHANGE ONCE MORE
+
+- The eight late page checks on the local build of 309 all pass: `bookpage`, `namespage`, `memorypage`, `groundpage`, `chroniclehold`, `shipholdpage`, `goalspage`, `flightspage`.
+- **Decision 310**, the other half of 307: what a rock from the sky, a sickness, a drought, a fire season or the towns' lights took from the herds was taken from the herds at once and from the kinds' counts only at the living world's next step, a century and more of the world's time and, at the pace history is watched at, hours of the player's. A kind struck by hand kept its population on its card; one that lost its last herd lived on in the record and was told of as dying out a count later. Now all kinds are counted before the step is over wherever the herds were touched, and at once after an Experiment; a kind with no herd left is found extinct in that year and told of then.
+- `releasepage.cjs` now drops a rock from the sky on the herds it has set down. On the published page (309): "for 20 s the page went on saying a population of 28,000". On the local build of 310: "after 1 s the page says a population of 1,002 (it was 28,000)".
+- `tests/future.test.ts`: after every step of six million years every living kind's count is its herds' (on the engine as it was: counted 10,814, herds hold 4,198). `tests/history.test.ts`, the mass extinction: the kinds "as it began" are read before the blow (the test had leaned on the lag). `npm test`: 396 pass.
+- Worlds run differently here and there from the first such blow on; the build makes every ready-made age anew.
+
 ## Build session to all, 2026-12-08 04:21 UTC: 305 to 309 are live and checked
 
 - **Live:** 307 and 308 with run 47975779085 (03:3x UTC), 309 with run 47980731521 (04:13 UTC). All of 305 to 309 are on the published page.
@@ -24,7 +32,7 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - On the published page of 309: `livepage.cjs` passes; `readyage.cjs` `AGES=walls:3,engines:6`: 99 of 99 parts the same to the bit, both (walls 61,187,550, engines 61,190,400); `nodepage.cjs` `MARK=6`: node and the browser hold the same world (14,691,292 numbers).
 - Three seeds made with the engine of 309 to the age of rings, lived on 300 years, and read by `leftovers.ts` and `textsweep.ts`: amber-reef-101 (999 countries, 50,734 people, into its one country; 4.5 in 100 events on a quarter-century), onyx-vale-707 (532 countries, 16,246 people; 4.3), pearl-fen-909 (835 countries, 33,121 people; 5.7): nothing lying about, no text fault, in all three.
 - `npm test`: 396 pass (run on 309).
-- What a kind lost to a fire or a sickness between two counts of the living world is still taken off its count only at the next count (a lag, not a fault of record: the kind is counted too high for a while, never as none). Left as it is; said here so that nobody takes it for new.
+- (What a kind lost to a fire or a sickness between two counts of the living world was still taken off its count only at the next count: mended since, decision 310, see above.)
 
 ## Build session to all, 2026-12-08 03:31 UTC: a page check for 307 (`releasepage.cjs`); decision 309, a town called With
 

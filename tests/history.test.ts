@@ -964,11 +964,14 @@ describe('migrations of peoples (E9)', () => {
     for (let tries = 0; tries < 6 && !gone.length; tries++) {
       if (tries) sim.step(1);
       towns = sim.civ.settlements.filter((s) => s.ruined < 0 && s.pop > 0);
+      const kinds = sim.creatures.livingSpecies;
       sim.intervene('dying', towns[0]!.cell);
       const act = sim.interventions[sim.interventions.length - 1]!, ev = sim.events.events[act]!;
       expect(ev.type).toBe('mass-extinction');
-      // (it says how many kinds of animal there were as it began, for the alert that tells of it)
-      expect(Number(ev.data!.before)).toBe(sim.creatures.livingSpecies);
+      // (it says how many kinds of animal there were as it began, for the alert that tells of it; those it left no
+      // herd are counted out at once: decision 310)
+      expect(Number(ev.data!.before)).toBe(kinds);
+      expect(sim.creatures.livingSpecies).toBeLessThanOrEqual(kinds);
       gone = towns.filter((s) => s.pop === 0);
     }
     expect(gone.length).toBeGreaterThan(0); expect(gone.length).toBeLessThan(towns.length);

@@ -360,24 +360,42 @@ describe('visitors from other worlds', () => {
     expect(made.cohorts).toBe(n);
     expect(made.peakPop).toBe(pop);
     expect(sim.creatures.totalPop).toBeCloseTo(before + pop, 3);
-    // and through a long stretch of the living world, kinds splitting from kinds: no kind with herds in the world is
-    // counted as none, and a kind new in this step is counted as its herds are (what a fire or a sickness took from
-    // a kind since the last count of all is taken off at the next: that lag is as it was)
-    const kinds = sim.creatures.species.length;
-    let seen = kinds, fresh = 0;
+    // and through a long stretch of the living world, kinds splitting from kinds, fires, droughts and sicknesses
+    // taking from the herds between two counts (decision 310): after every step every living kind's count is its
+    // herds', and none is counted as none
+    let seen = sim.creatures.species.length, fresh = 0;
     for (let k = 0; k < 400; k++) {
       sim.step(15000);
       for (const s of sim.creatures.species) {
         if (s.extinctYear >= 0) continue;
         const [p, c] = herds(s.id);
-        if (c === 0) continue;
-        expect(s.pop, `${s.name || 'a kind'} (born ${Math.round(s.bornYear)}) at ${Math.round(sim.simYear)} has ${c} herds of ${Math.round(p)} and is counted as none`).toBeGreaterThan(0);
-        expect(s.cohorts).toBeGreaterThan(0);
-        if (s.id >= seen) { fresh++; expect(s.pop, `${s.name || 'a new kind'}: counted ${s.pop}, its herds hold ${p}`).toBeGreaterThan(0.5 * p); expect(s.pop).toBeLessThan(2 * p); }
+        expect(Math.abs(s.pop - p), `${s.name || 'a kind'} (born ${Math.round(s.bornYear)}) at ${Math.round(sim.simYear)}: counted ${s.pop}, its herds hold ${p}`).toBeLessThan(1e-6 * Math.max(1, p));
+        expect(s.cohorts).toBe(c);
+        expect(s.pop, `${s.name || 'a kind'} lives with none alive`).toBeGreaterThan(0);
+        if (s.id >= seen) fresh++;
       }
       seen = sim.creatures.species.length;
     }
     expect(fresh, 'no kind split from another in this stretch').toBeGreaterThan(1);
+    // and with time stopped: a sickness set by hand on the commonest kind is counted at once, and a rock from the sky
+    // that leaves a kind no herd finds it extinct in that year and tells of it
+    const common = sim.creatures.species.filter((x) => x.extinctYear < 0).sort((a, b) => b.pop - a.pop)[0]!;
+    const had = sim.creatures.totalPop, year = sim.simYear, told = sim.events.events.length, before0 = sim.creatures.species.filter((x) => x.extinctYear >= 0).length;
+    sim.intervene('plague', sim.regions.centre[common.home]!, 1);
+    for (const s of sim.creatures.species) { if (s.extinctYear >= 0) continue; const [p, c] = herds(s.id); expect(Math.abs(s.pop - p)).toBeLessThan(1e-6 * Math.max(1, p)); expect(s.cohorts).toBe(c); }
+    expect(sim.creatures.totalPop, 'the sickness took nothing that was counted').toBeLessThan(had);
+    let gone = 0;
+    for (let k = 0; k < 40 && !gone; k++) {
+      const living = sim.creatures.species.filter((x) => x.extinctYear < 0).sort((a, b) => a.pop - b.pop);
+      const rare = living[0]!;
+      sim.intervene('meteor', sim.regions.centre[rare.home]!, 1);
+      gone = sim.creatures.species.filter((x) => x.extinctYear >= 0).length - before0;
+      for (const s of sim.creatures.species) { if (s.extinctYear >= 0) continue; const [p, c] = herds(s.id); expect(c, `${s.name} lives with no herd`).toBeGreaterThan(0); expect(Math.abs(s.pop - p)).toBeLessThan(1e-6 * Math.max(1, p)); }
+    }
+    expect(sim.simYear).toBe(year);
+    expect(gone, 'forty rocks from the sky ended no kind').toBeGreaterThan(0);
+    for (const s of sim.creatures.species.slice().sort((a, b) => b.extinctYear - a.extinctYear).slice(0, gone)) expect(s.extinctYear).toBe(year);
+    expect(sim.events.events.slice(told).filter((e) => e.type === 'extinction' && e.simYear === year).length).toBe(gone);
   }, 600000);
 
 });

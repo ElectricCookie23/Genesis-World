@@ -4672,7 +4672,7 @@ export class Civilization {
         const sp = cr.species[cr.sp[best]!]!;
         st.nesting = sp.id;
         // somewhere safe to raise young is worth a good deal
-        cr.count[best] = cr.count[best]! * 1.15;
+        cr.count[best] = cr.count[best]! * 1.15; cr.touched = true;
         const first = firsts.nesting === undefined;
         const ev = sim.emit({
           type: 'feral', year, cellId: st.cell, title: first ? 'Nests in the towers' : `${sp.name} nests in ${st.name}`,
@@ -4719,7 +4719,7 @@ export class Civilization {
       cr.genome[g + G.Sociality] = cr.genome[g + G.Sociality]! + (1 - cr.genome[g + G.Sociality]!) * k;
       cr.genome[g + G.Boldness] = cr.genome[g + G.Boldness]! + (0.8 - cr.genome[g + G.Boldness]!) * k;
       computePhenotype(cr.genome, g, cr.phen, c * PHEN_COUNT);
-      cr.count[c] = cr.count[c]! * (1 + Math.min(0.2, 0.08 * tau));
+      cr.count[c] = cr.count[c]! * (1 + Math.min(0.2, 0.08 * tau)); cr.touched = true;
     }
   }
 

@@ -235,6 +235,7 @@ export class Creatures {
   /** Apply a sudden kill (eruption, impact, plague) to regions. */
   disaster(d: Disaster): void {
     this.buildRegionLists();
+    this.touched = true;
     for (let k = 0; k < d.regions.length; k++) {
       const list = this.cohortsIn(d.regions[k]!);
       for (let j = 0; j < list.length; j++) {
@@ -692,8 +693,23 @@ export class Creatures {
     }
   }
 
+  /**
+   * Set by whoever takes from the herds, or adds to them, outside this world's own step: a rock from the sky, a
+   * sickness, a drought, a herd tended by a town. The simulation then has all kinds counted before its step is over
+   * (`countNow`), where the count used to wait for the living world's next step, a century and more away at the
+   * pace of history: a kind struck down by hand kept its population on the page, and one that had lost its last
+   * herd lived on in the record until then. Decision 310.
+   */
+  touched = false;
+
+  /** The count of all kinds, taken now: what has lost its last herd is found extinct this year. */
+  countNow(year: number): void {
+    this.tally(year);
+  }
+
   private tally(year: number): void {
     const { species } = this;
+    this.touched = false;
     for (const s of species) { s.pop = 0; s.biomass = 0; s.cohorts = 0; s.regions = 0; }
     const best = new Float64Array(species.length);
     let pop = 0, bio = 0;
