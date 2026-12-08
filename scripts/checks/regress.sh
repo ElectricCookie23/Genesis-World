@@ -12,6 +12,7 @@
 # keepsakepage.cjs, goalspage.cjs and lapsepage.cjs (ten minutes each), flightspage.cjs, keeppage.cjs.
 # Not of the interface, and to be run after any change to the simulation: dmathpage.cjs (seconds, no server) and
 # nodepage.cjs (six minutes; again with MARK=3): one seed is one world in node and in the browser, to the bit.
+# After a change to how kinds of animals come into the world also releasepage.cjs (an animal set down is counted at once).
 # After a change to the history engine also leftovers.ts (a minute or a few, on a ready-made age file): a country
 # that ends takes its open records with it (decisions 302 to 304); and textsweep.ts on the same file: no text
 # holds what only code could have put there.

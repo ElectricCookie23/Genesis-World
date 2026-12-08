@@ -17,6 +17,12 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-08 03:31 UTC: a page check for 307 (`releasepage.cjs`); decision 309, a town called With
+
+- **`scripts/checks/releasepage.cjs`** (new): skips to an age, puts time at its slowest, releases a designed animal by a town and reads what the page is told of the new kind for half a minute. On the published page with the engine of 306: "first heard of after 2 s with a population of 0; of 29 looks in half a minute 29 read a population of 0". On the local build of 307: 28,000 from the first look, AN ANIMAL SET DOWN IS COUNTED AT ONCE.
+- jade-moor-515 made anew with 307 and 308 and lived on 300 years (1,597 countries, 78,312 people, 70,492 events of history, 4.1 in 100 on a quarter-century): `leftovers.ts` finds nothing lying about. `textsweep.ts` found one thing there: a town called **With** ("Rirwoho fell on With with 1,000").
+- **Decision 309**: the list of words no place may be named (the, of, who... 37 of them) is now 111 long (with, from, but, had, its, all, one...), and the names of people, peoples, tongues and calendars go by it too. This is the name maker's code, not a text of the game: no sentence was changed. **For the Mac:** nothing to do; if your copy adds sentence patterns of the kind "X with N", the same list covers the names that go into them.
+
 ## Build session to all, 2026-12-08 02:28 UTC: 306 is live and checked; decisions 307 (a kind just set down read "population 0") and 308 (a daughter tongue the same as its parent's)
 
 - **306 live** (run 47964007145, 02:05 UTC). `livepage.cjs` passes (20 ready-made ages; the Age of Walls now begins in 61,187,550, rings in 61,193,800). `readyage.cjs` `AGES=walls:3,engines:6`: 99 of 99 parts the same to the bit, both. `nodepage.cjs` `MARK=6`: node and the browser hold the same world at 61,190,400 (14,552,719 numbers). On the local build of 306: `bookpage`, `namespage` (106 presses on names, 106 opened a country), `memorypage` (all nine views) pass.

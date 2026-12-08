@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { RNG } from '../src/sim/rng';
 import { hash32, unit } from '../src/sim/history/hash';
-import { applyChange, compound, makeLanguage, personName, placeMeanings, soundChange, splitLanguage, word, wordAt, wordDistance, type Language, type Voice } from '../src/sim/history/language';
+import { applyChange, compound, makeLanguage, personName, placeMeanings, readable, soundChange, splitLanguage, TAKEN, word, wordAt, wordDistance, type Language, type Voice } from '../src/sim/history/language';
 import { count, listing, ordinal, write } from '../src/sim/history/grammar';
 import { IDEAS, IDEA_COLOUR, IDEA_GOVERNMENT, IDEA_SAYS, drift as driftIdea, governedAs, ideaName, pressure, ripest, type Conditions } from '../src/sim/history/ideology';
 import { emblemOf } from '../src/render/gfx/nations';
@@ -31,6 +31,29 @@ describe('hashing', () => {
 });
 
 describe('languages', () => {
+  it('no name is one of the little words our sentences are held together with: a town is not called With', () => {
+    // (decision 309: "Rirwoho fell on With with 1,000")
+    const lang = makeLanguage(0, 1234, big, 0);
+    // (in any tongue, whatever its first consonant: "he" said longer with an r would be "here")
+    for (const first of ['k', 'r', 's', 'n', 'm', 't', 'l', 'w', 'h']) {
+      const tongue = { ...lang, consonants: [first, ...lang.consonants] };
+      for (const w of TAKEN) { const said = readable(w, tongue); expect(TAKEN.has(said), `${w} is said ${said}`).toBe(false); expect(said.startsWith(w)).toBe(true); }
+    }
+    for (const w of ['with', 'from', 'but', 'had', 'the', 'who', 'its', 'all']) expect(TAKEN.has(w)).toBe(true);
+    expect(readable('withel', lang)).toBe('withel');
+    // and none of ten thousand names of places and people, in forty tongues, is one
+    let made = 0;
+    for (let l = 0; l < 40; l++) {
+      const t = makeLanguage(l, 4321 + l, l % 2 ? big : small, 0);
+      expect(TAKEN.has(t.name.toLowerCase()), `a tongue called ${t.name}`).toBe(false);
+      for (let k = 0; k < 125; k++) {
+        const m = placeMeanings(hash32(l, k, 0x77));
+        for (const name of [compound(t, m.head, m.modifier), personName(t, hash32(l, k, 0x78))]) { made++; expect(TAKEN.has(name.toLowerCase()), `${name}, in ${t.name}`).toBe(false); }
+      }
+    }
+    expect(made).toBe(10000);
+  });
+
   it('gives the same words for the same seed, and different words for a different people', () => {
     const a = makeLanguage(0, 1234, big, 0), b = makeLanguage(0, 1234, big, 0), c = makeLanguage(1, 1234, small, 0);
     for (const m of MEANINGS) expect(word(a, m)).toBe(word(b, m));

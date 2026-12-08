@@ -17,7 +17,7 @@ import { calendarName, dateIn, type Calendar, type CalendarKind } from './histor
 import { Log } from './history/celllog';
 import { eraOf, eraSlot, eraTitle, earthNote } from './history/eras';
 import { hash32 } from './history/hash';
-import { capital, compound, makeLanguage, personName, placeMeanings, soundChange, splitLanguage, word, wordsApart, type Language } from './history/language';
+import { capital, compound, makeLanguage, personName, placeMeanings, readable, soundChange, splitLanguage, word, wordsApart, type Language } from './history/language';
 import { clearedCover } from './plants';
 import { driftSpan, MOST_SHIFTS, SHIFT_YEARS, grammarShift } from './history/syntax';
 import { wearOf, type Script } from './history/script';
@@ -738,7 +738,7 @@ export class Civilization {
     }, year);
     h.languages.push(lang);
     const c: Culture = {
-      id: h.cultures.length, name: capital(word(lang, 'people')), species, language: lang.id, parent: -1, born: year,
+      id: h.cultures.length, name: capital(readable(word(lang, 'people'), lang)), species, language: lang.id, parent: -1, born: year,
       war: sat(g[G.Aggression]! * 0.7 + g[G.Territorial]! * 0.4), custom: sat(0.35 + (1 - g[G.Curiosity]!) * 0.4 + g[G.Sociality]! * 0.2),
       trade: sat(g[G.Sociality]! * 0.5 + g[G.Curiosity]! * 0.5), craft: sat(g[G.Intelligence]! * 0.7 + g[G.Curiosity]! * 0.3), hue: g[G.Glow]! > 0.4 ? g[G.GlowHue]! : g[G.Hue]!,
     };
@@ -758,7 +758,7 @@ export class Civilization {
     const nudge = (v: number) => sat(v + (rng.next() - 0.5) * 0.3);
     // What they call themselves: "the people" in their own tongue, as every people does. Where that is what a
     // sister people already calls itself, they are the people of their chief town, or of its river or hill.
-    const name = this.peopleName(lang, capital(word(lang, 'people')), year, home);
+    const name = this.peopleName(lang, capital(readable(word(lang, 'people'), lang)), year, home);
     const c: Culture = {
       id: h.cultures.length, name, species: parent.species, language: lang.id, parent: parent.id, born: year,
       war: nudge(parent.war), custom: nudge(parent.custom), trade: nudge(parent.trade), craft: nudge(parent.craft), hue: (parent.hue + 0.06 + rng.next() * 0.12) % 1,
@@ -775,7 +775,7 @@ export class Civilization {
     let name = offered;
     const marks = home ? [home.modifier, home.head, 'new', 'high', 'far', 'low', 'old'] : ['new', 'high', 'far', 'low', 'old', 'sea', 'hill'];
     for (let k = 0; taken(name) && k < marks.length; k++) if (marks[k]) name = compound(lang, 'people', marks[k]!, year);
-    for (let k = 2; taken(name) && k < 60; k++) name = `${capital(word(lang, 'people'))} ${k}`;
+    for (let k = 2; taken(name) && k < 60; k++) name = `${capital(readable(word(lang, 'people'), lang))} ${k}`;
     return name;
   }
 
@@ -984,7 +984,7 @@ export class Civilization {
     const i = SLOT_INDEX.get(eraSlot(era));
     let what = ['herd', 'field', 'fire', 'stone', 'sea', 'new', 'fire', 'star', 'moon', 'star'][era] ?? 'new';
     if (i !== undefined) { const k = n.know.way[i]! >= 0 ? n.know.way[i]! : wayFor(i, land); if (k >= 0) what = WEB[i]!.ways[k]!.words[0]; }
-    return `${compound(lang, what, undefined, year)} ${capital(word(lang, 'years'))}`;
+    return `${compound(lang, what, undefined, year)} ${capital(readable(word(lang, 'years'), lang))}`;
   }
 
   languageOf(nation: Nation): Language {
