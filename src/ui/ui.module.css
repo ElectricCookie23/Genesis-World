@@ -1226,3 +1226,56 @@ body { font-weight: 500; }
   linear-gradient(90deg, rgb(6 8 24 / 0.92) 0, rgb(6 8 24 / 0.65) 34%, transparent 62%),
   linear-gradient(0deg, rgb(6 8 24 / 0.95) 0, rgb(6 8 24 / 0.55) 30%, transparent 52%); }
 @media (prefers-reduced-motion: reduce) { .seal::after { animation: none; } }
+
+/* ==== Calm (owner, 8 Dec: "the over UX design feels quite overwhelming because it has so much happening ... please
+   reduce that overstimulation"). Said last, over Punch and Cosmos. One rule: the stage's colour marks only what is
+   chosen or what needs the player now; everything else is quiet ink. Gone: the tags on panels, the hatching beside
+   headings, the corner ticks, the slanted rules, the glows, the spinning orbit, the codes on lab tiles, the little
+   graph beside each figure, stars behind the small cards. Softer: the chosen tab and speed (a line, not a block),
+   captions in plain case, less letter-spacing, more room between things. While a panel is open the card of the
+   present and the goal step back until pointed at (the mission's tasks do not). ==== */
+.side > .head::before, .head::after, .now::after, .campHud::after, .feedCard::after,
+.stats > span + span::before, .seal::after, .labCode, .stats .spark, .pulse { display: none; }
+.head h2, .titleName, .doomWord, .stats b, .year { text-shadow: var(--over, none); }
+.head h2 { box-shadow: none; font-size: 15px; letter-spacing: 0.1em; }
+.now, .trial, .campHud, .feedCard, .notice, .goalMarker { filter: none; background-image: none; box-shadow: inset 3px 0 0 var(--accent); }
+.now { box-shadow: inset 3px 0 0 var(--learn); }
+.side { box-shadow: inset 0 0 0 1px rgb(150 170 255 / 0.16), inset 0 2px 0 var(--accent); }
+.side, .campCard, .tourCard, .figCard, .labPick, .doomBox { background-size: 420px 420px, 100% 100%, 100% 100%; }
+.labTile, .titleMode { background-image: linear-gradient(160deg, rgb(14 18 50 / 0.9), rgb(6 8 24 / 0.9)); }
+.labTile { min-height: 0; padding: 12px 14px; }
+.labTile b { font-size: 13px; letter-spacing: 0.03em; }
+.labTile em { color: color-mix(in oklab, var(--accent) 70%, var(--e-ink)); }
+.labGrid { gap: 12px; }
+/* the figures: quiet labels, the numbers alone carry weight */
+.stats > span { color: rgb(190 200 230 / 0.6); letter-spacing: 0.1em; padding: 0 12px; }
+.stats b { font-size: 17px; font-weight: 600; }
+.stats:has(> span:nth-child(7)) b { font-size: 15px; }
+.year { font-size: 26px; font-weight: 600; }
+.strip .sub { letter-spacing: 0.16em; }
+/* the rail: names in plain weight, the chosen one marked by a bar and its colour, not a solid block */
+.railGroup > button, .railItem > button { font-weight: 500; letter-spacing: 0.08em; color: rgb(200 210 235 / 0.62); }
+.railGroup > button svg, .railItem > button svg { width: 19px; height: 19px; }
+.railGroup > button.active, .railItem > button.active { background: color-mix(in oklab, var(--accent) 12%, transparent); color: var(--accent); clip-path: none; box-shadow: inset 3px 0 0 var(--accent); }
+.railGroup > button.active svg, .railItem > button.active svg { color: var(--accent); }
+/* the speeds: the chosen one underlined in colour */
+.clock .speeds button { font-weight: 500; letter-spacing: 0.08em; color: rgb(200 210 235 / 0.6); }
+.clock .speeds button.active { background: transparent; color: var(--accent); clip-path: none; box-shadow: inset 0 -2px 0 var(--accent); }
+/* links: plain words in colour, not commands in capitals */
+.link { font: 600 13px var(--read); letter-spacing: 0; text-transform: none; border-bottom-width: 1px; }
+.link::after { content: ''; }
+.goalKicker { letter-spacing: 0.14em; color: rgb(190 200 230 / 0.7); }
+.goalMarker b, .goalMarker > strong, .goalMarker > span:not([class]) { font-size: 14px; letter-spacing: 0.03em; }
+.nowHead b, .trialHead b, .campHud > b, .feedCard > b { font-size: 15px; }
+.campHud > b { font-size: 16px; letter-spacing: 0.03em; }
+/* while a panel is open, the cards on the left step back */
+.root:has(.side) .leftCol > :is(.now, .fade, .trial) { opacity: 0.45; transition: opacity 0.25s; }
+.root:has(.side) .leftCol > :is(.now, .fade, .trial):hover, .root:has(.side) .leftCol > :is(.now, .fade, .trial):focus-within { opacity: 1; }
+/* (Calm, cont.) Panel names in the stage's colour on the dark, not dark on a solid slab; the "you are here" flag an
+   outline; the tiles' top edge a hairline. Said with the rail's name in front so no earlier rule wins. */
+.side .head h2 { background: transparent; color: var(--accent); clip-path: none; padding-left: 16px; }
+.tlNow { background: rgb(6 8 24 / 0.85); color: var(--ink-strong); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 60%, transparent); }
+.tlNow b { color: var(--accent); }
+.labTile { box-shadow: inset 0 1px 0 color-mix(in oklab, var(--accent) 35%, transparent); }
+.chronicleFilter button.active, .tabs button.active { background: color-mix(in oklab, var(--accent) 20%, transparent); color: var(--accent); }
+.rail .railGroup > button.active, .rail .railItem > button.active, .rail .railGroup > button.active:hover, .rail .railItem > button.active:hover { background: color-mix(in oklab, var(--accent) 12%, transparent); color: var(--accent); clip-path: none; box-shadow: inset 3px 0 0 var(--accent); text-shadow: none; }
