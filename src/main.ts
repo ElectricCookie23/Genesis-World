@@ -11,13 +11,13 @@ import { randomSeedCode } from './sim/rng';
 import type { SimEvent } from './sim/events';
 import { HISTORY_SPEED, SPEEDS, type FromWorker, type SettlementInfo, type ToWorker } from './shared/protocol';
 import { App } from './ui/App';
-import { closeAll } from './ui/panels';
+import { closeAll, TOOL_GROUPS } from './ui/panels';
 import { describeIndividual } from './render/creatures';
 import { placeName } from './sim/names';
 import { RNG } from './sim/rng';
 import { nearestCell } from './sim/world';
 import { GENE_COUNT, G } from './sim/genetics';
-import { formatYear, bigNumber } from './ui/format';
+import { eventYear, formatYear, bigNumber } from './ui/format';
 import { Vector3 } from 'three/webgpu';
 import { EYE_HEIGHT, MIN_DIST } from './render/camera';
 import { del, get, set } from 'idb-keyval';
@@ -30,9 +30,11 @@ import { ERAS, FAR_ERA } from './sim/history/eras';
 import { skipStopText } from './sim/skip';
 import { newFires } from './game/fires';
 import { shareLink } from './game/share';
+import { bookChapters, bookNations, hueColour } from './game/book';
 import type { SlotInfo, UIState } from './ui/store';
 import { GOALS, emptyRecord, evaluateGoals, type GoalRecord } from './game/goals';
-import { begunAgain, CHAPTERS, DISCOVERIES, EARN, INSTRUMENTS, REQUESTS, STUCK_HELP, chapterProgress, crisisFrom, insightFromEvents, newCampaign, nextQuestion, nudgePrice, paperPrice, rankOf, scoreOf, starsFor, topUpRequests, upgradeCampaign, type CampaignRecord, type Looking } from './game/campaign';
+import { FIELDWORK, TASK_REWARD, tasksLeft, type Seen, type World } from './game/fieldwork';
+import { begunAgain, CHAPTERS, CRISES, DISCOVERIES, EARN, INSTRUMENTS, QUESTIONS, REQUESTS, STUCK_HELP, chapterProgress, crisisFrom, insightFromEvents, newCampaign, nextQuestion, nudgePrice, paperPrice, rankOf, scoreOf, starsFor, topUpRequests, upgradeCampaign, type CampaignRecord, type Looking, NUDGE_COST } from './game/campaign';
 import { NATURAL, SCIENCE } from './ui/learn';
 import { planFilm, shotAt, type Shot } from './game/film';
 import { vision } from './sim/senses';
@@ -40,7 +42,7 @@ import { READY_SEED, loadReadyAge, readyWorld } from './game/readyworlds';
 import { loadModel } from './render/gfx/models';
 import { plantFromModel, type Form } from './render/gfx/plantmesh';
 import { rewindPoints } from './game/limits';
-import { actions, readingOf, state, togglePanel, uiHooks, update, type CampaignView, type FeedItem, type Mode } from './ui/store';
+import { actions, fadeNotice, newest, readingOf, state, togglePanel, uiHooks, update, type CampaignView, type FeedItem, type Mode } from './ui/store';
 import { toolInfo } from './ui/modes';
 import { signPath, wearAt } from './ui/glyphs';
 
@@ -153,7 +155,7 @@ async function boot(): Promise<void> {
     const made = await readyWorld(READY_SEED);
     update({ ready: made });
     const age = wanted && seed === READY_SEED ? made?.ages.find((a) => a.key === wanted) : undefined;
-    if (age) { try { pendingLoad = await loadReadyAge(seed, age); } catch { update({ notice: `The ${age.name} could not be fetched: this is a new world from the beginning. Ages (E) can try again.` }); window.setTimeout(() => update({ notice: '' }), 9000); } } if (age && pendingLoad) { arriving = arrivedAt = age.towns > 0 ? HISTORY_SPEED - 1 : HISTORY_SPEED + 1; showCityOnArrival = age.towns > 0; }
+    if (age) { try { pendingLoad = await loadReadyAge(seed, age); } catch { update({ notice: `The ${age.name} could not be fetched: this is a new world from the beginning. Ages (E) can try again.` }); fadeNotice(9000); } } if (age && pendingLoad) { arriving = arrivedAt = age.towns > 0 ? HISTORY_SPEED - 1 : HISTORY_SPEED + 1; showCityOnArrival = age.towns > 0; }
     update({ slots: ((await get('genesis:slots')) as SlotInfo[] | undefined) ?? [] });
   } catch { /* storage unavailable: play without saves */ }
   // the other future: a second simulation started from a fork of this one, running alongside
@@ -161,20 +163,47 @@ async function boot(): Promise<void> {
   let opening: Opening | null = null;
   let started = false;
 
-  const setSpeed = (index: number) => {
-    const i = Math.max(0, Math.min(SPEEDS.length - 1, index));
+  /** In Game mode, the fast speeds wait for the chapter's fieldwork (src/game/fieldwork.ts); set by the campaign below. */
+  let fastLocked = (): boolean => false;
+  /** The kinds of event the chronicle has an entry of: what a task "find a war in the chronicle" can be done with. */
+  const toldKinds = new Set<string>();
+  /** `chosen` false: the page setting its own speed (at its start), which lifts no hold on a world in history. */
+  const setSpeed = (index: number, chosen = true) => {
+    let i = Math.max(0, Math.min(SPEEDS.length - 1, index));
+    if (i > HISTORY_SPEED && fastLocked()) {
+      i = HISTORY_SPEED;
+      const text = 'Fast time opens when this chapter\'s fieldwork is done: see the mission card at the top left.';
+      update({ notice: text }); window.setTimeout(() => { if (state.notice === text) update({ notice: '' }); }, 5000);
+    }
     if (i > 0) state.lastSpeedIndex = i;
     update({ speedIndex: i });
-    send({ type: 'speed', index: i });
-    altWorker?.postMessage({ type: 'speed', index: i });
+    const told: ToWorker = chosen ? { type: 'speed', index: i } : { type: 'speed', index: i, keep: true };
+    send(told);
+    altWorker?.postMessage(told);
   };
-  actions.setSpeed = setSpeed;
+  actions.setSpeed = (i) => setSpeed(i);
   // a ship from another world waits three quarters of a minute for an answer, while time goes at a year a second
-  let visitTimer = 0;
+  // (Ships come every century or so of a people's time in space, and at the pace of history that is one every few
+  // seconds: each asked its question, stopped time and covered the lower half of a phone, fifteen times in thirteen
+  // minutes of the mission's last chapters. Now the player is asked at most once in three minutes, counted from
+  // the last answer; the ships between are seen over their towns and told in the chronicle, and the people keep
+  // still, as when a question is let pass. And nobody is asked who is only watching: in Watch mode each ship slowed
+  // time to a year a second for three quarters of a minute with no one there to answer.)
+  let visitTimer = 0, visitAnsweredAt = -1e9;
+  const VISIT_REST = 180000;
+  // (And one breath for all of them. A crisis, a field question, an offer of help and a ship each kept their own
+  // time, so they came in clumps: a question half a minute after a crisis, a ship on top. In the chapter of the
+  // first city a phone's player was stopped thirteen times in twelve minutes. No card of these four kinds comes
+  // within a minute and a half of the last one's answer, whatever its kind.)
+  let lastCardAt = -1e9;
+  const CARD_REST = 90000;
+  const rested = (): boolean => performance.now() - lastCardAt > CARD_REST;
   const askVisit = (title: string, kind: string, cell: number): void => {
     if (state.film || state.postcard || state.speedIndex === 0) return;
+    if (state.mode === 'watch' || (!state.visit && (performance.now() - visitAnsweredAt < VISIT_REST || !rested()))) return;
     update({ visit: { title, kind, cell, back: state.visit?.back ?? state.speedIndex } });
-    if (state.speedIndex > 1) setSpeed(1);
+    // (the page's doing and not the player's: it must not be taken for a choice of speed. Decision 297.)
+    if (state.speedIndex > 1) setSpeed(1, false);
     window.clearTimeout(visitTimer);
     visitTimer = window.setTimeout(() => actions.answerVisit(''), 45000);
   };
@@ -182,10 +211,11 @@ async function boot(): Promise<void> {
     const v = state.visit;
     if (!v) return;
     window.clearTimeout(visitTimer);
+    visitAnsweredAt = lastCardAt = performance.now();
     update({ visit: null });
     if (how) send({ type: 'answerVisit', how });
     // (unless the player has chosen another speed, or a pause, since)
-    if (state.speedIndex === 1 && v.back > 1) window.setTimeout(() => { if (state.speedIndex === 1 && !state.visit) setSpeed(v.back); }, how ? 9000 : 0);
+    if (state.speedIndex === 1 && v.back > 1) window.setTimeout(() => { if (state.speedIndex === 1 && !state.visit) setSpeed(v.back, false); }, how ? 9000 : 0);
   };
   actions.togglePause = () => setSpeed(state.speedIndex === 0 ? state.lastSpeedIndex : 0);
   actions.skipOpening = () => opening?.skip();
@@ -193,6 +223,70 @@ async function boot(): Promise<void> {
     if (cell < 0) return;
     scene.cam.flyTo(grid.lon[cell]!, grid.lat[cell]!, dist ?? Math.min(scene.cam.dist, 1.2));
     scene.cam.idle = 0;
+    if (inPress) flewNow = true;
+  };
+  // On a phone a panel is a sheet over the lower part of the screen, and a flight ends with its place in the middle
+  // of the picture: under the sheet. "fly there" on a town in Peoples sent the view to a town nobody could see (the
+  // check `flightspage.cjs`, 2026-12-07). The menu "Go to" has always put the panel away for this reason; so now
+  // does a press inside a sheet that sends the view somewhere and opens nothing else. A press that opens another
+  // card ("about the species", "its story") changes what is shown, and that is left as it is. Decision 300.
+  // (`inPress` holds while a press inside a sheet is being answered, so that a flight the page makes by itself in the
+  // moment after it, the director's for one, is not taken for the press's)
+  let flewNow = false, inPress = false;
+  const shownNow = (): string => `${state.panel}|${state.selectedSpecies}|${state.creature?.key ?? ''}|${state.whyEvent}|${state.skyThing}`;
+  document.addEventListener('click', (e) => {
+    if (window.innerWidth > 720) return;
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t || !t.closest('[class*="_side_"], [class*="_sideLeft_"], [class*="_card_"], [class*="_short_"]')) return;
+    const before = shownNow();
+    flewNow = false; inPress = true;
+    window.setTimeout(() => {
+      inPress = false;
+      if (!flewNow || shownNow() !== before) return;
+      actions.followCreature(false);
+      update({ panel: 'none', selectedSpecies: -1, whyEvent: -1, creature: null, skyThing: '' });
+    }, 0);
+  }, true);
+  window.addEventListener('click', () => { inPress = false; });
+  // "Go to: a herd of animals" and a species' "go down to them" end on an animal. The flight goes to the middle of
+  // the region where most of the kind live, and the animals of a region are spread over it: on a phone's narrow
+  // view the nearest stood two or three hundred points from the middle, under the cards at its edges, and the
+  // mission's task "click any animal on the planet" found none to click (the play check, 2026-12-05). Once the view
+  // has come down and the animals of the place are drawn, it moves on to the nearest of the kind, or of any kind if
+  // none of it is near. Not if the view has been taken elsewhere meanwhile.
+  let herdAim = 0;
+  actions.goToHerd = (species, cell) => {
+    if (cell < 0) return;
+    actions.flyToCell(cell, 0.03);
+    const mine = ++herdAim, there = new Vector3();
+    let lon0 = 0, lat0 = 0, tries = 0, hops = 0;
+    const mark = (): void => { [lon0, lat0] = scene.cam.aim; there.set(Math.cos(lat0) * Math.cos(lon0), Math.sin(lat0), Math.cos(lat0) * Math.sin(lon0)); };
+    mark();
+    const look = (): void => {
+      const [lon, lat, dist] = scene.cam.aim;
+      // (taken elsewhere: by more than the slow turn an idle view makes by itself)
+      if (mine !== herdAim || Math.abs(lon - lon0) > 2e-3 || Math.abs(lat - lat0) > 2e-3 || dist > 0.05) return;
+      const f = scene.cam.focusDir(new Vector3());
+      const animals = scene.creatures?.individuals ?? [];
+      if (scene.cam.dist < 0.045 && f.dot(there) > 1 - 2.5e-7 && animals.length > 0) {
+        let best: Vector3 | null = null, bd = -2, own = false;
+        for (const a of animals) {
+          const mineKind = a.species === species;
+          if (own && !mineKind) continue;
+          const d = a.pos.dot(f) / (a.pos.length() || 1);
+          if ((mineKind && !own) || d > bd) { bd = d; best = a.pos; own = mineKind; }
+        }
+        // (one is within forty points of the middle of a phone's screen: there. Else on to the nearest, and again if
+        // the animals drawn have changed on the way, as they do when the view crosses into another region.)
+        if (!best || bd > 1 - 8e-7 || ++hops > 4) return;
+        const len = best.length() || 1;
+        scene.cam.flyTo(Math.atan2(best.z, best.x), Math.asin(Math.max(-1, Math.min(1, best.y / len))), 0.03);
+        scene.cam.idle = 0;
+        mark();
+      }
+      if (++tries < 90) window.setTimeout(look, 400);
+    };
+    window.setTimeout(look, 800);
   };
   actions.goTo = (what) => {
     const cells = scene.vegetationCells();
@@ -200,12 +294,20 @@ async function boot(): Promise<void> {
     if (what === 'space') { const f = scene.cam.focusDir(new Vector3()); scene.cam.flyTo(Math.atan2(f.z, f.x), Math.asin(Math.max(-1, Math.min(1, f.y))), 2.6); return; }
     if (what === 'city') {
       const st = [...state.settlements].filter((t) => t.ruined < 0).sort((a, b) => b.pop - a.pop)[0];
-      if (st) { actions.flyToCell(st.cell, st.tech > 1 ? 0.05 : 0.02); update({ notice: `${st.name}, the greatest city on this world.` }); window.setTimeout(() => update({ notice: '' }), 5000); }
+      if (st) { actions.flyToCell(st.cell, st.tech > 1 ? 0.05 : 0.02); update({ notice: `${st.name}, the greatest city on this world.` }); fadeNotice(5000); }
       return;
     }
     if (what === 'herd') {
       const sp = [...state.species.values()].filter((x) => x.extinctYear < 0 && x.land > 0.5).sort((a, b) => b.pop - a.pop)[0] ?? [...state.species.values()].filter((x) => x.extinctYear < 0).sort((a, b) => b.pop - a.pop)[0];
-      if (sp) { actions.flyToCell(sp.homeCell, 0.03); update({ selectedSpecies: sp.id, whyEvent: -1 }); }
+      // (on a phone the species' card is a sheet over the lower half of the screen, which is where the ground under
+      // the view is drawn: "a herd of animals" showed a card and no animals. There the card stays shut and the
+      // kind is named in the line of notice; a tap on an animal brings its own card.)
+      if (sp) {
+        const sheet = window.innerWidth <= 720;
+        actions.goToHerd(sp.id, sp.homeCell);
+        update({ selectedSpecies: sheet ? -1 : sp.id, whyEvent: -1, ...(sheet ? { notice: sp.name } : {}) });
+        if (sheet) fadeNotice(5000);
+      }
       return;
     }
     if (what === 'event') {
@@ -230,21 +332,33 @@ async function boot(): Promise<void> {
   const letGo = () => { if (heldAt > 0 && state.speedIndex === 0) setSpeed(heldAt); heldAt = -1; };
   actions.dismissWelcome = () => { store.set('genesis:welcomed', '1'); update({ welcome: false }); letGo(); };
   // the three ways to play (asked at every start; changed from the button at the top left)
+  /** The great steps into space (and beyond), each slowed to be watched. */
+  const FAR_STEP = new Set(['space-elevator', 'orbital-ring', 'made-moon', 'star-fleet', 'war-moon', 'war-moon-lit', 'world-broken', 'star-gate', 'world-arrives']);
+  /** Whether a way to play has been chosen yet on this visit. */
+  let chosen = false;
   actions.setMode = (m) => {
     if (m) store.set('genesis:mode', m);
     const was = state.mode;
     store.set('genesis:welcomed', '1');
     update({ mode: m, welcome: false, handsOff: m === 'watch', tool: '', director: m === 'watch' });
     letGo();
-    // (at the pace of history an empty planet waits hours for its first life)
+    // (at the pace of history an empty planet waits hours for its first life; and a world in history is not sent on
+    // at "1000x" for being watched hands-off: from the History speed that was a choice to skip ahead made by the
+    // page, and the history was gone in seconds)
     const pace = state.stats?.history ? HISTORY_SPEED : HISTORY_SPEED + 1;
-    if (m === 'watch') { update({ hintStep: 99, panel: state.panel === 'tools' ? 'none' : state.panel }); if (state.speedIndex < 4) setSpeed(5); }
+    if (m === 'watch') { update({ hintStep: 99, panel: state.panel === 'tools' ? 'none' : state.panel }); if (state.stats?.history) { if (state.speedIndex === 0) setSpeed(HISTORY_SPEED); } else if (state.speedIndex < 4) setSpeed(5); }
     else if (m === 'experiment') { update({ panel: 'tools' }); if (state.speedIndex === 0) setSpeed(pace); }
     else if (m === 'play') { if (state.panel === 'tools') update({ panel: 'none' }); if (state.speedIndex === 0) setSpeed(pace); }
     if (was && was !== m) toastNote(`${m === 'play' ? 'Game' : m === 'experiment' ? 'Experiment' : 'Hands-off'} mode`);
     // the guided tour, once, on a first visit (docs/STYLE_GUIDE.md §8): it can be skipped, and Help offers it again
-    if (!was && store.get('genesis:toured') !== '1' && !params.has('skip') && !params.has('notour')) window.setTimeout(() => actions.startTour(), 600);
+    // (on the first choice of this visit, not only on a first-ever one: the mode is remembered from the last visit, so
+    // `was` is already set for anyone who has played before. The mark is versioned, so that a tour rewritten for a new
+    // screen is shown once to those who saw the old one.)
+    if (!chosen && store.get('genesis:toured') !== TOUR_VERSION && !params.has('skip') && !params.has('notour')) window.setTimeout(() => actions.startTour(), 600);
+    chosen = true;
   };
+  /** Raised when the tour is rewritten for a changed screen, so that it is offered once more. */
+  const TOUR_VERSION = '2';
   /** The speed time ran at before the tour paused it (-1 when the tour is not holding it). */
   let tourHeld = -1;
   actions.startTour = () => {
@@ -252,7 +366,7 @@ async function boot(): Promise<void> {
     update({ tour: 0, panel: 'none', tool: '', hintStep: 99, whyEvent: -1, selectedSpecies: -1, skyThing: '', creature: null, uiHidden: false });
   };
   actions.endTour = () => {
-    store.set('genesis:toured', '1');
+    store.set('genesis:toured', TOUR_VERSION);
     update({ tour: -1 });
     if (tourHeld > 0 && state.speedIndex === 0) setSpeed(tourHeld);
     tourHeld = -1;
@@ -263,10 +377,17 @@ async function boot(): Promise<void> {
     update({ selectedSpecies: id, whyEvent: -1 });
     if (sp && sp.extinctYear < 0) actions.flyToCell(sp.homeCell, Math.min(scene.cam.dist, 1.4));
   };
+  // (kept from one visit to the next, like the other switches of the settings: it used to come back on with
+  // every opening of the page, decision 286)
   actions.setSlowOnEvents = (on) => {
     update({ slowOnEvents: on });
     send({ type: 'settings', slowOnEvents: on });
+    store.set('genesis:slow', on ? '1' : '0');
   };
+  // (only the page's own state here: the simulation's worker is not made yet, and is told as it starts, in
+  // `startWorker`. Telling it from here threw, and a page whose visitor had turned the switch off never started:
+  // found by keeppage.cjs two hours on, decision 289.)
+  if (store.get('genesis:slow') === '0') update({ slowOnEvents: false });
   // optional goals: judged about once a second from what the page already knows; nothing in the simulation depends on them
   const goalRecord: GoalRecord = (() => {
     try { return { ...emptyRecord(), ...(JSON.parse(store.get('genesis:goals') ?? '{}') as Partial<GoalRecord>) }; } catch { return emptyRecord(); }
@@ -317,6 +438,22 @@ async function boot(): Promise<void> {
   const hold = () => { if (campHeld < 0 && state.speedIndex > 0) { campHeld = state.speedIndex; setSpeed(0); } };
   const release = () => { if (campHeld > 0 && state.speedIndex === 0) setSpeed(campHeld); campHeld = -1; };
   const goalMap = () => new Map(state.goals.map((g) => [g.goal.id, g.result]));
+  // (the tasks that can be done in the world as it is: one whose subject is gone stands aside, decision 275)
+  const worldNow = (): World => ({ animals: state.stats?.stage === 'animals', kinds: state.species.size, towns: state.stats?.settlements ?? 0, nations: state.nations.length, told: toldKinds });
+  // (and only once what it needs has been missing for a quarter of a minute: a page just opened has its mission
+  // before it has its countries, and a chapter with its objective reached would close without the task)
+  const ASIDE_AFTER = 15000, missingSince = new Map<string, number>();
+  const fieldLeft = () => {
+    if (camp.chapter >= CHAPTERS.length) return [];
+    const w = worldNow(), now = performance.now();
+    return tasksLeft(CHAPTERS[camp.chapter]!.id, camp.tasks ?? []).filter((x) => {
+      if (!x.needs || x.needs(w)) { missingSince.delete(x.id); return true; }
+      if (!missingSince.has(x.id)) missingSince.set(x.id, now);
+      return now - missingSince.get(x.id)! < ASIDE_AFTER;
+    });
+  };
+  const fieldAside = (): string[] => { if (camp.chapter >= CHAPTERS.length) return []; const open = new Set(fieldLeft().map((x) => x.id)); return tasksLeft(CHAPTERS[camp.chapter]!.id, camp.tasks ?? []).filter((x) => !open.has(x.id)).map((x) => x.id); };
+  fastLocked = () => state.mode === 'play' && !camp.failed && fieldLeft().length > 0;
   const showCamp = (extra: Partial<CampaignView> = {}) => {
     const ch = CHAPTERS[Math.min(camp.chapter, CHAPTERS.length - 1)]!;
     const p = state.stats ? chapterProgress(ch, state.stats, goalMap()) : { progress: 0, done: false, note: '' };
@@ -326,6 +463,7 @@ async function boot(): Promise<void> {
       chapter: camp.chapter, insight: camp.insight, earned: camp.earned, stars: [...camp.stars], progress: camp.chapter >= CHAPTERS.length || banked ? 1 : p.progress, note: banked ? 'already reached: the world got here first' : p.note,
       minHealth: camp.minHealth, studiedHere: camp.studiedHere, failed: camp.failed, briefed: camp.briefed, lastStars: state.campaign?.lastStars ?? 0, lastReward: state.campaign?.lastReward ?? 0,
       lastHealthy: state.campaign?.lastHealthy, lastStudied: state.campaign?.lastStudied, instruments: [...(camp.instruments ?? [])], requests: [...(camp.requests ?? [])], requestsDone: camp.requestsDone?.length ?? 0,
+      tasksDone: [...(camp.tasks ?? [])], tasksAside: fieldAside(), locked: fastLocked(),
       right: camp.right ?? 0, asked: camp.asked?.length ?? 0, discount: camp.discount ?? '', score, best: Math.max(camp.best ?? 0, score), rank: rankOf(score), banked: [...(camp.banked ?? [])], papers: [...(camp.papers ?? [])], paperPrice: paperPrice(camp), seedbankUsed: !!camp.seedbankUsed, found: [...(camp.found ?? [])], times: [...(camp.times ?? [])], bestTimes: bestTimes(), lastTime: state.campaign?.lastTime, lastBest: state.campaign?.lastBest, ...extra,
     } });
   };
@@ -359,6 +497,19 @@ async function boot(): Promise<void> {
       const r = REQUESTS.find((x) => x.id === id);
       if (r && r.check(looking)) { camp.requestsDone!.push(id); gain(r.reward * (has('lab') ? 2 : 1), `request: ${r.title.toLowerCase()}`); topUpRequests(camp); }
     }
+    // fieldwork: the chapter's tasks, in order, each ticked when the player is seen doing it
+    const left = fieldLeft();
+    if (left[0]) {
+      const seen: Seen = { panel: state.panel, figure: state.figure?.key ?? '', whyType: why ? why.type : '', tried: state.trials.filter((t) => t.year >= (camp.chapterYear ?? 0)).map((t) => ({ tool: t.tool, predicted: t.predicted !== undefined })), species: state.selectedSpecies >= 0, creature: !!state.creature, sky: state.skyThing, overlay: state.overlay };
+      const t = left[0];
+      if (t.check(seen)) {
+        (camp.tasks ??= []).push(t.id);
+        gain(TASK_REWARD, `fieldwork: ${t.title.toLowerCase()}`);
+        if (state.pointAt) update({ pointAt: null });
+        const text = left.length === 1 ? 'Fieldwork done. Fast time is open: run the world on to this chapter\'s objective.' : `Fieldwork: ${t.title}. Next: ${left[1]!.title}.`;
+        update({ notice: text }); window.setTimeout(() => { if (state.notice === text) update({ notice: '' }); }, 6000);
+      }
+    }
     // predictions judged once the experiment has had time to show
     for (const t of state.trials) {
       if (t.predicted === undefined || t.samples.length < 3 || camp.rewarded.includes(t.key)) continue;
@@ -382,12 +533,16 @@ async function boot(): Promise<void> {
     camp.minHealth = Math.min(camp.minHealth, st.health ?? 1);
     if (camp.lifeEver && st.stage === 'barren' && has('seedbank') && !camp.seedbankUsed) {
       // the seed bank brings life back once
-      camp.seedbankUsed = true; send({ type: 'tool', tool: 'life', cell: 0, power: 0.8 });
+      // (the seeds take with the world's next step, which at the pace of ages is fifteen thousand years long: for
+      // two such steps after the seeding the world may still be bare and is not judged. It was: the seed bank
+      // opened and the mission failed a moment after, which no play could find while no world ever went bare
+      // again. A year and not a flag: a flag waits to be cleared by a mission that may be looking away)
+      camp.seedbankUsed = true; camp.seeding = st.simYear; send({ type: 'tool', tool: 'life', cell: 0, power: 0.8 });
       const text = 'Every living thing died, so the seed bank was opened, and life is seeded again. The mission goes on.';
       update({ notice: text }); window.setTimeout(() => { if (state.notice === text) update({ notice: '' }); }, 9000);
       saveCamp(); showCamp(); return;
     }
-    if (camp.lifeEver && st.stage === 'barren') { camp.failed = true; if (st.skipTo === NEXT_CHAPTER) send({ type: 'warp', stop: true }); hold(); update({ campaignCard: 'fail' }); saveCamp(); showCamp(); return; }
+    if (camp.lifeEver && st.stage === 'barren' && !(typeof camp.seeding === 'number' && st.simYear <= camp.seeding + 30000)) { camp.failed = true; if (st.skipTo === NEXT_CHAPTER) send({ type: 'warp', stop: true }); hold(); update({ campaignCard: 'fail' }); saveCamp(); showCamp(); return; }
     // objectives the world meets ahead of the mission are kept for when the mission gets there
     const goals = goalMap();
     // bonus discoveries, once each
@@ -402,7 +557,7 @@ async function boot(): Promise<void> {
     // the chapter reached
     const ch = CHAPTERS[camp.chapter]!;
     const p = chapterProgress(ch, st, goals);
-    if (p.done || camp.banked!.includes(camp.chapter)) {
+    if ((p.done || camp.banked!.includes(camp.chapter)) && !fieldLeft().length) {
       const stars = starsFor(camp.minHealth, camp.studiedHere);
       const lastHealthy = camp.minHealth >= 0.5, lastStudied = camp.studiedHere >= 2;
       const reward = EARN.chapter + EARN.star * stars;
@@ -414,7 +569,7 @@ async function boot(): Promise<void> {
       if (record) { best[camp.chapter] = took; store.set(bestKey, JSON.stringify(best)); }
       crisisKinds.clear();
       if (st.skipTo === NEXT_CHAPTER) send({ type: 'warp', stop: true });
-      camp.chapter++; camp.minHealth = 1; camp.studiedHere = 0; camp.nudges = 0; camp.discount = undefined;
+      camp.chapter++; camp.chapterYear = st.simYear; camp.minHealth = 1; camp.studiedHere = 0; camp.nudges = 0; camp.discount = undefined;
       bestProg = 0; movedAt = now; stuckAt = -1e9;
       hold(); saveCamp();
       showCamp({ lastStars: stars, lastReward: reward, lastHealthy, lastStudied, lastTime: took, lastBest: record ? -1 : was });
@@ -426,19 +581,23 @@ async function boot(): Promise<void> {
     const help = STUCK_HELP[ch.id];
     // (not while the air is still too thin for an ozone layer: no nudge makes land plants grow before it forms)
     const useless = ch.id === 'green' && (st.oxygen ?? 0) < 0.07;
-    if (help && !useless && st.skipTo == null && now - stuckAt > 300000 && now - movedAt > 180000 && state.speedIndex > 0) {
+    // (nor when the world has already done what the chapter asks and only the player's fieldwork is left: "This
+    // chapter has stalled" was said three minutes into the fieldwork of every chapter the world was ahead of, with
+    // an offer to hurry what had already happened, decision 279)
+    const met = p.done || camp.banked!.includes(camp.chapter);
+    if (help && !useless && !met && st.skipTo == null && now - stuckAt > 300000 && now - movedAt > 180000 && state.speedIndex > 0 && rested()) {
       stuckAt = now; camp.discount = help.tool; hold();
       update({ stuck: { tool: help.tool, says: help.says, price: nudgePrice(camp, help.tool) } });
       saveCamp(); showCamp(); return;
     }
     // a field question now and then
-    if (now - lastQuizAt > 240000 && now - lastCrisisAt > 30000 && st.skipTo == null) {
+    if (now - lastQuizAt > 240000 && now - lastCrisisAt > 30000 && st.skipTo == null && rested()) {
       const q = nextQuestion(camp);
       lastQuizAt = now;
       if (q) { camp.asked!.push(q.id); hold(); update({ quiz: { q, picked: -1 } }); saveCamp(); showCamp(); return; }
     }
-    // a crisis, at most one a minute and a quarter, never during a skip
-    if (now - lastCrisisAt > 75000 && st.skipTo == null) {
+    // a crisis, at most one a minute and a quarter after the last was answered, never during a skip
+    if (now - lastCrisisAt > 75000 && st.skipTo == null && rested()) {
       // (each kind once a chapter, nothing older than a few seconds of play, and no plague in crowded towns before there are towns)
       const c = crisisFrom(state.events, crisisFrom0, camp.crisesSeen, new Set([...crisisKinds, ...(st.history ? [] : ['plague'])]), st.simYear - Math.max(50, 5 * st.yearsPerSecond));
       if (c) {
@@ -451,9 +610,9 @@ async function boot(): Promise<void> {
     saveCamp(); showCamp();
   };
   window.setInterval(campaignTick, 1000);
-  actions.campaignBegin = () => { camp.briefed = camp.chapter; lastCrisisAt = performance.now() - 30000; movedAt = performance.now(); if (camp.chapter === 0) lastQuizAt = performance.now(); saveCamp(); update({ campaignCard: '' }); release(); showCamp(); };
+  actions.campaignBegin = () => { camp.briefed = camp.chapter; lastCrisisAt = performance.now() - 30000; lastCardAt = performance.now() - (CARD_REST - 45000); movedAt = performance.now(); if (camp.chapter === 0) lastQuizAt = performance.now(); saveCamp(); update({ campaignCard: '' }); release(); showCamp(); };
   /** Runs time on until the chapter's objective is met (`campaignTick` stops it), or history begins. */
-  actions.campaignSkip = () => send({ type: 'warp', years: 1.5e9, untilMark: ['first-life', 'first-algae'][camp.chapter] ?? NEXT_CHAPTER });
+  actions.campaignSkip = () => fastLocked() ? setSpeed(SPEEDS.length - 1) : send({ type: 'warp', years: 1.5e9, untilMark: ['first-life', 'first-algae'][camp.chapter] ?? NEXT_CHAPTER });
   actions.campaignNext = () => { update({ campaignCard: '' }); if (camp.chapter >= CHAPTERS.length) release(); showCamp(); };
   const tryOut = (tool: string, cell: number) => {
     send({ type: 'tool', tool, cell, power: 0.8 });
@@ -473,6 +632,10 @@ async function boot(): Promise<void> {
     else if (o.look === 'chronicle') update({ panel: 'chronicle' });
     gain(o.gain, o.look ? 'looked closer' : 'watched and learned');
     if (state.stats) outcome = { at: performance.now() + 90000, species: state.stats.livingSpecies, health: state.stats.health ?? 1, title: c.title };
+    // (the minute and a quarter before the next crisis is counted from this answer, not from when the card came up:
+    // a player who read a card for longer than that had the next one the moment this one closed, and in the age of
+    // nations the cards came one upon another)
+    lastCrisisAt = lastCardAt = performance.now();
     saveCamp(); update({ crisis: null, notice: o.says }); window.setTimeout(() => { if (state.notice === o.says) update({ notice: '' }); }, 9000); release(); showCamp();
   };
   actions.campaignAnswer = (i) => {
@@ -482,7 +645,7 @@ async function boot(): Promise<void> {
     gain(right ? 15 : 3, right ? 'right answer' : 'a thing learned');
     update({ quiz: { ...z, picked: i } }); saveCamp(); showCamp();
   };
-  actions.campaignDismiss = () => { update({ quiz: null, stuck: null }); release(); showCamp(); };
+  actions.campaignDismiss = () => { lastCardAt = performance.now(); update({ quiz: null, stuck: null }); release(); showCamp(); };
   actions.campaignEscape = () => {
     if (state.quiz || state.stuck) { actions.campaignDismiss(); return; }
     const k = state.crisis;
@@ -490,7 +653,7 @@ async function boot(): Promise<void> {
       let i = k.options.findIndex((o) => !o.cost && !o.tool && !o.look);
       if (i < 0) i = k.options.findIndex((o) => !o.cost);
       if (i >= 0) { actions.campaignChoose(i); return; }
-      update({ crisis: null }); release(); showCamp(); return;
+      lastCrisisAt = lastCardAt = performance.now(); update({ crisis: null }); release(); showCamp(); return;
     }
     const card = state.campaignCard;
     if (card === 'brief') actions.campaignBegin();
@@ -499,7 +662,7 @@ async function boot(): Promise<void> {
   };
   actions.campaignHelp = () => {
     const k = state.stuck; if (!k) return;
-    update({ stuck: null, panel: 'tools', tool: k.tool }); release(); showCamp();
+    lastCardAt = performance.now(); update({ stuck: null, panel: 'tools', tool: k.tool }); release(); showCamp();
   };
   actions.campaignBuy = (id) => {
     const it = INSTRUMENTS.find((x) => x.id === id);
@@ -542,7 +705,7 @@ async function boot(): Promise<void> {
     void shareLink(url, navigator.clipboard, (link) => { window.prompt('Copy this link. Anyone who opens it gets this same world.', link); }).then((how) => {
       if (how !== 'copied') return;
       update({ notice: 'Link copied. Anyone who opens it gets this same world.' });
-      window.setTimeout(() => update({ notice: '' }), 3500);
+      fadeNotice(3500);
     });
   };
   actions.newWorld = (s) => {
@@ -583,7 +746,7 @@ async function boot(): Promise<void> {
     rememberSteps();
     applyQuality();
     // texture sizes were fixed when the planet was built: say so if the new preset wants different ones
-    if (q !== scene.builtWith) { update({ notice: 'Some of this preset (texture detail, wave and cloud resolution) takes effect after a reload.' }); window.setTimeout(() => update({ notice: '' }), 6000); }
+    if (q !== scene.builtWith) { update({ notice: 'Some of this preset (texture detail, wave and cloud resolution) takes effect after a reload.' }); fadeNotice(6000); }
   };
   actions.setMusicVolume = (v) => {
     update({ musicVolume: v });
@@ -622,7 +785,7 @@ async function boot(): Promise<void> {
     send({ type: 'save', name, slot: String(slot) });
     writeSlots([...state.slots, { slot, name, seed, simYear: state.stats?.simYear ?? 0, savedAt: Date.now() }]);
     update({ notice: 'Planet saved.' });
-    window.setTimeout(() => update({ notice: '' }), 2500);
+    fadeNotice(2500);
   };
   actions.loadSlot = (slot) => {
     const info = state.slots.find((x) => x.slot === slot);
@@ -634,7 +797,20 @@ async function boot(): Promise<void> {
     void del(`genesis:slot:${slot}`).catch(() => {});
     writeSlots(state.slots.filter((x) => x.slot !== slot));
   };
-  window.setInterval(() => { if (!state.opening && state.speedIndex > 0) send({ type: 'save', name: 'autosave', slot: 'auto' }); }, 120000);
+  // The world is kept every two minutes, if it has moved since it was last kept (it used to be: if time is running
+  // at that moment, and in Game mode a card holds time often and for long, so that turn after turn was missed), and
+  // when the page is put away: a phone that takes a hidden page out of memory gave back a world up to two minutes
+  // old, or none at all, beside a mission's record that is kept at once.
+  let keptYear = -1;
+  const keep = (): void => {
+    const y = state.stats?.simYear ?? -1;
+    if (state.opening || y < 0 || y === keptYear) return;
+    keptYear = y;
+    send({ type: 'save', name: 'autosave', slot: 'auto' });
+  };
+  window.setInterval(keep, 120000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keep(); });
+  window.addEventListener('pagehide', keep);
 
   const fossilCells = () => [...state.species.values()].filter((x) => x.extinctYear >= 0 && x.peakPop > 2e4).map((x) => x.homeCell);
   scene.onNations = (nations) => { update({ nations }); countryMap(); };
@@ -735,11 +911,11 @@ async function boot(): Promise<void> {
   actions.setColorblind = (on) => { update({ colorblind: on }); store.set('genesis:cb', on ? '1' : '0'); scene.setOverlay(['fossils', 'nations', 'fungal', 'diversity', 'oxygen'].includes(state.overlay) ? 'none' : (state.overlay as 'none' | 'temp' | 'rain' | 'life' | 'people'), on); };
   actions.fork = () => {
     send({ type: 'fork' });
-    if (mobile) { update({ notice: 'Fork point saved. Rewind to it from this panel.' }); window.setTimeout(() => update({ notice: '' }), 3000); return; }
+    if (mobile) { update({ notice: 'Fork point saved. Rewind to it from this panel.' }); fadeNotice(3000); return; }
     // on a desktop the fork really runs: this world is copied and the copy sets off on its own
     send({ type: 'save', name: 'fork', slot: 'fork' });
     update({ notice: 'The timeline forks here. A second future is now running beside this one.' });
-    window.setTimeout(() => update({ notice: '' }), 5000);
+    fadeNotice(5000);
   };
   const startOtherFuture = (save: unknown) => {
     altWorker?.terminate();
@@ -750,7 +926,7 @@ async function boot(): Promise<void> {
     w.onmessage = (e: MessageEvent<FromWorker>) => {
       const m = e.data;
       if (altWorker !== w || !state.other) return;
-      if (m.type === 'ready') { w.postMessage({ type: 'load', save, diverge: true }); w.postMessage({ type: 'speed', index: state.speedIndex }); w.postMessage({ type: 'settings', slowOnEvents: false }); }
+      if (m.type === 'ready') { w.postMessage({ type: 'load', save, diverge: true }); w.postMessage({ type: 'speed', index: state.speedIndex, keep: !!state.stats?.historyHeld }); w.postMessage({ type: 'settings', slowOnEvents: false }); }
       else if (m.type === 'stats') { if (performance.now() - lastOther > 400) { lastOther = performance.now(); update({ other: { ...state.other, stats: m.stats } }); } else state.other.stats = m.stats; }
       else if (m.type === 'events') { const fresh = m.events.filter((ev) => ev.importance >= 2 && ev.simYear >= state.other!.forkedAt); if (fresh.length) update({ other: { ...state.other, events: [...state.other.events, ...fresh].slice(-6) } }); }
       else if (m.type === 'saved' && m.slot === 'cross') { crossSaves.theirs = m.save; finishCross(); }
@@ -772,7 +948,7 @@ async function boot(): Promise<void> {
     send({ type: 'load', save: crossSaves.theirs });
     altWorker.postMessage({ type: 'load', save: crossSaves.mine });
     update({ other: { ...state.other, events: [], stats: null }, notice: 'You have crossed into the other future.' });
-    window.setTimeout(() => update({ notice: '' }), 4000);
+    fadeNotice(4000);
     crossSaves.mine = null; crossSaves.theirs = null;
   };
   actions.endOtherFuture = () => { altWorker?.terminate(); altWorker = null; update({ other: null }); };
@@ -862,8 +1038,8 @@ async function boot(): Promise<void> {
     if (seed !== state.ready.seed) { const q = new URLSearchParams(location.search); q.set('seed', state.ready.seed); q.set('age', key); q.delete('slot'); q.delete('fresh'); location.search = q.toString(); return; }
     update({ readyBusy: `Opening the ${age.name}…` });
     void loadReadyAge(seed, age, (share) => update({ readyBusy: `Opening the ${age.name}… ${Math.round(share * 100)}%` }))
-      .then((save) => { setSpeed(age.towns > 0 ? HISTORY_SPEED - 1 : HISTORY_SPEED + 1); showCityOnArrival = age.towns > 0; send({ type: 'load', save }); update({ readyBusy: '', panel: 'none', notice: `${age.name}: the world as it stood in the first year of that age.` }); window.setTimeout(() => update({ notice: '' }), 6000); })
-      .catch((err) => { update({ readyBusy: '', notice: `That age could not be opened: ${err instanceof Error ? err.message : String(err)}` }); window.setTimeout(() => update({ notice: '' }), 8000); });
+      .then((save) => { setSpeed(age.towns > 0 ? HISTORY_SPEED - 1 : HISTORY_SPEED + 1); showCityOnArrival = age.towns > 0; send({ type: 'load', save }); update({ readyBusy: '', panel: 'none', notice: `${age.name}: the world as it stood in the first year of that age.` }); fadeNotice(6000); })
+      .catch((err) => { update({ readyBusy: '', notice: `That age could not be opened: ${err instanceof Error ? err.message : String(err)}` }); fadeNotice(8000); });
   };
   actions.skipTo = (to) => send(typeof to === 'string' ? { type: 'warp', years: 1.5e9, untilMark: to, through: true } : to < 0 ? { type: 'warp', stop: true } : { type: 'warp', years: 1.5e9, untilEra: to });
   update({ colorblind: store.get('genesis:cb') === '1', earthNotes: store.get('genesis:earth') === '1' });
@@ -1338,7 +1514,7 @@ async function boot(): Promise<void> {
   actions.playFilm = (minutes, record) => {
     if (film) return;
     const shots = planFilm(state.events, minutes);
-    if (!shots.length) { update({ notice: 'Nothing has happened yet to make a film of.' }); window.setTimeout(() => update({ notice: '' }), 3500); return; }
+    if (!shots.length) { update({ notice: 'Nothing has happened yet to make a film of.' }); fadeNotice(3500); return; }
     film = { shots, started: performance.now(), index: -1, speedWas: state.speedIndex, recorder: null, board: null };
     setSpeed(0);
     if (record) {
@@ -1351,7 +1527,7 @@ async function boot(): Promise<void> {
         rec.onstop = () => download(URL.createObjectURL(new Blob(chunks, { type: 'video/webm' })), `exo-planet-${seed}-documentary.webm`);
         rec.start();
         film.board = board; film.recorder = rec;
-      } catch { update({ notice: 'This browser cannot record video here. The film will play without being saved.' }); window.setTimeout(() => update({ notice: '' }), 4000); }
+      } catch { update({ notice: 'This browser cannot record video here. The film will play without being saved.' }); fadeNotice(4000); }
     }
     update({ film: { shots, index: 0, minutes, recording: !!film.recorder }, panel: 'none', whyEvent: -1, selectedSpecies: -1, skyThing: '', creature: null });
   };
@@ -1413,7 +1589,7 @@ async function boot(): Promise<void> {
   const underView = (): number => { const hit = scene.pick(innerWidth / 2, innerHeight / 2); return hit ? scene.cellAt(hit.x, hit.y, hit.z) : -1; };
   actions.dropAnchor = (cell) => {
     const c = cell ?? underView();
-    if (c < 0) { update({ notice: 'Point the view at the planet first: the anchor drops under the centre of the screen.' }); window.setTimeout(() => update({ notice: '' }), 3500); return; }
+    if (c < 0) { update({ notice: 'Point the view at the planet first: the anchor drops under the centre of the screen.' }); fadeNotice(3500); return; }
     update({ panel: 'ground', groundTab: 'anchor', gAnchor: null });
     send({ type: 'requestMemory', ask: { what: 'anchor', cell: c } });
   };
@@ -1491,7 +1667,7 @@ async function boot(): Promise<void> {
   actions.setSkyView = (on) => {
     if (!on) { scene.cam.sky = 0; scene.cam.tiltTo(0); update({ skyView: false }); return; }
     const c = underView();
-    if (c < 0) { update({ notice: 'Point the view at the planet first: you stand under the centre of the screen.' }); window.setTimeout(() => update({ notice: '' }), 3500); return; }
+    if (c < 0) { update({ notice: 'Point the view at the planet first: you stand under the centre of the screen.' }); fadeNotice(3500); return; }
     if (state.walking) actions.setWalking(false);
     const lon = grid.lon[c]!, lat = grid.lat[c]!;
     scene.cam.flyTo(lon, lat, 0.012);
@@ -1511,7 +1687,7 @@ async function boot(): Promise<void> {
     put(`the moon, ${phase} (${Math.round(f.moonLit * 100)}% lit)`, f.moon);
     put('the comet', f.comet);
     // the figures peoples have named among the stars: each hangs where its naming put it, and turns with the sky
-    const named = state.events.filter((e) => e && e.type === 'constellation').slice(-6);
+    const named = newest(state.events, 6, (e) => e.type === 'constellation').reverse();
     for (const e of named) {
       const a = ((e.id * 0.6180339887) % 1) * Math.PI * 2 - scene.dayAngle, b = (((e.id * 0.7548776662) % 1) - 0.5) * 1.6;
       put(e.title.replace(/^The /, 'the '), [Math.cos(b) * Math.cos(a) * 300, Math.sin(b) * 300, Math.cos(b) * Math.sin(a) * 300]);
@@ -1564,7 +1740,7 @@ async function boot(): Promise<void> {
       recorder.onstop = () => { download(URL.createObjectURL(new Blob(chunks, { type: 'video/webm' })), `exo-planet-${seed}.webm`); recorder = null; update({ recording: false }); };
       recorder.start();
       update({ recording: true });
-    } catch { update({ notice: 'This browser cannot record video here.' }); window.setTimeout(() => update({ notice: '' }), 3500); }
+    } catch { update({ notice: 'This browser cannot record video here.' }); fadeNotice(3500); }
   };
   // a short looping GIF: three seconds at ten frames a second, about 480 pixels wide
   let gifBusy = false;
@@ -1588,7 +1764,7 @@ async function boot(): Promise<void> {
         download(URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'image/gif' })), `exo-planet-${seed}.gif`);
         gifBusy = false;
         update({ notice: 'GIF saved.' });
-        window.setTimeout(() => update({ notice: '' }), 2500);
+        fadeNotice(2500);
       }
     }, 100);
   };
@@ -1611,8 +1787,15 @@ async function boot(): Promise<void> {
     };
     scene.frame(0);
     const portrait = jpegOf(canvas, 1400);
-    const chapters = state.chronicle.map((id) => state.events[id]!).filter((e) => e.importance >= 2);
+    // (every great event, and the lesser ones kind by kind, at most twenty of a kind: `bookChapters`)
+    const chapters = bookChapters(state.chronicle.map((id) => state.events[id]!));
     const living = [...state.species.values()].filter((x) => x.extinctYear < 0).length;
+    // (the countries are the simulation's own, `state.realms`. The book used to count and list `state.nations`,
+    // which is what the map colours: at most twenty-four groups of neighbouring towns, each under the name of one
+    // country. In a world of 238 countries its cover said "24 nations", and its last page gave one of them 102
+    // settlements and nine million people, decision 287.)
+    const realms = bookNations(state.realms);
+    const countries = state.realms.length ? state.realms.filter((r) => r.ended < 0).length : state.nations.length;
     // cover
     paper();
     doc.text('EXO PLANET SIMULATOR', W / 2, 150, 30, 'serif', ink, 'centre');
@@ -1620,7 +1803,7 @@ async function boot(): Promise<void> {
     const iw = W - margin * 2, ih = (iw * portrait.h) / portrait.w;
     doc.jpeg(portrait.data, portrait.w, portrait.h, margin, 220, iw, ih);
     let y = 220 + ih + 34;
-    y = doc.paragraph(`From its forming to ${formatYear(state.stats?.simYear ?? 0).toLowerCase()}. ${state.species.size} kinds of animal are named in these pages; ${living} are still alive. ${state.nations.length ? `${state.nations.length} nations light its night side.` : ''}`, margin, y, 13, iw, 'serif', ink);
+    y = doc.paragraph(`From its forming to ${formatYear(state.stats?.simYear ?? 0).toLowerCase()}. ${state.species.size} kinds of animal are named in these pages; ${living} are still alive. ${countries ? `${countries} nations light its night side.` : ''}`, margin, y, 13, iw, 'serif', ink);
     doc.paragraph('Every event in this book happened by itself. Nobody wrote it in advance, and nobody could have.', margin, y + 8, 12, iw, 'italic', soft);
     // chapters
     doc.addPage(); paper();
@@ -1632,7 +1815,7 @@ async function boot(): Promise<void> {
       const bodyLines = wrapText(e.description, 11.5, iw).length;
       const need = 14 + titleSize * 1.3 + bodyLines * 11.5 * 1.35 + 20;
       if (y + need > bottom) { doc.text(String(doc.pageCount), W / 2, doc.height - 40, 9, 'sans', soft, 'centre'); doc.addPage(); paper(); y = 84; }
-      doc.text(formatYear(e.simYear).toUpperCase(), margin, y, 8, 'sans', soft);
+      doc.text(eventYear(e.simYear, state.stats?.historyBegan).toUpperCase(), margin, y, 8, 'sans', soft);
       y += 8 + titleSize;
       doc.text(e.title, margin, y, titleSize, big ? 'bold' : 'serif', ink);
       y += 6 + 11.5;
@@ -1640,19 +1823,22 @@ async function boot(): Promise<void> {
     }
     doc.text(String(doc.pageCount), W / 2, doc.height - 40, 9, 'sans', soft, 'centre');
     // the nations, if any
-    if (state.nations.length) {
+    const lin = (v: number) => Math.pow(Math.max(0, Math.min(1, v)), 1 / 2.2);
+    const row = (colour: readonly [number, number, number], name: string, towns: number, people: number, capital: number): void => {
+      doc.rect(margin, y - 9, 16, 11, colour[0], colour[1], colour[2]);
+      doc.text(name, margin + 24, y, 13, 'serif', ink);
+      const cap = state.settlements.find((x) => x.id === capital);
+      doc.text(`${towns} ${towns === 1 ? 'settlement' : 'settlements'}, about ${bigNumber(people * 1000)} people${cap ? `. Capital: ${cap.name}` : ''}`, margin + 24, y + 14, 10, 'italic', soft);
+      y += 36;
+      if (y > bottom) { doc.addPage(); paper(); y = 84; }
+    };
+    if (realms.length || state.nations.length) {
       doc.addPage(); paper();
       doc.text('The nations', margin, 96, 22, 'serif', ink);
       y = 130;
-      for (const n of [...state.nations].sort((p1, p2) => p2.pop - p1.pop).slice(0, 24)) {
-        const lin = (v: number) => Math.pow(Math.max(0, Math.min(1, v)), 1 / 2.2);
-        doc.rect(margin, y - 9, 16, 11, lin(n.signature[0] * 0.85), lin(n.signature[1] * 0.85), lin(n.signature[2] * 0.85));
-        doc.text(n.name, margin + 24, y, 13, 'serif', ink);
-        const cap = state.settlements.find((x) => x.id === n.capital);
-        doc.text(`${n.members.length} ${n.members.length === 1 ? 'settlement' : 'settlements'}, about ${bigNumber(n.pop * 1000)} people${cap ? `. Capital: ${cap.name}` : ''}`, margin + 24, y + 14, 10, 'italic', soft);
-        y += 36;
-        if (y > bottom) { doc.addPage(); paper(); y = 84; }
-      }
+      if (realms.length) for (const r of realms) row(hueColour(r.hue), r.name, r.towns, r.pop, r.capital);
+      // (a page that has not yet been told of the countries: the map's groups, as before)
+      else for (const n of [...state.nations].sort((p1, p2) => p2.pop - p1.pop).slice(0, 24)) row([lin(n.signature[0] * 0.85), lin(n.signature[1] * 0.85), lin(n.signature[2] * 0.85)], n.name, n.members.length, n.pop, n.capital);
     }
     download(URL.createObjectURL(doc.save()), `exo-planet-${seed}-history.pdf`);
   };
@@ -1692,7 +1878,8 @@ async function boot(): Promise<void> {
     scene.ownsFlash = true;
     update({ opening: false, skipVisible: false });
     // (the page starts at 100x, except when it opens on a ready-made age: see `arriving`)
-    setSpeed(arrivedAt >= 0 ? arrivedAt : 4);
+    // (its own speed, not the player's choice: a kept world in history comes back held at history's pace)
+    setSpeed(arrivedAt >= 0 ? arrivedAt : 4, false);
     // time waits for the choice of how to play: the first life on the planet came and went behind the card that asks
     if (state.welcome && arrivedAt < 0 && !params.has('skip')) { heldAt = state.speedIndex; setSpeed(0); }
     window.setTimeout(() => update({ chronicleLine: '' }), 7000);
@@ -1714,6 +1901,7 @@ async function boot(): Promise<void> {
   const resetHistory = () => {
     state.events = [];
     state.chronicle = [];
+    toldKinds.clear();
     state.hiddenIds = [];
     state.revealed = [];
     state.species = new Map();
@@ -1733,7 +1921,7 @@ async function boot(): Promise<void> {
         const cause = state.events[c];
         if (cause && !cause.effects.includes(ev.id)) cause.effects.push(ev.id);
       }
-      if (ev.importance >= 1 && ev.id > 0) state.chronicle.push(ev.id);
+      if (ev.importance >= 1 && ev.id > 0) { state.chronicle.push(ev.id); toldKinds.add(ev.type); }
       // what was kept secret, and what has since come out (system E39)
       if (ev.hidden) state.hiddenIds.push(ev.id);
       if (ev.type === 'secret-revealed' && ev.data) state.revealed.push(Number(ev.data.secret));
@@ -1743,7 +1931,19 @@ async function boot(): Promise<void> {
         const t = state.trials.find((x) => x.eventId < 0 && ev.simYear >= x.year - 1);
         if (t) t.eventId = ev.id;
       }
-      if (ev.importance >= 3) toasts.push(ev);
+      // a mass extinction stops the world and is told full screen (not as a banner); not while skipping to an age
+      // (and not one long past: the events of a skip arrive together when it ends, and a dying of fifty million years
+      // before stopped the world on arrival at an age, with the counts of the day beside it, 2026-12-05. The same
+      // measure of "long past" as a milestone's)
+      const longPast = (state.stats?.simYear ?? ev.simYear) - ev.simYear > Math.max(2e5, (state.stats?.yearsPerSecond ?? 0) * 20);
+      // (nor one that had nothing to kill: the experiment "Mass extinction" made on a world of microbes stopped
+      // the world to say "alive as it began 0, alive now 0". It is still in the chronicle.)
+      const nothingToLose = typeof ev.data?.before === 'number' && ev.data.before <= 0;
+      if (ev.type === 'mass-extinction' && !longPast && !nothingToLose && state.stats?.skipTo == null && !state.opening && !state.film && !state.catastrophe) {
+        update({ catastrophe: { id: ev.id, resume: state.speedIndex, alive: state.stats?.livingSpecies ?? 0 } });
+        setSpeed(0);
+        if (ev.cellId >= 0) actions.flyToCell(ev.cellId, 1.1);
+      } else if (ev.importance >= 3) toasts.push(ev);
       // a lesser one gets a card too if the visitor can be asked what will follow from it, at most one every forty seconds
       else if (NATURAL[ev.type] && ev.importance >= 2 && ev.data?.byHand !== 1 && performance.now() - lastAsked > 40_000) { lastAsked = performance.now(); toasts.push(ev); }
       // a notable bad year (a record, a hard one) gets a card too, but at most one every ten seconds: a warm world has many
@@ -1751,6 +1951,9 @@ async function boot(): Promise<void> {
         lastClimateCard = performance.now();
         feedIn({ key: `c${ev.id}`, kind: 'moment', title: ev.title, text: ev.description, year: ev.simYear, eventId: ev.id, tone: 'climate' });
       }
+      // each great step into space slows time to the pace of history, so it is seen and not passed in a blur (owner:
+      // "the transition to space stations ... happens too quickly"); not while skipping to a chosen age
+      if (FAR_STEP.has(ev.type) && state.speedIndex > HISTORY_SPEED && state.stats?.skipTo == null) setSpeed(HISTORY_SPEED);
       // a new age somewhere in the world: a banner, for a few seconds
       if (ev.type === 'era' && ev.importance >= 2 && ev.data) {
         const d = ev.data;
@@ -1815,7 +2018,7 @@ async function boot(): Promise<void> {
           if (pendingLoad && arriving >= 0) { setSpeed(arriving); arriving = -1; }
           if (pendingLoad) send({ type: 'load', save: pendingLoad });
           pendingLoad = null;
-          send({ type: 'speed', index: state.speedIndex });
+          send({ type: 'speed', index: state.speedIndex, keep: true });
           break;
         }
         opening = new Opening(scene, reducedMotion);
@@ -1836,13 +2039,15 @@ async function boot(): Promise<void> {
       }
       case 'cells':
         scene.applyCells(msg.cells);
+        // (the worker sends the next when this one has been taken in and a frame drawn with it: see `cellsOut` there)
+        requestAnimationFrame(() => send({ type: 'got', what: 'cells' }));
         break;
       case 'stats':
         scene.applyStats(msg.stats);
         if (msg.stats.historyHeld && !heldNoted) {
           heldNoted = true;
           update({ notice: 'History has begun. Time now runs at 25 years a second so you can follow it. Pick a faster speed to skip ahead.' });
-          window.setTimeout(() => update({ notice: '' }), 9000);
+          fadeNotice(9000);
         } else if (!msg.stats.history) heldNoted = false;
         // the HUD refreshes four times a second; the scene gets every update
         if (performance.now() - lastHud > 250) { lastHud = performance.now(); update({ stats: msg.stats, fps: scene.fpsAvg }); } else state.stats = msg.stats;
@@ -1939,6 +2144,7 @@ async function boot(): Promise<void> {
         break;
       case 'herds':
         scene.setHerds(msg.herds);
+        requestAnimationFrame(() => send({ type: 'got', what: 'herds' }));
         break;
       case 'plants':
         for (const pl of msg.plants) state.plants.set(pl.id, pl);
@@ -2037,9 +2243,12 @@ async function boot(): Promise<void> {
       case 'resync': {
         // the world has gone back to where it was before a closer look: what was recorded during the look did not happen
         const n = msg.events;
-        state.events.length = Math.min(state.events.length, n);
+        // (a new list, not the old one cut short: what the page keeps as it reads the events (the notebook's ideas,
+        // the year of each milestone) starts again with a new list)
+        state.events = state.events.slice(0, n);
         for (const e of state.events) if (e && e.effects.some((x) => x >= n)) e.effects = e.effects.filter((x) => x < n);
         state.chronicle = state.chronicle.filter((id) => id < n);
+        toldKinds.clear(); for (const id of state.chronicle) { const e = state.events[id]; if (e) toldKinds.add(e.type); }
         state.hiddenIds = state.hiddenIds.filter((id) => id < n);
         state.revealed = state.revealed.filter((id) => id < n);
         state.species = new Map();
@@ -2059,6 +2268,9 @@ async function boot(): Promise<void> {
     worker.onmessage = onMessage;
     worker.onerror = (e) => { console.error('worker error', e.message); recover(); };
     send({ type: 'init', seed, neighbor: params.get('neighbor') || undefined });
+    // (a worker begins with time slowed round great events: one made for a visitor who turned that off, at the
+    // start or after a crash, is told so)
+    if (!state.slowOnEvents) send({ type: 'settings', slowOnEvents: false });
     // each rewind point is a copy of the world (about twelve megabytes, measured, now that copies share what has not
     // changed): fewer where memory is short, more where the browser says there is plenty
     send({ type: 'rewindLimit', count: rewindPoints(mobile, (navigator as Navigator & { deviceMemory?: number }).deviceMemory) });
@@ -2077,7 +2289,7 @@ async function boot(): Promise<void> {
       recovering = true;
       startWorker();
       update({ notice: saved ? 'The simulation stumbled. It is back, from the last autosave.' : 'The simulation stumbled and was restarted.' });
-      window.setTimeout(() => update({ notice: '' }), 6000);
+      fadeNotice(6000);
     });
   };
   let recovering = false;
@@ -2092,17 +2304,44 @@ async function boot(): Promise<void> {
     if (!c) return;
     const ind = scene.creatures?.byKey(c.key);
     const info = state.species.get(c.species);
-    if (!ind || !info) return;
+    // (an animal that is no longer among those around the view cannot be followed, and its card must not go on
+    // saying that it is: "stop following" stayed there however often it was pressed. Decision 298.)
+    if (!ind || !info) { if (c.following) { scene.follow(null); update({ creature: { ...c, following: false } }); } return; }
     const d = describeIndividual(ind, info);
     if (d.action !== c.action || following !== undefined) update({ creature: { ...c, ...d, following: following ?? c.following } });
   };
   actions.followCreature = (on) => {
-    scene.follow(on && state.creature ? state.creature.key : null);
-    if (state.creature) refreshCreature(on);
+    const c = state.creature;
+    scene.follow(on && c && scene.creatures?.byKey(c.key) ? c.key : null);
+    if (c) refreshCreature(on);
   };
   actions.skyThings = () => [...new Set(scene.skyThings().map((t) => t.id.replace(/^fleet:.*/, 'fleet:0')))];
   scene.cam.onTap = (x, y, double) => {
     if (!state.tool) {
+      // A country's name on the planet opens the country. (The mission's fieldwork asks for it, "click a country
+      // name on the map or the planet", and until 2026-12-05 nothing answered: the names take no pointer of their
+      // own, so that the planet can be turned from anywhere on it, and a tap looked only for animals and the sky.
+      // The tap is looked up among the names that are showing. And before anything else: the name is drawn over
+      // the planet and the sky, and a moon, a ship or the ring of works behind it took one press in eleven meant
+      // for the name, 5 of 55 in a late world, decision 284.)
+      const named = [...document.querySelectorAll<HTMLElement>('[data-capital]')].find((el) => {
+        if (!(Number(el.style.opacity) > 0.3)) return false;
+        const r = el.getBoundingClientRect();
+        return x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4;
+      });
+      if (named) {
+        const capital = Number(named.dataset.capital);
+        // (The names are drawn from the towns as the scene last grouped them, and the countries are listed by the
+        // simulation: for a moment, or for minutes where time runs slowly, a name is drawn whose country has
+        // just ended, or over a town whose new country the scene has not yet been told the name of: 40 of 1,536
+        // names looked at in a world of 298 countries had no living country by their capital or their name, and
+        // a press on such a name does nothing. It opens the country that the town under the name belongs to
+        // now, decision 284.)
+        const live = state.realms.filter((r) => r.ended < 0);
+        const holder = state.settlements.find((t) => t.id === capital)?.nation ?? -1;
+        const realm = live.find((r) => r.capital === capital) ?? live.find((r) => r.id === holder) ?? live.find((r) => r.name === named.dataset.name);
+        if (realm) { actions.openNation(realm.id); return; }
+      }
       const ind = scene.pickCreature(x, y);
       const info = ind ? state.species.get(ind.species) : undefined;
       if (ind && info) {
@@ -2153,18 +2392,36 @@ async function boot(): Promise<void> {
   // A button pressed with the mouse or a finger does not keep the keyboard's attention afterwards. It used to: Enter
   // then pressed it again (open the Tree with the mouse, press Enter, and the Tree shut), and the next shortcut key
   // drew the keyboard's ring round it. A button reached with Tab keeps its place, so the keyboard still works.
+  /** The button the keyboard opened the present panel from (for a choice in a list, the button the list hangs
+   *  from): closed from the keyboard, the panel gives the keyboard back to it. It used to be left on nothing, and the
+   *  next Tab began again from the top of the page (2026-12-05). */
+  let opener: HTMLElement | null = null;
+  const backToOpener = (): void => {
+    window.setTimeout(() => {
+      if (state.panel !== 'none') return;
+      const at = document.activeElement;
+      if (opener?.isConnected && (!at || at === document.body || !at.isConnected)) opener.focus();
+      opener = null;
+    }, 60);
+  };
   window.addEventListener('click', (e) => {
     if (e.detail === 0) {
       // A press made from the keyboard: the keyboard goes with what it opened. Left on the bar, it was a long way by
       // Tab from the panel it had just opened; and a link inside a panel that opens another left it nowhere at all.
       const pressed = e.target instanceof Element ? e.target.closest('button') : null;
+      // (where it was pressed from, noted now: a list's own buttons are gone a moment later)
+      const from = pressed && !pressed.closest('[class*="side"], [class*="card"]') ? pressed.closest('[class*="railItem"]')?.querySelector<HTMLElement>('button') ?? pressed : null;
+      const hadPanel = state.panel !== 'none';
       window.setTimeout(() => {
         const at = document.activeElement;
         const adrift = !at || at === document.body || !at.isConnected || (at === pressed && !pressed.closest('[class*="side"], [class*="card"]'));
-        if (state.panel !== 'none' && adrift) document.querySelector<HTMLElement>('#ui button[aria-label="Close"]')?.focus();
+        if (state.panel !== 'none' && adrift) { document.querySelector<HTMLElement>('#ui button[aria-label="Close"]')?.focus(); if (from) opener = from; }
+        else if (state.panel === 'none' && hadPanel) backToOpener();
       }, 150);
       return;
     }
+    // (and whoever takes up the mouse has left the keyboard's place behind)
+    opener = null;
     const b = e.target instanceof Element ? e.target.closest('button') : null;
     if (b && document.activeElement === b) b.blur();
   });
@@ -2200,7 +2457,7 @@ async function boot(): Promise<void> {
     else if (k === 'p') { update({ postcard: !state.postcard }); scene.cam.idle = state.postcard ? 100 : 0; }
     else if (k === 'm') togglePanel('map');
     else if (k === 'x') togglePanel('section');
-    else if (k === 'u') { scene.underwater = !scene.underwater; update({ notice: scene.underwater ? 'Diving allowed: zoom in over the sea to go under.' : '' }); window.setTimeout(() => update({ notice: '' }), 2500); }
+    else if (k === 'u') { scene.underwater = !scene.underwater; update({ notice: scene.underwater ? 'Diving allowed: zoom in over the sea to go under.' : '' }); fadeNotice(2500); }
     else if (k === 'v') scene.firstPerson = !scene.firstPerson;
     else if (k === 'd' && e.shiftKey) {
       // a black-box report of everything the picture is drawn from, for bug reports
@@ -2210,7 +2467,7 @@ async function boot(): Promise<void> {
     else if (k === 'o') { const order = ['none', 'temp', 'rain', 'life', 'people', 'fossils', 'nations', 'fungal', 'diversity', 'oxygen'] as const; actions.setOverlay(order[(order.indexOf(state.overlay) + 1) % order.length]!); }
     else if (k === 'f') { if (state.creature) actions.followCreature(!state.creature.following); }
     else if (k === 'escape' && scene.following !== null) actions.followCreature(false);
-    else if (k === 'escape') { if (state.postcard) update({ postcard: false }); else closeAll(); }
+    else if (k === 'escape') { if (state.postcard) update({ postcard: false }); else { closeAll(); backToOpener(); } }
   });
   window.addEventListener('resize', () => scene.resize());
 
@@ -2228,6 +2485,10 @@ async function boot(): Promise<void> {
         if (opening.done) finishOpening();
       } else if (state.opening) finishOpening();
       if (state.skyThing !== skySeen) scene.lookAtSky((skySeen = state.skyThing));
+      // The camera follows an animal only while that animal's card is up. The tour, the film, a thing in the sky looked
+      // at and a world loaded all put the card away without letting the animal go, and the camera stayed on it: the
+      // tour and the film could not move the view. Whatever puts the card away lets the animal go. Decision 298.
+      if (!state.creature && scene.following !== null) scene.follow(null);
       scene.frame(dt);
       pumpToasts(now);
       // tell the worker where we are looking, twice a second
@@ -2315,7 +2576,7 @@ async function boot(): Promise<void> {
     for (let i = 0; i < p.count; i++) { out.pos.push(p.getX(i), p.getY(i), p.getZ(i)); out.nrm.push(n.getX(i), n.getY(i), n.getZ(i)); out.col.push(c.getX(i), c.getY(i), c.getZ(i)); out.part.push(card.getZ(i)); }
     return out;
   };
-  (window as unknown as { __genesis: unknown }).__genesis = { plantPreview, scene, state, setSpeed, update, actions, send, grab, music, toast: (ev: SimEvent) => { toasts.push(ev); }, diagnose: () => scene.diagnose(), skip: () => opening?.skip(), opening: () => opening };
+  (window as unknown as { __genesis: unknown }).__genesis = { plantPreview, scene, state, setSpeed, update, actions, send, grab, music, toast: (ev: SimEvent) => { toasts.push(ev); }, diagnose: () => scene.diagnose(), skip: () => opening?.skip(), opening: () => opening, bank: { CHAPTERS, CRISES, QUESTIONS, STUCK_HELP, FIELDWORK, TOOL_GROUPS, NUDGE_COST, INSTRUMENTS } };
 }
 
 boot().catch((err) => {

@@ -1,5 +1,6 @@
 // Seeded PRNG (mulberry32). All simulation randomness goes through here.
 
+import { Math } from '../shared/dmath';
 export function hashSeed(str: string): number {
   let h = 1779033703 ^ str.length;
   for (let i = 0; i < str.length; i++) {

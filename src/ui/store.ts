@@ -8,6 +8,7 @@ import type { CosmosInfo } from '../sim/cosmos';
 import type { Archive, StarMessage } from '../sim/legacy';
 import type { LinkInfo } from '../sim/link';
 import type { StrangeInfo } from '../sim/strange';
+import type { Fig } from './figure';
 import type { FutureInfo } from '../sim/future';
 import type { IndustryInfo } from '../sim/industry';
 import type { Article, Atlas, IndexGroup, Lane, PastPlace, Records, Ref, Step } from '../sim/memory';
@@ -37,6 +38,8 @@ export interface CampaignView {
   chapter: number; insight: number; earned: number; stars: number[]; progress: number; note: string;
   minHealth: number; studiedHere: number; failed: boolean; briefed: number; lastStars: number; lastReward: number; lastHealthy?: boolean; lastStudied?: boolean;
   instruments?: string[]; requests?: string[]; requestsDone?: number; right?: number; asked?: number; discount?: string; score?: number; best?: number; rank?: string; banked?: number[]; papers?: number[]; paperPrice?: number; seedbankUsed?: boolean; found?: string[]; times?: number[]; bestTimes?: number[]; lastTime?: number; lastBest?: number;
+  /** Fieldwork done, and whether fast time waits for the rest. */
+  tasksDone?: string[]; /** tasks that cannot be done in the world as it is, and stand aside */ tasksAside?: string[]; locked?: boolean;
 }
 export interface Trial { key: number; tool: string; name: string; group: string; year: number; eventId: number; before: Reading; samples: Reading[]; predicted?: -1 | 0 | 1;
   /** A prediction about something the world did by itself. */
@@ -104,6 +107,12 @@ export interface UIState {
   predict: { tool: string; dir: -1 | 0 | 1 } | null;
   /** The "what is happening now" card is unfolded. */
   nowOpen: boolean;
+  /** The figure along the top whose card is open, and where it was clicked. */
+  figure: { key: Fig; x: number } | null;
+  /** A mass extinction that has stopped time: its event, and the speed to go on at. */
+  catastrophe: { id: number; resume: number; alive: number } | null;
+  /** "Show me": a place on the screen to point at, and what to say there. */
+  pointAt: { sel: string; say: string } | null;
   mobile: boolean;
   quality: 'low' | 'medium' | 'high' | 'ultra';
   musicVolume: number;
@@ -275,6 +284,9 @@ export const state: UIState = {
   stuck: null,
   pops: [],
   predict: null,
+  figure: null,
+  catastrophe: null,
+  pointAt: null,
   nowOpen: (() => { try { return localStorage.getItem('genesis:now') === '1'; } catch { return true; } })(),
   mobile: false,
   quality: 'high',
@@ -375,6 +387,14 @@ export function update(patch: Partial<UIState>): void {
   });
 }
 
+/** Takes the notice down after `ms`, but only if it is still the one showing when this was called:
+ *  a timer set for an earlier notice must never wipe a later one (the skip's stop notice was lost this way). */
+export function fadeNotice(ms: number): void {
+  const mine = state.notice;
+  if (!mine) return;
+  window.setTimeout(() => { if (state.notice === mine) update({ notice: '' }); }, ms);
+}
+
 export function useStore(): UIState {
   const [, set] = useState(0);
   useEffect(() => {
@@ -391,6 +411,8 @@ export const actions = {
   togglePause: () => {},
   skipOpening: () => {},
   flyToCell: (_cell: number, _dist?: number) => {},
+  /** Down to the ground where most of a kind of animal live, ending on one of them (the page's main sets it). */
+  goToHerd: (_species: number, _cell: number) => {},
   selectSpecies: (_id: number) => {},
   setSlowOnEvents: (_on: boolean) => {},
   copySeedLink: () => {},
@@ -528,6 +550,17 @@ export const actions = {
   /** The planet's disc on screen: centre x, y and radius in pixels. */
   disc: (): [number, number, number] => [0, 0, 1e9],
 };
+
+/**
+ * The newest events that pass a test, newest first, at most `n` of them: read from the end of the list and stopped
+ * when there are enough. (A late world holds tens of thousands of events and writes forty a year; a panel that asks
+ * for "the last twelve wars" by filtering the whole list pays for all of them at every reading of the world.)
+ */
+export function newest(events: readonly (SimEvent | undefined)[], n: number, test: (e: SimEvent) => boolean): SimEvent[] {
+  const out: SimEvent[] = [];
+  for (let i = events.length - 1; i >= 0 && out.length < n; i--) { const e = events[i]; if (e && test(e)) out.push(e); }
+  return out;
+}
 
 export function togglePanel(p: Panel): void {
   update({ panel: state.panel === p ? 'none' : p });

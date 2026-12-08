@@ -183,7 +183,9 @@
 .entry .when { font-size: 12.5px; opacity: 0.75; }
 .entry .what { font: 400 14.5px/1.3 var(--read); }
 .entry .big { font-size: 19px; color: var(--ink-strong); }
-.logRow { display: grid; grid-template-columns: 84px 9px 1fr; column-gap: 10px; align-items: baseline; padding: 7px 8px; border-radius: 0; border-bottom: 1px solid color-mix(in oklab, var(--line) 60%, transparent); }
+/* (the date's column holds a year of a history on one line, "Year 60,263,012", since decision 287 dates those to
+   the year: at 84 px the word "Year" stood alone above its number) */
+.logRow { display: grid; grid-template-columns: 100px 9px 1fr; column-gap: 10px; align-items: baseline; padding: 7px 8px; border-radius: 0; border-bottom: 1px solid color-mix(in oklab, var(--line) 60%, transparent); }
 .logRow .dot { position: static; grid-column: 2; grid-row: 1; width: 7px; height: 7px; border-radius: 0; align-self: center; }
 .logRow .when { grid-column: 1; grid-row: 1; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-soft) !important; line-height: 1.3; }
 .logRow .what { grid-column: 3; grid-row: 1; }
@@ -288,7 +290,9 @@
 .goalKicker::first-letter { text-transform: uppercase; }
 .goalHide { all: unset; cursor: pointer; float: right; padding: 0 2px; font-size: 12px; letter-spacing: 0; }
 .goalHide:hover { opacity: 1; color: var(--ink-strong); }
-.notice { position: absolute; left: 50%; top: calc(var(--strip) + 12px); transform: translateX(-50%); padding: 8px 14px; font-size: 13px; z-index: 6; }
+/* (a notice is words only and takes no press: on a phone it stands over the head of the mission's card for its
+   few seconds, and a press on the card there fell on the notice and did nothing, decision 285) */
+.notice { position: absolute; left: 50%; top: calc(var(--strip) + 12px); transform: translateX(-50%); padding: 8px 14px; font-size: 13px; z-index: 6; pointer-events: none; }
 @keyframes beat { 0%, 100% { transform: scale(0.72); opacity: 0.55; } 12% { transform: scale(1.25); opacity: 1; } 24% { transform: scale(0.85); opacity: 0.7; } 36% { transform: scale(1.1); opacity: 0.95; } }
 .pulse { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; font: 400 12.5px/1.4 var(--face); vertical-align: 2px; }
 .pulse i { display: block; width: 7px; height: 7px; border-radius: 50%; animation: beat 1s ease-in-out infinite; }
@@ -449,6 +453,9 @@
 @keyframes feedInTop { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .feedCard { animation: none; } }
 @media (max-width: 720px) { .feed, .feedLeft { left: 12px; right: 12px; width: auto; transform: none; top: calc(var(--strip) + 12px); bottom: auto; } .feedCard p { -webkit-line-clamp: 2; } }
+/* (on a phone, under a tall card at the top left: the kind, the title and one line; modes.tsx sets where) */
+.feedShort .feedCard p { -webkit-line-clamp: 1; }
+.feedShort .feedCard .learn { display: none; }
 
 /* ---- after an experiment: what was done, what to expect, and how the world is answering */
 .trial { position: absolute; left: 12px; top: calc(var(--top-bottom, 164px) + 8px); width: min(340px, calc(100vw - 32px)); max-height: calc(100vh - var(--top-bottom, 164px) - var(--clock) - 40px); display: flex; flex-direction: column; z-index: 3; animation: feedInLeft 0.5s ease both; }
@@ -507,7 +514,7 @@
 .tour { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
 .tourDim { position: absolute; inset: 0; background: rgba(6, 6, 7, 0.35); animation: fade 0.5s ease both; }
 .tourRing {
-  position: absolute; border-radius: var(--r-button); border: 2px solid var(--accent);
+  position: absolute; box-sizing: border-box; border-radius: var(--r-button); border: 2px solid var(--accent);
   box-shadow: 0 0 0 9999px rgba(6, 6, 7, 0.55);
   transition: left 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), top 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -699,8 +706,11 @@
 :global(html[data-epoch="press"]) .side { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='0.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.5c3.2-1.6 6.3-1.6 9.5 0v13c-3.2-1.6-6.3-1.6-9.5 0zM21.5 6.5c-3.2-1.6-6.3-1.6-9.5 0v13c3.2-1.6 6.3-1.6 9.5 0zM5 10h4M5 13h4M15 10h4M15 13h4'/%3E%3C/svg%3E"); }
 :global(html[data-epoch="engines"]) .side { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='0.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M10.6 3.2h2.8v2.4M10.6 20.8h2.8v-2.4M3.2 10.6v2.8h2.4M20.8 10.6v2.8h-2.4M5.2 7.2l2-2 1.6 1.6M18.8 16.8l-2 2-1.6-1.6M7.2 18.8l-2-2 1.6-1.6M16.8 5.2l2 2-1.6 1.6'/%3E%3C/svg%3E"); }
 :global(html[data-epoch="orbit"]) .side { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='0.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M2.5 15.2c2.2 2.2 9.6.6 13.8-1.8 4.2-2.4 6.6-5.4 5.2-7M19.5 5.2a1.2 1.2 0 1 0 0 .01'/%3E%3C/svg%3E"); }
-.side::before { content: ''; position: absolute; right: -34px; bottom: -34px; width: 230px; height: 230px; pointer-events: none; z-index: 0;
-  background: var(--accent); -webkit-mask: var(--mark) center / contain no-repeat; mask: var(--mark) center / contain no-repeat; opacity: 0.06; }
+/* (the mark is 230 across and its corner is cut off by the panel's own: the box that carries it ends at the panel's
+   edge and shows the mark's upper left 196, since a box that hung 34 over the edge left every side panel 34 wider and
+   taller inside than it looks: it could be moved sideways, and the short ones scrolled down into nothing) */
+.side::before { content: ''; position: absolute; right: 0; bottom: 0; width: 196px; height: 196px; pointer-events: none; z-index: 0;
+  background: var(--accent); -webkit-mask: var(--mark) 0 0 / 230px 230px no-repeat; mask: var(--mark) 0 0 / 230px 230px no-repeat; opacity: 0.06; }
 .side > * { position: relative; z-index: 1; }
 
 /* ==== the survey HUD (2026-12-04, at the owner's word: "No Man's Sky, Death Stranding, exploration, bold, with
@@ -774,3 +784,445 @@
 .stats b { font-size: 17px; }
 .strip { gap: 12px; }
 .title { letter-spacing: 0.16em; }
+
+/* ---- Heavier type throughout (owner, 4 Dec): body text at 500, labels and buttons at 700, soft ink brighter, and the
+   underlined words of the glossary in strong ink and bold, so they stand out from the text round them rather than
+   fading into it. */
+:root { --ink-soft: color-mix(in oklab, var(--e-ink) 80%, var(--e-ground)); }
+body { font-weight: 500; }
+.term { color: var(--ink-strong); font-weight: 700; border-bottom: 2px solid color-mix(in oklab, var(--learn) 85%, transparent); text-decoration: none; }
+.term:hover, .term:focus-visible { color: var(--learn); border-bottom-color: var(--learn); }
+.onEarth { font-size: 13px; color: var(--ink); }
+.rail button, .clock .speeds button, .stats > span, .narration small, .skip, .btn, .tourBtn, .modeButton, .link, .tabs button { font-weight: 700; }
+.stats b, .year { font-weight: 600; }
+.title { font-weight: 600; }
+.entry .what, .article, .step p, .card .desc, .narration p, .narration { font-weight: 500; }
+.head h2 { font-weight: 700; }
+.now { position: relative; }
+.nowHead { padding-right: 40px; }
+.nowClose { position: absolute; top: 3px; right: 4px; opacity: 0.75; font-size: 18px; line-height: 1; padding: 6px 9px; font-weight: 700; }
+.nowClose:hover, .nowClose:focus-visible { opacity: 1; color: var(--accent); }
+
+/* ---- The card a figure opens (in place of the graphs): under the strip, by the figure clicked. */
+.stats > span:hover { color: var(--ink-strong); background: color-mix(in oklab, var(--accent) 8%, transparent); }
+.stats > span:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.stats > span.figOpen { color: var(--ink-strong); box-shadow: inset 0 -3px 0 var(--accent); background: color-mix(in oklab, var(--accent) 10%, transparent); }
+.figCard { position: fixed; top: calc(var(--strip) + 10px); width: 320px; box-sizing: border-box; padding: 10px 14px 12px; z-index: 30; border-radius: 0; clip-path: var(--chamfer); background-color: rgb(6 8 12 / 0.94); box-shadow: inset 3px 0 0 var(--accent); animation: fade 0.25s ease both; }
+.figCard p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.45; }
+.figCard .onEarth { padding: 0; margin-top: 8px; }
+.figCard .link { margin-top: 10px; display: inline-block; color: var(--accent); }
+.figCardHead { display: flex; align-items: center; justify-content: space-between; }
+.figCardHead .learnKick { margin: 0; color: var(--accent); }
+.figCardValue { display: block; margin-top: 2px; font: 600 26px/1.1 var(--display); letter-spacing: 0.03em; color: var(--ink-strong); }
+
+/* ---- Experiments as tiles (owner: no list). A wider panel; each kind of change under its drawn mark; each change a
+   chamfered tile with a survey code, its name in heavy caps and one line; the chosen one opened in full above. */
+/* (six hundred wide where the screen has room for that beside the mission's column and some of the planet: an
+   experiment is placed by a press on the planet, and on a screen under some 1170 wide the Lab at its full width
+   left a strip of it or none, decisions 280 and 283) */
+.side.lab { width: min(600px, max(300px, calc(100vw - var(--rail) - 480px))); }
+.labLead { margin: 0 0 10px; font-size: 14px; color: var(--ink); }
+.labGroup { margin: 4px 0 14px; }
+.labGroupHead { display: flex; align-items: center; gap: 9px; margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid color-mix(in oklab, var(--accent) 30%, transparent); }
+.labGroupHead b { font: 700 15px/1 var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-strong); }
+.labGroupHead .sub { flex: 1; }
+.labGlyph { color: var(--accent); display: inline-flex; }
+.labGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.labTile { all: unset; cursor: pointer; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; min-height: 112px; padding: 10px 12px 9px; clip-path: var(--chamfer);
+  background: linear-gradient(160deg, color-mix(in oklab, var(--accent) 9%, rgb(255 255 255 / 0.03)), rgb(255 255 255 / 0.02)); box-shadow: inset 0 2px 0 color-mix(in oklab, var(--accent) 55%, transparent); transition: background 0.15s, transform 0.15s; }
+.labTile:hover:not(:disabled), .labTile:focus-visible { background: color-mix(in oklab, var(--accent) 18%, rgb(255 255 255 / 0.03)); transform: translateY(-1px); outline: none; }
+.labTile:disabled { cursor: not-allowed; opacity: 0.4; }
+.labTile b { font: 700 14px/1.15 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-strong); }
+.labCode { font: 700 10px/1 var(--display); letter-spacing: 0.2em; color: var(--accent); }
+.labShort { font-size: 12.5px; line-height: 1.35; color: var(--ink-soft); flex: 1; }
+.labTile em { font: 700 10.5px/1 var(--display); font-style: normal; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); min-height: 10px; }
+.labTileOn { background: var(--accent) !important; }
+.labTileOn b, .labTileOn .labShort, .labTileOn .labCode, .labTileOn em { color: var(--dark, #06080c); }
+.labPick { position: sticky; top: 0; z-index: 2; margin: 0 0 14px; padding: 10px 14px 12px; clip-path: var(--chamfer); background: rgb(6 8 12 / 0.97); box-shadow: inset 3px 0 0 var(--accent), inset 0 0 0 1px color-mix(in oklab, var(--accent) 35%, transparent); }
+.labPick > b { display: block; font: 700 19px/1.15 var(--display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-strong); margin-top: 2px; }
+.labPick > p { margin: 6px 0 8px; font-size: 13.5px; line-height: 1.45; }
+.labPickHead { display: flex; justify-content: space-between; align-items: center; }
+.labPickHead .learnKick { margin: 0; color: var(--accent); }
+.labPick .predict { margin: 0; border: none; border-radius: 0; }
+
+/* ---- The title screen (owner: the old landing page had to go). Full screen over the planet, dark to the left and
+   bottom so the world shows on the right; the name huge in heavy caps; a readout of this world along the top; the
+   three ways to play as large chamfered cards along the bottom, each with its number, mark and a "Begin". */
+.welcomeBack:has(.splash) { background:
+  radial-gradient(ellipse 70% 90% at 75% 45%, transparent 0 40%, rgb(6 8 12 / 0.55) 100%),
+  linear-gradient(90deg, rgb(6 8 12 / 0.92) 0, rgb(6 8 12 / 0.7) 34%, transparent 62%),
+  linear-gradient(0deg, rgb(6 8 12 / 0.95) 0, rgb(6 8 12 / 0.6) 30%, transparent 52%); }
+.splash { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr auto; padding: 26px clamp(24px, 4vw, 64px) 28px; box-sizing: border-box; overflow-y: auto; }
+.splash::before, .splash::after { content: ''; position: absolute; width: 34px; height: 34px; border: 2px solid var(--accent); pointer-events: none; }
+.splash::before { top: 14px; left: 14px; border-right: 0; border-bottom: 0; }
+.splash::after { top: 14px; right: 14px; border-left: 0; border-bottom: 0; }
+.titleTop { display: flex; justify-content: flex-end; }
+.titleRead { display: flex; gap: 0; clip-path: var(--chamfer); background: rgb(6 8 12 / 0.7); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 30%, transparent); }
+.titleRead > span { display: flex; flex-direction: column; padding: 7px 16px; font: 600 15px/1.2 var(--display); letter-spacing: 0.04em; color: var(--ink-strong); border-left: 1px solid color-mix(in oklab, var(--accent) 22%, transparent); }
+.titleRead > span:first-child { border-left: 0; }
+.titleRead i { font: 700 9.5px/1.4 var(--display); font-style: normal; letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent); }
+.titleMain { align-self: center; max-width: 640px; }
+.titleKick { display: flex; align-items: center; gap: 12px; font: 700 12px var(--display); letter-spacing: 0.4em; text-transform: uppercase; color: var(--accent); }
+.titleKick > span { width: 120px; height: 10px; background: var(--stripes); }
+.titleName { margin: 14px 0 18px; font: 700 clamp(54px, 7.2vw, 112px)/0.9 var(--display); letter-spacing: 0.01em; text-transform: uppercase; color: var(--ink-strong); text-shadow: 0 4px 40px rgb(0 0 0 / 0.6); }
+.titleName > span { display: block; animation: titleIn 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.titleName > span:last-child { color: var(--accent); }
+@keyframes titleIn { from { opacity: 0; transform: translateX(-24px); letter-spacing: 0.08em; } to { opacity: 1; transform: none; } }
+.titleLead { margin: 0 0 18px; max-width: 520px; font: 500 17px/1.5 var(--read); color: var(--ink); }
+.titleModes { display: flex; flex-direction: column; gap: 12px; }
+.titleAsk { margin: 0; font: 700 13px var(--display); letter-spacing: 0.3em; text-transform: uppercase; color: var(--ink-strong); }
+.titleRow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.titleMode { all: unset; cursor: pointer; position: relative; box-sizing: border-box; display: grid; grid-template-columns: 52px 1fr; grid-template-rows: auto auto 1fr auto; column-gap: 14px; row-gap: 3px; padding: 18px 20px 16px; min-height: 196px; clip-path: var(--chamfer);
+  background: linear-gradient(160deg, color-mix(in oklab, var(--accent) 12%, rgb(10 12 18 / 0.92)), rgb(8 10 14 / 0.92)); box-shadow: inset 0 3px 0 var(--accent); animation: riseIn 0.8s ease both; transition: transform 0.18s, background 0.18s; }
+.titleMode:hover, .titleMode:focus-visible { transform: translateY(-4px); background: linear-gradient(160deg, color-mix(in oklab, var(--accent) 30%, rgb(10 12 18 / 0.92)), rgb(8 10 14 / 0.92)); outline: none; }
+.titleMode > i { grid-row: 1 / span 3; display: grid; place-items: center; width: 52px; height: 52px; clip-path: var(--chamfer); background: color-mix(in oklab, var(--accent) 20%, transparent); color: var(--accent); }
+.titleMode > i svg { width: 26px; height: 26px; }
+.titleMode:hover > i, .titleMode:focus-visible > i { background: var(--accent); color: var(--dark, #06080c); }
+.titleModeNo { position: absolute; top: 12px; right: 16px; font: 700 30px/1 var(--display); color: color-mix(in oklab, var(--ink-strong) 14%, transparent); }
+.titleMode b { font: 700 22px/1.1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-strong); }
+.titleMode em { font: 700 12px/1.3 var(--display); font-style: normal; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+.titleModeLong { grid-column: 1 / -1; margin-top: 10px; font-size: 13.5px; line-height: 1.5; color: var(--ink); }
+.titleGo { grid-column: 1 / -1; margin-top: 12px; display: inline-flex; align-items: center; gap: 8px; font: 700 12px var(--display); letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent); }
+.titleMode:hover .titleGo svg { transform: translateX(4px); transition: transform 0.18s; }
+.titleModeLast { box-shadow: inset 0 3px 0 var(--accent), inset 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent); }
+.splash .modeAlso { margin-top: 2px; }
+@media (prefers-reduced-motion: reduce) { .titleName > span, .titleMode { animation: none; } }
+.titleName { font-size: clamp(50px, 6.2vw, 100px); margin: 10px 0 14px; }
+.titleKey { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 640px; }
+.titleKey > div { margin: 0; padding: 8px 10px; border: 0; background: rgb(6 8 12 / 0.55); box-shadow: inset 2px 0 0 color-mix(in oklab, var(--accent) 50%, transparent); }
+.titleKey > div > .sub { font-size: 11.5px; line-height: 1.35; margin-top: 3px; }
+.titleKey .goalTitle { flex-direction: column; align-items: flex-start; gap: 0; }
+.titleMode { min-height: 0; padding: 16px 18px 14px; }
+.titleModeLong { margin-top: 8px; }
+.titleGo { margin-top: 8px; }
+/* (on a laptop, 1280 by 720, the foot of the title screen was 76 points under the screen's edge. On a wide screen
+   that is not tall the name is sized to the height as well as the width, and the gaps are closer) */
+@media (min-width: 721px) and (max-height: 800px) {
+  .splash { padding-top: 16px; padding-bottom: 16px; }
+  .titleName { font-size: clamp(40px, min(6.2vw, 8.6vh), 100px); margin: 6px 0 10px; }
+  .titleLead { font-size: 16px; margin-bottom: 12px; }
+  .titleModes { gap: 8px; }
+  .titleMode { padding: 12px 16px 12px; }
+  .titleModeLong { margin-top: 6px; line-height: 1.4; }
+}
+/* (on a phone the three ways to play stood side by side, each a hundred points wide: "GA M", "EX M", "H O", with the
+   third cut by the edge of the screen. One under another there; the readout wraps two to a row; the name fits) */
+@media (max-width: 720px) {
+  .splash { padding: 18px 16px 22px; }
+  .titleRead { flex-wrap: wrap; }
+  .titleRead > span { flex: 1 1 40%; padding: 6px 12px; }
+  .titleName { font-size: clamp(38px, 12.5vw, 54px); margin: 8px 0 12px; }
+  .titleLead { font-size: 15.5px; margin-bottom: 14px; }
+  .titleRow { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  /* (and the longest of the three names stops short of the number in the corner) */
+  .titleMode b { font-size: 19px; }
+}
+
+/* ---- The timeline (owner: "I can't tell where I am"). The stages as coloured bands under their names, the one now
+   lit; a ruler of round years under them; a break where the scale changes for the age of people; and a flag at the
+   right end, "You are here", with the year. */
+.timeline { background: none; margin: 0 132px 0 10px; }
+.timeline::before { top: 26px; height: 1px; opacity: 0.25; }
+.timeline::after { right: -5px; top: 21px; width: 10px; height: 10px; border-radius: 0; transform: rotate(45deg); background: var(--accent); box-shadow: 0 0 0 3px rgb(6 8 12 / 0.9), 0 0 12px var(--accent); }
+.tlBands { position: absolute; left: 0; right: 0; top: 0; height: 100%; pointer-events: none; }
+.tlBand { position: absolute; top: 22px; height: 9px; background: color-mix(in oklab, var(--band) 55%, transparent); box-shadow: inset 1px 0 0 rgb(6 8 12 / 0.9); pointer-events: auto; }
+.tlBand > span { position: absolute; left: 4px; bottom: 11px; font: 700 9.5px/1 var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: color-mix(in oklab, var(--band) 75%, var(--e-ink)); white-space: nowrap; overflow: hidden; max-width: calc(100% - 4px); }
+.tlBandHere { background: var(--band); box-shadow: inset 1px 0 0 rgb(6 8 12 / 0.9), 0 0 10px color-mix(in oklab, var(--band) 60%, transparent); }
+.tlBandHere > span { color: var(--ink-strong); max-width: none; }
+.tlBreak { position: absolute; top: 16px; height: 22px; width: 6px; margin-left: -3px; background: repeating-linear-gradient(135deg, var(--ink-strong) 0 2px, transparent 2px 4px); opacity: 0.7; }
+.tlMark { position: absolute; top: 35px; transform: translateX(-50%); font: 600 9.5px/1 var(--display); letter-spacing: 0.06em; color: var(--ink-soft); white-space: nowrap; pointer-events: none; }
+.tlMark::before { content: ''; position: absolute; left: 50%; top: -5px; width: 1px; height: 4px; background: var(--ink-soft); }
+.clock .timeline .tlEvent { top: 26px; }
+.clock .timeline .rewind { top: 26px; }
+.tlNow { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 14px; padding: 4px 10px 5px; clip-path: var(--chamfer); background: var(--accent); color: var(--dark, #06080c); white-space: nowrap; display: flex; flex-direction: column; line-height: 1.15; }
+.tlNow b { font: 700 9.5px/1.2 var(--display); letter-spacing: 0.2em; text-transform: uppercase; }
+.tlNow span { font: 700 13px/1.2 var(--display); letter-spacing: 0.03em; }
+
+/* ---- A mass extinction: time stops, the edges of the screen go red and pulse, the view shakes once, the two words
+   slam in one after the other, and the event is told under them. */
+.doom { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; pointer-events: auto; animation: doomShake 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) 0.15s both; }
+.doomVignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgb(20 0 0 / 0.35) 0 35%, rgb(120 0 0 / 0.75) 80%, rgb(40 0 0 / 0.95) 100%); animation: doomPulse 2.4s ease-in-out infinite, fade 0.4s ease both; }
+.doomScan { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.18) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; pointer-events: none; }
+.doomBox { position: relative; width: min(760px, calc(100vw - 48px)); padding: 26px 34px 26px; box-sizing: border-box; clip-path: var(--chamfer); background: rgb(8 3 3 / 0.88); box-shadow: inset 0 4px 0 #ff3b30, inset 0 0 0 1px rgb(255 59 48 / 0.35); animation: riseIn 0.5s ease 0.1s both; }
+.doomAlarm { display: flex; align-items: center; gap: 12px; font: 700 12px var(--display); letter-spacing: 0.3em; text-transform: uppercase; color: #ff5a4e; }
+.doomAlarm > span { width: 12px; height: 12px; background: #ff3b30; box-shadow: 0 0 12px #ff3b30; animation: doomBlink 0.8s steps(2, start) infinite; }
+.doomWord { margin: 12px 0 6px; font: 700 clamp(48px, 7vw, 96px)/0.92 var(--display); text-transform: uppercase; letter-spacing: 0.01em; color: #fff; }
+.doomWord > span { display: block; animation: doomSlam 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.doomWord > span:last-child { color: #ff3b30; text-shadow: 0 0 30px rgb(255 59 48 / 0.5); }
+.doomName { margin: 6px 0 8px; font: 700 20px/1.2 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-strong); animation: fade 0.5s ease 0.8s both; }
+.doomText { margin: 0 0 14px; font: 500 16px/1.5 var(--read); color: var(--ink); animation: fade 0.5s ease 0.95s both; }
+.doomStats { display: flex; gap: 0; margin-bottom: 12px; animation: fade 0.5s ease 1.1s both; }
+.doomStats > span { display: flex; flex-direction: column; padding: 6px 18px 6px 0; margin-right: 18px; border-right: 1px solid rgb(255 59 48 / 0.3); }
+.doomStats > span:last-child { border: 0; }
+.doomStats i { font: 700 10px var(--display); font-style: normal; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-soft); }
+.doomStats b { font: 700 34px/1.1 var(--display); color: var(--ink-strong); }
+.doomStats .doomFall { color: #ff5a4e; }
+.doomEarth { margin: 0 0 16px; font-size: 13.5px; line-height: 1.45; color: var(--ink-soft); animation: fade 0.5s ease 1.2s both; }
+.doomEarth > span { color: #ffb4ad; font-weight: 700; }
+.doomActions { display: flex; gap: 12px; flex-wrap: wrap; animation: fade 0.5s ease 1.35s both; }
+.doomGo, .doomWhy { all: unset; cursor: pointer; padding: 11px 20px; clip-path: var(--chamfer); font: 700 13px var(--display); letter-spacing: 0.18em; text-transform: uppercase; }
+.doomGo { background: #ff3b30; color: #0b0202; }
+.doomGo kbd { font: inherit; opacity: 0.6; margin-left: 8px; font-size: 10px; }
+.doomWhy { box-shadow: inset 0 0 0 1px rgb(255 59 48 / 0.6); color: #ffb4ad; }
+.doomGo:hover, .doomGo:focus-visible { background: #ff6157; outline: none; }
+.doomWhy:hover, .doomWhy:focus-visible { background: rgb(255 59 48 / 0.15); outline: none; }
+@keyframes doomShake { 10%, 90% { transform: translate(-2px, 1px); } 20%, 80% { transform: translate(4px, -2px); } 30%, 50%, 70% { transform: translate(-7px, 3px); } 40%, 60% { transform: translate(7px, -3px); } }
+@keyframes doomPulse { 0%, 100% { opacity: 0.85; } 50% { opacity: 1; } }
+@keyframes doomBlink { to { visibility: hidden; } }
+@keyframes doomSlam { from { opacity: 0; transform: scale(1.8); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .doom, .doomWord > span, .doomVignette { animation: none; } }
+
+/* ---- Game mode fieldwork: three tasks under the chapter, the one in hand opened with its how, its why and Show me. */
+.field { margin-top: 10px; padding-top: 8px; border-top: 1px solid color-mix(in oklab, var(--accent) 25%, transparent); cursor: default; }
+.fieldHead { display: flex; justify-content: space-between; align-items: baseline; font: 700 11px var(--display); letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent); }
+.fieldHead em { font-style: normal; color: var(--ink-strong); letter-spacing: 0.08em; }
+.fieldList { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.fieldList li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: start; }
+.fieldNo { display: grid; place-items: center; height: 22px; font: 700 11px var(--display); clip-path: var(--chamfer); background: rgb(255 255 255 / 0.06); color: var(--ink-soft); }
+.fieldList b { font: 700 13px/1.25 var(--display); letter-spacing: 0.05em; text-transform: uppercase; }
+.fieldDone b { color: var(--ink-soft); text-decoration: line-through; text-decoration-color: color-mix(in oklab, var(--accent) 70%, transparent); }
+.fieldDone .fieldNo { background: color-mix(in oklab, var(--good, #5bf0a0) 30%, transparent); color: var(--ink-strong); }
+.fieldNext .fieldNo { background: var(--accent); color: var(--dark, #06080c); }
+.fieldNext b { color: var(--ink-strong); }
+.fieldLater { opacity: 0.55; }
+.fieldHow { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--ink); }
+.fieldWhy { margin: 5px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-soft); }
+.fieldWhy > span { color: var(--learn); font-weight: 700; }
+.fieldShow { all: unset; cursor: pointer; margin-top: 7px; padding: 5px 12px; clip-path: var(--chamfer); background: var(--accent); color: var(--dark, #06080c); font: 700 11px var(--display); letter-spacing: 0.2em; text-transform: uppercase; }
+.fieldShow:hover, .fieldShow:focus-visible { filter: brightness(1.15); outline: none; }
+.fieldLock, .fieldOpen { margin: 8px 0 0; font-size: 12px; line-height: 1.4; color: var(--ink-soft); display: flex; gap: 6px; align-items: baseline; }
+.fieldOpen { color: var(--accent); font-weight: 700; }
+.lockMark { flex: none; color: var(--accent); }
+.clock .speeds button.speedLocked { opacity: 0.45; gap: 4px; }
+.clock .speeds button.speedLocked .lockMark { color: currentColor; }
+.pointer { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
+.pointerRing { position: absolute; box-sizing: border-box; border: 3px solid var(--accent); box-shadow: 0 0 0 4px rgb(6 8 12 / 0.6), 0 0 24px var(--accent); animation: pointerPulse 1.1s ease-in-out infinite; }
+.pointerSay { position: absolute; width: 200px; text-align: center; padding: 6px 10px; clip-path: var(--chamfer); background: var(--accent); color: var(--dark, #06080c); font: 700 11.5px var(--display); letter-spacing: 0.18em; text-transform: uppercase; animation: fade 0.3s ease both; }
+@keyframes pointerPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.06); opacity: 0.7; } }
+
+/* ==== Punch (owner: "more punchy, a stronger personality"). Taken from the earlier guides: figures read as
+   instruments, each stage its own colour; pushed further in the survey-HUD direction: bigger and heavier figures,
+   solid accent blocks for whatever is chosen, slanted separators, technical tags on panels, and a thicker frame. ==== */
+
+/* the year: big and heavy, the stage word under it in accent caps */
+.year { font-size: 30px; font-weight: 700; letter-spacing: 0.02em; line-height: 1; }
+.strip .sub { font: 700 10.5px var(--display); letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent); }
+
+/* the figures: instrument readouts, heavy numbers, a slanted rule between them, an accent tick on top */
+.stats > span { position: relative; padding: 0 12px; font-size: 10px; letter-spacing: 0.2em; color: color-mix(in oklab, var(--accent) 55%, var(--e-ink)); }
+.stats > span + span::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 2px; background: color-mix(in oklab, var(--accent) 35%, transparent); transform: skewX(-18deg); }
+.stats b { font-size: 21px; font-weight: 700; letter-spacing: 0.01em; color: var(--ink-strong); }
+.stats > span.figOpen { box-shadow: inset 0 -4px 0 var(--accent); }
+
+/* the rail: bigger marks, heavy labels, the chosen one a solid block with a notch */
+.railGroup > button, .railItem > button { font-weight: 700; font-size: 10.5px; letter-spacing: 0.16em; gap: 6px; }
+.railGroup > button svg, .railItem > button svg { width: 22px; height: 22px; }
+.railGroup > button:hover, .railItem > button:hover { color: var(--accent); background: color-mix(in oklab, var(--accent) 10%, transparent); }
+.railGroup > button.active, .railItem > button.active { background: var(--accent); color: var(--dark, #06080c); clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%); }
+.railGroup > button.active svg, .railItem > button.active svg { color: var(--dark, #06080c); }
+
+/* panel heads: a heavier slab with a tag, and a thick accent frame on the panel's edge */
+.head h2 { font-size: 17px; letter-spacing: 0.14em; padding: 9px 34px 9px 18px; }
+.side { box-shadow: inset 0 3px 0 var(--accent), inset 0 0 0 1px color-mix(in oklab, var(--accent) 22%, transparent); }
+.side > .head::before { content: 'EXO // ' attr(data-tag); position: absolute; right: 52px; top: 16px; font: 700 9px var(--display); letter-spacing: 0.3em; color: color-mix(in oklab, var(--accent) 70%, transparent); pointer-events: none; }
+.side > .head { position: relative; }
+
+/* time: the chosen speed a solid chamfered block */
+.clock .speeds button { font-weight: 700; letter-spacing: 0.14em; }
+.clock .speeds button.active { background: var(--accent); color: var(--dark, #06080c); box-shadow: none; border-radius: 0; clip-path: var(--chamfer); }
+.tlBand { height: 12px; top: 20px; }
+.tlBand > span { font-size: 10px; }
+
+/* floating cards: a thicker bar, a corner tick, heavier titles */
+.now, .trial, .campHud, .feedCard, .notice { box-shadow: inset 5px 0 0 var(--accent); }
+.now { box-shadow: inset 5px 0 0 var(--learn); }
+.nowHead b, .trialHead b, .campHud > b, .feedCard > b { font-size: 17px; }
+.campHud > b { font-size: 19px; letter-spacing: 0.06em; }
+.now::after, .campHud::after, .feedCard::after { content: ''; position: absolute; right: 6px; bottom: 6px; width: 10px; height: 10px; border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); opacity: 0.8; pointer-events: none; }
+.campHud { position: relative; }
+
+/* links read as commands: caps, heavy, an arrow */
+.link { font: 700 11.5px var(--display); letter-spacing: 0.16em; text-transform: uppercase; border-bottom-width: 2px; color: var(--accent); opacity: 1; }
+.link::after { content: ' ›'; }
+.stats > span { padding: 0 9px; letter-spacing: 0.14em; }
+.stats b { font-size: 19px; }
+.side > .head::before { top: 3px; right: 46px; font-size: 8.5px; }
+/* (a crowded strip, later in history, packs its figures closer rather than dropping any) */
+.stats:has(> span:nth-child(7)) > span { padding: 0 6px; letter-spacing: 0.08em; }
+.stats:has(> span:nth-child(7)) b { font-size: 16px; }
+/* the goal card in Experiment mode, in the same voice as the others */
+.goalMarker { border-radius: 0; clip-path: var(--chamfer); background-color: rgb(6 8 12 / 0.9); box-shadow: inset 5px 0 0 var(--accent); padding: 10px 14px 11px 17px; }
+.goalKicker { font: 700 10.5px var(--display); letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent); }
+.goalMarker b, .goalMarker > strong { font: 700 16px/1.2 var(--display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-strong); }
+.goalMeter { height: 5px; }
+.goalMarker > span:not([class]) { display: block; margin-top: 3px; font: 700 16px/1.2 var(--display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-strong); }
+
+/* ---- A phone, said last, so that a later restyle of the wide screen does not take it back (2026-12-05: the year had
+   been made 30 points for the wide screen further down the file than the phone's 16, and on a phone it was drawn
+   straight across the mode switch and the "?" beside it). The year is small and is cut where its room ends; the
+   mode switch is its mark and its arrow, the name of the mode being in the menu it opens. */
+@media (max-width: 720px) {
+  .year { font-size: 17px; line-height: 1.15; letter-spacing: 0.01em; }
+  .when2 { overflow: hidden; }
+  .modeButton { font-size: 0; gap: 0; padding: 7px 8px; }
+  /* (five tabs to a row are 78 points each: at the wide screen's spacing "notebook" and "chronicle" ran together) */
+  .railGroup > button, .railItem > button { font-size: 10px; letter-spacing: 0.05em; }
+  /* (a sheet lies over the speeds and the tabs, and at the wide screen's 94 in a hundred they showed through its
+     lower half as ghosts of words; and a great event's card came in on top of the goal's, the two titles through
+     one another: it comes in under the goal when there is one) */
+  .side, .sideLeft { background-color: rgb(6 8 12 / 0.985); }
+  .fade:has(.goalMarker) ~ .feed { top: calc(var(--strip) + 117px); }
+  /* (the speeds ran off the right side: by a few points on a phone 360 wide, and by forty in Game mode, where three
+     of them carry a lock, so that the last was cut in half; during a skip there is an eighth button besides. They
+     are closer set and may give way to one another.) */
+  .clock .speeds { min-width: 0; }
+  .clock .speeds button { min-width: 30px; padding: 0 3px; flex: 1 1 auto; letter-spacing: 0.04em; }
+  .clock .speeds button.speedLocked { gap: 2px; }
+}
+/* Under a finger the three small buttons of the top of the screen answer to a touch a little way round them (the "?"
+   was 28 points each way, the cross on the goal 14 by 18), with nothing drawn or moved. */
+@media (pointer: coarse) {
+  .helpBtn, .goalHide, .modeButton { position: relative; }
+  .helpBtn::after { content: ''; position: absolute; inset: -9px; }
+  .goalHide::after { content: ''; position: absolute; inset: -13px -12px; }
+  .modeButton::after { content: ''; position: absolute; inset: -7px -2px; }
+}
+/* The top row between a phone and a wide screen, said last for the same reason as the phone's rules. The figures of
+   the world have what room the rest of the row leaves, and since the year went to 30 points that was two figures on
+   a laptop 1280 wide, one at 1200 and at 1024 (not the oxygen the first chapter's fieldwork asks for), and none at
+   768, where the tour's step about the figures pointed at nothing and the name of the mode stood on two lines.
+   Up to 1400 wide the game's name is left out of the row (it is on the title screen); up to 1100 the pulse and the
+   word beside the "?" as well, as on a phone, with the year smaller and the mode's name kept on one line. */
+@media (min-width: 721px) and (max-width: 1400px) { .title { display: none; } }
+@media (min-width: 721px) and (max-width: 1100px) {
+  .year { font-size: 24px; }
+  .when2 { min-width: 0; }
+  .when2 .pulse, .helpRow .link { display: none; }
+  .modeButton { white-space: nowrap; }
+}
+@media (min-width: 721px) and (max-width: 860px) { .year { font-size: 21px; } }
+/* The line of time where it is short (a tablet upright leaves it sixty points): the years along its ruler and the
+   names of past ages were written on top of one another. Under 260 points it keeps its bands, its marks and the
+   name of the present age only. */
+.timeline { container-type: inline-size; }
+@container (max-width: 260px) {
+  .tlMark, .tlBand:not(.tlBandHere) > span { display: none; }
+}
+/* A wide screen that is short (a phone on its side), said last. The tabs there are their pictures only, two abreast
+   (the rule for it stands above, and a later restyle gave them their names back: in Game mode, with its one tab
+   more, the last tabs were off the bottom of the screen). */
+@media (min-width: 721px) and (max-height: 520px) {
+  .railGroup > button, .railItem > button { font-size: 0; gap: 0; letter-spacing: 0; }
+}
+/* What stands down the left side (the mission and its fieldwork, the goal, the card of what is happening now) ends
+   above the speeds, and is scrolled where the screen is too short for all of it: on a phone on its side the
+   fieldwork ran down under the speeds and off the screen. */
+.leftCol { max-height: calc(100vh - var(--strip) - var(--clock) - var(--tabs) - 24px); max-height: calc(100dvh - var(--strip) - var(--clock) - var(--tabs) - 24px); overflow-y: auto; scrollbar-width: thin; }
+.leftCol > * { flex: none; }
+/* The cards of the mission. Their last row (the Insight in hand, a way out, the button that goes on) gives its
+   button a row of its own where the three do not fit side by side: on a phone 360 wide the button was pushed out
+   past the edge of the card. And the stars of the card that ends the mission, twenty-seven of them, ran off its
+   side on every screen: they take as many rows as they need. */
+.campActions { flex-wrap: wrap; }
+.campActions > .tourBtn, .campActions > span > .tourBtn { white-space: nowrap; flex: none; margin-left: auto; }
+.stars { flex-wrap: wrap; max-width: 100%; }
+/* (three stars to a chapter, nine chapters: three rows of nine, a row to every three chapters) */
+.campBigStars .stars:has(i:nth-child(10)) { display: inline-grid; grid-template-columns: repeat(9, auto); gap: 3px; font-size: 26px; }
+/* The world's figures stand in one row and the row can be pushed sideways, on every screen as on a phone. They were
+   wrapped, and what did not fit was out of sight under the edge of the top row with no way to reach it: four of
+   eight on a laptop 1280 wide, and the mission's fieldwork sends the player to the fifth, sixth and seventh
+   ("click Animals in the strip along the top") and keeps fast time locked until they have been. "Show me" brings
+   the figure it points at into view (ui/pointer.tsx). The row fades at its right end, so that a figure half in
+   sight says there are more; the room for the fade is the row's own, so the last figure is whole when reached. */
+.stats { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; padding-right: 22px; box-sizing: border-box;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); }
+.stats::-webkit-scrollbar { display: none; }
+.stats > span { flex: none; }
+.stats > span:first-child { margin-left: auto; }
+@media (max-width: 720px) { .stats > span:first-child { margin-left: 0; } }
+/* On a tablet upright the row has room for two figures and a half only if they are set close (as they are set
+   when there are seven of them) and without the little graph beside each name (the figure's card has the graph):
+   without this the second was cut by ten points in Experiment mode at 768 wide. */
+@media (min-width: 721px) and (max-width: 900px) {
+  .stats > span { padding: 0 6px; letter-spacing: 0.08em; }
+  .stats b { font-size: 16px; }
+  .stats .spark { display: none; }
+}
+/* The line of time on a tablet upright and a phone on its side. In Game mode at 768 wide it was twelve points long:
+   the speeds with their locks and the flag at its end took the row. There the speeds are set closer and the flag is
+   left out (the year stands in the top row, and the band that is lit says which age it is). */
+@media (min-width: 721px) and (max-width: 900px) {
+  .clock { gap: 12px; }
+  .clock .speeds button { padding: 0 6px; }
+  .timeline { margin-right: 14px; }
+  .tlNow { display: none; }
+}
+/* A list of the rail is never taller than the screen, and scrolls inside itself where it would be: on a phone held
+   sideways the list of "More" (eight lines) ran off the top. Its greatest height and its place are set by the list
+   itself when it opens (ui/menus.tsx), since the interface may be drawn enlarged. */
+.menu { overflow-y: auto; box-sizing: border-box; scrollbar-width: thin; }
+.rail .menu button { flex: none; }
+/* While one of its lists is open the rail stands over the top row and the speeds: on a phone held sideways the list
+   reaches from the top of the screen to the bottom, and its first line was under the figures and its last under
+   the line of time. (Under the cards that stop the game, which begin at 10.) */
+.rail:has(.menu) { z-index: 8; }
+/* The chosen change's card in the Lab holds its place at the head of the list only where the list's window is
+   taller than the card. On a low screen (a phone on its side, a small phone) the card was taller than the window,
+   and since it held its place its lower part, the answers to "what will happen", could not be scrolled to: no
+   prediction could be made there (decision 281). There it scrolls with the list. */
+@media (max-height: 520px), (max-width: 720px) and (max-height: 700px) { .labPick { position: static; } }
+
+/* ==== Cosmos (owner, 7 Dec: "more space and the cosmos related colours, themes and vibes ... an exploring the world or
+   cosmos kind of vibe"). Over the survey HUD: the ground goes from flat black to deep space (indigo to violet), panels
+   carry a faint nebula and a scatter of stars, edges are hairlines of starlight with a glow, the chosen things keep the
+   stage's solid colour, and everything has more room. ==== */
+.root {
+  --space: #060818; --space-2: #0b0f2a; --nebula-a: rgb(110 76 255 / 0.16); --nebula-b: rgb(40 190 255 / 0.10);
+  --starlight: rgb(190 210 255 / 0.55);
+  --stars: radial-gradient(1px 1px at 12% 18%, rgb(255 255 255 / 0.7) 50%, transparent 51%),
+    radial-gradient(1px 1px at 68% 9%, rgb(200 220 255 / 0.6) 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 85% 42%, rgb(255 240 220 / 0.7) 50%, transparent 51%),
+    radial-gradient(1px 1px at 34% 63%, rgb(255 255 255 / 0.5) 50%, transparent 51%),
+    radial-gradient(1px 1px at 52% 88%, rgb(190 210 255 / 0.55) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 8% 79%, rgb(255 255 255 / 0.6) 50%, transparent 51%),
+    radial-gradient(1px 1px at 93% 73%, rgb(210 200 255 / 0.5) 50%, transparent 51%);
+}
+/* panels and cards: deep space with a nebula drifting through and stars behind the words */
+.side, .campCard, .tourCard, .figCard, .labPick, .doomBox {
+  background-color: rgb(6 8 24 / 0.9);
+  background-image: var(--stars), radial-gradient(ellipse 80% 60% at 100% 0%, var(--nebula-a), transparent 70%), radial-gradient(ellipse 70% 50% at 0% 100%, var(--nebula-b), transparent 70%);
+  background-size: 260px 260px, 100% 100%, 100% 100%;
+}
+.side { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 30%, rgb(140 160 255 / 0.25)), inset 0 3px 0 var(--accent), 0 0 40px rgb(80 90 255 / 0.12); }
+.side .scroll { padding-left: 20px; padding-right: 20px; }
+.now, .trial, .campHud, .feedCard, .notice, .goalMarker {
+  background-color: rgb(6 8 24 / 0.86);
+  background-image: var(--stars), radial-gradient(ellipse 90% 80% at 100% 0%, var(--nebula-a), transparent 75%);
+  background-size: 220px 220px, 100% 100%;
+  padding-left: 18px;
+}
+.now, .trial, .campHud, .feedCard, .notice, .goalMarker { filter: drop-shadow(0 0 18px rgb(80 90 255 / 0.14)); }
+/* the strip, the rail and the clock: their edge-shade from black to the blue of deep space */
+.rail { background: linear-gradient(to left, rgb(6 8 24 / 0.75), rgb(6 8 24 / 0)); }
+.strip { background: linear-gradient(to bottom, rgb(6 8 24 / 0.8), rgb(6 8 24 / 0)); }
+.clock { background: linear-gradient(to top, rgb(6 8 24 / 0.8), rgb(6 8 24 / 0)); }
+/* headings and rules glow a little, like instruments read in the dark */
+.head h2, .titleName, .doomWord { text-shadow: 0 0 18px color-mix(in oklab, var(--accent) 35%, transparent); }
+.head h2 { text-shadow: none; box-shadow: 0 0 22px color-mix(in oklab, var(--accent) 35%, transparent); }
+.stats b, .year { text-shadow: 0 0 14px rgb(150 170 255 / 0.35), var(--over); }
+.labGroupHead, .field { border-color: rgb(150 170 255 / 0.18); }
+/* an orbit, faint, behind the year's emblem: the mark of an explorer's instrument */
+.seal { position: relative; }
+.seal::after { content: ''; position: absolute; inset: -7px -11px; border: 1px solid rgb(150 170 255 / 0.35); border-radius: 50%; transform: rotate(-18deg); pointer-events: none; animation: orbitSpin 40s linear infinite; }
+@keyframes orbitSpin { to { transform: rotate(342deg); } }
+/* tiles and choices: glassy, with a starlit edge */
+.labTile, .titleMode { background-image: var(--stars), linear-gradient(160deg, color-mix(in oklab, var(--accent) 12%, rgb(14 18 50 / 0.92)), rgb(6 8 24 / 0.92)); background-size: 200px 200px, 100% 100%; }
+.labTile { min-height: 118px; padding: 12px 14px 11px; }
+.labGrid { gap: 10px; }
+/* the title screen: a wash of nebula over the planet's dark side */
+.welcomeBack:has(.splash) { background:
+  radial-gradient(ellipse 50% 60% at 18% 30%, rgb(110 76 255 / 0.22), transparent 70%),
+  radial-gradient(ellipse 40% 50% at 90% 85%, rgb(40 190 255 / 0.14), transparent 70%),
+  linear-gradient(90deg, rgb(6 8 24 / 0.92) 0, rgb(6 8 24 / 0.65) 34%, transparent 62%),
+  linear-gradient(0deg, rgb(6 8 24 / 0.95) 0, rgb(6 8 24 / 0.55) 30%, transparent 52%); }
+@media (prefers-reduced-motion: reduce) { .seal::after { animation: none; } }

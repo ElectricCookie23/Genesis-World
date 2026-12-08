@@ -11,6 +11,7 @@
 // The butterfly tracker is the same machine with a change too small to matter: one small herd that lived where it
 // would have died. It records, at intervals, how much of the planet differs between the two copies. The difference
 // starts in one place and spreads.
+import { Math } from '../shared/dmath';
 import { Simulation } from './simulation';
 import { loadSimulation, type SaveState } from './snapshot';
 import type { SimEvent } from './events';
@@ -152,6 +153,7 @@ export class Counterfactual {
       const cr = s.creatures;
       let best = -1, most = 0;
       for (const k of cr.cohortsIn(region)) if (cr.alive[k] && cr.count[k]! > most) { most = cr.count[k]!; best = k; }
+      cr.touched = true;
       if (best >= 0) cr.count[best] = cr.count[best]! + c.count;
       else { const sp = cr.species.filter((x) => x.extinctYear < 0).sort((x, y) => y.pop - x.pop)[0]; if (sp) cr.spawn(sp.id, region, c.count, sp.ref, 0); }
       return;

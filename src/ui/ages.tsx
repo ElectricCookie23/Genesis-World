@@ -98,7 +98,7 @@ export function Ages() {
   const when = (a: { name: string; year: number }): string => (eraAt(a.name) < 0 ? formatYear(a.year) : a.year === dawn ? `${exactYear(a.year)}, where history begins` : `${Math.round(a.year - dawn).toLocaleString('en-US')} years into history`);
   return (
     <div class={`${css.panel} ${css.side} ${css.wide}`} style={{ width: 'min(600px, calc(100vw - 32px))' }}>
-      <div class={css.head}><h2>Ages</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head} data-tag="AGE-18"><h2>Ages</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         <p class={css.sub} style={{ marginTop: 0 }}>Drop into any age. Each of these is the same world, <b>{ready?.seed ?? 'amber-reef-101'}</b>, kept ready at the first year of that age: it opens in a few seconds, and from there time runs on as usual.{s.seed !== (ready?.seed ?? '') && ready ? ' It is a different world from the one on your screen, which keeps its own save.' : ''}</p>
         {!ready && <p class={css.sub}>The ready-made ages are not here (this copy of the game was built without them). The world on screen can still be sent ahead, below.</p>}

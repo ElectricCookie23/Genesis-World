@@ -1,10 +1,10 @@
-import { Fragment, type ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { Fragment, type ComponentChildren, type VNode } from 'preact';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Nation } from '../render/gfx/nations';
 import { CreatureSketch } from './sketch';
 import { ART_NAMES, Portrait, artStyle } from './portrait';
 import { G, GENE_NAMES, HUNTER_DIET } from '../sim/genetics';
-import type { SimEvent } from '../sim/events';
+import { inSentence, type SimEvent } from '../sim/events';
 import type { NationDetail, NationInfo, PersonInfo, SettlementInfo, SpeciesInfo, WonderInfo } from '../shared/protocol';
 import { dateIn } from '../sim/history/calendar';
 import { describeRuin } from '../sim/history/decay';
@@ -15,7 +15,7 @@ import { IDEA_SAYS, governedAs, type Idea } from '../sim/history/ideology';
 import { drive } from '../sim/history/arms';
 import { actions, state, update, useStore, type Relative, type UIState } from './store';
 import { ERAS } from '../sim/history/eras';
-import { bigNumber, eventColor, eventGlyph, formatYear, hsl, metres, shortYear } from './format';
+import { bigNumber, eventColor, eventGlyph, eventYear, formatYear, hsl, metres, shortYear, exactYear } from './format';
 import { Strata } from './strange';
 import { canUndo } from './memory';
 import { SCIENCE } from './learn';
@@ -76,24 +76,99 @@ function chapters(events: SimEvent[], ids: number[]): { year: number; name: stri
 export function Chronicle() {
   const s = useStore();
   // what to list: everything, only the great events, or one country's story
-  const [show, setShow] = useState<'all' | 'great' | number>('all');
+  const [show, setShowNow] = useState<'all' | 'great' | number>('all');
+  // How far back the list reaches. It holds the newest 160 entries (220 of the great ones, or of a country's), and
+  // that was all of a world's record that could be read: in a world some thousand years past the end of its
+  // history the wars, and everything else its peoples did, lay behind entries about ships and weather, and the
+  // mission's "find a war in the chronicle" could not be done (found by the play check, 2026-12-06). The button at
+  // the list's foot takes it twice as far back each time.
+  const [back, setBack] = useState(0);
+  // The list holds still while it is read (decision 274). In a world of twenty nations something is told several
+  // times a second, and every entry came in at the head of the list at once: the row under a finger was another
+  // row by the time the finger came down, and the mission's "find a war and click it" traced a lost ship instead
+  // (found by the play check, 2026-12-06). New entries now come in together, at most every two and a half seconds,
+  // and not at all for twenty seconds after the list was touched, scrolled or pointed at, nor while it is read
+  // further down: `seen` is how much of the record the list shows. (Twenty seconds: six, and fifteen for a mouse,
+  // were too few for someone reading the entries at the head of the list without touching it again.)
+  const [seen, setSeen] = useState({ n: s.chronicle.length, h: s.hiddenIds.length });
+  const list = useRef<HTMLDivElement>(null);
+  const reading = useRef(-1e9), letIn = useRef(-1e9);
+  const read = (): void => { reading.current = performance.now() + 20000; };
+  const setShow = (v: 'all' | 'great' | number): void => { setShowNow(v); setBack(0); setSeen({ n: s.chronicle.length, h: s.hiddenIds.length }); };
+  const nNow = s.chronicle.length, hNow = s.hiddenIds.length;
+  useEffect(() => {
+    if (nNow === seen.n && hNow === seen.h) return;
+    // (a world begun again or taken back in time has a shorter record: shown at once)
+    if (nNow < seen.n || hNow < seen.h) { setSeen({ n: nNow, h: hNow }); return; }
+    let timer = 0;
+    const look = (): void => {
+      const now = performance.now(), wait = Math.max(reading.current, letIn.current + 2500) - now;
+      if (list.current && list.current.scrollTop > 8) timer = window.setTimeout(look, 1000);
+      else if (wait > 0) timer = window.setTimeout(look, wait + 30);
+      else { letIn.current = now; setSeen({ n: nNow, h: hNow }); }
+    };
+    look();
+    return () => window.clearTimeout(timer);
+  }, [nNow, hNow, seen.n, seen.h]);
   // what was kept secret is listed only with the Truth switch on, or once it has come out (system E39)
   const out = new Set(s.revealed);
-  const secret = s.hiddenIds.filter((id) => s.truth || out.has(id)).slice(-80);
+  const secret = s.hiddenIds.slice(0, seen.h).filter((id) => s.truth || out.has(id)).slice(-80);
   const nation = typeof show === 'number' ? s.realms.find((r) => r.id === show) : undefined;
   const about = (e: SimEvent) => !!nation && (e.data?.nation === nation.id || e.title.includes(nation.name) || e.description.includes(nation.name));
-  const pool = show === 'all' ? s.chronicle.slice(-160) : s.chronicle;
-  const ids = [...pool, ...secret]
-    .filter((id) => { const e = s.events[id]; return !!e && (show === 'all' || (show === 'great' ? e.importance >= 2 : about(e))); })
-    .sort((a, b) => b - a).slice(0, 220);
-  const parts = chapters(s.events, s.chronicle);
+  // (the list and the ages are worked out again only when an entry has come in or the choice has changed, not at
+  // every reading of the world: a late world has tens of thousands of entries, and this panel was copying,
+  // filtering and sorting all of them ten times a second while it stood open)
+  const [ids, further] = useMemo((): [number[], boolean] => {
+    // (twice as far each time: six presses reach the first entry of a record of ten thousand)
+    const reach = 160 * 2 ** back, most = 220 * 2 ** back;
+    const pool = show === 'all' ? s.chronicle.slice(Math.max(0, seen.n - reach), seen.n) : s.chronicle.slice(0, seen.n);
+    const all = [...pool, ...secret]
+      .filter((id) => { const e = s.events[id]; return !!e && (show === 'all' || (show === 'great' ? e.importance >= 2 : about(e))); })
+      .sort((a, b) => b - a);
+    return [all.slice(0, most), all.length > most || (show === 'all' && seen.n > reach)];
+  }, [show, back, s.chronicle, seen.n, s.events, secret.length, secret[secret.length - 1], s.revealed.length, s.truth, nation?.id, nation?.name]);
+  const parts = useMemo(() => chapters(s.events, s.chronicle), [s.events, s.chronicle, seen.n]);
   const chapterOf = (year: number) => { let name = parts.length ? 'Before history' : ''; for (const c of parts) if (c.year <= year) name = c.name; return name; };
   // the countries there have been, the living first, then the largest
   const countries = [...s.realms].sort((a, b) => (a.ended < 0 ? 0 : 1) - (b.ended < 0 ? 0 : 1) || b.pop - a.pop);
-  let lastChapter = '';
+  // (the rows are made again only when the list or what it shows of an entry changes: a list read far back has
+  // thousands of rows, and the panel is drawn at every reading of the world)
+  // (and a row once made is kept, all but the newest 160, whose dates may still change as their countries come
+  // in: a record read all the way back is ten thousand rows and more, and making them all again each time the
+  // list took new entries held the page for three seconds in every two and a half, measured 2026-12-06)
+  // (a world begun again or taken back in time gives its entries' numbers out anew: nothing is kept across that,
+  // which shows as another list, the page's record being added to in place otherwise)
+  const kept = useRef<{ sig: string; of: number[]; rows: Map<string, VNode> }>({ sig: '', of: s.chronicle, rows: new Map() });
+  const rows = useMemo(() => {
+    const sig = `${s.revealed.length}|${s.truth}`;
+    if (kept.current.sig !== sig || kept.current.of !== s.chronicle || kept.current.rows.size > ids.length + 4000) kept.current = { sig, of: s.chronicle, rows: new Map() };
+    const made = kept.current.rows;
+    let lastChapter = '';
+    return ids.map((id, i) => {
+      const e = s.events[id]!;
+      const ch = chapterOf(e.simYear);
+      const head = ch && ch !== lastChapter;
+      lastChapter = ch;
+      const key = `${id}|${head ? ch : ''}`;
+      const old = i >= 160 ? made.get(key) : undefined;
+      if (old) return old;
+      const row = (
+        <Fragment key={id}>
+          {head && <div class={css.chapter}>{ch}</div>}
+          <button class={`${css.entry} ${css.logRow}`} data-kind={e.type} data-id={id} onClick={() => update({ whyEvent: id })} style={{ color: eventColor(e.type) }}>
+            <i class={css.dot} />
+            <div class={css.when} style={{ color: 'var(--ink)' }}>{eventYear(e.simYear, s.stats?.historyBegan)}{(() => { const own = localDate(s.realms, e); return own ? ` · ${own}` : ''; })()}</div>
+            <div class={`${css.what} ${e.importance >= 3 ? css.big : ''}`} style={{ color: e.hidden ? 'var(--secret)' : 'var(--ink)' }}>{e.hidden && <span style={{ color: 'var(--secret)' }}>{out.has(e.id) ? 'kept secret, and since come out: ' : 'kept secret: '}</span>}{e.importance >= 3 ? e.title : <Gloss text={e.description} focus={false} />}</div>
+          </button>
+        </Fragment>
+      );
+      if (i >= 160) made.set(key, row);
+      return row;
+    });
+  }, [ids, parts, s.realms.length, s.revealed.length, s.truth]);
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Chronicle</h2>{s.hiddenIds.length > 0 && <button class={css.link} style={{ marginRight: 0, color: s.truth ? 'var(--secret)' : undefined }} title="Show what was kept secret when it happened: thefts, killings and unread treaties" onClick={() => update({ truth: !s.truth })}>◈ Truth: {s.truth ? 'on' : 'off'}</button>}<button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head} data-tag="CHR-10"><h2>Chronicle</h2>{s.hiddenIds.length > 0 && <button class={css.link} style={{ marginRight: 0, color: s.truth ? 'var(--secret)' : undefined }} title="Show what was kept secret when it happened: thefts, killings and unread treaties" onClick={() => update({ truth: !s.truth })}>◈ Truth: {s.truth ? 'on' : 'off'}</button>}<button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.chronicleFilter} role="group" aria-label="What to list">
         <button class={show === 'all' ? css.active : ''} aria-pressed={show === 'all'} onClick={() => setShow('all')}>Everything</button>
         <button class={show === 'great' ? css.active : ''} aria-pressed={show === 'great'} onClick={() => setShow('great')}>Great events</button>
@@ -106,28 +181,15 @@ export function Chronicle() {
       </div>
       {nation && (
         <div class={css.sub} style={{ padding: '0 16px 6px' }}>
-          The story of {nation.name}: founded {formatYear(nation.founded).toLowerCase()}{nation.ended >= 0 ? `, gone ${formatYear(nation.ended).toLowerCase()}` : `, ${nation.towns} towns now`}.{' '}
+          The story of {nation.name}: founded {eventYear(nation.founded, s.stats?.historyBegan).toLowerCase()}{nation.ended >= 0 ? `, gone ${eventYear(nation.ended, s.stats?.historyBegan).toLowerCase()}` : `, ${nation.towns} towns now`}.{' '}
           {nation.capital >= 0 && <button class={css.link} onClick={() => actions.openNation(nation.id)}>about it</button>}
         </div>
       )}
-      <div class={css.scroll}>
+      <div class={css.scroll} ref={list} onPointerDown={read} onPointerMove={read} onTouchMove={read} onWheel={read} onKeyDown={read}>
         {ids.length === 0 && <p class={css.sub}>{show === 'all' ? 'Nothing has happened yet. Give it time.' : 'Nothing of that kind yet.'}</p>}
-        {ids.map((id) => {
-          const e = s.events[id]!;
-          const ch = chapterOf(e.simYear);
-          const head = ch && ch !== lastChapter;
-          lastChapter = ch;
-          return (
-            <Fragment key={id}>
-              {head && <div class={css.chapter}>{ch}</div>}
-              <button class={`${css.entry} ${css.logRow}`} onClick={() => update({ whyEvent: id })} style={{ color: eventColor(e.type) }}>
-                <i class={css.dot} />
-                <div class={css.when} style={{ color: 'var(--ink)' }}>{formatYear(e.simYear)}{(() => { const own = localDate(s.realms, e); return own ? ` · ${own}` : ''; })()}</div>
-                <div class={`${css.what} ${e.importance >= 3 ? css.big : ''}`} style={{ color: e.hidden ? 'var(--secret)' : 'var(--ink)' }}>{e.hidden && <span style={{ color: 'var(--secret)' }}>{out.has(e.id) ? 'kept secret, and since come out: ' : 'kept secret: '}</span>}{e.importance >= 3 ? e.title : <Gloss text={e.description} focus={false} />}</div>
-              </button>
-            </Fragment>
-          );
-        })}
+        {rows}
+        {/* (its word is the menu's: no new wording while the texts are being rewritten) */}
+        {further && <button class={css.link} data-more="chronicle" style={{ display: 'block', margin: '6px 16px 14px', padding: '10px 0', minHeight: '40px' }} onClick={() => setBack(back + 1)}>More</button>}
       </div>
     </div>
   );
@@ -169,7 +231,7 @@ export function Why() {
             <div class={css.step} key={e.id} style={{ color: eventColor(e.type) }}>
               <div class={css.thumb}>{eventGlyph(e.type)}</div>
               <div style={{ color: 'var(--ink)' }}>
-                <div class={css.when}>{formatYear(e.simYear)}{(() => { const own = localDate(s.realms, e); return own ? ` · ${own}` : ''; })()}</div>
+                <div class={css.when}>{eventYear(e.simYear, s.stats?.historyBegan)}{(() => { const own = localDate(s.realms, e); return own ? ` · ${own}` : ''; })()}</div>
                 <h3 style={e.hidden ? { color: 'var(--secret)' } : undefined}>{e.title}</h3>
                 {e.hidden && <div class={css.when} style={{ color: 'var(--secret)' }}>{out.has(e.id) ? 'kept secret when it happened; it has since come out' : 'kept secret: the public record does not have this'}</div>}
                 <p>{e.description}</p>
@@ -260,7 +322,7 @@ export function SpeciesCard() {
       <Traits genes={sp.genes} />
       {sp.extinctYear < 0 && (
         <div class={css.cardActions}>
-          <button class={css.btn} title="Go down to the ground where most of them live" onClick={() => actions.flyToCell(sp.homeCell, 0.03)}>go down to them</button>
+          <button class={css.btn} title="Go down to the ground where most of them live" onClick={() => actions.goToHerd(sp.id, sp.homeCell)}>go down to them</button>
           <button class={css.btn} onClick={() => actions.flyToCell(sp.homeCell, 0.5)}>show where</button>
         </div>
       )}
@@ -292,25 +354,29 @@ export function CreatureCard() {
   if (!sp) return null;
   const lineage: SpeciesInfo[] = [];
   for (let p = s.species.get(sp.parent); p && lineage.length < 4; p = s.species.get(p.parent)) lineage.push(p);
+  // On a phone the card is a sheet over the lower half of the screen, and the animal that is followed is kept in the
+  // middle of the picture: under the sheet. While it is followed the sheet holds only its name, what it is doing and
+  // the two buttons, and the animal is seen above it. Letting it go brings the whole card back. Decision 299.
+  const brief = s.mobile && c.following;
   return (
     <div class={`${css.panel} ${css.card}`}>
       <div class={css.head} style={{ padding: 0 }}>
         <h2><i class={css.swatch} style={{ color: hsl(sp.genes[G.Hue]!) }} />{c.name}</h2>
         <button class={css.close} aria-label="Close" onClick={() => { actions.followCreature(false); update({ creature: null }); }}>✕</button>
       </div>
-      <Traits genes={sp.genes} />
-      <div class={css.desc} style={{ marginTop: '8px' }}><i>{sp.name}</i>. {describe(sp)}</div>
-      <div class={css.kv}>
+      {!brief && <Traits genes={sp.genes} />}
+      {!brief && <div class={css.desc} style={{ marginTop: '8px' }}><i>{sp.name}</i>. {describe(sp)}</div>}
+      <div class={css.kv} style={brief ? { marginTop: '8px' } : undefined}>
         <span>doing</span><b style={{ fontWeight: 400 }}>{c.action}</b>
         <span>age</span><b style={{ fontWeight: 400 }}>{c.age}</b>
         <span>length</span><b style={{ fontWeight: 400 }}>{metres(sp.metres)}</b>
         <span>its kind</span><b style={{ fontWeight: 400 }}><Num value={sp.pop} format={bigNumber} /></b>
       </div>
-      <GeneBars genes={sp.genes} shown={SHOWN_GENES} />
-      <div style={{ margin: '10px 0 2px' }} class={css.sub}>Family</div>
-      <FamilyTreeView creature={c.key} />
-      {lineage.length > 0 && <div style={{ margin: '10px 0 2px' }} class={css.sub}>Lineage</div>}
-      {lineage.map((p) => <div key={p.id}><button class={css.link} onClick={() => actions.selectSpecies(p.id)}>{p.name}</button></div>)}
+      {!brief && <GeneBars genes={sp.genes} shown={SHOWN_GENES} />}
+      {!brief && <div style={{ margin: '10px 0 2px' }} class={css.sub}>Family</div>}
+      {!brief && <FamilyTreeView creature={c.key} />}
+      {!brief && lineage.length > 0 && <div style={{ margin: '10px 0 2px' }} class={css.sub}>Lineage</div>}
+      {!brief && lineage.map((p) => <div key={p.id}><button class={css.link} onClick={() => actions.selectSpecies(p.id)}>{p.name}</button></div>)}
       <div style={{ marginTop: '12px' }}>
         <button class={css.link} onClick={() => actions.followCreature(!c.following)}>{c.following ? 'stop following' : 'follow (F)'}</button>
         <button class={css.link} onClick={() => actions.selectSpecies(sp.id)}>about the species</button>
@@ -396,7 +462,7 @@ export function Help() {
   ];
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Controls</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head} data-tag="CON-11"><h2>Controls</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         <button class={css.tourStart} onClick={() => actions.startTour()}><b>Show me around</b><span class={css.sub}>A short tour of the screen: what each part is for, and how to run an experiment.</span></button>
         <div class={css.help}>{keys.map(([k, v]) => <><kbd>{k}</kbd><span>{v}</span></>)}</div>
@@ -448,7 +514,7 @@ export const TOOL_GROUPS: [string, string, [string, string, string][]][] = [
   ['Ecological', 'what lives where', [
     ['dying', 'Mass extinction', 'Lava floods, a suffocated sea or a sudden ice age, whichever comes up. Most kinds will die, and many towns will be left as ruins.'],
     ['plague', 'Disease outbreak', 'Sickness among whichever animals are most crowded.'],
-    ['life', 'Seed life', 'Start life early on a bare world, or scatter every plant across a living one.'],
+    ['life', 'Stir the vent chemistry', 'Feed the hot vents on the sea floor what the first cells need, and life starts early: Earth\'s probably began at vents like these. On a world that has plants already, every kind is scattered across the land.'],
     ['bloom', 'Make it bloom', 'Kind rains on one region, and food for everyone. See who gets fat on it.'],
     ['drought', 'Drought', 'Stop the rain in one region. The plants go first, then whatever ate them.'],
   ]],
@@ -456,7 +522,7 @@ export const TOOL_GROUPS: [string, string, [string, string, string][]][] = [
 
 /** A short name for each group of tools (the tabs along the top of the panel). */
 const GROUP_TAB: Record<string, [string, string]> = {
-  Astronomical: ['Sky', ''], Cosmic: ['Cosmos', ''], Geological: ['Rock', ''], Environmental: ['Climate', ''], Ecological: ['Life', ''],
+  Astronomical: ['Sky', ''], Cosmic: ['Cosmos', ''], Geological: ['Rock', ''], Environmental: ['Climate', ''], Ecological: ['Ecosystems', ''],
 };
 
 const DESIGN_GENES: [number, string, number][] = [
@@ -475,7 +541,7 @@ export function Designer() {
   const value = (gi: number, def: number) => s.design[gi] ?? def;
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Design a species</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'tools', tool: '' })}>✕</button></div>
+      <div class={css.head} data-tag="DES-12"><h2>Design a species</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'tools', tool: '' })}>✕</button></div>
       <div class={css.scroll}>
         {DESIGN_GENES.map(([gi, label, def]) => (
           <div class={css.row} key={gi} style={{ padding: '3px 0' }}>
@@ -703,9 +769,20 @@ export function Experiments() {
   const open = game ? unlockedGroups(s.campaign!.chapter) : null;
   // (the groups that can be used come first, so that the one open group of chapter 1 is not at the bottom)
   const shown = TOOL_GROUPS.filter(([g]) => !group || g === group).sort(([a], [b]) => (open ? Number(!open.has(a)) - Number(!open.has(b)) : 0));
+  // the chosen change: its group, id, name and what it does
+  const picked = (() => { for (const [g, , tools] of TOOL_GROUPS) for (const [id, name, what] of tools) if (id === s.tool) return [g, id, name, what] as const; return null; })();
+  // The chosen change's card stands at the head of the list. On a tall screen it stays there while the tiles are
+  // scrolled under it; on a low one it would be taller than the list's window and its lower part (the answers to
+  // "what will happen") out of reach, so there it scrolls with the list, and the list is brought to its head when
+  // a change is chosen (decision 281).
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = body.current, card = el?.querySelector(`.${css.labPick}`);
+    if (s.tool && el && card && getComputedStyle(card).position !== 'sticky') el.scrollTop = 0;
+  }, [s.tool]);
   return (
-    <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Experiments</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none', tool: '' })}>✕</button></div>
+    <div class={`${css.panel} ${css.side} ${css.lab}`}>
+      <div class={css.head} data-tag="EXP-13"><h2>Experiments</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none', tool: '' })}>✕</button></div>
       {!s.handsOff && (
         <div class={css.chronicleFilter} role="tablist" aria-label="Kinds of change">
           <button role="tab" aria-selected={!group} class={!group ? css.active : ''} onClick={() => setGroup('')}>All</button>
@@ -716,28 +793,57 @@ export function Experiments() {
           ))}
         </div>
       )}
-      <div class={css.scroll}>
-        <p class={css.sub} style={{ margin: '0 0 6px' }}>Change one thing and see what follows. Choose it, then click the planet where it should happen. The chronicle keeps track of everything it leads to.</p>
+      <div class={css.scroll} ref={body}>
         {s.handsOff && <p class={css.sub}>Hands-off mode: the world runs untouched, and you may only watch. Choose Experiment mode at the top left to interfere.</p>}
         {game && <div class={css.campBank}><span class={css.insight}>◆ {s.campaign!.insight}</span><span class={css.sub}>Insight to spend. Each nudge shows its price, and more kinds open as the mission goes on.</span></div>}
-        {!s.handsOff && shown.map(([g, about, tools]) => (
-          <div key={g}>
-            <div class={css.toolGroup}><b>{GROUP_TAB[g]?.[0] ?? g}</b><span class={css.sub}>{about}</span>{open && !open.has(g) && <span class={css.campLocked}>opens later in the mission</span>}</div>
-            {tools.map(([id, name, what]) => (
-              <Fragment key={id}>
-                <button class={`${css.tool} ${s.tool === id ? css.toolOn : ''}`} aria-pressed={s.tool === id} disabled={!!open && (!open.has(g) || nudgePrice(s.campaign!, id) > s.campaign!.insight) && s.tool !== id} onClick={() => update({ tool: s.tool === id ? '' : id, predict: null })}>
-                  <span><b>{name}</b><span class={css.sub}><Gloss text={what} focus={false} /></span></span>
-                  <em>{s.tool === id ? 'click the planet · cancel' : open ? (open.has(g) ? `${nudgePrice(s.campaign!, id)} ◆${s.campaign!.discount === id ? ' (half price)' : ''}` : 'locked') : 'choose'}</em>
-                </button>
-                {s.tool === id && <Predict tool={id} />}
-              </Fragment>
-            ))}
+        {/* the chosen change, in full, above the tiles: what it does, the question to answer first, and where to put it */}
+        {!s.handsOff && picked && (
+          <div class={css.labPick}>
+            <div class={css.labPickHead}><span class={css.learnKick}>{GROUP_TAB[picked[0]]?.[0] ?? picked[0]} · chosen</span><button class={css.close} onClick={() => update({ tool: '', predict: null })} aria-label="Cancel this change">×</button></div>
+            <b>{picked[2]}</b>
+            <p><Gloss text={picked[3]} /></p>
+            <Predict tool={picked[1]} />
           </div>
+        )}
+        {!s.handsOff && !picked && <p class={css.labLead}>Change one thing and watch what follows. Choose a change, then click the planet where it should happen.</p>}
+        {!s.handsOff && shown.map(([g, about, tools]) => (
+          <section key={g} class={css.labGroup} data-group={g}>
+            <div class={css.labGroupHead}><span class={css.labGlyph} aria-hidden="true">{GROUP_GLYPH[g]}</span><b>{GROUP_TAB[g]?.[0] ?? g}</b><span class={css.sub}>{about}</span>{open && !open.has(g) && <span class={css.campLocked}>opens later in the mission</span>}</div>
+            <div class={css.labGrid}>
+              {tools.map(([id, name, what], i) => {
+                const locked = !!open && !open.has(g), dear = !!open && !locked && nudgePrice(s.campaign!, id) > s.campaign!.insight;
+                return (
+                  <button key={id} class={`${css.labTile} ${s.tool === id ? css.labTileOn : ''}`} aria-pressed={s.tool === id} disabled={(locked || dear) && s.tool !== id} title={what}
+                    onClick={() => update({ tool: s.tool === id ? '' : id, predict: null })}>
+                    <span class={css.labCode}>{(GROUP_TAB[g]?.[0] ?? g).slice(0, 3).toUpperCase()}-{String(i + 1).padStart(2, '0')}</span>
+                    <b>{name}</b>
+                    <span class={css.labShort}>{shortOf(what)}</span>
+                    <em>{s.tool === id ? 'now click the planet' : open ? (locked ? 'locked' : `${nudgePrice(s.campaign!, id)} ◆${s.campaign!.discount === id ? ' · half price' : ''}`) : ''}</em>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
         ))}
       </div>
     </div>
   );
 }
+
+/** A tile's line: the first sentence of what a change does, cut short if it runs on. */
+function shortOf(what: string): string {
+  const first = what.split(/(?<=[.:])\s/)[0]!.replace(/[.:]$/, '');
+  return first.length > 70 ? `${first.slice(0, first.lastIndexOf(' ', 66))}…` : first;
+}
+
+/** A drawn mark for each kind of change, at the head of its tiles. */
+const GROUP_GLYPH: Record<string, preact.JSX.Element> = {
+  Astronomical: <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></svg>,
+  Cosmic: <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="5" /><ellipse cx="12" cy="12" rx="10" ry="3.5" transform="rotate(-20 12 12)" /></svg>,
+  Geological: <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2.5 20l6.5-11 4 6 2.5-3.5L21.5 20z" /><path d="M7.4 11.7l1.6 1.3 1.4-1.6" /></svg>,
+  Environmental: <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z" /><path d="M12 9v7" /></svg>,
+  Ecological: <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-13 14-14 0 9-5 14-14 14z" /><path d="M5 19l8-8" /></svg>,
+};
 
 /** Before an experiment is placed: one question to answer first, and the science to read (docs/STYLE_GUIDE.md §3). */
 function Predict({ tool }: { tool: string }) {
@@ -768,16 +874,17 @@ export function Guide() {
   const all = [...s.species.values()];
   const living = all.filter((x) => x.extinctYear < 0).sort((a, b) => b.pop - a.pop);
   const gone = all.filter((x) => x.extinctYear >= 0 && x.peakPop > 2e4).sort((a, b) => b.extinctYear - a.extinctYear).slice(0, 80);
-  const lastWords = (id: number) => {
-    for (let i = s.chronicle.length - 1; i >= 0; i--) {
-      const e = s.events[s.chronicle[i]!]!;
-      if (e.type === 'extinction' && e.speciesIds?.[0] === id) return e;
-    }
-    return undefined;
-  };
+  // (the dying of each kind, found by one reading of the chronicle when an entry comes in: this was a reading of the
+  // whole chronicle for each of the eighty in the memorial, at every reading of the world)
+  const dyings = useMemo(() => {
+    const by = new Map<number, SimEvent>();
+    for (const id of s.chronicle) { const e = s.events[id]; if (e && e.type === 'extinction' && e.speciesIds?.[0] !== undefined) by.set(e.speciesIds[0], e); }
+    return by;
+  }, [s.events, s.chronicle, s.chronicle.length]);
+  const lastWords = (id: number) => dyings.get(id);
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Field guide</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head} data-tag="FIE-14"><h2>Field guide</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         {living.length === 0 && <p class={css.sub}>No animals yet.</p>}
         {living.map((sp) => (
@@ -891,7 +998,7 @@ export function NationLabels({ faint = false }: { faint?: boolean }) {
   return (
     <div ref={ref} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
       {top.map((n) => (
-        <div key={n.capital} style={{ position: 'absolute', left: 0, top: 0, opacity: 0, display: 'flex', alignItems: 'center', gap: '7px', whiteSpace: 'nowrap', fontFamily: 'var(--face)', fontSize: `${Math.round(15 + Math.min(9, Math.log10(1 + n.pop) * 2.2))}px`, color: '#f4efe2', textShadow: '0 1px 6px rgba(0,0,0,0.95), 0 0 2px rgba(0,0,0,0.9)', transition: 'opacity 0.4s' }}>
+        <div key={n.capital} data-capital={n.capital} data-name={n.name} style={{ position: 'absolute', left: 0, top: 0, opacity: 0, display: 'flex', alignItems: 'center', gap: '7px', whiteSpace: 'nowrap', fontFamily: 'var(--face)', fontSize: `${Math.round(15 + Math.min(9, Math.log10(1 + n.pop) * 2.2))}px`, color: '#f4efe2', textShadow: '0 1px 6px rgba(0,0,0,0.95), 0 0 2px rgba(0,0,0,0.9)', transition: 'opacity 0.4s' }}>
           <EmblemSvg nation={n} size={15} />
           <span>{n.name}</span>
         </div>
@@ -924,25 +1031,88 @@ function FamilyTreeView({ creature }: { creature: number }) {
 }
 
 /** The whole history as a thin strip: great events as ticks, rewind points as diamonds you can jump back to. */
+/** The stages of a world's story, each begun by a milestone (by its key): the bands along the timeline. */
+const BANDS: [string, string, string][] = [['', 'Lifeless', '#7d6f63'], ['first-life', 'Microbes', '#4f8f8a'], ['first-algae', 'Green seas', '#3f9a62'], ['first-animal', 'Animals', '#b49a3c'], ['first-fire', 'People', '#c4703c'], ['space-age', 'Space', '#5f86c8']];
+
+/** A short label for a year on the timeline's ruler. */
+function rulerYear(y: number): string {
+  const t = (n: number) => n.toFixed(n < 10 && n % 1 ? 1 : 0);
+  return y >= 1e9 ? `${t(y / 1e9)} bn` : y >= 1e6 ? `${t(y / 1e6)} m` : y >= 1e3 ? `${t(y / 1e3)} k` : `${Math.round(y)}`;
+}
+/** A round step for about `n` marks over `span` years. */
+function niceStep(span: number, n: number): number {
+  const raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  return [1, 2, 5, 10].map((m) => m * mag).find((x) => x >= raw) ?? 10 * mag;
+}
+
+// (the year each milestone was first reached, kept as the events come in: the strip asked for each stage's year by
+// reading the events from the first, and for a stage not yet reached that was every event there is, at every reading
+// of the world. Only the events not yet read are read; a new world has a new list and starts again.)
+let milestonesRead: { events: SimEvent[]; upto: number; by: Map<string, number> } | null = null;
+function milestoneYears(events: SimEvent[]): Map<string, number> {
+  if (!milestonesRead || milestonesRead.events !== events || events.length < milestonesRead.upto) milestonesRead = { events, upto: 0, by: new Map() };
+  const m = milestonesRead;
+  for (let i = m.upto; i < events.length; i++) {
+    const e = events[i];
+    if (e && e.type === 'milestone' && typeof e.data?.key === 'string' && !m.by.has(e.data.key)) m.by.set(e.data.key, e.simYear);
+  }
+  m.upto = events.length;
+  return m.by;
+}
+
+/**
+ * The whole story of this world, from its first year to now, with where you are marked. Its stages are bands under
+ * their names. Once there are people, their short history gets the right third of the strip to itself (a second scale,
+ * shown by a break), or it would be a hair's width at the end of billions of years.
+ */
 export function TimelineStrip() {
   const s = useStore();
-  const now = s.stats?.simYear ?? 0;
-  if (now < 1e6) return <div />;
-  const events = s.chronicle.map((id) => s.events[id]!).filter((e) => e && e.importance >= 2);
-  // keep the strip readable: at most a hundred ticks, the most important first
-  const shown = events.length > 100 ? [...events].sort((a, b) => b.importance - a.importance || b.simYear - a.simYear).slice(0, 100) : events;
-  const x = (year: number) => `${Math.max(0, Math.min(100, (year / now) * 100)).toFixed(2)}%`;
+  const now = Math.max(1, s.stats?.simYear ?? 0);
+  const reached = milestoneYears(s.events);
+  const at = (key: string) => (key ? reached.get(key) ?? -1 : 0);
+  const starts = BANDS.map(([k]) => at(k));
+  // the split: deep time on the left two thirds, the time since the first fire on the right third, if that is short
+  const fire = starts[4]!, split = fire > 0 && fire < now && now - fire < now * 0.2 ? fire : -1, SPLIT = 66;
+  const pos = (y: number): number => {
+    const v = Math.max(0, Math.min(now, y));
+    if (split < 0) return (v / now) * 100;
+    return v <= split ? (v / split) * SPLIT : SPLIT + ((v - split) / Math.max(1, now - split)) * (100 - SPLIT);
+  };
+  const x = (y: number) => `${pos(y).toFixed(2)}%`;
+  const bands = BANDS.map(([, name, colour], i) => ({ name, colour, from: starts[i]!, to: starts.slice(i + 1).find((v) => v >= 0) ?? now })).filter((b) => b.from >= 0 && b.from <= now);
+  const here = bands[bands.length - 1];
+  // the ruler: round years along each scale
+  const marks: number[] = [];
+  const deepEnd = split < 0 ? now : split, step = niceStep(deepEnd, 6);
+  for (let y = step; y < deepEnd * 0.97; y += step) marks.push(y);
+  if (split >= 0) { const st2 = niceStep(now - split, 3); for (let y = Math.ceil(split / st2) * st2 + st2; y < now - (now - split) * 0.12; y += st2) marks.push(y); }
+  // keep the strip readable: at most a hundred ticks, the most important first (chosen again only when an entry has
+  // come into the chronicle: the strip is always on the screen, and a late world's chronicle is tens of thousands long)
+  const shown = useMemo(() => {
+    const events = s.chronicle.map((id) => s.events[id]!).filter((e) => e && e.importance >= 2);
+    return events.length > 100 ? [...events].sort((a, b) => b.importance - a.importance || b.simYear - a.simYear).slice(0, 100) : events;
+  }, [s.events, s.chronicle, s.chronicle.length]);
   return (
-    <div class={css.timeline}>
-        {shown.map((e) => (
-          <button key={e.id} title={`${formatYear(e.simYear)}: ${e.title}`} onClick={() => update({ whyEvent: e.id })}
-            style={{ left: x(e.simYear), height: e.importance >= 3 ? '26px' : '13px', background: eventColor(e.type), opacity: e.importance >= 3 ? 1 : 0.7 }} />
+    <div class={css.timeline} aria-label={`Timeline: now ${formatYear(now).toLowerCase()}${here ? `, in the age of ${here.name.toLowerCase()}` : ''}`}>
+      <div class={css.tlBands}>
+        {bands.map((b) => (
+          <div key={b.name} class={`${css.tlBand} ${b === here ? css.tlBandHere : ''}`} style={{ left: x(b.from), width: `${Math.max(0, pos(b.to) - pos(b.from)).toFixed(2)}%`, ['--band' as string]: b.colour }} title={`${b.name}: from ${formatYear(b.from).toLowerCase()}`}>
+            <span>{b.name}</span>
+          </div>
         ))}
-        {s.timeline.map((t) => (
-          <button key={`r${t.index}`} title={`Rewind to ${formatYear(t.simYear).toLowerCase()}: ${t.title}`} onClick={() => { if (confirm(`Rewind to ${formatYear(t.simYear).toLowerCase()} (${t.title})? Everything after it will be lost.`)) actions.rewind(t.index); }}
-            class={css.rewind} style={{ left: x(t.simYear) }} />
-        ))}
-        {s.other && <div title="The timeline forked here" style={{ position: 'absolute', left: x(s.other.forkedAt), top: 0, bottom: 0, width: '1px', background: '#9fd0ff' }} />}
+      </div>
+      {split >= 0 && <div class={css.tlBreak} style={{ left: `${SPLIT}%` }} title={`From here the scale is stretched: the last ${rulerYear(now - split)} years`} />}
+      {marks.map((y) => <span key={y} class={css.tlMark} style={{ left: x(y) }}>{rulerYear(y)}</span>)}
+      {shown.map((e) => (
+        <button key={e.id} class={css.tlEvent} title={`${formatYear(e.simYear)}: ${e.title}`} aria-label={`${formatYear(e.simYear)}: ${e.title}`} onClick={() => update({ whyEvent: e.id })}
+          style={{ left: x(e.simYear), height: e.importance >= 3 ? '16px' : '9px', background: eventColor(e.type), opacity: e.importance >= 3 ? 1 : 0.75 }} />
+      ))}
+      {s.timeline.map((t) => (
+        <button key={`r${t.index}`} title={`Rewind to ${formatYear(t.simYear).toLowerCase()}: ${t.title}`} aria-label={`Rewind to ${formatYear(t.simYear).toLowerCase()}: ${t.title}`} onClick={() => { if (confirm(`Rewind to ${formatYear(t.simYear).toLowerCase()} (${t.title})? Everything after it will be lost.`)) actions.rewind(t.index); }}
+          class={css.rewind} style={{ left: x(t.simYear) }} />
+      ))}
+      {s.other && <div title="The timeline forked here" style={{ position: 'absolute', left: x(s.other.forkedAt), top: '10px', bottom: '10px', width: '1px', background: '#9fd0ff' }} />}
+      <div class={css.tlNow}><b>You are here</b><span>{formatYear(now)}</span></div>
     </div>
   );
 }
@@ -956,7 +1126,7 @@ export function Futures() {
   const cell = (v: string) => <b style={{ fontWeight: 400 }}>{v}</b>;
   const line = (label: string, f: (w: NonNullable<typeof a>) => string) => (<><span class={css.sub}>{label}</span>{cell(a ? f(a) : '')}{cell(b ? f(b) : '...')}</>);
   return (
-    <div class={css.panel} style={{ position: 'absolute', left: '16px', top: '120px', width: '300px', padding: '12px 14px', pointerEvents: 'auto' }}>
+    <div class={css.panel} style={{ padding: '12px 14px', pointerEvents: 'auto', boxSizing: 'border-box' }}>
       <div class={css.sub} style={{ marginBottom: '6px' }}>Two futures, forked {formatYear(o.forkedAt).toLowerCase()}</div>
       <div style={{ display: 'grid', gridTemplateColumns: '6.2em 1fr 1fr', gap: '2px 8px', fontSize: '13px' }}>
         <span /><span class={css.sub}>this one</span><span class={css.sub}>the other</span>
@@ -1144,7 +1314,7 @@ export function Peoples() {
   const kind = (t: number) => (t >= 0.9 ? 'great city' : t >= 0.6 ? 'city' : t >= 0.3 ? 'village' : 'camp');
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Peoples</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head} data-tag="PEO-15"><h2>Peoples</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         {s.settlements.length === 0 && <p class={css.sub}>No one has lit a fire yet. On some worlds, no one ever does.</p>}
         {(s.stats?.longPeace ?? -1) >= 0 && s.nations.length > 0 && (
@@ -1152,15 +1322,21 @@ export function Peoples() {
         )}
         {s.realms.some((r) => r.ended < 0) && <div class={css.chronicleFilter} style={{ padding: '0 0 8px' }}><button title="The family tree of the languages spoken now, and their words side by side" onClick={() => actions.openLanguages()}>the languages they speak</button><button title="Pictures of things that happened, painted the way each age painted" onClick={() => actions.openGallery()}>what they have painted</button><button title="What people made of very old bones, before anyone worked out what they were" onClick={() => actions.openLegends()}>old bones</button><button title="What each good has cost over the years, and the panics" onClick={() => actions.openMarket()}>markets</button><button title="Each war on the map, battle by battle" onClick={() => actions.openWars()}>wars</button><button title="Each plague on the map, town by town, over the ways trade travels" onClick={() => actions.openPlagues()}>plagues</button><button title="The wars that drew in the allies of those who began them, and what the peace set up" onClick={() => actions.openGreatWars()}>great wars</button><button title="Who is allied with whom, who trades, who is at war, and what is remembered" onClick={() => actions.openDiplomacy()}>diplomacy</button></div>}
         {s.nations.length > 0 && <div class={css.sub} style={{ margin: '4px 0 6px' }}>Nations</div>}
-        {[...s.nations].sort((a, b) => b.pop - a.pop).slice(0, 24).map((n) => {
+        {/* (a nation here is one of the map's groups, at most twenty-four: each is a country of the simulation
+            with its lights and its emblem, and where there are more countries than that, the towns of the
+            others are coloured with the nearest of the twenty-four. The towns and people told are the country's
+            own, from the simulation: the group's were told, and in a world of 238 countries the first of the
+            list had "102 settlements" where the country had 31, decision 288.) */}
+        {[...s.nations].map((n) => ({ n, own: s.realms.find((r) => r.ended < 0 && r.capital === n.capital) ?? s.realms.find((r) => r.ended < 0 && r.name === n.name) })).sort((a, b) => (b.own ? b.own.pop : b.n.pop) - (a.own ? a.own.pop : a.n.pop)).slice(0, 24).map(({ n, own }) => {
           const cap = s.settlements.find((x) => x.id === n.capital);
           const sp = s.species.get(n.species);
+          const towns = own ? own.towns : n.members.length, people = own ? own.pop : n.pop;
           return (
             <div key={`n${n.capital}`} style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', flexWrap: 'wrap', rowGap: '2px', margin: '0 0 14px' }}>
               <EmblemSvg nation={n} size={24} />
               <div style={{ minWidth: 0, flex: '1 1 0' }}>
                 <div class={css.what} style={{ color: 'var(--ink)' }}>{n.name}</div>
-                <div class={css.when} style={{ color: 'var(--ink-soft)' }}>{n.members.length} {n.members.length === 1 ? 'settlement' : 'settlements'}, {bigNumber(n.pop * 1000)} {sp ? sp.name : 'people'}. Capital: {cap ? cap.name : 'unknown'}. <span style={{ color: css3(n.color, 1.1) }}>●</span> its lights</div>
+                <div class={css.when} style={{ color: 'var(--ink-soft)' }}>{towns} {towns === 1 ? 'settlement' : 'settlements'}, {bigNumber(people * 1000)} {sp ? sp.name : 'people'}. Capital: {cap ? cap.name : 'unknown'}. <span style={{ color: css3(n.color, 1.1) }}>●</span> its lights</div>
                 {(() => {
                   // what the simulation knows of this nation: its age, its ruler and the house that ruler belongs to
                   const realm = s.realms.find((r) => r.ended < 0 && r.capital === n.capital) ?? s.realms.find((r) => r.ended < 0 && r.name === n.name);
@@ -1196,7 +1372,7 @@ export function Peoples() {
             <div class={css.entry} key={st.id} style={{ color: 'var(--accent)', cursor: 'default' }}>
               <i class={css.dot} />
               <div class={css.what} style={{ color: 'var(--ink)' }}>{st.name}</div>
-              <div class={css.when} style={{ color: 'var(--ink)' }}>A {kind(st.tech)} of {bigNumber(st.pop * 1000)} {sp ? sp.name : 'people'}, founded {formatYear(st.founded).toLowerCase()}.</div>
+              <div class={css.when} style={{ color: 'var(--ink)' }}>A {kind(st.tech)} of {bigNumber(st.pop * 1000)} {sp ? sp.name : 'people'}, founded {eventYear(st.founded, s.stats?.historyBegan).toLowerCase()}.</div>
               <details class={css.more}><summary>more</summary>
               {(() => { const how = st.tech >= 0.22 ? actions.architecture(st) : ''; return how ? <div class={css.when} style={{ color: 'var(--ink-soft)' }}>{how}</div> : null; })()}
               {(st.dam || st.mine) && <div class={css.when} style={{ color: 'var(--ink-soft)' }}>{st.dam && st.mine ? 'It has dammed its river and mines the hills above it.' : st.dam ? 'It has dammed its river: a lake stands above the town.' : 'It works a mine in the hills above it.'}</div>}
@@ -1216,7 +1392,7 @@ export function Peoples() {
               {scarLines(st, s.stats?.simYear ?? 0).map((line, i) => <div key={`scar${i}`} class={css.when} style={{ color: '#e8b49a' }}>{line}</div>)}
               <WonderLines st={st} year={s.stats?.simYear ?? 0} />
               {(st.monuments ?? 0) > 0 && <div class={css.when} style={{ color: '#ffd76a' }}>{st.monuments} great {st.monuments === 1 ? 'work stands' : 'works stand'} here from a golden age.</div>}
-              {lore && <div class={css.when} style={{ color: 'var(--ink)' }}>The story it tells of itself: {lore.title.toLowerCase()}.</div>}
+              {lore && <div class={css.when} style={{ color: 'var(--ink)' }}>The story it tells of itself: {inSentence(lore.title)}.</div>}
               </details>
               <button class={css.link} onClick={() => actions.flyToCell(st.cell, 0.25)}>fly there</button>
               {st.tech >= 0.3 && <button class={css.link} title="Fly down and replay this town from its first huts to what it is now" onClick={() => actions.timelapse(st.id, st.cell)}>watch it grow</button>}
@@ -1231,7 +1407,7 @@ export function Peoples() {
           <div class={css.entry} key={st.id} style={{ color: '#b9a48c', cursor: 'default' }}>
             <i class={css.dot} />
             <div class={css.what} style={{ color: 'var(--ink-soft)' }}>{st.name}</div>
-            <div class={css.when} style={{ color: 'var(--ink)' }}>Abandoned {formatYear(st.ruined).toLowerCase()}. {st.tech >= 0.3 ? describeRuin(Math.max(0, (s.stats?.simYear ?? 0) - st.ruined), st.tech) : ''}{st.feral ? ` ${st.feral} runs wild in it.` : ''}{st.nesting ? ` ${st.nesting} nests in its towers.` : ''}</div>
+            <div class={css.when} style={{ color: 'var(--ink)' }}>Abandoned {eventYear(st.ruined, s.stats?.historyBegan).toLowerCase()}. {st.tech >= 0.3 ? describeRuin(Math.max(0, (s.stats?.simYear ?? 0) - st.ruined), st.tech) : ''}{st.feral ? ` ${st.feral} runs wild in it.` : ''}{st.nesting ? ` ${st.nesting} nests in its towers.` : ''}</div>
             <WonderLines st={st} year={s.stats?.simYear ?? 0} />
             <button class={css.link} onClick={() => actions.flyToCell(st.cell, 0.25)}>visit the ruins</button>
             <button class={css.link} onClick={() => actions.openSite(st.id)}>dig here</button>
@@ -1305,13 +1481,14 @@ export function scarLines(st: SettlementInfo, year: number): string[] {
   return out;
 }
 
-/** A wonder in a few lines (system E19): what it is, why it was built, and the way to the event that inspired it. */
+/** A wonder in a few lines (system E19): what it is, why it was built, and the way to the event that inspired it.
+ *  (A wonder is a thing of a history, and its years are given to the year.) */
 export function wonderLine(w: WonderInfo, year: number, ruined: number): string {
   const span = Math.max(1, w.done - w.year);
   const got = Math.round(Math.max(0, Math.min(1, ((ruined >= 0 ? Math.min(year, ruined) : year) - w.year) / span)) * 100);
-  const state = got >= 100 ? `Finished ${formatYear(w.done).toLowerCase()} after ${years(Math.round(span))} of work.`
+  const state = got >= 100 ? `Finished ${exactYear(w.done).toLowerCase()} after ${years(Math.round(span))} of work.`
     : ruined >= 0 ? `It was ${got}% built when the town was left, and was never finished.`
-      : `Begun ${formatYear(w.year).toLowerCase()}: ${got}% built, ${years(Math.max(1, Math.round(w.done - year)))} of work to go.`;
+      : `Begun ${exactYear(w.year).toLowerCase()}: ${got}% built, ${years(Math.max(1, Math.round(w.done - year)))} of work to go.`;
   return `${w.what.charAt(0).toUpperCase()}${w.what.slice(1)}, raised by ${w.builder}. ${w.why} ${state}`;
 }
 
@@ -1362,7 +1539,7 @@ export function Graphs() {
   ];
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>Graphs</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head} data-tag="GRA-16"><h2>Graphs</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         {/* the climate and orbit trackers in full (the strip along the top has their headlines) */}
         {w && (w.total > 0 || Math.abs(w.warming) > 0.5) && <><div class={css.toolGroup}><b>Climate</b></div><div class={css.kv}>
@@ -1392,7 +1569,7 @@ export function Settings() {
   const qualities: UIState['quality'][] = ['low', 'medium', 'high', 'ultra'];
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>World and settings</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head} data-tag="WOR-17"><h2>World and settings</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         <div class={css.row}><span>Seed code<br /><span class={css.sub}>{s.seed}</span></span><button class={css.btn} onClick={() => actions.copySeedLink()}>copy link</button></div>
         <div class={css.row}><span>Start a new world</span><button class={css.btn} onClick={() => actions.newWorld()}>new seed</button></div>
@@ -1429,8 +1606,8 @@ export function Settings() {
           <span>Interface size<br /><span class={css.sub}>larger for a big screen or across a room</span></span>
           <span>{[0.9, 1, 1.15, 1.3].map((v) => <button class={css.btn} style={{ marginLeft: '4px', opacity: Math.abs(s.uiScale - v) < 0.01 ? 1 : 0.55 }} aria-pressed={Math.abs(s.uiScale - v) < 0.01} onClick={() => { update({ uiScale: v }); try { localStorage.setItem('genesis:uiscale', String(v)); } catch { /* storage may be blocked */ } }}>{v === 0.9 ? 'small' : v === 1 ? 'normal' : v === 1.15 ? 'large' : 'larger'}</button>)}</span>
         </div>
-        <div class={css.row}><span>Countries on the map<br /><span class={css.sub}>faint borders and colours, and their names from afar (the Nations view shows them in full)</span></span><button class={css.btn} onClick={() => { update({ showCountries: !s.showCountries }); try { localStorage.setItem('genesis:countries', s.showCountries ? '0' : '1'); } catch { /* storage may be blocked */ } actions.countryMap(); }}>{s.showCountries ? 'on' : 'off'}</button></div>
-        <div class={css.row}><span>Interface sounds<br /><span class={css.sub}>a soft tick as a panel opens, a chord for a great moment</span></span><button class={css.btn} onClick={() => { update({ uiSounds: !s.uiSounds }); try { localStorage.setItem('genesis:uisounds', s.uiSounds ? '0' : '1'); } catch { /* storage may be blocked */ } }}>{s.uiSounds ? 'on' : 'off'}</button></div>
+        <div class={css.row}><span>Countries on the map<br /><span class={css.sub}>faint borders and colours, and their names from afar (the Nations view shows them in full)</span></span><button class={css.btn} onClick={() => { const on = !s.showCountries; update({ showCountries: on }); try { localStorage.setItem('genesis:countries', on ? '1' : '0'); } catch { /* storage may be blocked */ } actions.countryMap(); }}>{s.showCountries ? 'on' : 'off'}</button></div>
+        <div class={css.row}><span>Interface sounds<br /><span class={css.sub}>a soft tick as a panel opens, a chord for a great moment</span></span><button class={css.btn} onClick={() => { const on = !s.uiSounds; update({ uiSounds: on }); try { localStorage.setItem('genesis:uisounds', on ? '1' : '0'); } catch { /* storage may be blocked */ } }}>{s.uiSounds ? 'on' : 'off'}</button></div>
         <div class={css.row}><span>Slow down on big events</span><button class={css.btn} onClick={() => actions.setSlowOnEvents(!s.slowOnEvents)}>{s.slowOnEvents ? 'on' : 'off'}</button></div>
         <div class={css.row}><span>Documentary director<br /><span class={css.sub}>The camera flies to whatever just happened.</span></span><button class={css.btn} onClick={() => update({ director: !s.director })}>{s.director ? 'on' : 'off'}</button></div>
         <div class={css.row}><span>Compare ages to Earth's</span><button class={css.btn} onClick={() => actions.setEarthNotes(!s.earthNotes)}>{s.earthNotes ? 'on' : 'off'}</button></div>

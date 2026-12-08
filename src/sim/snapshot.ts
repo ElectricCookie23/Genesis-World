@@ -51,6 +51,10 @@ export interface SaveState {
   savedAt: number;
   name: string;
   data: Plain;
+  /** Years the clock had earned and the simulation had not yet stepped when a planet was saved by the worker
+   * (before history the world moves in steps of fifteen thousand years and the clock runs smoothly between them):
+   * given back on loading, so that a saved planet opens at the year it was saved at. Not the simulation's. */
+  owed?: number;
   /** The linked world (expansion E98), saved whole beside this one. */
   neighbor?: SaveState;
   /** Made small for keeping by `packSave` (see there); `loadSimulation` reads either kind. */

@@ -3,6 +3,7 @@
 // happened to it. Words are not stored: the word for a meaning is built from the language family's
 // seed and then run through every sound change in order. Daughter languages copy their parent's
 // changes and add their own, so related languages keep recognisably related words.
+import { Math } from '../../shared/dmath';
 import { RNG } from '../rng';
 import { hash32, hashText } from './hash';
 
@@ -99,7 +100,10 @@ function draw(pool: Sound[], voice: Voice, n: number, rng: RNG): string[] {
     out.push(left[k]!);
     left.splice(k, 1);
   }
-  return out.sort((a, b) => b.w * (0.75 + 0.5 * rng.next()) - a.w * (0.75 + 0.5 * rng.next())).map((x) => x.s);
+  // (each sound's weight is jostled once, then they are put in order. Jostling inside the comparison drew a number
+  // every time two sounds were compared, and how often a sort compares is the engine's own business: node and the
+  // browser drew different counts, and every name in the world's history came out different. Decision 301.)
+  return out.map((x) => ({ s: x.s, k: x.w * (0.75 + 0.5 * rng.next()) })).sort((a, b) => b.k - a.k).map((x) => x.s);
 }
 
 /** A new language family for a people with this kind of voice. */
@@ -117,7 +121,7 @@ export function makeLanguage(id: number, seed: number, voice: Voice, year: numbe
     onset: 0.7 + rng.next() * 0.28, coda: 0.12 + rng.next() * 0.5 * (1 - voice.water * 0.5), cluster: rng.next() < 0.45 ? 0.08 + rng.next() * 0.2 : 0,
     minSyl: 1, maxSyl: 2 + (rng.next() < 0.4 ? 1 : 0), changes: [], headFirst: rng.next() < 0.5,
   };
-  lang.name = capital(word(lang, 'tongue')) ;
+  lang.name = capital(readable(word(lang, 'tongue'), lang));
   return lang;
 }
 
@@ -212,11 +216,23 @@ export function soundChange(lang: Language, rng: RNG, year: number): SoundChange
   return null;
 }
 
+/**
+ * How many everyday words two tongues say differently. (A daughter tongue's first changes are drawn one after another,
+ * and the second can undo the first: "zh became z everywhere", then "z became zh at the start of a word", and a
+ * people that had grown apart spoke word for word as its parent. Whoever splits a tongue draws on until this is two
+ * or more: decision 308.)
+ */
+export function wordsApart(a: Language, b: Language): number {
+  let n = 0;
+  for (const m of PROBE) if (word(a, m) !== word(b, m)) n++;
+  return n;
+}
+
 /** A daughter language splits off: it starts identical and drifts apart from here on. */
 export function splitLanguage(parent: Language, id: number, year: number): Language {
   const d: Language = { ...parent, id, parent: parent.id, bornYear: year, consonants: parent.consonants.slice(), vowels: parent.vowels.slice(), changes: parent.changes.map((c) => ({ ...c })) };
   if (parent.shifts) d.shifts = parent.shifts.map((x) => ({ ...x }));
-  d.name = capital(word(d, 'tongue'));
+  d.name = capital(readable(word(d, 'tongue'), d));
   return d;
 }
 
@@ -239,9 +255,22 @@ export function compound(lang: Language, head: string, modifier?: string, year =
   const joined = a.endsWith(b[0]!) ? a + b.slice(1) : isVowel(a[a.length - 1]) && isVowel(b[0]) ? a + lang.consonants[0] + b : a + b;
   return capital(readable(joined, lang));
 }
-/** A name that is also one of our commonest words cannot be read in a sentence (a town was called The): it is said a little longer. */
-const readable = (name: string, lang: Language): string => (TAKEN.has(name) ? name + lang.consonants[0]! + name[name.length - 1]! : name);
-const TAKEN = new Set(['the', 'a', 'an', 'and', 'of', 'to', 'in', 'on', 'at', 'is', 'it', 'he', 'she', 'we', 'they', 'his', 'her', 'their', 'was', 'are', 'or', 'no', 'not', 'so', 'as', 'by', 'for', 'if', 'this', 'that', 'there', 'then', 'them', 'here', 'who']);
+/**
+ * A name that is also one of our commonest words cannot be read in a sentence (a town was called The; another, With,
+ * and an army "fell on With with 1,000": decision 309): it is said a little longer.
+ */
+export const readable = (name: string, lang: Language): string => {
+  // (and longer again where that makes another of them: "he" said longer with an r is "here")
+  for (let k = 0; k < 3 && TAKEN.has(name); k++) name = name + lang.consonants[0]! + name[name.length - 1]!;
+  return name;
+};
+/** The words no name is: the little words our sentences are held together with. */
+export const TAKEN = new Set([
+  'the', 'a', 'an', 'and', 'of', 'to', 'in', 'on', 'at', 'is', 'it', 'he', 'she', 'we', 'they', 'his', 'her', 'their', 'was', 'are', 'or', 'no', 'not', 'so', 'as', 'by', 'for', 'if', 'this', 'that', 'there', 'then', 'them', 'here', 'who',
+  'with', 'from', 'but', 'had', 'has', 'have', 'were', 'be', 'been', 'its', 'all', 'one', 'two', 'out', 'up', 'now', 'when', 'what', 'which', 'than', 'into', 'over', 'under', 'after', 'before', 'him', 'you', 'our', 'us', 'my', 'me', 'i',
+  'do', 'did', 'does', 'can', 'will', 'would', 'may', 'must', 'most', 'more', 'some', 'any', 'each', 'how', 'why', 'where', 'while', 'upon', 'off', 'down', 'also', 'only', 'too', 'yet', 'still', 'once', 'since', 'until', 'about', 'again',
+  'these', 'those', 'such', 'both', 'many', 'much', 'few', 'ever', 'never', 'your', 'am', 'nor', 'per', 'via',
+]);
 
 const PLACE_HEADS = ['town', 'ford', 'hill', 'haven', 'field', 'rock', 'well', 'hold', 'bridge', 'grove', 'mouth', 'cross'];
 const PLACE_MODS = ['old', 'new', 'red', 'white', 'black', 'high', 'low', 'great', 'bright', 'cold', 'warm', 'long', 'stone', 'river', 'sea', 'star', 'sun', 'moon', 'wind', 'salt', 'king', 'herd', 'fire', 'green'];
@@ -258,8 +287,8 @@ export function personName(lang: Language, key: number, year = Infinity): string
   const h = hash32(key, 0x9e450);
   const a = clip(wordAt(lang, `name-${h % 97}`, year), 2), b = clip(wordAt(lang, `name-end-${(h >>> 8) % 61}`, year), 1);
   // two short parts, the way most given names are built; a long first part stands alone
-  if (a.length >= 5) return capital(a);
-  return capital(a.endsWith(b[0]!) ? a + b.slice(1) : a + b);
+  if (a.length >= 5) return capital(readable(a, lang));
+  return capital(readable(a.endsWith(b[0]!) ? a + b.slice(1) : a + b, lang));
 }
 
 /** How far apart two words are: edit distance over the longer length (0 the same, 1 nothing shared). */

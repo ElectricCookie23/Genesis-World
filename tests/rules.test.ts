@@ -1,5 +1,6 @@
 // Small rules of the first build that were looked at again after the review of November 2026.
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
 import { PG, PLANT_GENES } from '../src/sim/genetics';
 import { POOR_SOIL, eatsMeat } from '../src/sim/plants';
 import { Simulation } from '../src/sim/simulation';
@@ -7,7 +8,8 @@ import { rewindPoints } from '../src/game/limits';
 import { FIRE_NEWS_YEARS, newFires } from '../src/game/fires';
 import { years, yearsAgo } from '../src/ui/words';
 import { shareLink } from '../src/game/share';
-import { LEFT_REACH, NARRATION_LEAST, PANEL_WIDTH, RAIL, hueOf, placeNames, narrationPlace, narrationWidth } from '../src/ui/layout';
+import { fadeNotice, newest, state, update } from '../src/ui/store';
+import { FEED_FROM, FEED_LEAST, FEED_MOST, LEFT_REACH, NARRATION_LEAST, PANEL_WIDTH, RAIL, feedBeside, hueOf, placeNames, narrationPlace, narrationWidth } from '../src/ui/layout';
 
 describe('meat-eating plants (feature 129)', () => {
   const genes = (over: Partial<Record<number, number>>): Float32Array => { const g = new Float32Array(PLANT_GENES).fill(0.3); for (const [k, v] of Object.entries(over)) g[Number(k)] = v!; return g; };
@@ -78,6 +80,28 @@ describe('the narration and what else is on the screen', () => {
     const at = placeNames([a, b, c, d], 200, 6, 11);
     expect([at.get(a), at.get(b), at.get(c), at.get(d)]).toEqual(['start', 'end', 'end', undefined]);
   });
+  it('a great event\'s card beside a panel ends clear of that panel, whichever it is, and is never a strip', () => {
+    let shown = 0, left = 0, narrowed = 0;
+    for (const w of [760, 844, 900, 1024, 1180, 1280, 1440, 1920, 2560]) for (const p of PANELS) {
+      if (p === 'none') continue;
+      const width = feedBeside(p, w);
+      if (width === null) { left++; continue; }
+      shown++;
+      if (width < FEED_MOST) narrowed++;
+      expect(width, `${p} ${w}`).toBeGreaterThanOrEqual(FEED_LEAST);
+      expect(width).toBeLessThanOrEqual(FEED_MOST);
+      // (the panel stands eight pixels in from the rail)
+      expect(FEED_FROM + width, `${p} ${w} right`).toBeLessThanOrEqual(w - RAIL - 8 - wide(p, w) - 12 + 1e-9);
+    }
+    expect(shown).toBeGreaterThan(0); expect(left).toBeGreaterThan(0); expect(narrowed).toBeGreaterThan(0);
+    // a phone on its side and a small tablet: no room beside any panel (it was a strip 42 and 98 pixels wide)
+    for (const p of PANELS) if (p !== 'none') { expect(feedBeside(p, 844)).toBeNull(); expect(feedBeside(p, 900)).toBeNull(); }
+    // a laptop: whole beside an ordinary panel, narrower beside the Experiments (its end and its cross lay under them)
+    expect(feedBeside('chronicle', 1280)).toBe(380);
+    expect(feedBeside('tools', 1280)).toBe(1280 - RAIL - 8 - 600 - 12 - FEED_FROM);
+    expect(feedBeside('map', 1280)).toBeNull();
+    expect(feedBeside('map', 1440)).toBe(1440 - RAIL - 8 - 720 - 12 - FEED_FROM);
+  });
   it('with nothing open it is in the middle at its full width, on any screen', () => {
     for (const w of [390, 844, 1280, 1920, 2560]) expect(narrationPlace('none', 0, w)).toEqual({ centre: w / 2, width: narrationWidth(w) });
   });
@@ -106,9 +130,39 @@ describe('the narration and what else is on the screen', () => {
     expect(narrationPlace('map', LEFT_REACH.card, 1280)).toBeNull();
     // 1920 wide: an ordinary panel does not reach the narration at all
     expect(narrationPlace('peoples', 0, 1920)).toEqual({ centre: 960, width: 760 });
+    // the Experiments are as wide here as the stylesheet makes them (they were widened there and not here, and the
+    // narration lay across them, 2026-12-05)
+    const lab = /\.side\.lab \{ width: min\((\d+)px/.exec(readFileSync(new URL('../src/ui/ui.module.css', import.meta.url), 'utf8'));
+    expect(lab).not.toBeNull();
+    expect(PANEL_WIDTH.tools).toBe(Number(lab![1]));
     // an animal's card alone at 1280: moved right of the card
     const beside = narrationPlace('none', LEFT_REACH.card, 1280)!;
     expect(beside.centre - beside.width / 2).toBe(LEFT_REACH.card + 12);
+  });
+});
+
+describe('the notice line', () => {
+  // The skip's own stop notice ("The skip has stopped: ...") was wiped after five seconds by the timer of the
+  // notice before it, which cleared whatever was showing (found by the skip check, 2026-12-05).
+  it('a notice timer takes down its own notice and never a later one', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('window', globalThis);
+    try {
+      update({ notice: 'first' }); fadeNotice(9000);
+      vi.advanceTimersByTime(4000);
+      update({ notice: 'second' }); fadeNotice(9000);
+      vi.advanceTimersByTime(5000);
+      expect(state.notice).toBe('second'); // the first one's time is up: the second stays
+      vi.advanceTimersByTime(4000);
+      expect(state.notice).toBe('');
+      update({ notice: 'third' }); fadeNotice(3000);
+      vi.advanceTimersByTime(3000);
+      expect(state.notice).toBe('');
+    } finally { vi.unstubAllGlobals(); vi.useRealTimers(); update({ notice: '' }); }
+  });
+  it('no part of the page clears the notice without looking at whose it is', () => {
+    for (const f of ['../src/main.ts', '../src/ui/campaign.tsx', '../src/ui/panels.tsx', '../src/ui/modes.tsx'])
+      expect(/setTimeout\(\(\) => update\(\{ notice: '' \}\)/.test(readFileSync(new URL(f, import.meta.url), 'utf8')), f).toBe(false);
   });
 });
 
@@ -143,6 +197,8 @@ describe('counts written in the panels', () => {
     expect(years(0)).toBe('0 years');
     expect(years(2)).toBe('2 years');
     expect(years(1200)).toBe('1,200 years');
+    expect(years(35296193.75)).toBe('35,296,194 years');
+    expect(years(0.6)).toBe('1 year');
     expect(years(21)).toBe('21 years');
     expect(yearsAgo(0)).toBe('this year');
     expect(yearsAgo(1)).toBe('1 year ago');
@@ -162,5 +218,15 @@ describe('sharing a world', () => {
     expect(shown).toBe(url);
     // no clipboard at all (a page not served securely), or one that cannot write
     for (const none of [undefined, null, {}]) { shown = ''; expect(await shareLink(url, none, show)).toBe('shown'); expect(shown).toBe(url); }
+  });
+
+  it('the newest events of a kind are the same as the whole list filtered, read from its end', () => {
+    // (the panels asked for "the last twelve wars" by filtering every event; they now read from the end and stop)
+    type E = Parameters<Parameters<typeof newest>[2]>[0];
+    const list: (E | undefined)[] = [];
+    for (let i = 0; i < 400; i++) list.push(i % 37 === 5 ? undefined : ({ id: i, type: i % 7 === 0 ? 'war' : i % 11 === 0 ? 'civil-war' : 'festival', importance: i % 3, cellId: i % 5 ? i : -1 } as unknown as E));
+    const tests: [number, (e: E) => boolean][] = [[12, (e) => e.type === 'war' || e.type === 'civil-war'], [12, (e) => e.importance >= 2 && e.cellId >= 0], [3, (e) => e.type === 'festival'], [6, (e) => e.type === 'nothing of the kind'], [1000, (e) => e.type === 'war']];
+    for (const [n, test] of tests) expect(newest(list, n, test)).toEqual(list.filter((e): e is E => !!e && test(e)).slice(-n).reverse());
+    expect(newest([], 5, () => true)).toEqual([]);
   });
 });

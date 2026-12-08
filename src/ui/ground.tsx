@@ -2,7 +2,7 @@
 // battlefield, an animal's senses, and walking about. What is shown is asked of the simulation and read from what it
 // keeps (sim/ground.ts); the page only draws it.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { actions, update, useStore, type GroundTab } from './store';
+import { actions, newest, update, useStore, type GroundTab } from './store';
 import { formatYear, hsl } from './format';
 import { CreatureSketch } from './sketch';
 import { Picture } from './art';
@@ -112,7 +112,7 @@ function AnchorView() {
 function WitnessView() {
   const s = useStore();
   const w = s.gWitness;
-  const great = s.events.filter((e) => e && e.importance >= 2 && e.cellId >= 0).slice(-12).reverse();
+  const great = newest(s.events, 12, (e) => e.importance >= 2 && e.cellId >= 0);
   const e = w ? s.events[w.eventId] : undefined;
   return (
     <div>
@@ -221,7 +221,7 @@ function BattleView() {
     const tick = window.setInterval(() => { const x = Math.min(1, (performance.now() - start) / 14000); setT(x); if (x >= 1) window.clearInterval(tick); }, 80);
     return () => window.clearInterval(tick);
   }, [b?.eventId]);
-  const wars = s.events.filter((e) => e && (e.type === 'war' || e.type === 'civil-war')).slice(-12).reverse();
+  const wars = newest(s.events, 12, (e) => e.type === 'war' || e.type === 'civil-war');
   const phase = b ? Math.min(b.phases.length - 1, Math.floor(t * b.phases.length)) : 0;
   return (
     <div>
@@ -231,7 +231,8 @@ function BattleView() {
           <div class={css.goalTitle}><b>{b.title}</b><span class={css.sub}><Ago year={b.year} /></span></div>
           <svg viewBox="0 0 300 130" style={{ width: '100%', background: '#3b4a2c', borderRadius: 'var(--r-button)', display: 'block', margin: '6px 0' }} role="img" aria-label="The field">
             <rect x="282" y="34" width="14" height="62" fill="#8d8474" stroke="#00000055" />
-            <text x="289" y="28" fill="#ffffffaa" font-size="8" text-anchor="middle">{b.defender.town}</text>
+            {/* (the name ends at the town's right side: centred on it, a name of seven letters ran off the plan and was cut) */}
+            <text x="296" y="28" fill="#ffffffaa" font-size="8" text-anchor="end">{b.defender.town}</text>
             {battleDots(b, t).map((d, i) => <circle key={i} cx={Math.max(3, Math.min(297, d.x))} cy={Math.max(4, Math.min(126, d.y))} r="2.1" fill={hsl(d.side === 0 ? b.attacker.hue : b.defender.hue, 80, d.side === 0 ? 70 : 55)} stroke="#00000066" stroke-width="0.4" />)}
           </svg>
           <div class={css.split} style={{ borderTop: 'none', padding: '0 0 6px' }}>
@@ -358,7 +359,7 @@ export function Ground() {
   const tab = TABS.find((t) => t[0] === s.groundTab) ?? TABS[0]!;
   return (
     <div class={`${css.panel} ${css.side} ${css.wide}`} style={{ width: 'min(560px, calc(100vw - 32px))' }}>
-      <div class={css.head}><h2>On the ground</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head} data-tag="ONT-04"><h2>On the ground</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         <div class={css.tabs}>
           {TABS.map(([id, name]) => <button key={id} class={id === s.groundTab ? css.active : ''} onClick={() => update({ groundTab: id })}>{name}</button>)}

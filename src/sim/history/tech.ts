@@ -8,6 +8,7 @@
 // Each nation discovers at its own pace and in its own order: what it can discover is limited by
 // what it already knows and by its land, and what it does discover next is a matter of its
 // culture's leanings and of luck.
+import { Math } from '../../shared/dmath';
 import type { RNG } from '../rng';
 
 export type Field = 'food' | 'craft' | 'build' | 'war' | 'trade' | 'mind' | 'power' | 'life' | 'sea' | 'sky';

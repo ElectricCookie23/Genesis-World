@@ -12,6 +12,7 @@
 //
 // Plain data on the simulation with its own random stream, like the other expansion modules. It emits events and
 // changes nothing else.
+import { Math } from '../shared/dmath';
 import type { RNG } from './rng';
 import type { Simulation } from './simulation';
 import type { Settlement } from './civilization';

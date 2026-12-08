@@ -30,7 +30,17 @@ function useRect(target: string, zoom: number): DOMRect | null {
     let raf = 0;
     const read = () => {
       const el = document.querySelector(`[data-tour="${target}"]`);
-      const r = el?.getBoundingClientRect();
+      const whole = el?.getBoundingClientRect();
+      // (only the part of it that is to be seen: the mission stands in a column that scrolls on a short screen, and
+      // the ring ran on down round the part that was out of sight, and off the screen)
+      let top = whole?.top ?? 0, bottom = whole?.bottom ?? 0;
+      for (let p = el?.parentElement; p && p !== document.body; p = p.parentElement) {
+        const flow = getComputedStyle(p).overflowY;
+        if (flow !== 'auto' && flow !== 'scroll' && flow !== 'hidden') continue;
+        const c = p.getBoundingClientRect();
+        top = Math.max(top, c.top); bottom = Math.min(bottom, c.bottom);
+      }
+      const r = whole && bottom > top ? new DOMRect(whole.x, top, whole.width, bottom - top) : whole;
       setRect((was) => {
         if (!r || r.width === 0) return null;
         const z = new DOMRect(r.x / zoom, r.y / zoom, r.width / zoom, r.height / zoom);
@@ -66,13 +76,25 @@ export function Tour({ zoom = 1 }: { zoom?: number }) {
   const cw = Math.min(340, W - 32);
   // the card beside the ring: under it when the ring is in the upper half, over it when in the lower, in the middle when there is no ring
   let style: Record<string, string>;
-  if (rect && rect.height > 200) {
-    // (beside a tall one: the rail)
-    style = { left: `${Math.max(16, rect.x - cw - 22)}px`, top: `${Math.max(16, Math.min(H - 300, rect.y))}px` };
-  } else if (rect) {
-    const left = Math.max(16, Math.min(W - cw - 16, rect.x + rect.width / 2 - cw / 2));
-    style = rect.y + rect.height / 2 < H / 2 ? { left: `${left}px`, top: `${rect.bottom + 16}px` } : { left: `${left}px`, bottom: `${H - rect.y + 16}px` };
-  } else style = { left: `${(W - cw) / 2}px`, top: `${H * 0.56}px` };
+  const ROOM = 280; // about the height of the card with the longest of the texts
+  // Where the card goes. Beside a tall thing (left of the tabs, right of the mission: put to the left whatever was
+  // there, the card lay on the mission it was pointing at). Otherwise under the thing when it is in the upper half
+  // of the screen and over it when in the lower; where there is no room on that side (a short screen: a phone on its
+  // side), beside it after all; and where there is no room there either (a tall thing on a small phone), at the
+  // foot or the head of the screen over the far end of the thing, since a card that runs off the screen takes its
+  // buttons with it. With no ring, under the middle of the screen, or higher where the screen is short.
+  if (rect) {
+    const side = rect.x - cw - 22 >= 16 ? rect.x - cw - 22 : rect.right + 22 + cw <= W - 16 ? rect.right + 22 : null;
+    const beside = { left: `${side ?? 0}px`, top: `${Math.max(16, Math.min(H - ROOM - 16, rect.y))}px` };
+    const left = `${Math.max(16, Math.min(W - cw - 16, rect.x + rect.width / 2 - cw / 2))}px`;
+    const upper = rect.y + rect.height / 2 < H / 2;
+    const under = rect.bottom + 16 + ROOM <= H, over = rect.y - 16 - ROOM >= 0;
+    if (rect.height > 200 && side !== null) style = beside;
+    else if (upper && under) style = { left, top: `${rect.bottom + 16}px` };
+    else if (!upper && over) style = { left, bottom: `${H - rect.y + 16}px` };
+    else if (side !== null) style = beside;
+    else style = upper ? { left, bottom: '16px' } : { left, top: '16px' };
+  } else style = { left: `${(W - cw) / 2}px`, top: `${Math.max(16, Math.min(H * 0.56, H - 16 - ROOM))}px` };
   return (
     <div class={css.tour} role="dialog" aria-modal="false" aria-labelledby="tour-title">
       {rect ? <div class={css.tourRing} style={{ left: `${rect.x - 6}px`, top: `${rect.y - 6}px`, width: `${rect.width + 12}px`, height: `${rect.height + 12}px` }} /> : <div class={css.tourDim} />}
@@ -98,7 +120,8 @@ export function NowCard() {
   const s = useStore();
   const st = s.stats;
   if (!st) return null;
-  const note = stageNote(st.stage, st.settlements, st.topEra ?? 0, !!(s.industry && s.industry.launchedAt >= 0));
+  const industry = !!(s.industry && s.industry.launchedAt >= 0), ending = s.future?.ending ?? '';
+  const note = stageNote(st.stage, st.settlements, st.topEra ?? 0, industry, ending);
   // It opens by itself when the world reaches a new stage and folds to its line again after twenty seconds, so that
   // it does not stand over the planet for good; a click pins it open (or shut).
   const [fresh, setFresh] = useState('');
@@ -111,15 +134,20 @@ export function NowCard() {
     const t = window.setTimeout(() => setFresh(''), 20000);
     return () => window.clearTimeout(t);
   }, [note.name]);
+  // The X puts it away until the world reaches its next stage, when it comes back with the news.
+  const [closed, setClosed] = useState(() => { try { return localStorage.getItem('genesis:nowclosed') ?? ''; } catch { return ''; } });
+  const close = () => { try { localStorage.setItem('genesis:nowclosed', note.name); } catch { /* (no storage) */ } setClosed(note.name); setFresh(''); };
   const fold = (open: boolean) => { try { localStorage.setItem('genesis:now', open ? '1' : '0'); } catch { /* (no storage) */ } setFresh(''); update({ nowOpen: open }); };
   // (folded to its line while an experiment card stands below it, so that the two do not crowd the corner)
   const open = (s.nowOpen || fresh === note.name) && !s.trials.length;
+  if (closed === note.name) return null;
   return (
     <section class={`${css.panel} ${css.now}`} aria-label="What is happening now" data-tour="now">
       <button class={css.nowHead} onClick={() => fold(!open)} aria-expanded={open}>
         <span class={css.learnKick}>Now</span><b>{note.name}</b><span aria-hidden="true" class={css.caret}>{open ? '▴' : '▾'}</span>
       </button>
-      <p class={css.onEarth}><span>On Earth</span> <Gloss text={capitalise(earthNow(st.stage, st.settlements, st.topEra ?? 0))} /></p>
+      <button class={`${css.close} ${css.nowClose}`} onClick={close} aria-label="Close" title="Close until the next stage">×</button>
+      <p class={css.onEarth}><span>On Earth</span> <Gloss text={capitalise(earthNow(st.stage, st.settlements, st.topEra ?? 0, industry, ending))} /></p>
       {open && (
         <div class={css.nowBody}>
           <p><Gloss text={note.now} /></p>

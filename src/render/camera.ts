@@ -219,6 +219,9 @@ export class OrbitCamera {
     this.tLon += east / Math.max(0.2, Math.cos(this.tLat));
   }
 
+  /** Where the view is going: the longitude, latitude and distance it is easing towards. */
+  get aim(): readonly [number, number, number] { return [this.tLon, this.tLat, this.tDist]; }
+
   flyTo(lon: number, lat: number, dist?: number): void {
     // take the short way round
     let d = lon - this.tLon;

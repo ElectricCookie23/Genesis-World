@@ -1,11 +1,12 @@
 // The whole deterministic simulation. Runs in the worker and in headless tests.
+import { Math } from '../shared/dmath';
 import { RNG, hashSeed } from './rng';
 import { BIOME_NAMES, buildGrid, createWorld, GRID_N, nearestCell, type Grid, type World } from './world';
 import { driftPlatesMoving } from './tectonics';
 import { dustFall, shapeLandforms } from './landforms';
 import { carveFjords, computeConvergence, computeDrainage, countContinents, erode, erupt, uplift, generateTerrain, impact, type GeologyState, type VolcanoSite } from './geology';
 import { classifyBiomes, createClimate, updateMoisture, updateSnow, updateTemperature, type ClimateState, computeCurrents } from './climate';
-import { EventLog, one, upperFirst, type SimEvent } from './events';
+import { EventLog, inSentence, one, upperFirst, type SimEvent } from './events';
 import { buildRegions, updateRegions, type Regions } from './regions';
 import { Plants, type PlantSpecies, eatsMeat } from './plants';
 import { Creatures, type Species } from './creatures';
@@ -78,6 +79,10 @@ export class Simulation {
   private algaeDelay: number;
   private animalDelay: number;
   private algaeYear = -1;
+  /** In a world that has lost every plant and kept some animal: the year green films form again, or -1. */
+  private greenYear = -1;
+  /** How many times the world has lost everything that lived on it. */
+  private emptyings = 0;
   private lifeEvent = -1;
   private algaeEvent = -1;
   private animalEvent = -1;
@@ -277,6 +282,15 @@ export class Simulation {
 
   /** Set while history is being fast-forwarded: minor events are then not recorded at all. */
   quietEvents = false;
+  /**
+   * While the history engine works through one year of a longer step, that year. What is told without a year of its
+   * own is dated to it, not to the end of the step: a skip through history takes twenty-five years at a stride, and
+   * every founding, war, battle, peace and plague of a town was dated to the stride's last year, up to twenty-four
+   * years late (a third of all events of a skipped history stood on a quarter-century), so that a country's fall
+   * could be told eight years after the year its own record gives for its end. Decision 305. Not saved: it is set
+   * and cleared within one call.
+   */
+  tickYear: number | undefined = undefined;
 
   emit(e: Parameters<EventLog['add']>[1]): SimEvent {
     // In a world of many countries, what happens in the lesser ones is on record and in the cause graph, but is not
@@ -292,8 +306,17 @@ export class Simulation {
       }
     }
     // (a fast-forwarded history keeps only its turning points: firsts of an era and milestones)
-    if (quiet && (e.importance ?? 1) < 2) return { id: -1, type: e.type, simYear: e.year ?? this.simYear, cellId: e.cellId ?? -1, title: one(upperFirst(e.title)), description: one(upperFirst(e.description)), causes: [], causeWeights: [], effects: [], importance: 0 };
-    const ev = this.events.add(this.simYear, e);
+    const now = this.tickYear ?? this.simYear;
+    // (the weather, the ground and the sky are worked once for a whole stride, before history, and date what they
+    // tell to the stride's end: to a year of history earlier in the stride that is still to come, and is no cause
+    // of what happens in it. Left in, it carried the event forward to its own year: a country's fall was told
+    // thirteen years after the country's record ends. Decision 306)
+    if (this.tickYear !== undefined && e.causes?.length) {
+      const at = e.year ?? now, all = this.events.events, keep = e.causes.map((c) => !(all[c] && all[c]!.simYear >= at + 1));
+      if (keep.includes(false)) e = { ...e, causes: e.causes.filter((_, i) => keep[i]), ...(e.causeWeights ? { causeWeights: e.causeWeights.filter((_, i) => keep[i]) } : {}) };
+    }
+    if (quiet && (e.importance ?? 1) < 2) return { id: -1, type: e.type, simYear: e.year ?? now, cellId: e.cellId ?? -1, title: one(upperFirst(e.title)), description: one(upperFirst(e.description)), causes: [], causeWeights: [], effects: [], importance: 0 };
+    const ev = this.events.add(now, e);
     if (ev.importance > this.bigEvent) this.bigEvent = ev.importance;
     // what happens at a place becomes part of that place's record
     if (ev.cellId >= 0 && ev.importance >= 2) this.cellLog.note(ev.cellId, ev.simYear, Log.Event, ev.id);
@@ -403,6 +426,17 @@ export class Simulation {
       this.drainageTimer = 0;
       computeDrainage(w);
     }
+    this.countHerds();
+  }
+
+  /**
+   * Where the herds were struck, or added to, outside the living world's own step, all kinds are counted before the
+   * step is over, and what died out is told of in the year it died out (decision 310).
+   */
+  private countHerds(): void {
+    if (!this.creatures.touched || this.stage !== 'animals') return;
+    this.creatures.countNow(this.simYear);
+    this.creatureEvents();
   }
 
   // ---------------------------------------------------------------- climate eras
@@ -774,6 +808,7 @@ export class Simulation {
       cr.count[c] = cr.count[c]! - lost;
       sp.lossDisaster += lost;
       sp.disasterEvent = ev.id;
+      cr.touched = true;
     }
     return ev;
   }
@@ -795,11 +830,13 @@ export class Simulation {
     const r = this.geoRng;
     const hit: number[] = [];
     for (let k = 0; k < 6; k++) hit.push(this.landRegion(r));
+    // (the lights of the towns go out only on a world that has a town: seven to ninety flares in a world's time
+    // before its people spoke of towns "where there are towns"; scan of 2026-12-05, decision 262)
     const ev = this.emit({
       type: 'flare', title: byHand ? 'The star flares' : 'Another flare',
       description: byHand
         ? `${this.cosmos.starName} throws off a storm of light. For a day the sky is white. On the side that faces it the leaves blacken, and whatever was out in the open is burned. Under the sea, it is a Tuesday.`
-        : this.say('flare', [`${this.cosmos.starName} flares again. Animals caught in the open die where they stand. Anything with a burrow was right about burrows.`, 'The sky goes white at noon. Next season the young are stranger than their parents.', 'A wave of hard light crosses the land. In the towns, where there are towns, the lights go out.'], [`${this.cosmos.starName} flares again. There is nothing on the land yet for it to burn.`, 'The sky goes white at noon, over rock that nobody has ever seen.', 'A wave of hard light crosses the empty land.']),
+        : this.say('flare', [`${this.cosmos.starName} flares again. Animals caught in the open die where they stand. Anything with a burrow was right about burrows.`, 'The sky goes white at noon. Next season the young are stranger than their parents.', `A wave of hard light crosses the land.${this.civ.settlements.some((st) => st.ruined < 0) ? ' In the towns the lights go out.' : ''}`], [`${this.cosmos.starName} flares again. There is nothing on the land yet for it to burn.`, 'The sky goes white at noon, over rock that nobody has ever seen.', 'A wave of hard light crosses the empty land.']),
       importance: byHand ? 2 : 1, data: byHand ? { byHand: 1 } : undefined,
     });
     this.creatures.disaster({ regions: hit, kill: hit.map(() => 0.18), eventId: ev.id });
@@ -885,6 +922,7 @@ export class Simulation {
     else if (tool === 'life') {
       if (this.stage === 'barren') this.lifeYear = this.simYear;
       else if (this.stage === 'microbes') this.algaeYear = this.simYear;
+      else if (this.plants.living === 0) this.greenYear = this.simYear;
       else for (const sp of this.plants.species) { if (sp.extinctYear < 0 && sp.cover > 1) for (let k = 0; k < 12; k++) this.plants.seed(this.lifeRng.int(this.regions.count), sp.id, 0.03); }
       ev = note('Life is seeded', 'Spores and seeds are scattered on every shore and plain. Most will find nowhere to grow. It only takes some.');
     }
@@ -895,7 +933,7 @@ export class Simulation {
       if (vol.length) {
         const p = this.grid.pos;
         let best = vol[0]!, bd = Infinity;
-        for (const v of vol) { const d = (p[v.cell * 3]! - p[cell * 3]!) ** 2 + (p[v.cell * 3 + 1]! - p[cell * 3 + 1]!) ** 2 + (p[v.cell * 3 + 2]! - p[cell * 3 + 2]!) ** 2; if (d < bd) { bd = d; best = v; } }
+        for (const v of vol) { const d = Math.pow(p[v.cell * 3]! - p[cell * 3]!, 2) + Math.pow(p[v.cell * 3 + 1]! - p[cell * 3 + 1]!, 2) + Math.pow(p[v.cell * 3 + 2]! - p[cell * 3 + 2]!, 2); if (d < bd) { bd = d; best = v; } }
         const n = this.events.events.length;
         this.eruption(best, 0.62);
         ev = this.events.events[n] ?? null;
@@ -966,6 +1004,8 @@ export class Simulation {
       this.interventions.push(ev.id);
       this.civ.sighting(this, ev.id, this.civRng);
     }
+    // (what an Experiment took from the herds is counted at once: with time stopped there is no step to wait for)
+    this.countHerds();
   }
 
   /** Slow geology between events: collisions raise mountains, glaciers cut fjords, weather wears peaks down. */
@@ -1006,6 +1046,7 @@ export class Simulation {
     const regs = [region];
     for (let j = 0; j < this.regions.grid.ncount[region]!; j++) regs.push(this.regions.grid.neighbors[region * 6 + j]!);
     for (const reg of regs) this.creatures.spawn(sp.id, reg, 4000, g, 0);
+    this.creatures.recount([sp.id]);
     nameSpecies(this.creatures, sp, 'isolation', this.world.biome[cell]!, this.nameRng, this.taken);
     return sp;
   }
@@ -1209,7 +1250,7 @@ export class Simulation {
       const key = `${a.id}:${b.id}`;
       if (this.convergentNoted.has(key) || a.genus === b.genus) continue;
       let d = 0;
-      for (const gi of shape) d += (a.ref[gi]! - b.ref[gi]!) ** 2;
+      for (const gi of shape) d += Math.pow(a.ref[gi]! - b.ref[gi]!, 2);
       if (d > 0.012) continue;
       const aa = ancestors(a), ab = ancestors(b);
       if (aa.has(b.id) || ab.has(a.id) || [...aa].some((x) => ab.has(x))) continue;
@@ -1236,7 +1277,10 @@ export class Simulation {
   /** A mass extinction. Its cause is one of three that emptied the Earth's seas and land, drawn at random. Some regions come through. */
   greatDying(byHand: boolean): SimEvent {
     const r = new RNG(hashSeed(`dying-how:${this.seed}:${Math.floor(this.simYear)}`)), c = this.climate, reg = this.regions;
-    const how = r.int(3), name = placeName(r);
+    // (a sea that is gone cannot stop turning over, and ice does not come down from the poles under a red giant:
+    // in a world's last ages those two were told all the same. There it is the lava.)
+    const drawn = r.int(3), name = placeName(r);
+    const how = (drawn === 1 && this.cosmos.seaLoss > 5.5) || (drawn === 2 && this.cosmos.starPhase >= 2) ? 0 : drawn;
     const [title, description, land, sea] = [
       [`The ${name} lava floods`, 'The ground opens along a crack a thousand kilometres long, and lava comes out of it for thousands of years. The lava is only where it falls. The gas is everywhere: it sours the rain, heats the air and turns the sea acid.', 0.82, 0.85],
       [`The ${name} dead sea`, 'The sea has stopped turning over, and its deep water has run out of oxygen. What lives down there now breathes sulphur, and makes poison. When it reaches the surface, it drifts ashore.', 0.62, 0.95],
@@ -1244,7 +1288,7 @@ export class Simulation {
     ][how] as [string, string, number, number];
     if (how === 0) { c.greenhouse = Math.min(12, c.greenhouse + 2.5); c.aerosol += 6; } else if (how === 1) c.forced += 4; else c.forced -= 9;
     const hit = this.regionsOf(reg.centre as unknown as number[], (k) => Math.min(0.97, (reg.land[k]! > 0.3 ? land : sea) * r.range(0.6, 1.2)));
-    const ev = this.emit({ type: 'mass-extinction', cellId: reg.centre[r.int(reg.count)]!, title, description, importance: 3, data: { byHand: byHand ? 1 : 0 } });
+    const ev = this.emit({ type: 'mass-extinction', cellId: reg.centre[r.int(reg.count)]!, title, description, importance: 3, data: { byHand: byHand ? 1 : 0, before: this.creatures.livingSpecies } });
     for (const k of hit.regions) { this.regionEvent[k] = ev.id; if (reg.land[k]! > 0.3) this.plants.burn(k, 0.4); }
     this.creatures.disaster({ regions: hit.regions, kill: hit.kill, eventId: ev.id });
     this.civ.witness(this, ev.id, hit.regions, hit.kill);
@@ -1304,6 +1348,19 @@ export class Simulation {
 
   /** Heat from a swollen star: plants and animals die back everywhere. */
   scorch(fraction: number, eventId: number): void { if (fraction > 0) this.globalDieback(fraction, eventId); }
+
+  /** After the last sea (called by the cosmos): this share of every plant and every animal dies, everywhere. */
+  wither(share: number, eventId: number): void {
+    // (a world that has only its microbes loses them when all else would be gone: bare rock, as any world ends)
+    if (share >= 1 && this.stage === 'microbes') { this.bare(); return; }
+    if (share <= 0 || (this.plants.living === 0 && this.creatures.livingSpecies === 0)) return;
+    const p = this.plants;
+    for (let i = 0; i < p.slotCover.length; i++) if (p.slotSp[i]! >= 0) p.slotCover[i] = p.slotCover[i]! * (1 - share);
+    this.regionEvent.fill(eventId);
+    const all: number[] = [], kill: number[] = [];
+    for (let r = 0; r < this.regions.count; r++) { all.push(r); kill.push(share); }
+    this.creatures.disaster({ regions: all, kill, eventId });
+  }
 
   /**
    * A first look at another world: the planet a different seed makes, as a ship arriving there would see it. A real
@@ -1472,35 +1529,108 @@ export class Simulation {
     return best;
   }
 
+  /** Green films in the richest shallows: the first plant of a world, or the first after every plant was lost. */
+  private sowAlgae(): void {
+    const reg = this.regions;
+    const genes = new Float32Array(PLANT_GENES);
+    genes[PG.Height] = 0.03; genes[PG.Leaf] = 0.55; genes[PG.LeafHue] = 0.36; genes[PG.FlowerHue] = 0.5; genes[PG.Fruit] = 0.05;
+    genes[PG.Thorns] = 0; genes[PG.Toxicity] = 0.05; genes[PG.Growth] = 0.8; genes[PG.Dispersal] = 0.1; genes[PG.WaterNeed] = 1;
+    genes[PG.Glow] = 0.05; genes[PG.FireResist] = 0;
+    const sp = this.plants.addSpecies(genes, -1, this.simYear);
+    const r0 = this.bestSeaRegion();
+    this.plants.seed(r0, sp.id, 0.05);
+    for (let k = 0; k < reg.grid.ncount[r0]!; k++) this.plants.seed(reg.grid.neighbors[r0 * 6 + k]!, sp.id, 0.03);
+    sp.name = plantName(genes, true, this.nameRng, this.taken);
+    sp.established = true;
+    const ev = this.emit({
+      type: 'milestone', title: 'Sunlight eaters', cellId: reg.centre[r0]!,
+      description: `Green films spread across the shallows. ${sp.name} eats light. It splits water to do it, and what it throws away is oxygen.`,
+      causes: [this.lifeEvent], importance: 3, data: { key: 'first-algae' },
+    });
+    sp.eventId = ev.id;
+    this.algaeEvent = ev.id;
+    this.milestones.set('first-algae', ev.id);
+  }
+
+  /**
+   * A world emptied of life begins again. Nothing here used to look back: a world that had reached its animals was
+   * a world of animals for ever, and when a player threw twenty meteors at it in one moment (ten are enough to end
+   * every plant) it stayed dead to the end of time, "Seed life" scattered the seeds of plants that no longer were,
+   * and the mission's "every living thing is gone" could never come. Now: with no plant and no animal left (and no
+   * town standing) the world is bare rock again and life begins anew after as long as it took the first time;
+   * with animals left and no plant, green films form in the shallows again; with plants left and no animal, the
+   * world is a world of plants until animals arise from it a second time.
+   */
+  /**
+   * Whether life could begin in this world again. Asked only of a second beginning: under a red giant, or with
+   * the seas gone, a world that has died stays dead (it used not to matter, as nothing began twice; without this
+   * the star's old age could be told as a round of beginnings and endings). Only what lasts is asked: the winter
+   * after the blows that emptied the world passes, and seeds sown into it by hand take.
+   */
+  private bearable(): boolean {
+    return this.cosmos.starPhase < 2 && this.cosmos.seaLoss < 5.5;
+  }
+
+  private emptied(): void {
+    if (this.stage !== 'algae' && this.stage !== 'animals') return;
+    if (this.civ.settlements.some((st) => st.ruined < 0)) return;
+    const animals = this.stage === 'animals' && this.creatures.livingSpecies > 0;
+    if (this.plants.living > 0) {
+      this.greenYear = -1;
+      if (this.stage === 'animals' && !animals) { this.stage = 'algae'; this.algaeYear = this.simYear; }
+      return;
+    }
+    if (animals) {
+      if (this.greenYear < 0) this.greenYear = this.simYear + this.algaeDelay;
+      else if (this.simYear >= this.greenYear && this.bearable()) { this.greenYear = -1; this.sowAlgae(); }
+      return;
+    }
+    this.bare();
+  }
+
+  /** Nothing lives: the world is bare rock again, and says so. */
+  private bare(): void {
+    // what did it, as far as the record shows: the blows of the last half million years
+    const causes: number[] = [], all = this.events.events;
+    for (let i = all.length - 1; i >= 0 && causes.length < 4; i--) {
+      const e = all[i];
+      if (!e) continue;
+      if (e.simYear < this.simYear - 5e5) break;
+      if (e.importance >= 2 && (e.type === 'impact' || e.type === 'mass-extinction' || e.type === 'seas-boil' || e.type.startsWith('tool-'))) causes.push(e.id);
+    }
+    // (and under a red giant, the star: the boiling of the seas if it has begun, whenever that was)
+    if (this.cosmos.starPhase >= 2) {
+      for (let i = all.length - 1, found = -1; i >= 0 && found < 0; i--) {
+        const e = all[i];
+        if (e && (e.type === 'seas-boil' || e.type === 'red-giant')) { found = e.id; if (!causes.includes(found)) causes.push(found); }
+      }
+    }
+    this.stage = 'barren';
+    this.greenYear = -1;
+    // (each time it takes twice as long: a world that kills what begins on it does not fill its record with beginnings)
+    this.lifeYear = this.simYear + this.lifeRng.range(0.35e6, 0.9e6) * Math.pow(2, Math.min(12, this.emptyings));
+    this.emptyings++;
+    // (the words are the mission's own, from its card for this: no new wording while the texts are being rewritten)
+    this.emit({ type: 'mass-extinction', title: 'Every living thing is gone', description: 'Life on this world has died out.', causes, importance: 3, data: { before: 0, all: 1 } });
+  }
+
   private originOfLife(): void {
     const reg = this.regions;
-    if (this.stage === 'barren' && this.simYear >= this.lifeYear) {
+    this.emptied();
+    // (a first beginning asks nothing of the world, as before; a second one asks that it can bear life)
+    const may = this.emptyings === 0 || this.bearable();
+    if (this.stage === 'barren' && this.simYear >= this.lifeYear && may) {
       this.stage = 'microbes';
+      // (in a world that was emptied and begins again, this is told a second time, in the same words for now)
+      this.milestones.delete('first-life');
       const r = this.bestSeaRegion();
       this.milestone('first-life', 'First life',
         'In a warm, shallow sea something very small has made a copy of itself. The copy is not quite right. That is the part that matters.', reg.centre[r]!, [0]);
       this.lifeEvent = this.milestones.get('first-life')!;
       this.algaeYear = this.simYear + this.algaeDelay;
-    } else if (this.stage === 'microbes' && this.simYear >= this.algaeYear) {
+    } else if (this.stage === 'microbes' && this.simYear >= this.algaeYear && may) {
       this.stage = 'algae';
-      const genes = new Float32Array(PLANT_GENES);
-      genes[PG.Height] = 0.03; genes[PG.Leaf] = 0.55; genes[PG.LeafHue] = 0.36; genes[PG.FlowerHue] = 0.5; genes[PG.Fruit] = 0.05;
-      genes[PG.Thorns] = 0; genes[PG.Toxicity] = 0.05; genes[PG.Growth] = 0.8; genes[PG.Dispersal] = 0.1; genes[PG.WaterNeed] = 1;
-      genes[PG.Glow] = 0.05; genes[PG.FireResist] = 0;
-      const sp = this.plants.addSpecies(genes, -1, this.simYear);
-      const r0 = this.bestSeaRegion();
-      this.plants.seed(r0, sp.id, 0.05);
-      for (let k = 0; k < reg.grid.ncount[r0]!; k++) this.plants.seed(reg.grid.neighbors[r0 * 6 + k]!, sp.id, 0.03);
-      sp.name = plantName(genes, true, this.nameRng, this.taken);
-      sp.established = true;
-      const ev = this.emit({
-        type: 'milestone', title: 'Sunlight eaters', cellId: reg.centre[r0]!,
-        description: `Green films spread across the shallows. ${sp.name} eats light. It splits water to do it, and what it throws away is oxygen.`,
-        causes: [this.lifeEvent], importance: 3, data: { key: 'first-algae' },
-      });
-      sp.eventId = ev.id;
-      this.algaeEvent = ev.id;
-      this.milestones.set('first-algae', ev.id);
+      this.sowAlgae();
     } else if (this.stage === 'algae' && this.simYear >= this.algaeYear + this.animalDelay && this.plants.totalSeaCover > this.regions.count * 0.04) {
       this.stage = 'animals';
       const g = new Float32Array(GENE_COUNT).fill(0.2);
@@ -1515,6 +1645,7 @@ export class Simulation {
       // seed in the richest algae waters
       const order = [...Array(reg.count).keys()].sort((a, b) => this.plants.seaFood[b]! - this.plants.seaFood[a]!).slice(0, 8);
       for (const reg0 of order) this.creatures.spawn(sp.id, reg0, 5000, g, 0);
+      this.creatures.recount([sp.id]);
       nameSpecies(this.creatures, sp, 'sea', this.world.biome[reg.centre[order[0]!]!]!, this.nameRng, this.taken);
       const ev = this.emit({
         type: 'milestone', title: 'First animals', cellId: reg.centre[order[0]!]!,
@@ -1676,7 +1807,7 @@ export class Simulation {
       const parts: { w: number; cause: number; text: string }[] = [];
       const era = this.era.eventId;
       const regionEv = this.regionEvent[s.home]!;
-      if (s.lossDisaster / total > 0.08 && s.disasterEvent >= 0) parts.push({ w: s.lossDisaster / total, cause: s.disasterEvent, text: `it never recovered from ${this.events.get(s.disasterEvent)!.title.toLowerCase()}` });
+      if (s.lossDisaster / total > 0.08 && s.disasterEvent >= 0) parts.push({ w: s.lossDisaster / total, cause: s.disasterEvent, text: `it never recovered from ${inSentence(this.events.get(s.disasterEvent)!.title)}` });
       if (s.lossThermal / total > 0.08) parts.push({ w: s.lossThermal / total, cause: era >= 0 ? era : this.rootClimateCause(), text: this.era.kind === 'warm' ? 'the heat was more than it could bear' : 'the cold was more than it could bear' });
       if (s.lossStarve / total > 0.08) parts.push({ w: s.lossStarve / total, cause: regionEv >= 0 ? regionEv : era, text: 'there was no longer enough to eat' });
       if (s.lossPredation / total > 0.08 && s.topPredator >= 0) {
@@ -1729,6 +1860,9 @@ export class Simulation {
         type: 'mass-extinction', title: `The ${placeName(this.nameRng)} extinction`,
         description: `${lost} species, about ${pct}% of all animal kinds, have gone in a short span. There is room now. It is very quiet.`,
         causes: top.map((t) => t[0]), causeWeights: top.map((t) => t[1] / lost), importance: 3,
+        // (the counts the sentence was made from, for whoever shows them: this dying is declared once the kinds are gone,
+        // so the number alive "now" is no guide to how many there were when it began)
+        data: { lost, before: cr.livingSpecies + lost, after: cr.livingSpecies },
       });
       this.lastMassExtinction = this.simYear;
       this.massEvent = ev.id;
@@ -1855,9 +1989,9 @@ export class Simulation {
       this.emit({
         type: 'story', cellId: cell, title: `A story takes root at ${st!.name}`,
         description: this.say('story', [
-          `The people of ${st!.name} saw ${src.title.toLowerCase()}. They tell it to their children. In time, it is who they are.`,
-          `At ${st!.name} they have made ${src.title.toLowerCase()} into a song. It will outlast everyone who was there.`,
-          `After ${src.title.toLowerCase()}, the people of ${st!.name} began marking the day each year. They still do, and have added food.`,
+          `The people of ${st!.name} saw ${inSentence(src.title)}. They tell it to their children. In time, it is who they are.`,
+          `At ${st!.name} they have made ${inSentence(src.title)} into a song. It will outlast everyone who was there.`,
+          `After ${inSentence(src.title)}, the people of ${st!.name} began marking the day each year. They still do, and have added food.`,
         ]),
         causes: [cause, st!.eventId].filter((x) => x >= 0), importance: 1, speciesIds: [speciesId],
       });

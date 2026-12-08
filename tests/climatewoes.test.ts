@@ -44,6 +44,25 @@ describe('extremes of weather', () => {
     expect(info.worst).not.toBeNull();
   }, 120000);
 
+  it('are told without people where there are none: no sleep, crops, streets, stores or writing in a world of animals', () => {
+    // (a card in a world 44 million years old, with no towns: "Fields and low streets are under brown water")
+    const PEOPLE = /sleep|crop|harvest|well|field|street|wall|stored|written|record|country|driven|done about/i;
+    const wild = new Simulation(SEED, N, grid); wild.step(1000);
+    const rng = (wild as unknown as { rng: unknown }).rng;
+    const extreme = (wild.woes as unknown as { extreme: (sim: Simulation, r: unknown, year: number) => void }).extreme.bind(wild.woes);
+    for (const warming of [0, 0, 1.2, 2.5, 4]) { wild.woes.warming = warming; for (let k = 0; k < 60; k++) extreme(wild, rng, wild.simYear + k); }
+    const told = extremes(wild);
+    expect(told.length).toBeGreaterThan(100);
+    expect(new Set(told.map((e) => e.type)).size).toBeGreaterThanOrEqual(3);
+    for (const e of told) { expect(e.description, e.description).not.toMatch(PEOPLE); expect(e.title, e.title).toMatch(/in the interior$/); expect(e.importance).toBeLessThan(3); }
+    // and with towns the same years are told as before, people and all
+    const towns = peopled();
+    const ext2 = (towns.woes as unknown as { extreme: (sim: Simulation, r: unknown, year: number) => void }).extreme.bind(towns.woes);
+    const rng2 = (towns as unknown as { rng: unknown }).rng;
+    for (let k = 0; k < 120; k++) ext2(towns, rng2, towns.simYear + k);
+    expect(extremes(towns).some((e) => PEOPLE.test(e.description))).toBe(true);
+  });
+
   it('a veil over the sky cools the world while it lasts; stalled currents flow again when their time is up', () => {
     const a = peopled(), b = peopled('veil');
     run(a, 20); run(b, 20);

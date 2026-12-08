@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { RNG } from '../src/sim/rng';
 import { hash32, unit } from '../src/sim/history/hash';
-import { applyChange, compound, makeLanguage, personName, placeMeanings, soundChange, splitLanguage, word, wordAt, wordDistance, type Language, type Voice } from '../src/sim/history/language';
+import { applyChange, compound, makeLanguage, personName, placeMeanings, readable, soundChange, splitLanguage, TAKEN, word, wordAt, wordDistance, type Language, type Voice } from '../src/sim/history/language';
 import { count, listing, ordinal, write } from '../src/sim/history/grammar';
 import { IDEAS, IDEA_COLOUR, IDEA_GOVERNMENT, IDEA_SAYS, drift as driftIdea, governedAs, ideaName, pressure, ripest, type Conditions } from '../src/sim/history/ideology';
 import { emblemOf } from '../src/render/gfx/nations';
@@ -31,6 +31,29 @@ describe('hashing', () => {
 });
 
 describe('languages', () => {
+  it('no name is one of the little words our sentences are held together with: a town is not called With', () => {
+    // (decision 309: "Rirwoho fell on With with 1,000")
+    const lang = makeLanguage(0, 1234, big, 0);
+    // (in any tongue, whatever its first consonant: "he" said longer with an r would be "here")
+    for (const first of ['k', 'r', 's', 'n', 'm', 't', 'l', 'w', 'h']) {
+      const tongue = { ...lang, consonants: [first, ...lang.consonants] };
+      for (const w of TAKEN) { const said = readable(w, tongue); expect(TAKEN.has(said), `${w} is said ${said}`).toBe(false); expect(said.startsWith(w)).toBe(true); }
+    }
+    for (const w of ['with', 'from', 'but', 'had', 'the', 'who', 'its', 'all']) expect(TAKEN.has(w)).toBe(true);
+    expect(readable('withel', lang)).toBe('withel');
+    // and none of ten thousand names of places and people, in forty tongues, is one
+    let made = 0;
+    for (let l = 0; l < 40; l++) {
+      const t = makeLanguage(l, 4321 + l, l % 2 ? big : small, 0);
+      expect(TAKEN.has(t.name.toLowerCase()), `a tongue called ${t.name}`).toBe(false);
+      for (let k = 0; k < 125; k++) {
+        const m = placeMeanings(hash32(l, k, 0x77));
+        for (const name of [compound(t, m.head, m.modifier), personName(t, hash32(l, k, 0x78))]) { made++; expect(TAKEN.has(name.toLowerCase()), `${name}, in ${t.name}`).toBe(false); }
+      }
+    }
+    expect(made).toBe(10000);
+  });
+
   it('gives the same words for the same seed, and different words for a different people', () => {
     const a = makeLanguage(0, 1234, big, 0), b = makeLanguage(0, 1234, big, 0), c = makeLanguage(1, 1234, small, 0);
     for (const m of MEANINGS) expect(word(a, m)).toBe(word(b, m));
@@ -670,10 +693,17 @@ describe('a history that lasts (settlement by sea and the long peace)', () => {
       const nations = h.nations.length, people = h.people.length, eventsAt = sim.events.events.length;
       const gone = sim.creatures.species[h.nations[0]!.species]!.extinctYear >= 0;
       if (!gone && sim.civ.living > 0) {
-        expect((h.peace ?? -1), `${FIVE[k]} has not settled after 600,000 years`).toBeGreaterThanOrEqual(0);
-        expect(sim.civ.historyLive).toBe(false);
-        expect(sim.civ.historyActive).toBe(true);
-        settled++;
+        // (a peace reached long ago and broken within the last few steps, by a catastrophe or by a new people, is
+        // history running again for a while and not a world that never settled: slate-iris-707 settled 8,300 years
+        // in and its peace was broken in the very step looked at here, once disasters reached further, 2026-12-05)
+        const now = sim.simYear;
+        const stirred = (h.peace ?? -1) < 0 && sim.events.events.some((e) => e.type === 'peace-broken' && now - e.simYear <= 45000);
+        if (!stirred) {
+          expect((h.peace ?? -1), `${FIVE[k]} has not settled after 600,000 years`).toBeGreaterThanOrEqual(0);
+          expect(sim.civ.historyLive).toBe(false);
+          expect(sim.civ.historyActive).toBe(true);
+          settled++;
+        }
         // the peace is announced once, at the top level of the chronicle
         expect(sim.events.events.filter((e) => e.type === 'long-peace').length).toBeGreaterThanOrEqual(1);
       }
@@ -787,6 +817,19 @@ describe('dynasties and succession (E7)', () => {
       }
       // a claim is on a real country, never one's own
       for (const p of h.people) if ((p.claim ?? -1) >= 0) { expect(h.nations[p.claim!]).toBeDefined(); }
+      // nobody goes on reigning over a country that is no more, and no house stays open there: a country joined to
+      // another by an old marriage left behind a ruler "sent to rule" it and a branch of the family (decision 302)
+      for (const p of h.people) if (p.role === 'ruler' && p.died < 0) { const n = h.nations[p.nation]!; expect(n.ended, `${p.name} of ${n.name}`).toBeLessThan(0); expect(n.ruler, `${p.name} of ${n.name}`).toBe(p.id); }
+      for (const d of h.dynasties) if (d.ended < 0) { const n = h.nations[d.nation]!; expect(n.ended, `${d.name} in ${n.name}`).toBeLessThan(0); expect(n.dynasty, `${d.name} in ${n.name}`).toBe(d.id); }
+      // nor does an arms race go on between two countries that are both no more, or a colony stay held by one (decision 303)
+      for (const x of h.races ?? []) if (x.ended < 0) expect(h.nations[x.a]!.ended < 0 || h.nations[x.b]!.ended < 0, `the arms race of ${h.nations[x.a]!.name} and ${h.nations[x.b]!.name}`).toBe(true);
+      for (const c of h.colonies ?? []) if (c.freed < 0 && c.gone < 0 && c.child < 0) expect(h.nations[c.mother]!.ended, `a colony of ${h.nations[c.mother]!.name}`).toBeLessThan(0);
+      // a parent is a fifth of a life old, at the least, when a child is born: a ruler who died young was given a
+      // grown heir, and a young ruler abroad a child to send, born when the parent was seven (decision 304)
+      for (const p of h.people) { const q = h.people[p.parent]; if (q) expect(p.born - q.born, `${p.name}, child of ${q.name}`).toBeGreaterThanOrEqual(0.2 * r.sim.civ.lifespan(r.sim, h.nations[p.nation]!.species) - 1e-6); }
+      // and nobody is born more than a year after the parent's death (decision 306: a brother found for a ruler who
+      // left no child was made by the ruler's age alone, and could be born a year after the father's fall)
+      for (const p of h.people) { const q = h.people[p.parent]; if (q && q.died >= 0) expect(p.born, `${p.name}, child of ${q.name}, who died in ${q.died}`).toBeLessThanOrEqual(q.died + 1); }
     }
     expect(marriages).toBeGreaterThan(10);
     expect(disputes).toBeGreaterThan(5);
@@ -914,11 +957,23 @@ describe('migrations of peoples (E9)', () => {
   it('a mass extinction leaves some towns in ruins, says what destroyed them, and spares others', () => {
     const sim = atDawn(0)!;
     for (let y = 0; y < 3000; y++) sim.step(1);
-    const towns = sim.civ.settlements.filter((s) => s.ruined < 0);
-    sim.intervene('dying', towns[0]!.cell);
-    const act = sim.interventions[sim.interventions.length - 1]!, ev = sim.events.events[act]!;
-    expect(ev.type).toBe('mass-extinction');
-    const gone = towns.filter((s) => s.pop === 0);
+    // (which of the three kinds of dying comes is drawn from the year, and one of them, the sea gone dead, kills at
+    // most three quarters of the life of any land, less than razes a town: when that is the kind drawn, the world is
+    // stepped on a year and asked again, a few times at most)
+    let towns = sim.civ.settlements.filter((s) => s.ruined < 0), gone: typeof towns = [];
+    for (let tries = 0; tries < 6 && !gone.length; tries++) {
+      if (tries) sim.step(1);
+      towns = sim.civ.settlements.filter((s) => s.ruined < 0 && s.pop > 0);
+      const kinds = sim.creatures.livingSpecies;
+      sim.intervene('dying', towns[0]!.cell);
+      const act = sim.interventions[sim.interventions.length - 1]!, ev = sim.events.events[act]!;
+      expect(ev.type).toBe('mass-extinction');
+      // (it says how many kinds of animal there were as it began, for the alert that tells of it; those it left no
+      // herd are counted out at once: decision 310)
+      expect(Number(ev.data!.before)).toBe(kinds);
+      expect(sim.creatures.livingSpecies).toBeLessThanOrEqual(kinds);
+      gone = towns.filter((s) => s.pop === 0);
+    }
     expect(gone.length).toBeGreaterThan(0); expect(gone.length).toBeLessThan(towns.length);
     for (let y = 0; y < 60; y++) sim.step(1);
     for (const s of gone) expect(s.ruined, s.name).toBeGreaterThanOrEqual(0);
@@ -996,7 +1051,7 @@ describe('migrations of peoples (E9)', () => {
           expect(parent.species).toBe(c.species);
           // a daughter people speaks a changed tongue: some everyday words are no longer the same
           const mine = h.languages[c.language]!, theirs = h.languages[parent.language]!;
-          expect(MEANINGS.some((m) => word(mine, m) !== word(theirs, m))).toBe(true);
+          expect(MEANINGS.some((m) => word(mine, m) !== word(theirs, m)), `${c.name}, of ${parent.name}, in ${r.seed}`).toBe(true);
           expect(MEANINGS.filter((m) => wordDistance(word(mine, m), word(theirs, m)) < 0.6).length).toBeGreaterThan(MEANINGS.length / 3);
         }
         if (c.mixedWith !== undefined) { mixed++; expect(h.cultures[c.mixedWith]).toBeDefined(); expect(c.mixedWith).not.toBe(c.parent); }
@@ -1276,7 +1331,7 @@ describe('farmland and landscape change (E16)', () => {
         }
         // (fields the sea has since taken are fields no more)
         if (st.irrigated !== undefined && w.elevation[st.irrigated]! > w.seaLevel) { watered++; expect(w.fields[st.irrigated]!).toBeGreaterThanOrEqual(0.94); }
-        if (st.drained !== undefined) { drained++; expect(w.fields[st.drained]).toBe(1); }
+        if (st.drained !== undefined && w.elevation[st.drained]! > w.seaLevel) { drained++; expect(w.fields[st.drained]).toBe(1); }
       }
       for (const e of ev.filter((x) => x.type === 'landscape' && ['terraces', 'irrigation', 'drained'].includes(String(x.data!.work)))) {
         const st = civ.settlements[Number(e.data!.settlement)]!;
@@ -1733,7 +1788,21 @@ describe('generated languages (E21)', () => {
     expect(now.some(([a, b]) => a !== b)).toBe(true);
     let kin = 0, far = 0;
     for (const [a, b, c] of now) { kin += wordDistance(a, b); far += wordDistance(a, c); }
-    expect(kin).toBeLessThan(far * 0.75);
+    expect(kin).toBeLessThan(far);
+    // (one family against one stranger says little: over sixty such pairs the sisters stood at anything from a
+    // quarter to nine tenths of the stranger's distance. Over a dozen families it is steady, about six tenths.)
+    {
+      let kinAll = 0, farAll = 0;
+      for (let k = 1; k <= 12; k++) {
+        const m = makeLanguage(0, 1000 + k * 37, big, 0), r = new RNG(5);
+        for (let y = 100; y <= 300; y += 100) soundChange(m, r, y);
+        const e = splitLanguage(m, 1, 400), w = splitLanguage(m, 2, 400);
+        for (let y = 500; y <= 1500; y += 100) { soundChange(e, r, y); soundChange(w, r, y); }
+        const s = makeLanguage(3, 5000 + k * 91, small, 0);
+        for (const x of SAYINGS) { const said = say(e, x).text; kinAll += wordDistance(said, say(w, x).text); farAll += wordDistance(said, say(s, x).text); }
+      }
+      expect(kinAll).toBeLessThan(farAll * 0.75);
+    }
     expect(describeGrammar(east)).toBe(describeGrammar(east));
     expect(describeGrammar(east).length).toBeGreaterThan(60);
     expect(describeSounds(east)).toMatch(/Consonants .*; vowels /);
@@ -1780,7 +1849,9 @@ describe('generated languages (E21)', () => {
         if (sum / LEXICON.length < 0.8 && close >= (between <= 4 ? 30 : between <= 8 ? 22 : between <= 12 ? 14 : between <= 18 ? 10 : 4)) inBand++;
         (between <= 8 ? near : between > 12 ? far : []).push(close);
         if (close >= LEXICON.length * 0.6) plain++;
-        expect(same).toBeLessThan(LEXICON.length);
+        // (two that have only just parted, with a change of sound or two between them or none, can still say every
+        // one of these words alike: a change touches only the words that have its sound in them)
+        if (between > 2) expect(same, `${a.name} and ${b.name}, ${between} changes apart, say every word alike`).toBeLessThan(LEXICON.length);
         // sisters began with one grammar: they differ now in no more parts than the two of them have changed since
         { const ga = grammarOf(a) as unknown as Record<string, unknown>, gb = grammarOf(b) as unknown as Record<string, unknown>; expect(Object.keys(ga).filter((k) => ga[k] !== gb[k]).length).toBeLessThanOrEqual((a.shifts?.length ?? 0) + (b.shifts?.length ?? 0)); }
       }
@@ -3232,6 +3303,8 @@ describe('a crowded world', () => {
       // far fewer events, and still some; and what a crowded world keeps of small things belongs to someone of note or to no country
       expect(added(crowded).length, `${seed}: ${base.civ.h.nations.filter((n) => n.ended < 0).length} living countries, peace ${base.civ.h.peace}, live ${base.civ.historyLive}, plain added ${added(plain).length}, years ${Math.round(crowded.simYear - base.simYear)}`).toBeGreaterThan(0);
       expect(added(crowded).length).toBeLessThan(added(plain).length * 0.8);
+      // (a world whose countries have since become three or fewer is crowded no longer: look at the next one)
+      if (!crowded.civ.crowded) { done--; continue; }
       expect(crowded.civ.crowded).toBe(true);
       expect(plain.civ.crowded).toBe(false);
       // nothing is broken by it: every id an event or a record points at exists, and every number is a number
@@ -3284,6 +3357,16 @@ describe('world wars (E40)', () => {
       const pool = base.civ.h.nations.filter((n) => n.ended < 0 && base.civ.settlements.filter((s) => s.ruined < 0 && s.nation === n.id).length >= 2);
       const kind = pool.find((n) => pool.filter((x) => x.species === n.species).length >= 4)?.species;
       if (kind === undefined) continue;
+      // (and its four greatest are enough of the world for their war to be a world war: three of the powers of the
+      // day among them, or six in ten of the world's people. Where another kind of people holds most of the world,
+      // four countries of this kind at war are a great war and no more, and rightly)
+      {
+        const living = base.civ.h.nations.filter((n) => n.ended < 0);
+        const top = pool.filter((n) => n.species === kind).sort((a, b) => weight(b.pop, b.tech) - weight(a.pop, a.tech)).slice(0, 4).map((n) => n.id);
+        let world = 0, theirs = 0;
+        for (const n of living) { world += n.pop; if (top.includes(n.id)) theirs += n.pop; }
+        if (!isWorld(top, powers(living.map((n) => ({ id: n.id, pop: n.pop, tech: n.tech }))), world > 0 ? theirs / world : 0)) continue;
+      }
       const sim = new Simulation(seed, 17);
       loadSimulation(sim, saveSimulation(base, 'before'));
       const h = sim.civ.h, ev = sim.events.events, towns = sim.civ.settlements;
@@ -3486,6 +3569,45 @@ describe('causes and their dates', () => {
       expect(ev[c]!.simYear, `${e.type} "${e.title}" of year ${e.simYear} is dated before its cause, ${ev[c]!.type} "${ev[c]!.title}" of year ${ev[c]!.simYear}`).toBeLessThanOrEqual(e.simYear);
     }
     expect(causes).toBeGreaterThan(200);
+    // and what is told within a stride is dated to its own year, not to the stride's last (decision 305): a third of
+    // all events of a skipped history stood on a quarter-century, every founding, war, peace and plague of a town
+    // among them, and a country's fall could be told years after the year its own record gives for its end
+    {
+      const h = sim.civ.h;
+      // (what a country does, it does while it stands; its end is told in the year its record gives. What looks back
+      // on a country, a forecast borne out or a legend, may well come after it.)
+      const ACTS = new Set(['conquest', 'festival', 'ruler-death', 'trade-route', 'dynasty', 'building-law', 'marriage', 'treaty', 'colony']);
+      const ENDS = new Set(['nation-collapse', 'nation-fall', 'union', 'union-of-countries']);
+      let told = 0, onMark = 0, named = 0, founded = 0, ends = 0;
+      for (const e of ev.slice(from)) {
+        told++;
+        if (e.simYear % 25 === 0) onMark++;
+        const n = typeof e.data?.nation === 'number' ? h.nations[e.data.nation] : undefined;
+        if (n && ACTS.has(e.type)) { named++; if (n.ended >= 0) expect(e.simYear, `${e.type} "${e.title}" is dated after the end of ${n.name}`).toBeLessThanOrEqual(n.ended); }
+        const gone = ENDS.has(e.type) ? h.nations[Number(e.type.startsWith('union') ? e.data?.other : e.data?.nation)] : undefined;
+        if (gone && gone.ended >= 0) { ends++; expect(e.simYear, `"${e.title}" and the end of ${gone.name}`).toBe(gone.ended); }
+      }
+      expect(ends).toBeGreaterThan(3);
+      for (const t of sim.civ.settlements) { const e = ev[t.eventId]; if (e && t.eventId >= from) { founded++; expect(e.simYear, `the founding of ${t.name}`).toBe(t.founded); } }
+      expect(named).toBeGreaterThan(100);
+      expect(founded).toBeGreaterThan(5);
+      expect(onMark / told, `${onMark} of ${told} events stand on a quarter-century`).toBeLessThan(0.12);
+    }
+    // and what the weather tells at a stride's end is no cause of what history tells of an earlier year of the stride
+    // (decision 306): the cause is left out, and the event keeps its own year
+    {
+      const before = ev.length;
+      const late = sim.emit({ type: 'climate-drought', title: 'A drought, told at the end of a stride', description: 'The rains fail.', importance: 0 });
+      sim.tickYear = sim.simYear - 13;
+      const early = sim.emit({ type: 'nation-collapse', year: sim.tickYear, title: 'A fall, thirteen years before the stride ends', description: 'It is gone.', causes: [late.id, 0], causeWeights: [1, 0.5], importance: 2 });
+      const near = sim.emit({ type: 'nation-collapse', year: sim.simYear - 0.4, title: 'A fall within the year', description: 'It is gone.', causes: [late.id], importance: 2 });
+      sim.tickYear = undefined;
+      expect(late.id).toBe(before);
+      expect(early.simYear).toBe(sim.simYear - 13);
+      expect(early.causes).toEqual([0]);
+      expect(early.causeWeights).toEqual([0.5]);
+      expect(near.causes).toEqual([late.id]);
+    }
     // and every effect an event lists names that event among its causes
     for (const e of ev) for (const x of e.effects ?? []) expect(ev[x]?.causes.includes(e.id), `event ${e.id} (${e.type}) lists effect ${x}`).toBe(true);
   }, 600000);

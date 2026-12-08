@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 // Worker entry point: owns all world state and runs the fixed-timestep loop.
+import { Math } from '../shared/dmath';
 import { skipStop } from './skip';
 import { Simulation } from './simulation';
 import { linkInfo } from './link';
@@ -43,6 +44,20 @@ let lastSpecies = 0;
 // the page takes longer to take one in than the worker takes to make the next, they queue without limit (it reached
 // gigabytes). So the next is not sent until the page says it has the last (or eight seconds have gone by).
 let pageHas = true, sentLists = 0;
+/**
+ * The stage of the world when the kinds, and the herds, were last sent. They are sent while the world is one of
+ * animals; a world that has lost its last animal is no longer that (it is bare again, or a world of plants), and
+ * the page is told once more, or it keeps the last kinds as living and draws their herds on the rock for ever.
+ */
+let listedStage = '', herdStage = '';
+// The same for the planet itself and the herds near the view (found 2026-12-05). A snapshot of the planet went out
+// four times a second at the fast speeds whether or not the page had taken the last. A page that draws a frame in
+// less than a quarter of a second never noticed. One that does not (a weak phone in a late, crowded age; the
+// software renderer of the checks) fell behind, every snapshot waiting was megabytes held and one more rebuild of
+// its textures owed, so it fell further behind: memory rose by some hundreds of megabytes a minute and the page
+// stopped answering. The next is now sent when the page has taken the last and drawn a frame, or after four seconds.
+let cellsOut = false, cellsSent = 0, herdsOut = false, herdsSent = 0;
+const PAGE_WAIT = 4000;
 let lastCosmos = 0;
 let tickMs = 0;
 let cellsRequested = false;
@@ -83,7 +98,7 @@ function comeBack(): void {
   owed += x.years + x.owed;
   sim.events.drainFresh();
   sentExtinct.clear();
-  plantVersion = -1; lastSpecies = 0; pageHas = true; cellsRequested = true;
+  plantVersion = -1; lastSpecies = 0; pageHas = true; cellsRequested = true; listedStage = ''; herdStage = '';
   snapshotEra = sim.civ.h.topEra; wasHistory = sim.civ.historyLive;
   post({ type: 'resync', events: x.events });
 }
@@ -645,15 +660,16 @@ function tick(): void {
   // How often the page is sent the planet and the lists depends on how fast the world is changing, not on the clock.
   // At a day a second (1x) a quarter of a second is a quarter of a day: the page was rebuilding its textures, towns
   // and plants from a snapshot four times a second for nothing, and each rebuild is a dropped frame or two (the GPU
-  // review counted about four hitches a second at 1x). The same holds at 10x (a
-  // year a second), and at the pace of history once a second is plenty. The fast speeds keep the full rate.
-  const dayPace = yps > 0 && yps <= 1, historyPace = yps > 1 && yps <= HISTORY_YPS;
-  const cellInterval = yps <= 0 ? 1000 : dayPace ? 1500 : historyPace ? 1000 : 250;
-  const listInterval = dayPace ? 3000 : historyPace ? 2000 : 700;
-  if (cellsRequested || now - lastCells > cellInterval) {
+  // review counted about four hitches a second at 1x). The same holds at 10x (a year a second: the seasons show only
+  // at 1x, see DAYS_SHOWN), and at the pace of history twice a second is plenty. The fast speeds keep the full rate.
+  const dayPace = yps > 0 && yps <= 1, historyPace = yps === HISTORY_YPS;
+  const cellInterval = yps <= 0 ? 1000 : dayPace ? 1500 : historyPace ? 500 : 250;
+  const listInterval = dayPace ? 3000 : historyPace ? 1000 : 700;
+  if (cellsRequested || (now - lastCells > cellInterval && (!cellsOut || now - cellsSent > PAGE_WAIT))) {
     if (yps > 0 || cellsRequested) {
       const { cells, transfer } = snapshotCells(s);
       post({ type: 'cells', cells }, transfer);
+      cellsOut = true; cellsSent = now;
     }
     cellsRequested = false;
     lastCells = now;
@@ -664,8 +680,8 @@ function tick(): void {
     post({ type: 'stats', stats: stats(s) });
     lastStats = now;
   }
-  if (now - lastSpecies > listInterval && s.stage === 'animals' && (pageHas || now - sentLists > 8000)) {
-    lastSpecies = now;
+  if (now - lastSpecies > listInterval && (s.stage === 'animals' || (s.creatures.species.length > 0 && listedStage !== s.stage)) && (pageHas || now - sentLists > 8000)) {
+    lastSpecies = now; listedStage = s.stage;
     post({ type: 'species', species: speciesList(s) });
     if (s.civ.settlements.length) {
       pageHas = false; sentLists = now;
@@ -683,10 +699,11 @@ function tick(): void {
     plantVersion = s.plants.version;
     post({ type: 'plants', plants: plantList(s) });
   }
-  if (focus && focus.altitude < 1.3 && now - lastHerds > 600 && s.stage === 'animals') {
-    lastHerds = now;
+  if (focus && focus.altitude < 1.3 && now - lastHerds > 600 && (s.stage === 'animals' || herdStage === 'animals') && (!herdsOut || now - herdsSent > PAGE_WAIT)) {
+    lastHerds = now; herdStage = s.stage;
     const h = herds(s, focus);
     post({ type: 'herds', herds: h.herds }, h.transfer);
+    herdsOut = true; herdsSent = now;
   }
   void speciesVersion;
 }
@@ -715,6 +732,10 @@ ctx.onmessage = (e: MessageEvent<ToWorker>) => {
         // a pause, and going on from it as before, decide nothing: every card that stops time lifted the hold, and history raced by
         if (speedIndex === 0 || (was === 0 && speedIndex === ranAt)) break;
         ranAt = speedIndex;
+        // (the speed the page starts at is nobody's decision. A world in history that was put away came back, the
+        // page then set its starting "100x", and that was taken for a choice to skip ahead: a history 541 years old
+        // was 7,500 years older twelve seconds after the visitor chose how to play. Decision 295.)
+        if (msg.keep) break;
         // choosing a faster speed while history runs is a decision to skip ahead: it lifts the hold
         historyOverride = !!sim && sim.civ.historyLive && SPEEDS[speedIndex]!.yearsPerSecond > HISTORY_YPS;
         break;
@@ -739,20 +760,23 @@ ctx.onmessage = (e: MessageEvent<ToWorker>) => {
         }
         break;
       case 'save':
-        if (sim) post({ type: 'saved', slot: msg.slot, save: saveSimulation(sim, msg.name) });
+        // (the years the clock is ahead of the world go with the save: a planet saved at "year 537 thousand" used
+        // to open at year 525 thousand, the last step the world had taken, decision 286)
+        if (sim) { const save = saveSimulation(sim, msg.name); if (!warp && owed > 0) save.owed = owed; post({ type: 'saved', slot: msg.slot, save }); }
         break;
       case 'load': {
-        owed = 0;
         excursion = null;
         warp = null;
         const save = msg.save as SaveState;
         sim = new Simulation(save.seed, save.gridN);
         loadSimulation(sim, save);
+        owed = sim.civ.historyLive ? 0 : Math.max(0, Math.min(Number(save.owed) || 0, GRID_YEARS * 8));
         if (msg.diverge) sim.diverge();
         snapshotEra = sim.civ.h.topEra; wasHistory = sim.civ.historyLive; historyOverride = false;
         sim.events.drainFresh();
         sentExtinct.clear();
         speciesVersion = -1;
+        listedStage = ''; herdStage = '';
         plantVersion = -1;
         lastSpecies = 0;
         const { cells, transfer } = snapshotCells(sim);
@@ -841,7 +865,7 @@ ctx.onmessage = (e: MessageEvent<ToWorker>) => {
         }
         break;
       case 'got':
-        pageHas = true;
+        if (msg.what === 'cells') cellsOut = false; else if (msg.what === 'herds') herdsOut = false; else pageHas = true;
         break;
       case 'requestWars':
         if (sim) { const s = sim, h = s.civ.h; post({ type: 'wars', list: (h.wars ?? []).slice(-30).reverse().map((w) => ({ id: w.id, attacker: h.nations[w.a]?.name ?? '', defender: h.nations[w.b]?.name ?? '', year: w.year, ended: w.ended, outcome: w.outcome, eventId: w.eventId, peaceEvent: w.peaceEvent, battles: w.battles.map((b, i) => { const t = s.civ.settlements[b.settlement]; return { year: b.year, cell: t ? t.cell : -1, town: t ? t.name : '', kind: b.kind, winner: b.winner, sizes: b.sizes, decided: b.decided, taken: b.taken, eventId: b.eventId, text: (i > 0 && b.eventId === w.eventId) || !s.events.events[b.eventId] ? describeBattle(b, t ? t.name : 'a town', h.nations[w.a]?.name ?? '', h.nations[w.b]?.name ?? '') : s.events.events[b.eventId]!.description }; }) })) }); }

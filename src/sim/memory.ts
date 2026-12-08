@@ -11,6 +11,7 @@
 //   E51 chronoscope    a town as it stood in any year of its life
 // A year is never written into a sentence here: it is handed over as { year } so the page can say it the way it says
 // every other date.
+import { Math } from '../shared/dmath';
 import type { Simulation } from './simulation';
 import { a as an, upperFirst, written, type SimEvent } from './events';
 import type { Nation } from './history/model';

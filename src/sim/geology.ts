@@ -1,4 +1,5 @@
 // Terrain generation, tectonics, volcanoes, erosion, drainage, sea level.
+import { Math } from '../shared/dmath';
 import { RNG } from './rng';
 import { fbm, makeNoise, ridged } from './noise';
 import { placeName } from './names';

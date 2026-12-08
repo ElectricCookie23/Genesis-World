@@ -345,4 +345,109 @@ describe('visitors from other worlds', () => {
     expect(back.future.regard).toBe(sim.future.regard);
     expect(back.future.visits).toBe(sim.future.visits);
   });
+  it('a kind of animal is counted from the moment it is in the world: released, or split from another, it never stands as living with none alive', () => {
+    // (decision 307: the count of all kinds is taken once in a step of the living world, a century and more apart at
+    // the pace of history; a kind set down between two counts read "population 0" on the page until the next)
+    const sim = living();
+    const herds = (id: number): [number, number] => { const cr = sim.creatures; let pop = 0, n = 0; for (let c = 0; c < cr.high; c++) if (cr.alive[c] && cr.sp[c] === id) { pop += cr.count[c]!; n++; } return [pop, n]; };
+    const base = sim.creatures.species.filter((x) => x.extinctYear < 0 && x.name).sort((a, b) => b.pop - a.pop)[0]!;
+    const before = sim.creatures.totalPop;
+    const made = sim.releaseSpecies(sim.regions.centre[base.home]!, base.ref)!;
+    const [pop, n] = herds(made.id);
+    expect(n).toBeGreaterThan(0);
+    expect(made.pop).toBe(pop);
+    expect(made.pop).toBeGreaterThan(0);
+    expect(made.cohorts).toBe(n);
+    expect(made.peakPop).toBe(pop);
+    expect(sim.creatures.totalPop).toBeCloseTo(before + pop, 3);
+    // and through a long stretch of the living world, kinds splitting from kinds, fires, droughts and sicknesses
+    // taking from the herds between two counts (decision 310): after every step every living kind's count is its
+    // herds', and none is counted as none
+    let seen = sim.creatures.species.length, fresh = 0;
+    for (let k = 0; k < 400; k++) {
+      sim.step(15000);
+      for (const s of sim.creatures.species) {
+        if (s.extinctYear >= 0) continue;
+        const [p, c] = herds(s.id);
+        expect(Math.abs(s.pop - p), `${s.name || 'a kind'} (born ${Math.round(s.bornYear)}) at ${Math.round(sim.simYear)}: counted ${s.pop}, its herds hold ${p}`).toBeLessThan(1e-6 * Math.max(1, p));
+        expect(s.cohorts).toBe(c);
+        expect(s.pop, `${s.name || 'a kind'} lives with none alive`).toBeGreaterThan(0);
+        if (s.id >= seen) fresh++;
+      }
+      seen = sim.creatures.species.length;
+    }
+    expect(fresh, 'no kind split from another in this stretch').toBeGreaterThan(1);
+    // and with time stopped: a sickness set by hand on the commonest kind is counted at once, and a rock from the sky
+    // that leaves a kind no herd finds it extinct in that year and tells of it
+    const common = sim.creatures.species.filter((x) => x.extinctYear < 0).sort((a, b) => b.pop - a.pop)[0]!;
+    const had = sim.creatures.totalPop, year = sim.simYear, told = sim.events.events.length, before0 = sim.creatures.species.filter((x) => x.extinctYear >= 0).length;
+    sim.intervene('plague', sim.regions.centre[common.home]!, 1);
+    for (const s of sim.creatures.species) { if (s.extinctYear >= 0) continue; const [p, c] = herds(s.id); expect(Math.abs(s.pop - p)).toBeLessThan(1e-6 * Math.max(1, p)); expect(s.cohorts).toBe(c); }
+    expect(sim.creatures.totalPop, 'the sickness took nothing that was counted').toBeLessThan(had);
+    let gone = 0;
+    for (let k = 0; k < 40 && !gone; k++) {
+      const living = sim.creatures.species.filter((x) => x.extinctYear < 0).sort((a, b) => a.pop - b.pop);
+      const rare = living[0]!;
+      sim.intervene('meteor', sim.regions.centre[rare.home]!, 1);
+      gone = sim.creatures.species.filter((x) => x.extinctYear >= 0).length - before0;
+      for (const s of sim.creatures.species) { if (s.extinctYear >= 0) continue; const [p, c] = herds(s.id); expect(c, `${s.name} lives with no herd`).toBeGreaterThan(0); expect(Math.abs(s.pop - p)).toBeLessThan(1e-6 * Math.max(1, p)); }
+    }
+    expect(sim.simYear).toBe(year);
+    expect(gone, 'forty rocks from the sky ended no kind').toBeGreaterThan(0);
+    for (const s of sim.creatures.species.slice().sort((a, b) => b.extinctYear - a.extinctYear).slice(0, gone)) expect(s.extinctYear).toBe(year);
+    expect(sim.events.events.slice(told).filter((e) => e.type === 'extinction' && e.simYear === year).length).toBe(gone);
+  }, 600000);
+
+  it('a kind of plant with ground under it is not on record as died out', () => {
+    // (decision 311: a seed that fell in a region the count had passed was not in its kind's cover that step; a kind
+    // that lost the rest of its ground in the same step was found extinct with the seed in the ground, and the seed grew)
+    const sim = living();
+    const pl = sim.plants;
+    const undead = (): string[] => { const out = new Set<string>(); for (let i = 0; i < pl.slotSp.length; i++) { const id = pl.slotSp[i]!; if (id >= 0 && pl.species[id]!.extinctYear >= 0) out.add(`plant ${id}, born ${pl.species[id]!.bornYear}, died out ${pl.species[id]!.extinctYear}`); } return [...out]; };
+    for (let k = 0; k < 600; k++) {
+      sim.step(15000);
+      expect(undead(), `at ${sim.simYear}`).toEqual([]);
+      expect(pl.living).toBe(pl.species.filter((x) => x.extinctYear < 0).length);
+    }
+    // the thing itself, made to happen: a kind loses all its counted ground in the step in which one seed of it lands
+    // in a region the count has already passed. It has not died out.
+    {
+      const R = sim.regions.count, per = pl.slotSp.length / R;
+      const kind = pl.species.filter((x) => x.extinctYear < 0 && x.cover > 0.5 && !x.aquatic).sort((a, b) => a.cover - b.cover)[0]!;
+      for (let i = 0; i < pl.slotSp.length; i++) if (pl.slotSp[i] === kind.id) pl.slotCover[i] = 1e-9;
+      for (let j = 0; j < per; j++) if (pl.slotSp[j] === kind.id) { pl.slotSp[j] = -1; pl.slotCover[j] = 0; }
+      pl.slotSp[0] = -1; pl.slotCover[0] = 0;
+      const inner = pl as unknown as { capacity: (sp: unknown, r: number) => number; step: (...a: unknown[]) => void };
+      const capacity = inner.capacity.bind(pl), step = inner.step.bind(pl);
+      let sown = 0, counting = false, done = false;
+      inner.step = (...a) => { counting = true; step(...a); counting = false; };
+      // (the count goes through the regions in order: by the time it asks about one in the further half, the first is passed)
+      inner.capacity = (sp, r) => { if (counting && !done && r > R / 2) { done = true; if (pl.seed(0, kind.id, 0.01)) sown++; } return capacity(sp, r); };
+      for (let k = 0; k < 40 && !done; k++) sim.step(15000);
+      delete (inner as { capacity?: unknown }).capacity; delete (inner as { step?: unknown }).step;
+      expect(sown, 'the seed found no room').toBe(1);
+      expect(kind.cover).toBe(0);
+      expect(kind.extinctYear, 'a kind with a seed in the ground was found to have died out').toBe(-1);
+      expect(undead()).toEqual([]);
+      sim.step(15000);
+      expect(undead()).toEqual([]);
+    }
+    // and a world saved before, in which such a kind holds ground: one never named is alive again at the next count,
+    // one whose dying out was told loses its ground
+    const growing = pl.species.filter((x) => x.extinctYear < 0 && x.cover > 0.5).sort((a, b) => b.cover - a.cover);
+    const quiet = growing.find((x) => !x.established)!, told = growing.find((x) => x.established)!;
+    expect(quiet).toBeDefined(); expect(told).toBeDefined();
+    const before = pl.living;
+    quiet.extinctYear = sim.simYear - 1; told.extinctYear = sim.simYear - 1; pl.living -= 2;
+    expect(undead().length).toBe(2);
+    sim.step(15000);
+    expect(undead()).toEqual([]);
+    expect(quiet.extinctYear).toBe(-1);
+    expect(quiet.cover).toBeGreaterThan(0);
+    expect(told.extinctYear).toBeGreaterThan(0);
+    expect(told.cover).toBe(0);
+    expect(pl.living).toBe(pl.species.filter((x) => x.extinctYear < 0).length);
+    expect(pl.living).toBeLessThanOrEqual(before + pl.species.length);
+  }, 600000);
+
 });

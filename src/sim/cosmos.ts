@@ -6,6 +6,7 @@
 //
 // Everything here is plain data on the simulation, so saves and rewinds carry it without special handling, and it
 // draws on its own random stream, so nothing else in a history changes because this exists.
+import { Math } from '../shared/dmath';
 import { RNG, randomSeedCode } from './rng';
 import { placeName } from './names';
 import type { Simulation } from './simulation';
@@ -148,7 +149,7 @@ export class Cosmos {
     this.bodies.push(make('ice', iceAu, r.range(1.6, 3.6), r.range(0.5, 0.62), r.range(0.02, 0.08)));
     // the stars near enough to reach, nearest first
     const n = 7;
-    for (let i = 0; i < n; i++) this.stars.push({ name: placeName(r), ly: 0, angle: r.range(0, Math.PI * 2), seed: randomSeedCode(r.int(2 ** 32)) });
+    for (let i = 0; i < n; i++) this.stars.push({ name: placeName(r), ly: 0, angle: r.range(0, Math.PI * 2), seed: randomSeedCode(r.int(4294967296)) });
     const far = this.stars.map(() => 4 + 44 * Math.pow(r.next(), 1.6)).sort((a, b) => a - b);
     this.stars.forEach((s, i) => { s.ly = Math.round(far[i]! * 10) / 10; });
     // rare things, each on its own date so a world can be read ahead of time by nobody
@@ -339,6 +340,13 @@ export class Cosmos {
         sim.scorch(Math.min(0.5, 0.04 * (dt / 1e6) * Math.min(3, (hot - 50) / 10)), boil);
         if (this.seaLoss > 5.5) once('dry', () => sim.emit({ type: 'seas-boil', title: 'The last sea', description: 'The deepest basin holds a salt lake, and then a white plain. That was the sea.', causes: [boil], importance: 3 }));
       }
+      // After the last sea the world does not go on as it was. It did: at forty-nine degrees, under a star that
+      // filled the sky, with no water anywhere, seventeen kinds of animal and eighty of plant lived on unchanged
+      // for as long as the world was run (the burning above stops below fifty degrees, where the heat settles).
+      // Now what still lives dies back, a little at first and all of it within four hundred thousand years, and
+      // the world's record closes with the bare rock it began with (`Simulation.emptied`).
+      const dry = this.noted.dry;
+      if (dry !== undefined) sim.wither(Math.min(1, (year - sim.events.events[dry]!.simYear) / 4e5), dry);
     }
   }
 

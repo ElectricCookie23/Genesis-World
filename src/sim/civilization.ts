@@ -8,6 +8,7 @@
 // knowledge grows, towns are founded and abandoned, eras turn. Each nation is in its own era.
 // Ordinary citizens are never simulated one by one (see history/citizens.ts); rulers and other
 // people history remembers are stored for good.
+import { Math } from '../shared/dmath';
 import { Biome } from './world';
 import { G, GENE_COUNT, P, PHEN_COUNT, computePhenotype } from './genetics';
 import { RNG, hashSeed } from './rng';
@@ -16,7 +17,7 @@ import { calendarName, dateIn, type Calendar, type CalendarKind } from './histor
 import { Log } from './history/celllog';
 import { eraOf, eraSlot, eraTitle, earthNote } from './history/eras';
 import { hash32 } from './history/hash';
-import { capital, compound, makeLanguage, personName, placeMeanings, soundChange, splitLanguage, word, type Language } from './history/language';
+import { capital, compound, makeLanguage, personName, placeMeanings, readable, soundChange, splitLanguage, word, wordsApart, type Language } from './history/language';
 import { clearedCover } from './plants';
 import { driftSpan, MOST_SHIFTS, SHIFT_YEARS, grammarShift } from './history/syntax';
 import { wearOf, type Script } from './history/script';
@@ -37,7 +38,7 @@ import { stillCleared } from './history/decay';
 import { answer, damage, hazards, type CalamityKind, type Ground, type Rebuild, type Scar } from './history/calamity';
 import { NETWORKS, emptyHistory, type Link, type Culture, type Dynasty, type HistoryState, type Nation, type Person, type Role, type Wonder, type WonderKind } from './history/model';
 import { SLOT_INDEX, WEB, borrowable, chooseNext, copyKnowledge, forget, levelOf, newKnowledge, shed, wayFor, type Land, type Leaning } from './history/tech';
-import { one, upperFirst } from './events';
+import { inSentence, one, upperFirst } from './events';
 
 /** One layer in the ground of a town site (system E17). */
 /** One of the names a place has had (system E22). */
@@ -165,6 +166,9 @@ const STAYED_YEARS = 1200;
 const UNION_AFTER = 150;
 const UNION_GAP = 90;
 const ONE_WORLD_AFTER = 1400;
+/** As shares of a life: the least age of a parent at a birth, and the least age at death of a ruler who leaves a child old enough to rule (an heir is at least 0.16 of a life old). Decision 304. */
+export const PARENT_AT_LEAST = 0.2;
+const GROWN_HEIR = 0.36;
 /** A people that has stood at the top of knowledge this long without leaving settles into the long peace. */
 const SUMMIT_YEARS = 3000;
 /** For this long after a last war no one will fight another. */
@@ -339,6 +343,18 @@ export class Civilization {
     if (h.began < 0 || !h.nations.some((n) => n.ended < 0)) {
       // no nation is left: whatever comes next begins its own ages, its own first ships, its own sky
       if (h.topEra > 0 || this.departed || (h.peace ?? -1) >= 0) { h.topEra = 0; h.peakEra = 0; h.firsts.length = 0; h.peace = -1; h.topSince = -1; h.since = -1; this.departed = false; this.departedYear = -1; this.spaceAgeYear = -1; this.industrial = false; this.ships = false; }
+      // and the notable people of the last country went with it: nobody is left to count their years, and a life
+      // left open here would read as thousands of years long by the time anyone looked (found 2026-12-05)
+      if (h.notables.length) {
+        const last = h.nations.reduce((m, n) => Math.max(m, n.ended), -1);
+        for (const id of h.notables) {
+          const p = h.people[id];
+          if (!p || p.died >= 0) continue;
+          p.died = Math.max(p.born, p.rose ?? p.born, last >= 0 ? last : Math.floor(sim.simYear));
+          p.fate = 'died with the country';
+        }
+        h.notables.length = 0;
+      }
       h.pending = 0;
       return;
     }
@@ -350,7 +366,16 @@ export class Civilization {
     const ticks = Math.floor(h.pending / years);
     const start = sim.simYear - h.pending;
     sim.quietEvents = years > SUMMARY_YEARS;
-    for (let k = 0; k < ticks; k++) this.tick(sim, rng, years, start + (k + 1) * years);
+    // (a blow the weather or the ground dealt a country in this stride is dated to the stride's end, and was dealt
+    // before history set out through the stride's years. It is kept aside until history has come to its year, so
+    // that no earlier year remembers it, answers it or blames a fall on it: decision 306)
+    const ahead: [Nation, Nation['woes'][number]][] = [];
+    if (ticks > 1) for (const n of h.nations) { if (n.ended >= 0) continue; for (let i = n.woes.length - 1; i >= 0; i--) if (n.woes[i]!.year >= start + years + 1) ahead.unshift([n, n.woes.splice(i, 1)[0]!]); }
+    const fallen = (by: number): void => { for (let i = 0; i < ahead.length;) { const [n, w] = ahead[i]!; if (w.year < by) { n.woes.push(w); if (n.woes.length > 8) n.woes.shift(); ahead.splice(i, 1); } else i++; } };
+    // (what is told in a tick is dated to the tick's own year: decision 305)
+    for (let k = 0; k < ticks; k++) { sim.tickYear = start + (k + 1) * years; if (ahead.length) fallen(sim.tickYear + 1); this.tick(sim, rng, years, sim.tickYear); }
+    fallen(Infinity);
+    sim.tickYear = undefined;
     sim.quietEvents = false;
     h.pending -= ticks * years;
     this.census();
@@ -416,7 +441,7 @@ export class Civilization {
       if (n.ended >= 0) continue;
       // ---- knowledge: more people, clever people and neighbours to learn from all speed it; so does what is already known
       const reach = Math.min(4, towns.length - 1) * 0.08;
-      const quick = 1 + 6 * sat((n.tech - 0.7) / 0.3) ** 2;
+      const quick = 1 + 6 * Math.pow(sat((n.tech - 0.7) / 0.3), 2);
       // (learning gathers where the people are: a country much smaller than the greatest of its day works more slowly)
       const rate = 6.5e-5 * (n.golden ? 1.45 : 1) * ((n.slump ?? -1) > year ? 0.6 : 1) * (0.5 + 0.5 * Math.min(1, towns.length / Math.max(1, 0.5 * most))) * (0.45 + Math.log10(1 + pop) / 3) * (0.6 + sp.ref[G.Intelligence]!) * (1 + reach) * quick * (0.6 + 0.4 * n.stability) * (0.9 + 0.2 * (ruler ? ruler.wise : 0.5));
       // ---- whom it watches, and how hard that presses it (system E38)
@@ -713,7 +738,7 @@ export class Civilization {
     }, year);
     h.languages.push(lang);
     const c: Culture = {
-      id: h.cultures.length, name: capital(word(lang, 'people')), species, language: lang.id, parent: -1, born: year,
+      id: h.cultures.length, name: capital(readable(word(lang, 'people'), lang)), species, language: lang.id, parent: -1, born: year,
       war: sat(g[G.Aggression]! * 0.7 + g[G.Territorial]! * 0.4), custom: sat(0.35 + (1 - g[G.Curiosity]!) * 0.4 + g[G.Sociality]! * 0.2),
       trade: sat(g[G.Sociality]! * 0.5 + g[G.Curiosity]! * 0.5), craft: sat(g[G.Intelligence]! * 0.7 + g[G.Curiosity]! * 0.3), hue: g[G.Glow]! > 0.4 ? g[G.GlowHue]! : g[G.Hue]!,
     };
@@ -727,11 +752,13 @@ export class Civilization {
     const h = this.h;
     const lang = splitLanguage(h.languages[parent.language]!, h.languages.length, year);
     for (let k = 0; k < 3; k++) soundChange(lang, rng, year);
+    // (and if those have undone one another, more, until the daughter does not speak as the parent does: decision 308)
+    for (let k = 0; k < 6 && wordsApart(lang, h.languages[parent.language]!) < 2; k++) soundChange(lang, rng, year);
     h.languages.push(lang);
     const nudge = (v: number) => sat(v + (rng.next() - 0.5) * 0.3);
     // What they call themselves: "the people" in their own tongue, as every people does. Where that is what a
     // sister people already calls itself, they are the people of their chief town, or of its river or hill.
-    const name = this.peopleName(lang, capital(word(lang, 'people')), year, home);
+    const name = this.peopleName(lang, capital(readable(word(lang, 'people'), lang)), year, home);
     const c: Culture = {
       id: h.cultures.length, name, species: parent.species, language: lang.id, parent: parent.id, born: year,
       war: nudge(parent.war), custom: nudge(parent.custom), trade: nudge(parent.trade), craft: nudge(parent.craft), hue: (parent.hue + 0.06 + rng.next() * 0.12) % 1,
@@ -748,7 +775,7 @@ export class Civilization {
     let name = offered;
     const marks = home ? [home.modifier, home.head, 'new', 'high', 'far', 'low', 'old'] : ['new', 'high', 'far', 'low', 'old', 'sea', 'hill'];
     for (let k = 0; taken(name) && k < marks.length; k++) if (marks[k]) name = compound(lang, 'people', marks[k]!, year);
-    for (let k = 2; taken(name) && k < 60; k++) name = `${capital(word(lang, 'people'))} ${k}`;
+    for (let k = 2; taken(name) && k < 60; k++) name = `${capital(readable(word(lang, 'people'), lang))} ${k}`;
     return name;
   }
 
@@ -766,6 +793,7 @@ export class Civilization {
     for (const c of theirs.consonants) if (!lang.consonants.includes(c) && lang.consonants.length < 16 && rng.chance(0.5)) lang.consonants.push(c);
     for (const v of theirs.vowels) if (!lang.vowels.includes(v) && lang.vowels.length < 8 && rng.chance(0.4)) lang.vowels.push(v);
     for (let k = 0; k < 2; k++) soundChange(lang, rng, year);
+    for (let k = 0; k < 6 && wordsApart(lang, h.languages[old.language]!) < 2; k++) soundChange(lang, rng, year);
     h.languages.push(lang);
     const mid = (a: number, b: number) => sat(a * (1 - share) + b * share);
     const cut = Math.max(2, Math.ceil(old.name.length / 2));
@@ -956,7 +984,7 @@ export class Civilization {
     const i = SLOT_INDEX.get(eraSlot(era));
     let what = ['herd', 'field', 'fire', 'stone', 'sea', 'new', 'fire', 'star', 'moon', 'star'][era] ?? 'new';
     if (i !== undefined) { const k = n.know.way[i]! >= 0 ? n.know.way[i]! : wayFor(i, land); if (k >= 0) what = WEB[i]!.ways[k]!.words[0]; }
-    return `${compound(lang, what, undefined, year)} ${capital(word(lang, 'years'))}`;
+    return `${compound(lang, what, undefined, year)} ${capital(readable(word(lang, 'years'), lang))}`;
   }
 
   languageOf(nation: Nation): Language {
@@ -1025,7 +1053,7 @@ export class Civilization {
    * person of that role is made for the occasion (only while people are being recorded one by one); without,
    * the nation's ruler is the one named. `phrase` is a sentence with {name} in it.
    */
-  private credit(sim: Simulation, rng: RNG | null, n: Nation, eventId: number, phrase: string, role?: Role, year = sim.simYear): Person | null {
+  private credit(sim: Simulation, rng: RNG | null, n: Nation, eventId: number, phrase: string, role?: Role, year = sim.tickYear ?? sim.simYear): Person | null {
     const ev = eventId >= 0 ? sim.events.events[eventId] : undefined;
     if (!ev) return null;
     let who: Person | undefined;
@@ -1052,7 +1080,7 @@ export class Civilization {
     if (st.nation < 0 || sim.events.events.length <= at) return;
     const n = this.h.nations[st.nation];
     if (!n || n.ended >= 0) return;
-    this.credit(sim, new RNG(hash32(this.seedNum, at, st.id, 0x9e1) || 1), n, at, phrase, role, sim.simYear);
+    this.credit(sim, new RNG(hash32(this.seedNum, at, st.id, 0x9e1) || 1), n, at, phrase, role, sim.tickYear ?? sim.simYear);
   }
 
   /** Whether people are being recorded one by one this tick (false under a fast-forward). */
@@ -1405,7 +1433,7 @@ export class Civilization {
     const because = cause >= 0 && sim.events.events[cause] ? sim.events.events[cause]!.title : '';
     const ev = sim.emit({
       type: 'peace-broken', year, cellId: lead ? lead.cell : -1, title: 'The long peace ends',
-      description: `${because ? `After ${because.charAt(0).toLowerCase()}${because.slice(1)}, m` : 'M'}ost of the people are gone, and with them most of what was known. Those who are left need leaders again, and granaries, and walls. Somebody starts to count the years.`,
+      description: `${because ? `After ${inSentence(because)}, m` : 'M'}ost of the people are gone, and with them most of what was known. Those who are left need leaders again, and granaries, and walls. Somebody starts to count the years.`,
       causes: [cause].filter((x) => x >= 0), importance: 3, speciesIds: lead ? [lead.species] : [], data: {},
     });
     for (const n of h.nations) {
@@ -2344,7 +2372,7 @@ export class Civilization {
     // each other are likely to be alike.
     const rare: Record<WonderKind, number> = { 'crater-stair': 9, 'first-tower': 9, 'fire-watch': 6, sungate: 3, observatory: 2, lighthouse: 2, 'great-bell': 2, tomb: 1.5, victory: 1, memorial: 1, 'peace-hall': 1 };
     let sum = 0;
-    const weights = plans.map((p) => { const w = rare[p.kind] / (1 + count(p.kind)) ** 2; sum += w; return w; });
+    const weights = plans.map((p) => { const w = rare[p.kind] / Math.pow(1 + count(p.kind), 2); sum += w; return w; });
     let pick = rng.next() * sum, k = 0;
     while (k < plans.length - 1 && pick > weights[k]!) pick -= weights[k++]!;
     const p = plans[k]!;
@@ -4151,7 +4179,10 @@ export class Civilization {
     const age = year - old.born;
     // how many of the ruler's children are grown: more for one who lived long, and for one who married
     const wed = (old.spouse ?? -1) >= 0 ? 0.06 : 0;
-    const kids = !house ? 0 : age > 0.45 * span ? (rng.chance(0.9 + wed) ? 1 + rng.int(3) : 0) : age > 0.32 * span ? (rng.chance(0.62 + wed) ? 1 + rng.int(2) : 0) : rng.chance(0.2 + wed) ? 1 : 0;
+    // (one who dies before thirty-six hundredths of a life leaves no child old enough to rule: an heir is at least
+    // sixteen hundredths of a life old, and a parent at least a fifth of a life old at a birth. Such a ruler was
+    // given a grown heir one time in five, born when the parent was a small child. Decision 304.)
+    const kids = !house || age < GROWN_HEIR * span ? 0 : age > 0.45 * span ? (rng.chance(0.9 + wed) ? 1 + rng.int(3) : 0) : rng.chance(0.62 + wed) ? 1 + rng.int(2) : 0;
     const crown = (next: Person, line: Dynasty): void => {
       line.rulers.push(next.id); line.reigns++;
       const first = h.people[line.founder];
@@ -4207,7 +4238,10 @@ export class Civilization {
     }
     // no child: a brother or sister of the dead ruler
     if (house && !refused && rng.chance(0.45)) {
-      const kin = this.person(rng, n, 'ruler', year, Math.max(span * 0.25, age - span * rng.next() * 0.12), old.parent, house.id);
+      // (a brother or sister is no older than the parent's age allows: a fifth of a life between them at the least;
+      // and no younger than the parent's death allows: decision 306)
+      const elder = h.people[old.parent];
+      const kin = this.person(rng, n, 'ruler', year, Math.max(elder && elder.died >= 0 ? year - elder.died : 0, Math.min(Math.max(span * 0.25, age - span * rng.next() * 0.12), elder ? Math.max(age, year - elder.born - PARENT_AT_LEAST * span) : Infinity)), old.parent, house.id);
       kin.gen = old.gen ?? 0;
       crown(kin, house);
       return;
@@ -4217,10 +4251,6 @@ export class Civilization {
     if (house && claimer) {
       const theirs = h.dynasties[claimer.dynasty]!, abroad = h.nations[claimer.nation]!;
       house.ended = year;
-      const next = this.person(rng, n, 'ruler', year, Math.max(span * 0.16, (year - claimer.born) - span * (0.22 + rng.next() * 0.1)), claimer.id, theirs.id);
-      const line = this.dynasty(n, next, year);
-      line.name = theirs.name; line.branchOf = theirs.id;
-      n.ruler = next.id; n.dynasty = line.id;
       claimer.claim = -1;
       // where the two countries lie close enough for one court to hold both, they become one
       const seat = this.settlements[abroad.capital];
@@ -4245,9 +4275,23 @@ export class Civilization {
           claimer.claim = -1;
           if (n.golden) this.endGolden(sim, n, year, `the country was joined to ${abroad.name}`, ev.id);
           n.ended = year; n.pop = 0; n.towns = 0;
+          this.settle303(n, year);
           return;
         }
       }
+      // (the one sent to rule, and the branch of the family, are made only for a country that goes on: made before the
+      // joining was settled, they were left behind by every country joined, as rulers reigning "to the present" over
+      // countries that were no more, with houses still open. Decision 302.)
+      // (the one sent is a child of the ruler abroad where that ruler is old enough to have a child of an age to
+      // rule, and a brother or sister where not: decision 304)
+      const theirAge = year - claimer.born, luck = rng.next(), sibling = theirAge < GROWN_HEIR * span, father = h.people[claimer.parent];
+      const next = sibling
+        ? this.person(rng, n, 'ruler', year, Math.max(father && father.died >= 0 ? year - father.died : 0, Math.min(Math.max(span * 0.25, theirAge - span * luck * 0.12), father ? Math.max(theirAge, year - father.born - PARENT_AT_LEAST * span) : Infinity)), claimer.parent, theirs.id)
+        : this.person(rng, n, 'ruler', year, Math.max(span * 0.16, theirAge - span * (0.22 + luck * 0.1)), claimer.id, theirs.id);
+      if (sibling) next.gen = claimer.gen ?? 0;
+      const line = this.dynasty(n, next, year);
+      line.name = theirs.name; line.branchOf = theirs.id;
+      n.ruler = next.id; n.dynasty = line.id;
       const until = year + 80;
       (n.allies ??= []).push({ nation: abroad.id, until, eventId: -1 });
       (abroad.allies ??= []).push({ nation: n.id, until, eventId: -1 });
@@ -4522,6 +4566,19 @@ export class Civilization {
     if (ruler && ruler.died < 0) { ruler.died = year; ruler.reignTo = year; ruler.fate = fate === 'fell apart' ? 'was the last to rule it' : 'died with the country'; }
     const house = h.dynasties[n.dynasty];
     if (house && house.ended < 0) house.ended = year;
+    this.settle303(n, year);
+  }
+
+  /**
+   * What a country leaves open when it ends is closed with it (decision 303). An arms race is stood down, with an
+   * event, by the side still standing (`rivalry`); where the other side is gone too there is nobody to stand it down,
+   * and it stayed "going on" for good between two countries that were no more. A colony it still held stayed held by
+   * a country that was no more. Nothing is told and no number is drawn: the course of a world is as it was.
+   */
+  private settle303(n: Nation, year: number): void {
+    const h = this.h;
+    for (const r of h.races ?? []) if (r.ended < 0 && (r.a === n.id || r.b === n.id) && (h.nations[r.a === n.id ? r.b : r.a]?.ended ?? 0) >= 0) r.ended = year;
+    for (const c of h.colonies ?? []) if (c.mother === n.id && c.freed < 0 && c.gone < 0 && c.child < 0) c.gone = year;
   }
 
   private endNation(sim: Simulation, n: Nation, year: number): void {
@@ -4615,7 +4672,7 @@ export class Civilization {
         const sp = cr.species[cr.sp[best]!]!;
         st.nesting = sp.id;
         // somewhere safe to raise young is worth a good deal
-        cr.count[best] = cr.count[best]! * 1.15;
+        cr.count[best] = cr.count[best]! * 1.15; cr.touched = true;
         const first = firsts.nesting === undefined;
         const ev = sim.emit({
           type: 'feral', year, cellId: st.cell, title: first ? 'Nests in the towers' : `${sp.name} nests in ${st.name}`,
@@ -4662,7 +4719,7 @@ export class Civilization {
       cr.genome[g + G.Sociality] = cr.genome[g + G.Sociality]! + (1 - cr.genome[g + G.Sociality]!) * k;
       cr.genome[g + G.Boldness] = cr.genome[g + G.Boldness]! + (0.8 - cr.genome[g + G.Boldness]!) * k;
       computePhenotype(cr.genome, g, cr.phen, c * PHEN_COUNT);
-      cr.count[c] = cr.count[c]! * (1 + Math.min(0.2, 0.08 * tau));
+      cr.count[c] = cr.count[c]! * (1 + Math.min(0.2, 0.08 * tau)); cr.touched = true;
     }
   }
 

@@ -40,14 +40,18 @@ const { open } = require('./h.cjs');
       what = await h.page.evaluate(({ r1, r2 }) => {
         const ui = document.getElementById('ui');
         // (and the speeds and the list of ages to skip to: the world stands still throughout, since under the software
-        // renderer a history that is running makes every press take minutes)
-        const skip = /new seed|new world|delete|^load$|save|download|book|record|gif|photo|copy link|postcard|film|hands-off|^1x|^10x|^history|^100x|^1000x|^epoch|^❚❚|^▶|skip to|stop skip/i;
+        // renderer a history that is running makes every press take minutes. The time bar of December 2026 writes its
+        // speeds "10×" and has a button to pause, which pressed twice starts time again: those are left alone too, and
+        // whatever else starts time, a way to play or an experiment, has it stopped again after the press. A rewind
+        // asks first, and the browser of the checks answers no.)
+        const skip = /new seed|new world|delete|^load$|save|download|book|record|gif|photo|copy link|postcard|film|hands-off|^1x|^10x|^history|^100x|^1000x|^epoch|^[0-9]+×|^pause|^play \(|^❚❚|^▶|skip to|stop skip|^rewind to/i;
         const all = [...ui.querySelectorAll('button, select, input[type="range"], input[type="checkbox"], svg [style*="cursor: pointer"], canvas')].filter((el) => {
           const r = el.getBoundingClientRect();
           if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return false;
           if (el.disabled) return false;
-          const label = `${el.tagName === 'SELECT' ? [...el.options].map((o) => o.textContent).join(' ') : (el.textContent || '').trim()} ${el.title || ''}`;
-          return !skip.test(label);
+          const label = `${el.tagName === 'SELECT' ? [...el.options].map((o) => o.textContent).join(' ') : (el.textContent || '').trim()} ${el.title || ''}`.trim();
+          // (a button that is only a picture has its name in its title: either may be what marks it as left alone)
+          return !skip.test(label) && !skip.test((el.title || '').trim());
         });
         if (!all.length) return 'nothing to press';
         const el = all[Math.floor(r1 * all.length)];
@@ -64,7 +68,7 @@ const { open } = require('./h.cjs');
     if (process.env.EACH) console.log(`  ${i}: ${what.slice(0, 90)} (${Math.round((Date.now() - began) / 1000)} s)`);
     await h.page.waitForTimeout(350 + Math.floor(rnd() * 500));
     // walking, the sky and a film take the interface away on purpose: come back from them
-    const state = await h.page.evaluate(() => { const s = __genesis.state; const st = { walking: !!s.walking, sky: !!s.skyView, film: !!s.film, ui: !!document.getElementById('ui') && document.getElementById('ui').children.length > 0, speed: s.stats ? s.stats.yearsPerSecond : -1 }; if (s.walking) __genesis.actions.setWalking(false); if (s.skyView) __genesis.actions.setSkyView(false); if (s.film) __genesis.actions.stopFilm(); if (s.uiHidden || s.postcard) __genesis.update({ uiHidden: false, postcard: false }); return st; }).catch((e) => ({ dead: String(e).slice(0, 120) }));
+    const state = await h.page.evaluate(() => { const s = __genesis.state; const st = { walking: !!s.walking, sky: !!s.skyView, film: !!s.film, ui: !!document.getElementById('ui') && document.getElementById('ui').children.length > 0, speed: s.stats ? s.stats.yearsPerSecond : -1 }; if (s.walking) __genesis.actions.setWalking(false); if (s.skyView) __genesis.actions.setSkyView(false); if (s.film) __genesis.actions.stopFilm(); if (s.uiHidden || s.postcard) __genesis.update({ uiHidden: false, postcard: false }); if (s.speedIndex !== 0) __genesis.actions.setSpeed(0); return st; }).catch((e) => ({ dead: String(e).slice(0, 120) }));
     if (state.dead || state.ui === false) { problems.push({ at: i, what: state.dead ? `the page stopped answering: ${state.dead}` : 'the interface is gone', before: [...recent] }); break; }
     const fresh = h.log.slice(seen).filter((x) => !x.includes('ReadPixels'));
     seen = h.log.length;

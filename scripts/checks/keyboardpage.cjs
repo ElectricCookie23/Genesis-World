@@ -1,6 +1,6 @@
 // The keyboard alone. On a fresh world: the arrow keys turn the planet and plus and minus come closer and draw back;
 // Tab reaches a button and shows a ring round it, Enter presses it and takes the keyboard into the panel it opens,
-// Escape closes the panel; a button pressed with
+// Escape closes the panel and gives the keyboard back to the button it was opened from; a button pressed with
 // the mouse shows no ring and does not answer the next Enter; the space bar pauses and plays and presses nothing
 // else; what is said on the screen is also in the one place a screen reader listens to; and the sign-only buttons
 // have names. Nothing in the console.
@@ -46,22 +46,49 @@ const { open } = require('./h.cjs');
   say('Tab reaches a button and a ring is drawn round it', b.focus !== '' && b.ring === 'solid', `"${b.focus}", outline ${b.ring}`);
   const reached = b.focus;
   await key('Enter'); b = await st();
-  say('  and Enter presses it', b.panel !== 'none' || b.speed !== 0, `${reached}: panel ${b.panel}, speed ${b.speed}`);
+  // (since the interface of December 2026 the button Tab comes to first is "More", which opens a list and not a
+  // panel: pressed, it says it is open; Tab goes into its list; Enter on what is there opens that panel; and from the
+  // list Escape gives the keyboard back to the button)
+  const listOpen = () => h.page.evaluate(() => { const el = document.activeElement, m = document.querySelector('[role="menu"]'); return { open: !!m, on: el ? (el.textContent || '').trim().slice(0, 16) : '', inList: !!(m && el && m.contains(el)), expanded: el ? el.getAttribute('aria-expanded') : null }; });
+  let m = await listOpen();
+  say('  and Enter presses it', b.panel !== 'none' || b.speed !== 0 || m.open, `${reached}: panel ${b.panel}, speed ${b.speed}, list ${m.open ? 'open' : 'not open'}`);
+  if (m.open) {
+    await key('Tab'); m = await listOpen();
+    say('  Tab goes into the list it opened', m.inList, JSON.stringify(m));
+    // (the arrow keys go through the list's lines and do not turn the planet meanwhile; Home and End go to its ends)
+    const first = m.on, cam0 = await st();
+    await key('ArrowDown'); const second = await listOpen();
+    say('  the down arrow goes to the next line of the list', second.inList && second.on !== first, `"${first}" to "${second.on}"`);
+    await key('ArrowUp'); let back = await listOpen();
+    say('  and the up arrow back to the one before', back.inList && back.on === first, `"${back.on}"`);
+    await key('End'); const last = await listOpen();
+    await key('ArrowDown'); const round = await listOpen();
+    say('  End goes to the last line, and the down arrow from there round to the first', last.inList && last.on !== first && last.on !== second.on && round.on === first, `last "${last.on}", then "${round.on}"`);
+    await key('End'); await key('Home'); back = await listOpen();
+    const cam1 = await st();
+    say('  Home goes to the first; the planet has not turned meanwhile', back.on === first && Math.abs(cam1.lat - cam0.lat) < 1e-6 && Math.abs(cam1.lon - cam0.lon) < 0.01, `"${back.on}", latitude ${cam0.lat.toFixed(3)} to ${cam1.lat.toFixed(3)}`);
+    await key('Escape'); m = await listOpen();
+    say('  Escape closes the list and gives the keyboard back to its button', !m.open && m.on === reached, JSON.stringify(m));
+    await key('Enter'); await key('Tab'); await key('Enter');
+  }
   // the keyboard goes into the panel it opened
   const inside = () => h.page.evaluate(() => { const el = document.activeElement; return { panel: __genesis.state.panel, label: el ? el.getAttribute('aria-label') || (el.textContent || '').trim().slice(0, 16) : '', inPanel: !!(el && el.closest('[class*="side"], [class*="card"]')), ring: el ? getComputedStyle(el).outlineStyle : '' }; });
   // (waited for, three seconds at most: it follows the press by a moment, and under the software renderer a moment is long)
   const arrive = async () => { let x = await inside(); for (let i = 0; i < 10 && x.label !== 'Close'; i++) { await h.page.waitForTimeout(300); x = await inside(); } return x; };
   let w = await arrive();
   say('  and the keyboard goes into the panel it opened', w.inPanel && w.label === 'Close' && w.ring === 'solid', JSON.stringify(w));
-  // (the Guide of a new world has nothing in it to go on to: the settings have)
-  await key('Escape');
-  await h.page.evaluate(() => [...document.querySelectorAll('#ui button')].find((x) => x.getAttribute('aria-label') === 'World and settings').focus());
+    await key('Escape');
+  // (the settings are in the list under "More" now; the Chronicle has a button of its own and things in it to go on to)
+  await h.page.evaluate(() => [...document.querySelectorAll('#ui button')].find((x) => (x.textContent || '').trim() === 'Chronicle').focus());
   await key('Enter'); w = await arrive();
-  say('the same from the settings button', w.inPanel && w.label === 'Close', JSON.stringify(w));
+  say('the same from the Chronicle button', w.inPanel && w.label === 'Close', JSON.stringify(w));
   await key('Tab'); w = await inside();
   say('  where the next Tab goes on inside the panel', w.inPanel && w.label !== 'Close', JSON.stringify(w));
   await h.page.screenshot({ path: `${out}/keyboard.png`, timeout: 120000 }).catch(() => {});
-  await key('Escape'); await h.page.evaluate(() => { __genesis.setSpeed(0); });
+  await key('Escape');
+  w = await inside();
+  say('  and Escape closes it and gives the keyboard back to the button', w.panel === 'none' && w.label === 'Chronicle' && w.ring === 'solid', JSON.stringify(w));
+  await h.page.evaluate(() => { __genesis.setSpeed(0); });
   // what a screen reader is given
   await h.page.evaluate(() => __genesis.update({ panel: 'none', chronicleLine: 'A line for the check to listen for.' }));
   await h.page.waitForTimeout(1200);

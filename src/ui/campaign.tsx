@@ -2,13 +2,14 @@
 // chapter reached, the crisis cards, the mission failed, the mission report, the mission panel, and Insight earned
 // and spent coming up beside the bar.
 import { CHAPTERS, DISCOVERIES, EARN, clock, todaysSeed, INSTRUMENTS, NUDGE_COST, PAPER_SCORE, PAPER_TITLES, RANKS, REQUESTS, unlockedGroups } from '../game/campaign';
+import { FIELDWORK } from '../game/fieldwork';
 import { toolInfo } from './modes';
 import { useEffect } from 'preact/hooks';
-import { actions, togglePanel, update, useStore } from './store';
+import { actions, fadeNotice, togglePanel, update, useStore } from './store';
 import { Gloss } from './glossary';
 import css from './ui.module.css';
 
-const GROUP_NAME: Record<string, string> = { Ecological: 'Life', Environmental: 'Climate', Geological: 'Rock', Astronomical: 'Sky', Cosmic: 'Cosmos' };
+const GROUP_NAME: Record<string, string> = { Ecological: 'Ecosystems', Environmental: 'Climate', Geological: 'Rock', Astronomical: 'Sky', Cosmic: 'Cosmos' };
 
 function Stars({ n, of = 3 }: { n: number; of?: number }) {
   return <span class={css.stars} aria-label={`${n} of ${of} stars`}>{Array.from({ length: of }, (_, i) => <i key={i} class={i < n ? css.starOn : ''}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.5 5.4 5.9.7-4.4 4 1.2 5.8L10 14.8l-5.2 2.9L6 11.9l-4.4-4 5.9-.7z" fill={i < n ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" /></svg></i>)}</span>;
@@ -21,6 +22,10 @@ export function CampaignHud() {
   if (!c || s.welcome) return null;
   const ch = CHAPTERS[Math.min(c.chapter, CHAPTERS.length - 1)]!;
   const finished = c.chapter >= CHAPTERS.length;
+  // (on a phone, while an experiment is chosen and waits to be placed, the card is its head alone: the Lab's
+  // sheet covers the lower three fifths of the screen and this card most of the rest, and the planet the change
+  // is to be placed on showed in a margin twelve points wide; found by the whole mission replayed, 2026-12-06)
+  const placing = s.mobile && !!s.tool;
   return (
     <div class={`${css.panel} ${css.campHud}`} role="button" tabIndex={0} data-tour="mission" onClick={() => togglePanel('goals')} onKeyDown={(e) => { if (e.key === 'Enter') togglePanel('goals'); }} title="The mission (J)">
       <div class={css.campTop}>
@@ -30,23 +35,53 @@ export function CampaignHud() {
       <b>{finished ? 'The mission report' : ch.title}</b>
       <span class={css.goalMeter}><i style={{ width: `${Math.round(c.progress * 100)}%` }} /></span>
       <span class={css.sub}>{finished ? `${c.stars.reduce((a, b) => a + (b ?? 0), 0)} stars of ${CHAPTERS.length * 3}` : c.note || ch.objective}</span>
-      {!finished && (c.requests?.length ?? 0) > 0 && (
-        <ul class={css.campReq} aria-label="Research requests">
-          {c.requests!.map((id) => { const r = REQUESTS.find((x) => x.id === id); return r ? <li key={id} title={r.how}><span>◇ {r.title}</span><em>+{r.reward * (c.instruments?.includes('lab') ? 2 : 1)}</em></li> : null; })}
-        </ul>
-      )}
-      {!finished && !s.stats?.history && (
+      {!finished && !placing && <Fieldwork chapter={ch.id} done={c.tasksDone ?? []} aside={c.tasksAside ?? []} objectiveMet={c.progress >= 1} />}
+      {!finished && !placing && !s.stats?.history && !c.locked && (
         <button class={css.campSkip} disabled={s.stats?.skipTo != null} onClick={(e) => { e.stopPropagation(); actions.campaignSkip(); }} onKeyDown={(e) => e.stopPropagation()} title="Run time forward until this chapter's objective is met">
           {s.stats?.skipTo != null ? 'skipping ahead…' : 'Skip ahead to the objective'}
         </button>
       )}
-      {!finished && (() => {
+      {!finished && !placing && (() => {
         // what the Insight in hand can buy now, so that it is spent rather than hoarded
         const inst = INSTRUMENTS.find((it) => it.chapter <= c.chapter && !c.instruments?.includes(it.id) && it.cost <= c.insight);
         const paper = (c.paperPrice ?? 100) <= c.insight;
         return inst || paper ? <span class={css.campShop}>◆ {inst ? `${inst.name} is affordable` : 'Enough to publish a paper'}: open the mission</span> : null;
       })()}
       <div class={css.pops} aria-live="polite">{s.pops.map((p) => <span key={p.key} class={p.text.startsWith('−') ? css.popSpend : ''}>{p.text}</span>)}</div>
+    </div>
+  );
+}
+
+/** The chapter's three field tasks: the one in hand opened (how, why it matters, and Show me), the rest as lines. */
+function Fieldwork({ chapter, done, aside, objectiveMet }: { chapter: string; done: string[]; aside: string[]; objectiveMet: boolean }) {
+  const tasks = FIELDWORK[chapter] ?? [];
+  // (a task whose subject is not in the world stands aside, with a stroke for its number: the next one that can be
+  // done is the one shown open, and with none left fast time is open; decision 275)
+  const next = tasks.find((t) => !done.includes(t.id) && !aside.includes(t.id));
+  const stop = (e: Event) => e.stopPropagation();
+  return (
+    <div class={css.field} onClick={stop} onKeyDown={stop}>
+      <div class={css.fieldHead}><span>Fieldwork</span><em>{tasks.length - tasks.filter((t) => !done.includes(t.id)).length}/{tasks.length}</em></div>
+      <ol class={css.fieldList}>
+        {tasks.map((t, i) => {
+          const isDone = done.includes(t.id), isNext = t === next;
+          return (
+            <li key={t.id} class={isDone ? css.fieldDone : isNext ? css.fieldNext : css.fieldLater} data-aside={!isDone && aside.includes(t.id) ? '' : undefined} style={!isDone && aside.includes(t.id) ? { opacity: 0.45 } : undefined}>
+              <span class={css.fieldNo}>{isDone ? '✓' : aside.includes(t.id) ? '–' : String(i + 1).padStart(2, '0')}</span>
+              <div>
+                <b>{t.title}</b>
+                {isNext && <>
+                  <p class={css.fieldHow}>{t.how}</p>
+                  <p class={css.fieldWhy}><span>Why it matters</span> {t.why}</p>
+                  <button class={css.fieldShow} onClick={() => update({ pointAt: { sel: t.point, say: t.pointSay } })}>Show me</button>
+                </>}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {next ? <p class={css.fieldLock}><svg class={css.lockMark} viewBox="0 0 10 12" width="9" height="11" aria-hidden="true"><path d="M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5M1.5 5h7v6h-7z" fill="none" stroke="currentColor" stroke-width="1.4" /></svg> {objectiveMet ? 'Objective reached. Finish the fieldwork to close the chapter.' : 'Fast time and skipping open when the fieldwork is done.'}</p>
+        : <p class={css.fieldOpen}>Fieldwork done: fast time is open.</p>}
     </div>
   );
 }
@@ -200,7 +235,7 @@ function CopyResult({ seed }: { seed: string }) {
     let ok = false;
     try { await navigator.clipboard.writeText(text); ok = true; } catch { /* (no clipboard: shown instead) */ }
     update({ notice: ok ? 'Your result is copied: paste it to a friend.' : text });
-    window.setTimeout(() => update({ notice: '' }), ok ? 4000 : 12000);
+    fadeNotice(ok ? 4000 : 12000);
   };
   return <button class={css.link} onClick={copy}>copy my result</button>;
 }
@@ -221,7 +256,7 @@ export function CampaignPanel() {
   const open = unlockedGroups(c.chapter);
   return (
     <div class={`${css.panel} ${css.side}`}>
-      <div class={css.head}><h2>The mission</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
+      <div class={css.head} data-tag="THE-05"><h2>The mission</h2><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'none' })}>✕</button></div>
       <div class={css.scroll}>
         <p class={css.sub} style={{ marginTop: 0 }}>You are a science mission studying this world, from its first spark of life to the day its people leave for the stars. Earn Insight by studying it; spend Insight on nudges.</p>
         <div class={css.campBank}><span class={css.insight}>◆ {c.insight}</span><span class={css.sub}>Insight in hand · {c.earned} earned in all</span></div>
@@ -268,7 +303,7 @@ export function CampaignPanel() {
           <li><b>+15</b> a field question answered right · research requests as shown</li>
         </ul>
         <div class={css.toolGroup}><b>Nudges open</b><span class={css.sub}>{[...open].map((g) => GROUP_NAME[g] ?? g).join(', ') || 'none yet'}</span></div>
-        <p class={css.sub}>Cheap, local nudges cost 10 to 25 ◆; ones that change the whole world cost up to 60. Seed life costs {NUDGE_COST.life}.</p>
+        <p class={css.sub}>Cheap, local nudges cost 10 to 25 ◆; ones that change the whole world cost up to 60. Stirring the vent chemistry costs {NUDGE_COST.life}.</p>
         <p class={css.sub}>Ranks: {RANKS.map(([at, n]) => `${n} (${at})`).join(' · ')}.</p>
         <div class={css.feedActions} style={{ marginTop: '12px' }}>
           <button class={css.link} onClick={() => { update({ panel: 'tools' }); }}>open the nudges</button>

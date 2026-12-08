@@ -67,6 +67,20 @@ export function one(text: string): string {
     .replace(/(?<![0-9.,])1 countries\b/g, '1 country');
 }
 
+/** The words a title begins with that are not names (the literal first words of the titles the engine writes). */
+const SMALL_FIRST = new Set(['The', 'A', 'An', 'Another', 'Something', 'Life', 'No', 'Lights', 'First', 'Every', 'Wreckage', 'War', 'Two', 'Those', 'They', 'Sunlight', 'Sickness', 'Plague', 'Peace', 'Paintings', 'One', 'Music', 'Lost', 'Lightning', 'Impact', 'Flowers', 'Fields', 'Eclipse', 'Dust', 'Acid', 'Floods', 'Camp', 'Cables', 'Civil']);
+
+/**
+ * An event's title set inside a sentence ("After floods round Puchurama, the people ..."): its first word begins
+ * small if it is a common word, and nothing else is touched. The whole title used to be made small, names and all
+ * ("floods round puchurama", "the yearayan earthquake"), or its first letter whatever the word ("moure erupts").
+ * A title that begins with a word not listed is left as it is.
+ */
+export function inSentence(title: string): string {
+  const first = /^[A-Za-z]+/.exec(title)?.[0] ?? '';
+  return SMALL_FIRST.has(first) ? title.charAt(0).toLowerCase() + title.slice(1) : title;
+}
+
 /** Which of "a" and "an" goes before a word ("an inventor", "a ruler"). */
 export function a(word: string): string {
   return `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`;

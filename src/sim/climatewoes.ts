@@ -10,6 +10,7 @@
 // plants, kills animals and people there, and, past about three degrees of warming, can fail the harvests of a whole
 // country at once. Most are written quietly in the chronicle and counted on the climate tracker; the first of each
 // kind, a record broken, and those that hit a country hard are shown as great events.
+import { Math } from '../shared/dmath';
 import type { Simulation } from './simulation';
 import type { RNG } from './rng';
 
@@ -130,12 +131,24 @@ export class ClimateWoes {
         kill = 0.02 + 0.05 * sev; life = 0.06 + 0.12 * sev; green = 1 - 0.55 * sev; break;
       case 'famine': break;
     }
+    // A world with no towns has no one to lose sleep, no crops, no streets, no stores and nothing written down. The
+    // same years are told there in the sentences that hold without people: each is the text above with its people's
+    // clauses left out, no word added. (Found on a phone's card in a world of animals 44 million years old: "Fields
+    // and low streets are under brown water, and what was stored for winter rots." A surge needs a town by the sea
+    // and does not come here.)
+    const unpeopled = towns.length === 0;
+    if (unpeopled) {
+      if (kind === 'heat') text = `For ${Math.round(8 + sev * 30)} days the heat does not break: ${Math.round(peak)} degrees by day. The old and the very young die first.`;
+      else if (kind === 'drought') text = sev > 0.7 ? 'The rains fail, and fail again the next year, and the next. Rivers that never ran dry are beds of cracked mud. Herds die where they stand.' : 'A season with almost no rain. The grass goes brown, the rivers shrink.';
+      else if (kind === 'flood') text = 'Rain on rain for weeks, until the rivers leave their beds.';
+      else if (kind === 'fire') text = 'Heat and drought together: the forests and the dry grass burn for months.';
+    }
     // a record broken, or the first of its kind, is news; so is one that falls on a whole country
     const recordKey = kind === 'heat' ? 'heat' : kind;
     const score = kind === 'heat' ? peak : sev;
     const isRecord = this.total > 6 && score > (this.record[recordKey] ?? -1e9) + (kind === 'heat' ? 1.5 : 0.05);
     this.record[recordKey] = Math.max(this.record[recordKey] ?? -1e9, score);
-    if (isRecord) text += kind === 'heat' ? ' It is the hottest ever written down.' : ' Nothing in the records comes near it.';
+    if (isRecord && !unpeopled) text += kind === 'heat' ? ' It is the hottest ever written down.' : ' Nothing in the records comes near it.';
     if (x > 1) text += ` (The air is ${x.toFixed(1)} degrees warmer than this world was used to: a year like this is now about ${Math.round(this.odds())} times as likely as it was.)`;
     const firstOf = !this.first.has(kind) && (towns.length > 0);
     if (firstOf) this.first.add(kind);

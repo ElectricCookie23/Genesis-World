@@ -32,9 +32,9 @@ export interface Chapter {
 const CROWD = 30;
 
 export const CHAPTERS: Chapter[] = [
-  { id: 'spark', title: 'The first spark', brief: 'Water, warmth, rock, and nobody home. On Earth it took a few hundred million years for chemistry to start copying itself, probably at hot vents on the sea floor. Nobody has ever seen it happen. You might.', objective: 'Life appears in the sea.', helps: 'Wait for it, or spend Insight on Seed life (Life tab) and start it yourself.', unlocks: ['Ecological'] },
+  { id: 'spark', title: 'The first spark', brief: 'Water, warmth, rock, and nobody home. On Earth it took a few hundred million years for chemistry to start copying itself, probably at hot vents on the sea floor. Nobody has ever seen it happen. You might.', objective: 'Life appears in the sea.', helps: 'Wait for it, or spend Insight on Stir the vent chemistry (Ecosystems tab) and start it yourself.', unlocks: ['Ecological'] },
   { id: 'breath', title: 'A breath of oxygen', brief: 'Some microbes learn to eat sunlight, and throw the oxygen away. It is a corrosive gas and it kills a great many of their neighbours. It is also why you can run.', objective: 'Algae fill the seas, or oxygen reaches 5% of the air.', helps: 'Speed time up. Algae like it warm and wet.', unlocks: ['Environmental'] },
-  { id: 'green', title: 'Green land', brief: 'Once there is oxygen there is ozone, and ozone stops the light that burns leaves. Only then is the land worth having. The first plants to try it are about as tall as a thumbnail.', objective: 'The ozone layer forms, then a tenth of the land is green.', helps: 'Run time fast while the algae fill the air. When the ozone layer is up, seed life or make land bloom. Try not to freeze anything.', unlocks: ['Geological'] },
+  { id: 'green', title: 'Green land', brief: 'Once there is oxygen there is ozone, and ozone stops the light that burns leaves. Only then is the land worth having. The first plants to try it are about as tall as a thumbnail.', objective: 'The ozone layer forms, then a tenth of the land is green.', helps: 'Run time fast while the algae fill the air. When the ozone layer is up, stir the vent chemistry or make land bloom. Try not to freeze anything.', unlocks: ['Geological'] },
   { id: 'ashore', title: 'Out of the water', brief: 'There is food on the shore, and nothing there that bites. Sooner or later something with strong fins takes an interest. On Earth it was about 375 million years ago, and everything with a backbone on land is its descendant.', objective: 'An animal spends most of its life on land.', helps: 'Lower the sea: more shallows, more shore, more animals caught out by the tide. And they need plants ashore to eat.', unlocks: [] },
   { id: 'crowd', title: 'A crowded world', brief: 'Put a sea or a mountain range through the middle of a species and come back later: there will be two. Split places make many kinds.', objective: `${CROWD} kinds of animal alive at once.`, helps: 'Raise mountains or sink land, to cut habitats apart. A disaster sets you back, then often leaves you with more kinds than before.', unlocks: ['Astronomical'] },
   { id: 'fires', title: 'Minds and fire', brief: 'A big brain eats a fifth of everything its owner does, so most animals are better off without one. It pays for those who have each other to keep track of. One of them is about to look at a fire and not run.', objective: 'A thinking species founds its first settlement.', helps: 'Keep things calm. Minds grow in large, slow-breeding animals, and those are the first to go in any crisis.', unlocks: [] },
@@ -192,8 +192,14 @@ export interface CampaignRecord {
   best?: number;
   /** Papers published: the chapter each was written in. */
   papers?: number[];
+  /** Fieldwork done (src/game/fieldwork.ts), by task id. */
+  tasks?: string[];
+  /** The year the chapter in hand began: experiments since then count for its fieldwork. */
+  chapterYear?: number;
   /** The seed bank has already brought life back once. */
   seedbankUsed?: boolean;
+  /** The year the seed bank was opened: for a moment after it the world is still bare, and that is not a mission failed. */
+  seeding?: number;
   /** Bonus discoveries made (see DISCOVERIES). */
   found?: string[];
   /** Seconds of running time spent in the chapter now under way, and in each chapter finished. */
@@ -397,8 +403,8 @@ export function nextQuestion(c: CampaignRecord): Question | null {
 
 /** The nudge the field team suggests when a chapter has not moved for a while. */
 export const STUCK_HELP: Record<string, { tool: string; says: string }> = {
-  spark: { tool: 'life', says: 'Seed life in the sea, and it takes hold at once.' },
-  breath: { tool: 'life', says: 'Seed life to spread algae across the shallows.' },
+  spark: { tool: 'life', says: 'Stir the vent chemistry, and life takes hold at once.' },
+  breath: { tool: 'life', says: 'Stir the vent chemistry to spread algae across the shallows.' },
   green: { tool: 'life', says: 'Scatter seeds on every shore, and plants start in many places at once instead of creeping along one coast.' },
   ashore: { tool: 'drain', says: 'Lower the sea. Shallows turn into shore, and whatever lived in them has to get used to it.' },
   crowd: { tool: 'mountain', says: 'Raise mountains through the middle of a habitat. Two halves, two species.' },

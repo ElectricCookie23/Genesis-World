@@ -7,12 +7,14 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { SimEvent } from '../sim/events';
 import { actions, readingOf, togglePanel, update, useStore, type Mode, type Reading, type Trial } from './store';
 import { TOOL_GROUPS } from './panels';
-import { bigNumber, formatYear } from './format';
+import { bigNumber, formatYear, eventYear } from './format';
 import { years } from './words';
 import { FIGURE_HELP, NATURAL, SCIENCE, eventScience } from './learn';
 import { Gloss } from './glossary';
 import { Icon, type IconName } from './icons';
 import { ColourKey } from './system';
+import { feedBeside } from './layout';
+import { worldRecipe } from '../shared/recipe';
 import css from './ui.module.css';
 
 export const GAME_NAME = 'Exo Planet Simulator';
@@ -27,26 +29,43 @@ export const MODES: { id: Exclude<Mode, ''>; name: string; mark: IconName; short
 export function ModeChooser() {
   const s = useStore();
   const last = s.mode || 'play';
+  // (the way played last has the keyboard from the start, without the screen being scrolled to it: on a small phone
+  // the title screen opened scrolled past its own name)
+  const focused = useRef(false);
+  const focusOnce = (el: HTMLButtonElement | null) => { if (el && !focused.current) { focused.current = true; el.focus({ preventScroll: true }); } };
+  const k = worldRecipe(s.seed).starClass, st = s.stats;
+  // (the readout: what is known of this world before it starts, as figures only)
+  const read: [string, string][] = [['world', s.seed], ['star', `${k.spectral}-type · ${k.kelvin.toLocaleString('en-US')} K`], ...(st ? [['surface', `${st.meanTemp.toFixed(0)} °C`], ['moons', String(st.moons)]] as [string, string][] : [])];
   return (
     <div class={css.welcomeBack}>
-      <div class={`${css.panel} ${css.welcome}`} role="dialog" aria-modal="true" aria-labelledby="mode-q">
-        <div class={css.welcomeKicker}><span>{GAME_NAME}</span></div>
-        <h1 id="mode-q">What do you want to do to this planet?</h1>
-        <p class={css.sub}>There is an alien planet under this card, and it is already going. Its rock, weather and life run on the same laws as Earth's. Every species, war and invention on it has a cause you can trace. You can change mode at any time from the button at the top left.</p>
-        <ColourKey seed={s.seed} />
-        <div class={css.modeGrid}>
-          {MODES.map((m) => (
-            <button key={m.id} class={`${css.welcomeChoice} ${css.modeChoice}`} onClick={() => actions.setMode(m.id)} autoFocus={m.id === last}>
-              <i aria-hidden="true"><Icon name={m.mark} /></i>
-              <b>{m.name} mode</b>
-              <em>{m.short}</em>
-              <span>{m.long}</span>
-            </button>
-          ))}
+      <div class={css.splash} role="dialog" aria-modal="true" aria-labelledby="mode-q">
+        <div class={css.titleTop}>
+          <div class={css.titleRead} aria-label="This world">{read.map(([a, b]) => <span key={a}><i>{a}</i>{b}</span>)}</div>
         </div>
-        <div class={css.modeAlso}>
-          <button class={css.link} onClick={() => { actions.setMode('watch'); togglePanel('ages'); }}>or drop in on an age already alive</button>
-          <span class={css.sub}>world {s.seed}</span>
+        <div class={css.titleMain}>
+          <div class={css.titleKick} aria-hidden="true"><span /></div>
+          <h1 class={css.titleName}>{GAME_NAME.split(' ').map((w, i) => <span key={i} style={{ animationDelay: `${0.15 + i * 0.12}s` }}>{w}</span>)}</h1>
+          <p class={css.titleLead}>{'There is an alien planet here, and it is already going. Its rock, weather and life run on the same laws as Earth\'s. Every species, war and invention on it has a cause you can trace.'}</p>
+          <div class={css.titleKey}><ColourKey seed={s.seed} /></div>
+        </div>
+        <div class={css.titleModes}>
+          <h2 id="mode-q" class={css.titleAsk}>What do you want to do to this planet?</h2>
+          <div class={css.titleRow}>
+            {MODES.map((m, i) => (
+              <button key={m.id} class={`${css.titleMode} ${m.id === last ? css.titleModeLast : ''}`} onClick={() => actions.setMode(m.id)} ref={m.id === last ? focusOnce : undefined} style={{ animationDelay: `${0.5 + i * 0.1}s` }}>
+                <span class={css.titleModeNo}>0{i + 1}</span>
+                <i aria-hidden="true"><Icon name={m.mark} /></i>
+                <b>{m.name} mode</b>
+                <em>{m.short}</em>
+                <span class={css.titleModeLong}>{m.long}</span>
+                <span class={css.titleGo} aria-hidden="true">Begin <svg viewBox="0 0 16 10" width="16" height="10"><path d="M1 5h13M10 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" /></svg></span>
+              </button>
+            ))}
+          </div>
+          <div class={css.modeAlso}>
+            <button class={css.link} onClick={() => { actions.setMode('watch'); togglePanel('ages'); }}>or drop in on an age already alive</button>
+            <span class={css.sub}>You can change mode at any time from the button at the top left.</span>
+          </div>
         </div>
       </div>
     </div>
@@ -61,7 +80,8 @@ export function ModeSwitch() {
   useEffect(() => {
     if (!open) return;
     const off = (e: Event) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    // (and the keyboard goes back to the button the menu came from)
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { const inside = !!box.current?.contains(document.activeElement); setOpen(false); if (inside) box.current?.querySelector('button')?.focus(); } };
     window.addEventListener('pointerdown', off); window.addEventListener('keydown', esc);
     return () => { window.removeEventListener('pointerdown', off); window.removeEventListener('keydown', esc); };
   }, [open]);
@@ -114,11 +134,38 @@ export function EventFeed() {
   const s = useStore();
   if (!s.feed.length) return null;
   const left = s.panel !== 'none';
+  // On a phone the cards came in at the top left, where the mission's card is: each stays twenty seconds, a world
+  // of nations has a great event more often than that, and the task to do next lay under one most of the time
+  // (seen in the pictures of the whole mission replayed, 2026-12-06). There they now come in under whatever stands
+  // at the top left (the foot of that column, as it stands on the screen), in their short form where the room
+  // down to the clock, or to an open sheet, is small, and not at all where there is no room for the short form.
+  // (and not while an experiment is chosen and waits to be placed: what is left of the planet is for the finger)
+  if (s.mobile && s.tool) return null;
+  let place: { top?: string; width?: string } | undefined, short = false;
+  // (on a computer, beside an open panel: as wide as the room that panel leaves, and not shown where a card could
+  // not be read in it, `feedBeside`)
+  if (!s.mobile && left) {
+    const width = feedBeside(s.panel, typeof window !== 'undefined' ? window.innerWidth : 1600);
+    if (width === null) return null;
+    place = { width: `${width}px` };
+  }
+  if (s.mobile && typeof window !== 'undefined') {
+    const rect = (c: string | undefined) => (c ? [...document.querySelectorAll(`.${c}`)].map((el) => el.getBoundingClientRect()).filter((r) => r.height > 2) : []);
+    // the foot of the column at the top left as it is on the screen now, and the head of whatever stands below:
+    // the clock, an experiment's card, or a sheet (sheets are of different heights)
+    const foot = s.uiHidden ? 0 : Math.max(0, ...rect(css.leftCol).map((r) => r.bottom));
+    const top = Math.max(100, foot + 8);
+    const floor = Math.min(window.innerHeight - 50 - 104, ...[css.side, css.card, css.short, css.trial].flatMap(rect).map((r) => r.top));
+    const room = floor - top - 8;
+    if (room < 96) return null;
+    short = room < 215;
+    place = { top: `${top}px` };
+  }
   return (
-    <div class={`${css.feed} ${left ? css.feedLeft : ''}`} aria-label="Great events">
+    <div class={`${css.feed} ${left ? css.feedLeft : ''} ${short ? css.feedShort : ''}`} style={place} aria-label="Great events">
       {s.feed.slice(0, left || s.mobile ? 1 : 4).map((f, i) => (
         <div class={`${css.panel} ${css.feedCard} ${f.kind === 'age' ? css.feedAge : ''} ${(s.events[f.eventId]?.type ?? '').startsWith('climate-') ? css.feedClimate : ''}`} key={f.key}>
-          <div class={css.feedKick}>{f.kind === 'age' ? 'A new age' : (s.events[f.eventId]?.type ?? '').startsWith('climate-') ? 'Climate' : 'Great event'} · {formatYear(f.year).toLowerCase()}</div>
+          <div class={css.feedKick}>{f.kind === 'age' ? 'A new age' : (s.events[f.eventId]?.type ?? '').startsWith('climate-') ? 'Climate' : 'Great event'} · {eventYear(f.year, s.stats?.historyBegan).toLowerCase()}</div>
           <b>{f.title}</b>
           {f.text && <p><Gloss text={f.text} /></p>}
           {i === 0 && s.events[f.eventId] && <NextQuestion eventId={f.eventId} />}
@@ -245,9 +292,11 @@ export function TrialCard() {
   }
   return (
     <section class={`${css.panel} ${css.trial}`} aria-label="Your experiment">
+      {/* (a span of years is told whole, and a long one in round figures: the card of an experiment made on a young
+          world read "35,296,193.75 YEARS AGO" forty million years on) */}
       <div class={css.trialHead}>
         <i aria-hidden="true"><Icon name="experiments" /></i>
-        <div><div class={css.feedKick}>{t.natural ? 'Your prediction' : 'Your experiment'} · {since < 1 ? 'JUST NOW' : `${years(since).toUpperCase()} AGO`}</div><b>{t.name}</b></div>
+        <div><div class={css.feedKick}>{t.natural ? 'Your prediction' : 'Your experiment'} · {since < 1 ? 'JUST NOW' : `${(since >= 1e5 ? `${bigNumber(since)} years` : years(Math.round(since))).toUpperCase()} AGO`}</div><b>{t.natural ? t.name : info.name}</b></div>
         <button class={css.close} aria-label={open ? 'Fold' : 'Unfold'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '–' : '+'}</button>
         <button class={css.close} aria-label="Close" onClick={() => update({ trials: [] })}>✕</button>
       </div>

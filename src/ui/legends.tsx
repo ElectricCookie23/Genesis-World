@@ -12,7 +12,7 @@ export function LegendsPanel() {
   const ago = (y: number) => `${yearsAgo(Math.max(0, Math.round(year - y)))}`;
   return (
     <div class={`${css.panel} ${css.side}`} style={{ width: 'min(560px, 96vw)' }}>
-      <div class={css.head}><h2>Old bones</h2><span class={css.sub}>{list ? `${list.length} stories` : ''}</span><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'peoples' })}>✕</button></div>
+      <div class={css.head} data-tag="OLD-01"><h2>Old bones</h2><span class={css.sub}>{list ? `${list.length} stories` : ''}</span><button class={css.close} aria-label="Close" onClick={() => update({ panel: 'peoples' })}>✕</button></div>
       <div class={css.scroll}>
         {!list && <p class={css.sub}>Asking the storytellers.</p>}
         {list && list.length === 0 && <p class={css.sub}>Nobody has dug up anything they could not explain. It takes a mine, a well or a new field, and an animal that died there long ago.</p>}

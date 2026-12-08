@@ -3,6 +3,7 @@
 // to watch for and what to try; and for each figure what it measures and why it matters.
 // The first sentence of every lesson is its whole answer: "Test yourself" in the notebook offers that sentence alone.
 import type { Reading } from './store';
+import { FAR_ERA } from '../sim/history/eras';
 
 export type FigureKey = keyof Omit<Reading, 'year'>;
 
@@ -67,14 +68,28 @@ export const FIGURE_HELP: Record<FigureKey, string> = {
 /** What the visitor is looking at, by stage: what is happening, what to watch for, and what to try. */
 export interface StageNote { name: string; now: string; watch: string; try: string }
 
-export function stageNote(stage: string, settlements: number, era: number, industry: boolean): StageNote {
+/** The far ages (index from the first of them), each named for what this world's people have built. */
+const FAR_NOTE: StageNote[] = [
+  { name: 'The Age of Rings', now: 'The stations along the equator have been joined into a ring round the world. Ships come and go from it, not from the ground.', watch: 'The ring\'s line of lights at night, and the sky panel: click anything up there to see what it is and who built it.', try: 'Click the ring or a station to read whose it is.' },
+  { name: 'The Age of Made Moons', now: 'Moons are being built, not found: hollow worlds with farms inside, lived on by people who have never stood on the ground below.', watch: 'New moons in the sky, and the tides they raise on the shores.', try: 'Click a made moon to see who built it and when.' },
+  { name: 'The Age of Fleets', now: 'Fleets of ships hang above the world. Countries that once fought over rivers now fight over the space around the planet.', watch: 'Battles above the world in the event feed, and wreckage in orbit.', try: 'Follow a battle in the chronicle (C) back to what started it.' },
+  { name: 'The Age of War Moons', now: 'A weapon the size of a moon is built in orbit. What it can do to a whole world is the question every country now lives with.', watch: 'The worlds of this system in the sky panel: whether all of them are still there.', try: 'Open the chronicle (C) and read why it was built.' },
+  { name: 'The Age of Many Worlds', now: 'A gate has been opened, and worlds from elsewhere arrive in this system bringing their own plants and animals.', watch: 'New worlds in the sky, and strange plants and animals spreading near the gate.', try: 'Click an arriving world to read its name and what lives on it.' },
+];
+
+export function stageNote(stage: string, settlements: number, era: number, industry: boolean, ending = ''): StageNote {
   if (settlements > 0) {
-    if (industry) return { name: 'An industrial world', now: 'They have found out that old sunlight burns. It runs their machines, lifts their rockets and warms their air, in that order of intention.', watch: 'The climate tracker for warming, sea level and bad years. The orbit tracker for launches, and for what falls off them.', try: 'Experiments › Climate: pour in carbon or draw it out, then compare the bad years in a century.' };
-    if (era >= 4) return { name: 'Countries and trade', now: 'Towns have grown into countries, and countries into neighbours. Goods, ideas, marriages and diseases all travel by the same roads.', watch: 'Country names on the map, and the feed for wars, treaties and the occasional outbreak of sense.', try: 'Open a country from the map for its own story, or press C for the chronicle of everyone.' };
+    if (era >= FAR_ERA) return FAR_NOTE[Math.min(FAR_NOTE.length - 1, era - FAR_ERA)]!;
+    // a people that once had engines and lost them: not an industrial world any more, and not one starting fresh
+    if (ending === 'dark-age' || (industry && era < 6)) return { name: 'A dark age', now: 'The machines and great cities of an earlier time have fallen silent. Survivors farm among the ruins with the tools they can still mend.', watch: 'Ruins on the ground, and whether any country climbs back towards engines and orbit.', try: 'Open the chronicle (C) and trace the fall back to what caused it.' };
+    if (era >= 8) return { name: 'The space age', now: 'The thinking species launches machines into orbit and beyond. Its carbon warms the air while its satellites watch it happen.', watch: 'The climate tracker: warming, sea level and bad years. The sky: satellites, stations and crashes.', try: 'Experiments › Climate: pour in carbon or draw it out, and compare the bad years a century.' };
+    if (industry || era >= 6) return { name: 'An industrial world', now: 'They have found out that old sunlight burns. It runs their machines, lifts their rockets and warms their air, in that order of intention.', watch: 'The climate tracker for warming, sea level and bad years.', try: 'Experiments › Climate: pour in carbon or draw it out, then compare the bad years in a century.' };
+    if (era >= 4) return { name: 'Nations and trade', now: 'Towns have grown into countries, and countries into neighbours. Goods, ideas, marriages and diseases all travel by the same roads.', watch: 'Country names on the map, and the feed for wars, treaties and the occasional outbreak of sense.', try: 'Open a country from the map for its own story, or press C for the chronicle of everyone.' };
+    if (era >= 2) return { name: 'Kilns and walls', now: 'Villages have become towns with kilns, metal tools and walls. Some keep records, and trade begins between them.', watch: 'Towns growing on the map, and the first wars in the event feed.', try: 'Read › Peoples: see each settlement and what it knows.' };
     return { name: 'The first settlements', now: 'Somebody has made fire, found a good place by the water, and decided not to leave. Everything else in history follows from that.', watch: 'Lights on the night side, and the settlements figure at top right.', try: 'Read › Peoples: see who lives where, and what they have worked out so far.' };
   }
   switch (stage) {
-    case 'barren': return { name: 'A lifeless world', now: 'Rock, water, air, and nobody to complain about the weather. Volcanoes and rain are stocking the sea with everything life will need.', watch: 'The colour of the sea, and the ice coming and going at the poles.', try: 'Speed time up and wait for it. Or Experiments › Life: seed life yourself, and see where it takes.' };
+    case 'barren': return { name: 'A lifeless world', now: 'Rock, water, air, and nobody to complain about the weather. Volcanoes and rain are stocking the sea with everything life will need.', watch: 'The colour of the sea, and the ice coming and going at the poles.', try: 'Speed time up and wait for it. Or Experiments › Ecosystems: stir the vent chemistry yourself, and see where the first cells take hold.' };
     case 'microbes': return { name: 'Microbial life', now: 'Everyone alive is a single cell, and will be for a very long time. Some have learned to eat sunlight. Their waste is a corrosive gas called oxygen.', watch: 'The oxygen figure. It will sit there doing nothing for ages, because the rocks rust first. Then it goes.', try: 'Speed time up, and catch the moment the sea changes colour.' };
     case 'algae': return { name: 'Algae seas', now: 'The shallows are green, and the green is remaking the sky. Enough oxygen, and something will be able to breathe hard enough to chase something else.', watch: 'Oxygen rising, and green creeping from the coast onto the land.', try: 'Experiments › Climate: warm or cool the world, and see how the algae take it.' };
     default: return { name: 'A living world', now: 'Animals are eating, hiding, courting and moving house. Those that happen to suit the place leave more young. Nobody is in charge, and it works.', watch: 'The species count, the tree of life (T), and the extinctions in the feed.', try: 'Click an animal and follow it for a while. Or Experiments › Sky: send a meteor, and see who was ready.' };
@@ -251,8 +266,10 @@ export function besideEarth(events: readonly ({ type: string; simYear: number; d
 
 /** When the same thing happened on Earth: one line for where this world has got to, so every stage is set beside the
  *  one real history we know. */
-export function earthNow(stage: string, settlements: number, era: number): string {
+export function earthNow(stage: string, settlements: number, era: number, industry = false, ending = ''): string {
   if (settlements > 0) {
+    if (era >= FAR_ERA) return 'nothing yet: no people on Earth has gone this far. This is one possible future, not a forecast.';
+    if (ending === 'dark-age' || (industry && era < 6)) return 'nothing quite like it: Earth has never lost an industrial civilisation. The nearest are the Bronze Age collapse, around 1177 BCE, and the fall of the Western Roman Empire in 476 CE.';
     return [
       'the Old Stone Age, before about 12,000 years ago. Everyone alive was camping.',
       'the first farms and villages, about 10,000 years ago, and the first bad backs.',

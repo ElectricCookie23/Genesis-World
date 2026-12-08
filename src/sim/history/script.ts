@@ -7,6 +7,7 @@
 // Nothing is stored but the script itself (who began it, when, from which older script). A glyph is
 // a pure function of the meaning, the writers' bodies, the script and how worn it is, so the early
 // and the late form of a word can always be drawn side by side.
+import { Math } from '../../shared/dmath';
 import { hash32, hashText } from './hash';
 
 /** A stroke: points x0, y0, x1, y1, ... in a unit box, y downward. */
