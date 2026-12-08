@@ -178,6 +178,14 @@ export class Plants {
     return this.addSpecies(g, parent.id, year);
   }
 
+  /**
+   * The kinds sown since the last count began. A seed that lands in a region the count has already passed is not in
+   * the kind's cover until the next count; a kind whose counted ground was all lost in the same step was found to
+   * have died out with that seed in the ground, and the seed grew: a plant the record called extinct covered eighty-
+   * nine regions of one world twenty-six million years later, with no name and on no list (decision 311).
+   */
+  private readonly sown = new Set<number>();
+
   /** Put a species into a region. Returns false if there was no room. */
   seed(region: number, sp: number, cover: number): boolean {
     const base = region * SLOTS;
@@ -190,6 +198,7 @@ export class Plants {
     }
     const slot = empty >= 0 ? empty : weakest;
     if (slot < 0) return false;
+    this.sown.add(sp);
     this.slotSp[base + slot] = sp;
     this.slotCover[base + slot] = cover;
     return true;
@@ -217,6 +226,7 @@ export class Plants {
     const R = reg.count;
     const { slotSp, slotCover, species } = this;
     for (const sp of species) { sp.cover = 0; sp.regions = 0; }
+    this.sown.clear();
     let landTotal = 0, seaTotal = 0;
     const K = new Float32Array(SLOTS);
     this.burned.length = 0;
@@ -248,6 +258,13 @@ export class Plants {
         const id = slotSp[base + s]!;
         if (id < 0) continue;
         const sp = species[id]!;
+        // (in a world saved before decision 311 a kind on record as died out may hold ground. One whose dying out was
+        // never told, having never been common enough to be named, is alive again, as it always was; one that was
+        // told of goes now, as the record says)
+        if (sp.extinctYear >= 0) {
+          if (sp.established) { slotSp[base + s] = -1; slotCover[base + s] = 0; continue; }
+          sp.extinctYear = -1; this.living++; if (sp.aquatic) this.livingAquatic++; this.version++;
+        }
         let c = slotCover[base + s]!;
         const k = K[s]!;
         if (k < 0.004) c *= Math.exp(-1.2 * tau);
@@ -360,7 +377,7 @@ export class Plants {
         this.established.push(sp);
         this.version++;
       }
-      if (sp.cover <= 0 && year > sp.bornYear) {
+      if (sp.cover <= 0 && year > sp.bornYear && !this.sown.has(sp.id)) {
         sp.extinctYear = year;
         this.living--;
         if (sp.aquatic) this.livingAquatic--;

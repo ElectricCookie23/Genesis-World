@@ -108,6 +108,18 @@ for (const d of h.dynasties) if (d.ended < 0 && !live(d.nation)) fault('an open 
 // ---- the kinds of living things: a kind is born of a kind that was alive then (or brought back from one long
 // gone, which its event says), lives while any of it lives, and counts the children it has on record
 {
+  // (and the plants: a living kind of plant covers some ground, and what the record says it covers is what its ground
+  // holds; a difference is said, not counted, since what a fire took is taken from the record at the plants' next step)
+  {
+    const pl = sim.plants, held = new Float64Array(pl.species.length);
+    for (let i = 0; i < pl.slotSp.length; i++) if (pl.slotSp[i]! >= 0) held[pl.slotSp[i]!] += pl.slotCover[i]!;
+    for (const k of pl.species) {
+      if (k.extinctYear >= 0) { if (held[k.id]! > 0) fault('a plant on record as died out that covers ground', `${k.name || 'a plant never named'} (${Math.round(k.bornYear)} to ${Math.round(k.extinctYear)}): its ground holds ${held[k.id]!.toFixed(2)}`); continue; }
+      if (!(k.cover > 0) && held[k.id]! > 0) fault('a living plant on the ground and counted as covering nothing', `${k.name} (since ${Math.round(k.bornYear)}): its ground holds ${held[k.id]!.toFixed(2)}`);
+      else if (!(k.cover > 0)) fault('a living plant that covers nothing', k.name);
+      else if (Math.abs(k.cover - held[k.id]!) > 0.02 * Math.max(0.5, held[k.id]!)) note('a plant counted otherwise than its ground holds', `${k.name || 'a plant never named'}: counted ${k.cover.toFixed(2)}, its ground holds ${held[k.id]!.toFixed(2)}`);
+    }
+  }
   const sp = sim.creatures.species, ev = sim.events.events, kids = new Map<number, number>();
   // (every living kind's count is its herds' at the end of a step, whatever struck the herds in it: decision 310)
   const cr = sim.creatures, herds = new Float64Array(sp.length), number = new Int32Array(sp.length);

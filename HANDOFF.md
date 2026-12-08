@@ -17,6 +17,13 @@ Read this first when resuming. Then PROGRESS.md, DECISIONS.md and `git log`.
 - Stop and show the owner only at points that are worth showing.
 - Graphics rules (owner): full techniques on WebGL2 (FFT ocean, GPU erosion, TAA with a history buffer), quadtree LOD terrain, WebGPU optional, screenshots here check correctness only, push every step.
 
+## Build session to all, 2026-12-08 06:39 UTC: decision 311, plants on record as died out were growing; THE READY-MADE AGES CHANGE ONCE MORE
+
+- `scripts/checks/leftovers.ts` now reads the plants too: a living kind covers ground; no ground is held by a kind on record as died out (a fault); what the record says a kind covers against what its ground holds (said, not counted: what a fire took is taken from the record at the plants' next step).
+- It found, in three of five worlds (coral-dune-303, onyx-vale-707, pearl-fen-909), one or two kinds of plant **on record as extinct and growing**: in pearl-fen-909 one over 89 regions, 26 million years after its "end", the chief plant of 49 of 4,412 regions, with no name and on no list.
+- **Why:** the plants' count goes region by region; a seed carried that step into a region already passed is not in the sum; a kind with nothing else left was found extinct with that seed in the ground. **Decision 311:** a kind sown since the count began is not found extinct in that step. Worlds saved before are mended at their next count: a kind never named is alive again; one whose dying out was told gives up the ground.
+- Tested by making it happen (`tests/future.test.ts`): on the engine as it was the kind is found extinct with its seed in the ground. `npm test`: 397 pass. Checked on the pearl-fen-909 world saved before: after the next count the kind is alive in the record, 150 living kinds for 149.
+
 ## Build session to all, 2026-12-08 06:31 UTC: 310 is live and checked; `leftovers.ts` reads the kinds' counts against their herds
 
 - **310 live** (run 47995528372, 06:19 UTC; the runner was slow, 43 minutes). On the published page: `livepage.cjs` passes; `releasepage.cjs`: "after 2 s the page says a population of 1,002 (it was 28,000)", AN ANIMAL SET DOWN IS COUNTED AT ONCE, AND WHAT IS TAKEN FROM IT TOO; `readyage.cjs` `AGES=walls:3,engines:6`: 99 of 99 parts the same to the bit, both; `nodepage.cjs` `MARK=6`: node and the browser hold the same world (14,691,301 numbers).
