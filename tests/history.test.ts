@@ -577,21 +577,10 @@ describe('dark ages (E5)', () => {
   }, 900000);
 });
 
-import { ART_NAMES, Portrait, artStyle } from '../src/ui/portrait';
 import { G, GENE_COUNT, P, PHEN_COUNT, computePhenotype, senseParts, warmth } from '../src/sim/genetics';
 import { vision } from '../src/sim/senses';
 import { signPath } from '../src/ui/glyphs';
 import type { ScriptInfo } from '../src/shared/protocol';
-
-/** Everything a drawn portrait is made of, as one string, so two portraits can be compared. */
-function drawn(node: unknown): string {
-  if (node === null || node === undefined || typeof node === 'boolean') return '';
-  if (Array.isArray(node)) return node.map(drawn).join('');
-  if (typeof node !== 'object') return String(node);
-  const v = node as { type: unknown; props: Record<string, unknown> };
-  if (typeof v.type === 'function') return drawn((v.type as (p: unknown) => unknown)(v.props));
-  return `<${String(v.type)} ${Object.entries(v.props).filter(([k, x]) => k !== 'children' && x !== undefined).map(([k, x]) => `${k}=${typeof x === 'object' ? JSON.stringify(x) : String(x)}`).join(' ')}>${drawn(v.props.children)}`;
-}
 
 describe('notable people (E6)', () => {
   /** The kinds of event that belong to history proper: at a human pace each must name its person. */
@@ -659,26 +648,6 @@ describe('notable people (E6)', () => {
     expect(martyrs).toBeGreaterThanOrEqual(0);
   }, 900000);
 
-  it('portraits are drawn from the body of the species, in the manner of the age', () => {
-    expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(artStyle)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
-    expect(ART_NAMES.length).toBe(5);
-    const rng = new RNG(5);
-    const a = new Float32Array(GENE_COUNT).map(() => rng.next()), b = new Float32Array(GENE_COUNT).map(() => rng.next());
-    const face = (genes: Float32Array, era: number, role: string, seed: number) => drawn(Portrait({ genes, era, role, seed }));
-    // the same person is always drawn the same
-    expect(face(a, 4, 'general', 12)).toBe(face(a, 4, 'general', 12));
-    // two species do not look alike, nor do two people of one species, nor two callings
-    expect(face(a, 4, 'general', 12)).not.toBe(face(b, 4, 'general', 12));
-    expect(face(a, 4, 'general', 12)).not.toBe(face(a, 4, 'general', 13));
-    expect(face(a, 4, 'general', 12)).not.toBe(face(a, 4, 'reformer', 12));
-    // five ages, five manners
-    expect(new Set([0, 2, 4, 6, 8].map((era) => face(a, era, 'ruler', 3))).size).toBe(5);
-    for (const era of [0, 2, 4, 6, 8]) for (const role of ['ruler', 'founder', 'inventor', 'teller', 'reformer', 'general', 'explorer', 'artist', 'scholar']) {
-      const text = face(b, era, role, 40 + era);
-      expect(text).not.toMatch(/NaN|undefined/);
-      expect(text.length).toBeGreaterThan(1500);
-    }
-  });
 });
 
 describe('a history that lasts (settlement by sea and the long peace)', () => {

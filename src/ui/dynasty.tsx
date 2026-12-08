@@ -1,7 +1,6 @@
 // The family tree of a ruling house (system E7): who ruled after whom, who they married, how they died,
 // which of their children fought them for the throne, and the wars that began in each reign.
 import type { DynastyDetail, HouseMember } from '../shared/protocol';
-import { Portrait } from './portrait';
 import { actions, update, useStore } from './store';
 import css from './ui.module.css';
 import { yearsAgo } from './words';
@@ -56,7 +55,6 @@ function Node({ p, genes, year }: { p: Placed; genes: Float32Array | undefined; 
         border: `1px solid ${ruled ? '#ffffff38' : '#ffffff1c'}`, borderStyle: ruled ? 'solid' : 'dashed', borderRadius: 'var(--r-panel)', background: ruled ? '#ffffff0d' : '#ffffff05', overflow: 'hidden',
       }}
     >
-      {genes && <Portrait genes={genes} era={m.era} role={m.role} seed={m.id} bold={m.bold} cruel={m.cruel} width={48} />}
       <div style={{ minWidth: 0, font: '400 10.5px/1.3 system-ui, sans-serif', color: 'var(--ink-soft)' }}>
         <div style={{ font: '600 12.5px/1.15 system-ui, sans-serif', color: 'var(--ink-strong)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.name}</div>
         <div style={{ color: 'var(--ink-soft)' }}>{lifeLine(m, year)}</div>

@@ -2240,26 +2240,6 @@ async function boot(): Promise<void> {
         window.setTimeout(() => { if (state.notice === text) update({ notice: '' }); }, 9000);
         break;
       }
-      case 'resync': {
-        // the world has gone back to where it was before a closer look: what was recorded during the look did not happen
-        const n = msg.events;
-        const lost = state.events.length - n;
-        // (a new list, not the old one cut short: what the page keeps as it reads the events (the notebook's ideas,
-        // the year of each milestone) starts again with a new list)
-        state.events = state.events.slice(0, n);
-        for (const e of state.events) if (e && e.effects.some((x) => x >= n)) e.effects = e.effects.filter((x) => x < n);
-        state.chronicle = state.chronicle.filter((id) => id < n);
-        toldKinds.clear(); for (const id of state.chronicle) { const e = state.events[id]; if (e) toldKinds.add(e.type); }
-        state.hiddenIds = state.hiddenIds.filter((id) => id < n);
-        state.revealed = state.revealed.filter((id) => id < n);
-        state.species = new Map();
-        state.plants = new Map();
-        for (let i = toasts.length - 1; i >= 0; i--) if (toasts[i]!.id >= n) toasts.splice(i, 1);
-        update({ whyEvent: state.whyEvent >= n ? -1 : state.whyEvent, milestone: null });
-        // (decision 198 keeps one seed one world; said, the undo stops looking like a fault)
-        if (lost > 0) { update({ notice: 'That was a closer look. Before history this world keeps to one path, so it carries on from where you slowed down, and what you watched is not part of it.' }); fadeNotice(9000); }
-        break;
-      }
       case 'error':
         console.error('sim worker:', msg.message);
         recover();

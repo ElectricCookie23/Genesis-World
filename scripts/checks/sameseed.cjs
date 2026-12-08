@@ -2,6 +2,7 @@
 // number of seconds (as two visitors would), then press Epoch speed in both, and compare everything the chronicle
 // holds up to a little before a given year. Before the worker stepped prehistory on fixed boundaries the two came
 // out different every time.
+// (Since decision 312 a slow look before history is kept, so a run with one is expected to differ.)
 // Usage: node sameseed.cjs [seed] [million years to run] [seconds before Epoch in the first run] [in the second] [seconds at 10x in the second, before Epoch]
 const { open } = require('./h.cjs');
 const run = async (seed, until, delay, slow = 0) => {
