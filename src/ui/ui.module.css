@@ -271,6 +271,10 @@
 @keyframes filmWords { 0% { opacity: 0; } 8%, 92% { opacity: 1; } 100% { opacity: 0; } }
 .exhibit { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
 .hud { position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%); padding: 7px 12px; display: flex; flex-direction: column; gap: 3px; max-width: min(640px, calc(100vw - 32px)); text-align: center; z-index: 6; }
+/* (over the strip it covered the year and half the mode menu: under it, between the goal's card and the right side; on a
+   phone, above the dock, since under the strip the goal's card spans the width) */
+.hud { top: calc(var(--strip) + max(8px, env(safe-area-inset-top))); max-width: min(640px, calc(100vw - 640px)); }
+@media (max-width: 1000px) { .hud { top: auto; bottom: calc(var(--clock) + var(--tabs) + 12px); max-width: calc(100vw - 32px); } }
 .skyLabel { position: fixed; transform: translate(-50%, 46px); pointer-events: none; font: italic 600 14px var(--read); color: var(--ink-strong); text-shadow: 0 1px 8px #000, 0 0 3px #000; white-space: nowrap; }
 .pad { position: fixed; left: 22px; bottom: max(24px, env(safe-area-inset-bottom)); width: 120px; height: 120px; border-radius: 50%; background: var(--line); border: 1px solid rgba(255, 255, 255, 0.25); touch-action: none; z-index: 6; }
 .pad i { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); }
@@ -829,6 +833,13 @@ body { font-weight: 500; }
    experiment is placed by a press on the planet, and on a screen under some 1170 wide the Lab at its full width
    left a strip of it or none, decisions 280 and 283) */
 .side.lab { width: min(600px, max(300px, calc(100vw - var(--rail) - 480px))); }
+/* (a phone held sideways left the list 141 px of a 264 px panel: one row of tabs that scrolls, and no lead line) */
+@media (max-height: 480px) {
+  .side.lab .head { padding-top: 6px; padding-bottom: 4px; }
+  .side.lab .chronicleFilter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .side.lab .chronicleFilter > button { flex: none; }
+  .side.lab .labLead { display: none; }
+}
 .labLead { margin: 0 0 10px; font-size: 14px; color: var(--ink); }
 .labGroup { margin: 4px 0 14px; }
 .labGroupHead { display: flex; align-items: center; gap: 9px; margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid color-mix(in oklab, var(--accent) 30%, transparent); }
