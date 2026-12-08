@@ -30,7 +30,7 @@
 
 <h2 style="background:none;color:#f0625a;">How it was built</h2>
 
-<p>I built it with <strong>Claude Code</strong>, an AI coding assistant made by Anthropic. I acted as the director and designer: I set the vision, made the decisions, tested the game and gave feedback. Claude wrote the code.</p>
+<p>I built it with <strong>Claude Code</strong>, Anthropic's coding agent, running on the Claude Opus model. I acted as the director and designer: I set the vision, made the decisions, tested the game and gave feedback. Claude Code wrote the code in TypeScript, kept it in <strong>Git</strong> on <strong>GitHub</strong>, and published it with <strong>GitHub Actions</strong> to <strong>GitHub Pages</strong>.</p>
 
 <h3 style="background:none;color:#f0625a;">The numbers</h3>
 <ul>
@@ -51,68 +51,68 @@
 <li>It is published free on GitHub Pages and updates automatically every time new code is pushed.</li>
 </ul>
 
-<h2 style="background:none;color:#f0625a;">How I worked with the AI</h2>
+<h2 style="background:none;color:#f0625a;">How I worked with Claude Code</h2>
 
-<h3 style="background:none;color:#f0625a;">Two AI sessions, two jobs</h3>
+<h3 style="background:none;color:#f0625a;">Two Claude Code sessions, two jobs</h3>
 <p>I ran two Claude Code sessions at the same time, like a small team:</p>
 <ul>
-<li><strong>The cloud session</strong> ran on Anthropic's servers. It built the interface and features, and it checked them in an automated browser that took screenshots.</li>
-<li><strong>The Mac session</strong> ran on my MacBook (M3 Pro), which has a real graphics card. It owned the simulation and the visuals, checked how the game actually looked, and measured the frame rate.</li>
+<li><strong>The cloud session</strong> was Claude Code on the web (claude.ai/code), running in a container on Anthropic's servers. It built the interface (Preact) and the features, and checked them with <strong>Playwright</strong> driving a headless <strong>Chromium</strong> browser that took screenshots.</li>
+<li><strong>The Mac session</strong> was Claude Code in the Terminal on my MacBook Pro (M3 Pro), connected with <strong>Remote Control</strong> so I could follow it from the Claude app. It owned the simulation and the visuals (Three.js with WebGPU), checked how the game looked in Chrome on the real GPU, and measured the frame rate.</li>
 </ul>
-<p>The two sessions coordinated through shared notes in the project, called "handoff" files. Each wrote down what it had done and what the other should do next. Later, they could also send messages to each other directly. When I asked one to pass a task to the other, it did.</p>
+<p>The two sessions coordinated through Markdown files in the repository: <code>HANDOFF.md</code> and <code>MAC_SESSION_HANDOFF_START_HERE.md</code>. Each wrote down what it had done and what the other should do next. Later, Claude Code's session messaging let them send messages to each other directly. When I asked one to pass a task to the other, it did.</p>
 
 <h3 style="background:none;color:#f0625a;">The procedure</h3>
 <ol>
 <li><strong>Brief:</strong> I started with a design brief of 150 features, and later an expansion of 100 more systems.</li>
-<li><strong>Build:</strong> the AI built in small steps. After each step it saved and published the work, so the live site was always current.</li>
-<li><strong>Check:</strong> automated tests ran on every change. Screenshots were taken from fixed camera positions, so before and after could be compared.</li>
+<li><strong>Build:</strong> Claude Code built in small steps. After each step it made a Git commit and pushed to GitHub, and GitHub Actions deployed it to GitHub Pages, so the live site was always current.</li>
+<li><strong>Check:</strong> the <strong>Vitest</strong> test suite and the TypeScript type check ran in GitHub Actions on every push. Screenshots were taken from fixed camera positions, so before and after could be compared.</li>
 <li><strong>Play and react:</strong> I played the game and wrote feedback in my own words, for example "I barely see the animals anymore", "the space age happens too quickly", "it feels overwhelming".</li>
-<li><strong>Fix and record:</strong> the AI fixed what I raised and wrote down every decision and why it was made, so nothing was lost between sessions.</li>
+<li><strong>Fix and record:</strong> Claude Code fixed what I raised and wrote down every decision and why it was made, so nothing was lost between sessions.</li>
 </ol>
 
-<h3 style="background:none;color:#f0625a;">Rules I set for the AI</h3>
+<h3 style="background:none;color:#f0625a;">Rules I set for Claude Code</h3>
 <ul>
 <li>Only free, openly licensed assets (CC0 models and sounds, open-licence fonts).</li>
 <li>A frozen "master" version that was never touched unless I said so, as a safe backup.</li>
 <li>No humans and no religion in the game.</li>
-<li>Ask before using my browser or my computer's graphics card for checks.</li>
+<li>Ask before using my Chrome browser (only my own profile) or my Mac's GPU for checks.</li>
 </ul>
 
-<h2 style="background:none;color:#f0625a;">What the AI figured out on its own</h2>
+<h2 style="background:none;color:#f0625a;">What Claude Code figured out on its own</h2>
 
-<p>I gave the direction, but a lot of the thinking was done by Claude itself, between my messages. It didn't just type what I asked for; it worked out <em>how</em>, and often <em>what else</em> was needed. In its own words, this is how it did that:</p>
+<p>I gave the direction, but a lot of the thinking was done by Claude Code itself, between my messages. It didn't just type what I asked for; it worked out <em>how</em>, and often <em>what else</em> was needed. In its own words, this is how it did that:</p>
 
 <h3 style="background:none;color:#f0625a;">Turning a wish into a design</h3>
-<p>Most of my requests were a feeling, like "make it more punchy", "it should feel like exploring the cosmos" or "it's overwhelming". Claude turned each one into concrete rules. For "overwhelming", it decided that the accent colour may only mark what is chosen or what needs you right now. It then went through every screen and removed whatever broke that rule: decorative tags, glows, a spinning ring, extra numbers.</p>
+<p>Most of my requests were a feeling, like "make it more punchy", "it should feel like exploring the cosmos" or "it's overwhelming". Claude Code turned each one into concrete rules in a style guide (<code>docs/STYLE_GUIDE.md</code>). For "overwhelming", it decided that the accent colour may only mark what is chosen or what needs you right now. It then went through every screen and removed whatever broke that rule: decorative tags, glows, a spinning ring, extra numbers.</p>
 
 <h3 style="background:none;color:#f0625a;">Research</h3>
-<p>When I said Game mode could be won just by speeding up time, Claude looked at how other simulation games teach their players. Kerbal Space Program's career mode unlocks tools a few at a time and pays for set tasks. Terra Nil gives each map a short ordered list of steps. Frostpunk keeps one clear goal in sight with a reason to care. From that it designed the "fieldwork": three ordered tasks per chapter, each with a "Show me" pointer and a "why it matters", with fast time locked until they are done. For the science, it checked real figures, for example how warm Earth was in the last ice age, or how much oxygen the air held when insects grew huge.</p>
+<p>When I said Game mode could be won just by speeding up time, Claude Code searched the web and looked at how other simulation games teach their players. Kerbal Space Program's career mode unlocks tools a few at a time and pays for set tasks. Terra Nil gives each map a short ordered list of steps. Frostpunk keeps one clear goal in sight with a reason to care. From that it designed the "fieldwork": three ordered tasks per chapter, each with a "Show me" pointer and a "why it matters", with fast time locked until they are done. For the science, it checked real figures, for example how warm Earth was in the last ice age, or how much oxygen the air held when insects grew huge.</p>
 
 <h3 style="background:none;color:#f0625a;">Writing the prompts for the concept art</h3>
 <p>The Midjourney prompts were written by the Mac session, which knew what the game's code was missing. Then it studied the images and wrote down what to take from each one (shape, proportion, layout) and what to ignore (Earth-like species, realistic detail). Those notes became changes to the code that builds animal bodies and towns.</p>
 
 <h3 style="background:none;color:#f0625a;">Testing its own work</h3>
 <ul>
-<li><strong>Automated tests:</strong> it wrote tests that run whole planets from formation to the space age, to catch anything that breaks.</li>
-<li><strong>Looking at the game:</strong> it wrote scripts that open the game in a hidden browser, click through it like a player and take screenshots. Then it looked at the screenshots itself to check layout, overlaps and anything cut off. The Mac session did the same on a real graphics card and measured the frame rate.</li>
+<li><strong>Vitest tests:</strong> it wrote tests that run whole planets from formation to the space age, to catch anything that breaks.</li>
+<li><strong>Looking at the game:</strong> it wrote <strong>Playwright</strong> scripts that open the game in headless Chromium, click through it like a player and take screenshots. Then Claude Code read the screenshots itself (it can see images) to check layout, overlaps and anything cut off. The Mac session did the same in Chrome on the M3 Pro's GPU and measured the frame rate.</li>
 <li><strong>Checking the live site</strong> after each release, to make sure the new version was really deployed.</li>
 </ul>
 
 <h3 style="background:none;color:#f0625a;">Debugging like a detective</h3>
-<p>When I said "I barely see the animals anymore", Claude traced it to a speed optimisation that hid creatures it judged too small on screen. When five history tests suddenly failed, it rebuilt older versions side by side and narrowed the failure to one change. It wrote up the cause for the session that owned that code instead of changing it itself.</p>
+<p>When I said "I barely see the animals anymore", Claude Code traced it to a speed optimisation that hid creatures it judged too small on screen. When five history tests suddenly failed, it used <strong>git worktrees</strong> to build older versions side by side and narrowed the failure to one change. It wrote up the cause for the session that owned that code instead of changing it itself.</p>
 
 <h3 style="background:none;color:#f0625a;">Keeping a memory</h3>
-<p>An AI session forgets when it ends, so Claude wrote everything down: more than 300 numbered decisions with the reason for each, a style guide, handoff notes for the other session, and a list of open problems in priority order. That is how work carried on across weeks and across two separate sessions.</p>
+<p>A Claude Code session forgets when it ends, so it wrote everything down: more than 300 numbered decisions (<code>DECISIONS.md</code>) with the reason for each, a style guide, handoff notes for the other session, and a list of open problems in priority order. That is how work carried on across weeks and across two separate sessions.</p>
 
 <h3 style="background:none;color:#f0625a;">Coordinating with the other session</h3>
 <p>The two sessions split the work by area: the cloud one had the interface, the Mac one had the simulation and graphics. They left each other notes, sent messages directly, and passed on tasks the other was better placed to do. When the Mac session was rewriting all the game's text, the cloud session agreed to leave the wording alone so their changes wouldn't clash.</p>
 
 <h3 style="background:none;color:#f0625a;">Knowing its limits</h3>
-<p>Claude was open about what it could not do. It can't feel whether something is fun, and it can't see the game exactly as I do. It also told me when something had only been checked in a software renderer and not yet on a real graphics card. That honesty is why my playtesting mattered so much.</p>
+<p>Claude Code was open about what it could not do. It can't feel whether something is fun, and it can't see the game exactly as I do. It also told me when something had only been checked in SwiftShader (a software renderer) and not yet on the Mac's GPU. That honesty is why my playtesting mattered so much.</p>
 
 <h2 style="background:none;color:#f0625a;">Concept art: Midjourney and Higgsfield</h2>
 
-<p>The game draws everything with code, so the AI needed a clear picture of what "good" should look like. I used two tools:</p>
+<p>The game draws everything with code, so Claude Code needed a clear picture of what "good" should look like. I used two tools:</p>
 <ul>
 <li><strong>Higgsfield</strong> for the <strong>moodboard and style frames</strong>: the overall mood, colours and feel of exploring an alien world.</li>
 <li><strong>Midjourney</strong> for <strong>all the concept art</strong>: the animals, the world, settlements and plants. The Mac session wrote the prompts, and I picked one image per prompt.</li>
@@ -123,7 +123,7 @@
 
 <p><!-- EDIT: add your Higgsfield moodboard and style frames here with Add Media. --></p>
 
-<p><strong>The concept art was direction, not assets.</strong> None of it went into the game. The AI studied it for shape and proportion and turned each lesson into a rule for the code. For example:</p>
+<p><strong>The concept art was direction, not assets.</strong> None of it went into the game. Claude Code studied it for shape and proportion and turned each lesson into a rule for the code. For example:</p>
 <ul>
 <li><strong>Animals:</strong> a deep chest and tucked waist, a thigh much thicker than the shin, four kinds of feet, armour as overlapping plates, and fins with glowing spots.</li>
 <li><strong>Towns:</strong> huts in a ring on bare, trodden earth; one tall landmark so a town reads from far away; night shown as many small warm windows.</li>
@@ -199,13 +199,13 @@
 <ul>
 <li>It was easy to add too much. The interface became crowded and over-stimulating, and I had to ask for it to be calmed down.</li>
 <li>Fixing one thing sometimes made another worse. For example, culling distant objects for speed made the animals hard to see, and some changes broke tests.</li>
-<li>The AI can't truly <em>see</em> the game the way I do, so my playtesting and blunt feedback were essential.</li>
-<li>Usage limits meant planning work carefully, and keeping two AI sessions in sync took effort.</li>
+<li>Claude Code can't truly <em>see</em> the game the way I do, so my playtesting and blunt feedback were essential.</li>
+<li>Usage limits meant planning work carefully, and keeping two Claude Code sessions in sync took effort.</li>
 </ul>
 
 <h3 style="background:none;color:#f0625a;">What I learned</h3>
 <ul>
-<li>Working with AI is less about typing code and more about <strong>direction</strong>: a clear vision, firm rules and honest feedback.</li>
+<li>Working with Claude Code is less about typing code and more about <strong>direction</strong>: a clear vision, firm rules and honest feedback.</li>
 <li>A Higgsfield moodboard and Midjourney concept art are a powerful way to communicate a look, even when none of it ends up in the final product.</li>
 <li>Small steps, saved and tested each time, make a huge project manageable.</li>
 </ul>
