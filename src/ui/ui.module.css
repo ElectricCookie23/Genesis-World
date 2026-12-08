@@ -1298,3 +1298,18 @@ body { font-weight: 500; }
 .labTile { box-shadow: inset 0 1px 0 color-mix(in oklab, var(--accent) 35%, transparent); }
 .chronicleFilter button.active, .tabs button.active { background: color-mix(in oklab, var(--accent) 20%, transparent); color: var(--accent); }
 .rail .railGroup > button.active, .rail .railItem > button.active, .rail .railGroup > button.active:hover, .rail .railItem > button.active:hover { background: color-mix(in oklab, var(--accent) 12%, transparent); color: var(--accent); clip-path: none; box-shadow: inset 3px 0 0 var(--accent); text-shadow: none; }
+/* (Calm, second pass, 8 Dec, from a late age in Experiment mode: nine figures, a gauge beside each, the game's name,
+   two cards, a row of bright ticks along the line of time and a badge, all at once.) The gauges go: the number says
+   it, and the figure's card has the graph. The game's name goes from the top row: it is on the title screen. The
+   events along the line of time are faint hairlines that brighten when pointed at. The figures are set a little
+   closer so the row ends inside the screen. The badge on a tab is a dot in quiet ink, not an orange count. The rail's
+   names sit on a soft shade of space so they read over a bright city without a box. */
+.stats .dial, .stats [class*="dial"] { display: none; }
+.title { display: none; }
+.clock .timeline .tlEvent { width: 1px; opacity: 0.35; background: var(--ink-soft); box-shadow: none; transition: opacity 0.15s; }
+.clock .timeline .tlEvent:hover, .clock .timeline .tlEvent:focus-visible { opacity: 1; background: var(--accent); width: 2px; }
+.stats > span { padding: 0 10px; }
+.stats b { gap: 4px; }
+.railBadge { background: rgb(200 210 235 / 0.85); color: #06080c; min-width: 8px; height: 8px; padding: 0; font-size: 0; top: 8px; right: 26px; }
+.rail { background: linear-gradient(to left, rgb(6 8 24 / 0.82) 40%, rgb(6 8 24 / 0)); }
+.strip { background: linear-gradient(to bottom, rgb(6 8 24 / 0.85) 30%, rgb(6 8 24 / 0)); }

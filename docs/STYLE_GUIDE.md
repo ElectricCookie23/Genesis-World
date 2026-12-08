@@ -208,3 +208,8 @@ rules between figures, glows, the spinning orbit, codes on lab tiles, graphs bes
 cards. Chosen tabs, speeds and filters get a line and a tint, not a solid block. Panel names are in accent on the
 dark. Links are plain words. While a panel is open, the Now card and the goal fade until you point at them. Add
 nothing decorative without taking something else away. (Block "Calm" at the end of `src/ui/ui.module.css`.)
+
+Second pass (same day, checked on a late age in Experiment mode): no gauge beside each figure (the number says it, the
+card has the graph); the game's name only on the title screen; events on the line of time as faint hairlines that
+brighten when pointed at; a tab's badge a small quiet dot; a deeper shade behind the rail and the top row so their
+words read over a bright city without boxes.
